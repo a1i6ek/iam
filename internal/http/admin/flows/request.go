@@ -26,5 +26,4 @@ type flowRequest struct {
 	RequireSecondFactor   *bool `json:"require_second_factor"`
 	AllowEmailChange      *bool `json:"allow_email_change"`
 	SessionLifetimeHours  *int  `json:"session_lifetime_hours"`
-	RenewSessions         *bool `json:"renew_sessions"`
 }

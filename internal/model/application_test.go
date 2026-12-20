@@ -18,15 +18,13 @@ import (
 // of that type needs, for a test to break one thing at a time.
 func app(kind Profile) Application {
 	a := Application{
-		Name:                 "Shop",
-		Profile:              kind,
-		GrantTypes:           []string{GrantAuthorizationCode, GrantRefreshToken},
-		RedirectURIs:         []string{"https://shop.example.com/callback"},
-		Scopes:               []string{ScopeOpenID, ScopeEmail},
-		AccessTokenLifetime:  DefaultAccessTokenLifetime,
-		IDTokenLifetime:      DefaultIDTokenLifetime,
-		RefreshTokenLifetime: DefaultRefreshTokenLifetime,
-
+		Name:                     "Shop",
+		Profile:                  kind,
+		GrantTypes:               []string{GrantAuthorizationCode, GrantRefreshToken},
+		RedirectURIs:             []string{"https://shop.example.com/callback"},
+		Scopes:                   []string{ScopeOpenID, ScopeEmail},
+		AccessTokenLifetime:      DefaultAccessTokenLifetime,
+		IDTokenLifetime:          DefaultIDTokenLifetime,
 		RefreshTokenIdleLifetime: DefaultRefreshTokenIdleLifetime,
 	}
 
@@ -336,15 +334,7 @@ func TestApplicationValidate(t *testing.T) {
 			want:   "access_token_lifetime must be between",
 		},
 		{
-			name: "a refresh family idle for longer than it lives",
-			kind: ProfileWeb,
-			change: func(a *Application) {
-				a.RefreshTokenLifetime, a.RefreshTokenIdleLifetime = 7*24*60*60, 8*24*60*60
-			},
-			want: "refresh_token_idle_lifetime must be between",
-		},
-		{
-			name: "kept signed in, unused for a year at most",
+			name: "signed in unused for a year at most",
 			kind: ProfileNative,
 			change: func(a *Application) {
 				a.RefreshTokenIdleLifetime = 366 * 24 * 60 * 60
@@ -949,56 +939,40 @@ func TestAStrongerDeviceVerdictMeetsAWeakerOne(t *testing.T) {
 	}
 }
 
-func TestKeepingPeopleSignedIn(t *testing.T) {
+func TestEveryApplicationStartsSignedInForSixMonthsUnused(t *testing.T) {
 	year := 365 * 24 * 60 * 60
 	tests := []struct {
 		name    string
 		profile Profile
-		change  func(*Application)
-		keeps   bool
+		idle    int
 		valid   bool
 	}{
-		{name: "a mobile app starts kept signed in", profile: ProfileNative, keeps: true, valid: true},
-		{name: "a web app starts with a fixed lifetime", profile: ProfileWeb, keeps: false, valid: true},
-		{
-			name: "kept signed in, a year unused outlasts the unused lifetime", profile: ProfileWeb,
-			change: func(a *Application) { a.KeepSignedIn, a.RefreshTokenIdleLifetime = true, year },
-			keeps:  true, valid: true,
-		},
-		{
-			name: "not kept, a year unused outlasts the sign-in", profile: ProfileWeb,
-			change: func(a *Application) { a.RefreshTokenIdleLifetime = year },
-			valid:  false,
-		},
-		{
-			name: "without the refresh grant, not kept signed in", profile: ProfileNative,
-			change: func(a *Application) { a.GrantTypes = []string{GrantAuthorizationCode} },
-			keeps:  false, valid: true,
-		},
-		{
-			name: "a machine is never kept signed in", profile: ProfileMachine,
-			change: func(a *Application) { a.KeepSignedIn = true },
-			keeps:  false, valid: true,
-		},
+		{name: "a mobile app", profile: ProfileNative, valid: true},
+		{name: "a web app", profile: ProfileWeb, valid: true},
+		{name: "a single-page app", profile: ProfileSPA, valid: true},
+		{name: "a desktop app", profile: ProfileDesktop, valid: true},
+		{name: "unused for a year at most", profile: ProfileWeb, idle: year, valid: true},
+		{name: "never for more than a year", profile: ProfileWeb, idle: year + 1, valid: false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			app := NewApplication(test.profile)
 			app.Name = "App"
-			if test.profile != ProfileMachine {
-				app.RedirectURIs = []string{"https://app.example.com/callback"}
-				if test.profile == ProfileNative {
-					app.RedirectURIs = []string{"com.example.app:/callback"}
-				}
+			app.RedirectURIs = []string{"https://app.example.com/callback"}
+			switch test.profile {
+			case ProfileNative, ProfileDesktop:
+				app.RedirectURIs = []string{"com.example.app:/callback"}
 			}
-			if test.change != nil {
-				test.change(&app)
+			if app.RefreshTokenIdleLifetime != 180*24*60*60 {
+				t.Errorf("RefreshTokenIdleLifetime = %d, want six months", app.RefreshTokenIdleLifetime)
+			}
+			if !slices.Contains(app.GrantTypes, GrantRefreshToken) {
+				t.Errorf("GrantTypes = %v, want the refresh_token grant that keeps people signed in", app.GrantTypes)
+			}
+			if test.idle != 0 {
+				app.RefreshTokenIdleLifetime = test.idle
 			}
 			app.Normalize()
-
-			if app.KeepSignedIn != test.keeps {
-				t.Errorf("KeepSignedIn = %v, want %v", app.KeepSignedIn, test.keeps)
-			}
 			if err := app.Validate(); (err == nil) != test.valid {
 				t.Errorf("Validate() = %v, want valid %v", err, test.valid)
 			}

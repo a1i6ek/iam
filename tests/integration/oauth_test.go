@@ -1466,9 +1466,12 @@ func TestLiveAReplayedCodeEndsTheAccessTokenItIssued(t *testing.T) {
 	t.Parallel()
 
 	f := newOAuthFixture(t)
+	// Without the refresh grant: no refresh token, so no family to end.
+	f.s.changeApplication(f.clientID, func(app *model.Application) {
+		app.GrantTypes = []string{model.GrantAuthorizationCode}
+	})
 	b := f.s.browser()
 	verifier, challenge := pkce(t)
-	// Without offline_access: no refresh token, so no family to end.
 	code := f.signInWith(b, challenge, url.Values{"scope": {"openid email"}}).Query().Get("code")
 
 	tokens := f.exchange(code, verifier)

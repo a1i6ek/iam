@@ -63,8 +63,8 @@ func TestAFlowSaysHowLongItsSessionsRenewFor(t *testing.T) {
 	if got, want := flow.SessionRenewFor(), 180*24*60*60; got != want {
 		t.Errorf("the default flow renews for %d seconds, want %d", got, want)
 	}
-	flow.RenewSessions = false
-	if got := flow.SessionRenewFor(); got != 0 {
-		t.Errorf("a flow that does not renew renews for %d seconds, want 0", got)
+	flow.SessionLifetimeHours = 24
+	if got, want := flow.SessionRenewFor(), 24*60*60; got != want {
+		t.Errorf("a flow of a day renews for %d seconds, want %d", got, want)
 	}
 }

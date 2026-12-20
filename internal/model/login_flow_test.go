@@ -71,14 +71,9 @@ func TestLoginFlowValidate(t *testing.T) {
 			want:   "session_lifetime_hours must be between 1 and 8760",
 		},
 		{
-			name:   "a renewing session unused for more than a year",
+			name:   "a session unused for more than a year",
 			change: func(f *LoginFlow) { f.SessionLifetimeHours = 24*365 + 1 },
 			want:   "session_lifetime_hours must be between 1 and 8760",
-		},
-		{
-			name:   "a fixed session lasting a year",
-			change: func(f *LoginFlow) { f.RenewSessions, f.SessionLifetimeHours = false, 24*365 },
-			want:   "session_lifetime_hours must be between 1 and 2160",
 		},
 		{
 			name:   "requiring a second factor nobody can set up or answer",

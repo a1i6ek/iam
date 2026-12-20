@@ -53,11 +53,9 @@ type applicationResponse struct {
 	PlayIntegrityVerificationKey  string `json:"play_integrity_verification_key"`
 	PlayIntegrityDeviceVerdict    string `json:"play_integrity_device_verdict"`
 
-	AccessTokenLifetime      int  `json:"access_token_lifetime"`
-	IDTokenLifetime          int  `json:"id_token_lifetime"`
-	RefreshTokenLifetime     int  `json:"refresh_token_lifetime"`
-	RefreshTokenIdleLifetime int  `json:"refresh_token_idle_lifetime"`
-	KeepSignedIn             bool `json:"keep_signed_in"`
+	AccessTokenLifetime      int `json:"access_token_lifetime"`
+	IDTokenLifetime          int `json:"id_token_lifetime"`
+	RefreshTokenIdleLifetime int `json:"refresh_token_idle_lifetime"`
 
 	AssertRoles           bool `json:"assert_roles"`
 	RequireRoleAssignment bool `json:"require_role_assignment"`
@@ -120,9 +118,7 @@ func newApplicationResponse(app model.Application, roles int64, issuer string) a
 		PlayIntegrityDeviceVerdict:    string(app.PlayIntegrityDeviceVerdict),
 		AccessTokenLifetime:           app.AccessTokenLifetime,
 		IDTokenLifetime:               app.IDTokenLifetime,
-		RefreshTokenLifetime:          app.RefreshTokenLifetime,
 		RefreshTokenIdleLifetime:      app.RefreshTokenIdleLifetime,
-		KeepSignedIn:                  app.KeepSignedIn,
 		AssertRoles:                   app.AssertRoles,
 		RequireRoleAssignment:         app.RequireRoleAssignment,
 		IsEnabled:                     app.IsEnabled,

@@ -361,16 +361,15 @@ const (
 // sessionMeets says whether this flow would have made the session, and if
 // not, whether a second factor passed in it now would do. Every way in a flow
 // offers is a whole sign-in, so a session made by any of them will do. The
-// flow's lifetime runs from when the session began, or, for a flow that
-// renews sessions, from its last use: a step-up renews auth_time, never how
-// long a session may last.
+// flow's lifetime runs from the session's last use: a step-up renews
+// auth_time, never how long a session may last.
 func sessionMeets(flow *model.LoginFlow, session *signin.Session, now time.Time) sessionVerdict {
 	switch {
 	case !flow.AllowSignIn:
 		return sessionSignInAgain
 	case flow.RequireVerifiedEmail && !session.User.ContactProved():
 		return sessionSignInAgain
-	case now.Sub(sessionStart(flow, session.Record)) > time.Duration(flow.SessionLifetimeHours)*time.Hour:
+	case now.Sub(sessionStart(session.Record)) > time.Duration(flow.SessionLifetimeHours)*time.Hour:
 		return sessionSignInAgain
 	case flow.RequireSecondFactor && !model.ProvedSecondFactor(session.Record.Methods):
 		return sessionStepUp
@@ -380,10 +379,10 @@ func sessionMeets(flow *model.LoginFlow, session *signin.Session, now time.Time)
 }
 
 // sessionStart is where the flow's lifetime is counted from: the session's
-// last use when the flow renews sessions and the session renews, else its
-// beginning.
-func sessionStart(flow *model.LoginFlow, record model.UserSession) time.Time {
-	if flow.RenewSessions && record.RenewFor > 0 {
+// last use, or its beginning for one made before sessions renewed, which
+// keeps the fixed end it was given.
+func sessionStart(record model.UserSession) time.Time {
+	if record.RenewFor > 0 {
 		return record.LastUsed()
 	}
 	return record.CreatedAt

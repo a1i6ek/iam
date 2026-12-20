@@ -11,62 +11,24 @@ function filled(profile: Parameters<typeof blank>[0] = 'web'): ApplicationForm {
 describe('ApplicationForm', () => {
 	it('edits lifetimes in minutes and days and sends seconds', () => {
 		const form = filled();
-		expect([form.accessMinutes, form.idMinutes, form.refreshDays]).toEqual(['60', '60', '30']);
+		expect([form.accessMinutes, form.idMinutes, form.refreshIdleDays]).toEqual(['60', '60', '180']);
 
 		form.accessMinutes = '15';
-		form.refreshDays = '7';
+		form.refreshIdleDays = '30';
 
 		expect(form.toInput()).toMatchObject({
 			access_token_lifetime: 15 * 60,
 			id_token_lifetime: 60 * 60,
-			refresh_token_lifetime: 7 * 24 * 60 * 60
+			refresh_token_idle_lifetime: 30 * 24 * 60 * 60
 		});
 	});
 
-	it('keeps a mobile app signed in for six months unused, and nothing else by default', () => {
-		const mobile = filled('native');
-		expect(mobile.toInput()).toMatchObject({
-			keep_signed_in: true,
-			refresh_token_idle_lifetime: 180 * 24 * 60 * 60
-		});
-		for (const profile of ['web', 'spa', 'desktop'] as const) {
-			expect(filled(profile).toInput().keep_signed_in).toBe(false);
+	it.each(['web', 'spa', 'native', 'desktop'] as const)(
+		'keeps a new %s app signed in for six months unused',
+		(profile) => {
+			expect(filled(profile).toInput().refresh_token_idle_lifetime).toBe(180 * 24 * 60 * 60);
 		}
-	});
-
-	it.each([
-		{
-			name: 'turning it on starts at six months',
-			on: true,
-			idle: '14',
-			refresh: '30',
-			want: '180'
-		},
-		{
-			name: 'turning it on keeps a choice already set',
-			on: true,
-			idle: '30',
-			refresh: '30',
-			want: '30'
-		},
-		{
-			name: 'turning it off keeps days within the sign-in',
-			on: false,
-			idle: '180',
-			refresh: '30',
-			want: '14'
-		},
-		{ name: 'turning it off keeps days that fit', on: false, idle: '7', refresh: '30', want: '7' },
-		{ name: 'turning it off with a short sign-in', on: false, idle: '180', refresh: '5', want: '5' }
-	])('$name', ({ on, idle, refresh, want }) => {
-		const form = filled();
-		form.refreshIdleDays = idle;
-		form.refreshDays = refresh;
-		form.input.keep_signed_in = on;
-		form.keepSignedIn(on);
-
-		expect(form.refreshIdleDays).toBe(want);
-	});
+	);
 
 	it('offers the days the API set among the unused choices', () => {
 		expect(unusedChoices('180').map((choice) => choice.value)).toEqual([

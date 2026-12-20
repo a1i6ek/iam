@@ -10,9 +10,8 @@
 		Button,
 		ConfirmDialog,
 		DangerZone,
-		TabList,
-		notify,
-		type Tab
+		Disclosure,
+		notify
 	} from '#lib/components/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { typedConfirmation } from '#lib/utils/format.js';
@@ -20,12 +19,13 @@
 	import { ApplicationForm } from './form.svelte';
 	import GeneralSection from './settings/GeneralSection.svelte';
 	import GrantsSection from './settings/GrantsSection.svelte';
-	import LifetimesSection from './settings/LifetimesSection.svelte';
 	import MobileAppSection from './settings/MobileAppSection.svelte';
 	import NativeSignInSection from './settings/NativeSignInSection.svelte';
 	import RedirectsSection from './settings/RedirectsSection.svelte';
 	import RolesSection from './settings/RolesSection.svelte';
 	import SignInSection from './settings/SignInSection.svelte';
+	import StayingSignedInSection from './settings/StayingSignedInSection.svelte';
+	import TokenLifetimesSection from './settings/TokenLifetimesSection.svelte';
 
 	type Props = { application: Application; editable: boolean };
 
@@ -35,25 +35,11 @@
 	const form = new ApplicationForm();
 
 	let saving = $state(false);
-	let part = $state('general');
+	/** Developers' settings, folded away until wanted. */
+	let advanced = $state(false);
+	const machine = $derived(application.profile === 'machine');
+	const native = $derived(application.profile === 'native' || application.profile === 'desktop');
 
-	/** The settings in parts, each what one profile has; a save sends every part. */
-	const parts = $derived.by<Tab[]>(() => {
-		const profile = application.profile;
-		if (profile === 'machine') {
-			return [
-				{ value: 'general', label: 'General', icon: 'ri-information-line' },
-				{ value: 'tokens', label: 'Tokens', icon: 'ri-timer-line' }
-			];
-		}
-		return [
-			{ value: 'general', label: 'General', icon: 'ri-information-line' },
-			{ value: 'redirects', label: 'Redirects', icon: 'ri-arrow-go-back-line' },
-			{ value: 'sign-in', label: 'Sign-in', icon: 'ri-login-box-line' },
-			{ value: 'tokens', label: 'Tokens', icon: 'ri-timer-line' },
-			{ value: 'roles', label: 'Roles', icon: 'ri-shield-user-line' }
-		];
-	});
 	let confirmingDelete = $state(false);
 	let deleting = $state(false);
 
@@ -99,26 +85,38 @@
 	<!-- The fieldset is made again per application: Chrome does not lay a fieldset's container-query
 	     sections out again when siblings between them are removed. -->
 	{#key application.id}
-		<TabList tabs={parts} bind:value={part} label="Settings" />
+		<!-- What most people change, then what developers do, folded away: one page, one save. -->
 		<fieldset disabled={!editable}>
-			{#if part === 'general'}
-				<GeneralSection {form} />
-			{:else if part === 'redirects'}
+			<GeneralSection {form} />
+			{#if !machine}
 				<RedirectsSection {form} />
-			{:else if part === 'sign-in'}
 				<SignInSection {form} />
-				{#if form.input.profile === 'native' || form.input.profile === 'desktop'}
+				<StayingSignedInSection {form} />
+			{/if}
+
+			<Disclosure
+				title="Advanced"
+				description={machine
+					? 'How long its tokens last.'
+					: native
+						? 'Grants and scopes, token lifetimes, roles in tokens, native sign-in and app builds.'
+						: 'Grants and scopes, token lifetimes and roles in tokens.'}
+				bind:open={advanced}
+			>
+				{#if !machine}
+					<GrantsSection {form} />
+				{/if}
+				<TokenLifetimesSection {form} />
+				{#if !machine}
+					<RolesSection {form} current={application} />
+				{/if}
+				{#if native}
 					<NativeSignInSection {form} />
 				{/if}
 				{#if form.input.profile === 'native'}
 					<MobileAppSection {form} />
 				{/if}
-				<GrantsSection {form} />
-			{:else if part === 'tokens'}
-				<LifetimesSection {form} />
-			{:else if part === 'roles'}
-				<RolesSection {form} current={application} />
-			{/if}
+			</Disclosure>
 		</fieldset>
 	{/key}
 

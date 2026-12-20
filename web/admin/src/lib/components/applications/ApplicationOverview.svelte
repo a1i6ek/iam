@@ -56,7 +56,7 @@
 
 	<aside>
 		<Facts title="Details">
-			<Fact label="Credential" onclick={() => onTab('credentials')} action="Manage its credential">
+			<Fact label="Credential" onclick={() => onTab('connect')} action="Manage its credential">
 				<Badge tone={credential.tone}>{credential.label}</Badge>
 			</Fact>
 			{#if !machine}

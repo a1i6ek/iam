@@ -103,17 +103,13 @@ type Application struct {
 	PlayIntegrityVerificationKey string        `gorm:"size:512;not null;default:''" json:"play_integrity_verification_key"`
 	PlayIntegrityDeviceVerdict   DeviceVerdict `gorm:"type:varchar(16);not null;default:'device';check:chk_applications_play_integrity_device_verdict,play_integrity_device_verdict IN ('basic','device','strong')" json:"play_integrity_device_verdict"`
 
-	AccessTokenLifetime  int `gorm:"not null" json:"access_token_lifetime"`
-	IDTokenLifetime      int `gorm:"not null" json:"id_token_lifetime"`
-	RefreshTokenLifetime int `gorm:"not null" json:"refresh_token_lifetime"`
-	// RefreshTokenIdleLifetime ends a refresh family unused for that long,
-	// within its absolute RefreshTokenLifetime.
+	AccessTokenLifetime int `gorm:"not null" json:"access_token_lifetime"`
+	IDTokenLifetime     int `gorm:"not null" json:"id_token_lifetime"`
+	// RefreshTokenIdleLifetime is how long people stay signed in to the
+	// application unused (ADR 0037): an application with the refresh_token
+	// grant gets a refresh token at every sign-in, and each lasts this long
+	// from its issue, so a family in use goes on until it is revoked.
 	RefreshTokenIdleLifetime int `gorm:"not null" json:"refresh_token_idle_lifetime"`
-	// KeepSignedIn keeps people signed in until they sign out (ADR 0036): a
-	// refresh token comes with every sign-in, offline_access asked or not,
-	// and its family has no absolute end, only RefreshTokenIdleLifetime,
-	// counted again from each use. RefreshTokenLifetime then goes unused.
-	KeepSignedIn bool `gorm:"not null;default:false" json:"keep_signed_in"`
 
 	// IDTokenSigningAlg signs the application's ID tokens and logout tokens
 	// (id_token_signed_response_alg): RS256, which every client accepts,
@@ -226,7 +222,6 @@ func NewApplication(profile Profile) Application {
 		PlayIntegrityDeviceVerdict: VerdictDevice,
 		AccessTokenLifetime:        DefaultAccessTokenLifetime,
 		IDTokenLifetime:            DefaultIDTokenLifetime,
-		RefreshTokenLifetime:       DefaultRefreshTokenLifetime,
 		RefreshTokenIdleLifetime:   DefaultRefreshTokenIdleLifetime,
 		GrantTypes:                 []string{GrantAuthorizationCode, GrantRefreshToken},
 		Scopes:                     []string{ScopeOpenID, ScopeProfile, ScopePhone, ScopeEmail},
@@ -236,10 +231,6 @@ func NewApplication(profile Profile) Application {
 	switch profile {
 	case ProfileWeb:
 		app.TokenAuthMethod = AuthClientSecretBasic
-	case ProfileNative:
-		// A phone's app keeps its person signed in, as people expect of one.
-		app.KeepSignedIn = true
-		app.RefreshTokenIdleLifetime = DefaultKeptSignInIdleLifetime
 	case ProfileDesktop:
 		// A command line or a TV may have no browser of its own.
 		app.GrantTypes = append(app.GrantTypes, GrantDeviceCode)
@@ -287,16 +278,12 @@ const (
 	// DefaultAccessTokenLifetime is short: an API checks an access token on
 	// its own, so a revoked one is only refused by this server's endpoints
 	// until it expires.
-	DefaultAccessTokenLifetime  = 10 * 60
-	DefaultIDTokenLifetime      = 60 * 60
-	DefaultRefreshTokenLifetime = 30 * 24 * 60 * 60
-	// DefaultRefreshTokenIdleLifetime is how long a refresh family may go
-	// unused before it ends, whatever is left of its absolute lifetime.
-	DefaultRefreshTokenIdleLifetime = 14 * 24 * 60 * 60
-	// DefaultKeptSignInIdleLifetime is how long an application that keeps
-	// people signed in may go unopened before they sign in again: six
-	// months, as Telegram ends a session unused for that long.
-	DefaultKeptSignInIdleLifetime = 180 * 24 * 60 * 60
+	DefaultAccessTokenLifetime = 10 * 60
+	DefaultIDTokenLifetime     = 60 * 60
+	// DefaultRefreshTokenIdleLifetime is how long an application may go
+	// unopened before its person signs in again: six months, as Telegram
+	// ends a session unused for that long.
+	DefaultRefreshTokenIdleLifetime = 180 * 24 * 60 * 60
 )
 
 // MaxAccessTokenLifetime is the longest an access token lives, an
@@ -304,10 +291,10 @@ const (
 const MaxAccessTokenLifetime = 60 * 60
 
 const (
-	minTokenLifetime        = 60
-	maxAccessTokenLifetime  = MaxAccessTokenLifetime
-	maxIDTokenLifetime      = 24 * 60 * 60
-	maxRefreshTokenLifetime = 365 * 24 * 60 * 60
+	minTokenLifetime            = 60
+	maxAccessTokenLifetime      = MaxAccessTokenLifetime
+	maxIDTokenLifetime          = 24 * 60 * 60
+	maxRefreshTokenIdleLifetime = 365 * 24 * 60 * 60
 )
 
 func (a Application) ResponseTypes() []string {
@@ -436,12 +423,6 @@ func (a *Application) Normalize() {
 
 	a.GrantTypes = ordered(a.GrantTypes, GrantTypes)
 	a.Scopes = ordered(a.Scopes, Scopes)
-	// Staying signed in is refresh tokens: without the grant, there is none,
-	// and the unused lifetime goes back within the absolute one.
-	if a.KeepSignedIn && !slices.Contains(a.GrantTypes, GrantRefreshToken) {
-		a.KeepSignedIn = false
-		a.RefreshTokenIdleLifetime = min(a.RefreshTokenIdleLifetime, a.RefreshTokenLifetime)
-	}
 	a.RedirectURIs = tidyURIs(a.RedirectURIs)
 	a.PostLogoutRedirectURIs = tidyURIs(a.PostLogoutRedirectURIs)
 	a.AllowedOrigins = tidyOrigins(a.AllowedOrigins)
@@ -572,8 +553,7 @@ func (a Application) Validate() error {
 	}{
 		{"access_token_lifetime", a.AccessTokenLifetime, a.maxAccessTokenLifetime()},
 		{"id_token_lifetime", a.IDTokenLifetime, maxIDTokenLifetime},
-		{"refresh_token_lifetime", a.RefreshTokenLifetime, maxRefreshTokenLifetime},
-		{"refresh_token_idle_lifetime", a.RefreshTokenIdleLifetime, a.maxRefreshTokenIdleLifetime()},
+		{"refresh_token_idle_lifetime", a.RefreshTokenIdleLifetime, maxRefreshTokenIdleLifetime},
 	}
 	for _, lifetime := range lifetimes {
 		if lifetime.value < minTokenLifetime || lifetime.value > lifetime.max {
@@ -582,15 +562,6 @@ func (a Application) Validate() error {
 	}
 
 	return nil
-}
-
-// maxRefreshTokenIdleLifetime is the absolute lifetime, which the idle one
-// cannot outlast, or a year where there is none (KeepSignedIn).
-func (a Application) maxRefreshTokenIdleLifetime() int {
-	if a.KeepSignedIn {
-		return maxRefreshTokenLifetime
-	}
-	return a.RefreshTokenLifetime
 }
 
 // checkRedirectURI enforces RFC 9700 and the profile: absolute, no fragment or

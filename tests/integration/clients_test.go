@@ -484,16 +484,17 @@ func TestLiveAnIdleRefreshFamilyEnds(t *testing.T) {
 	}
 
 	idleAt, endsAt := idle(first)
-	if d := time.Until(idleAt); d < 59*time.Minute || d > 61*time.Minute || !idleAt.Before(endsAt) {
-		t.Errorf("the first token goes idle in %v (family ends %v), want an hour", d, endsAt)
+	if d := time.Until(idleAt); d < 59*time.Minute || d > 61*time.Minute || !idleAt.Equal(endsAt) {
+		t.Errorf("the first token goes idle in %v (ends %v), want an hour, both alike", d, endsAt)
 	}
 
 	second := f.refresh(first)
 	if second.status != http.StatusOK {
 		t.Fatalf("refreshing = %d %v", second.status, second.body)
 	}
-	if nextIdle, nextEnd := idle(second.str("refresh_token")); nextIdle.Before(idleAt) || !nextEnd.Equal(endsAt) {
-		t.Errorf("after a rotation: idle %v (was %v), end %v (was %v); want the idle moved on, the end kept", nextIdle, idleAt, nextEnd, endsAt)
+	// A family has no fixed end (ADR 0037): each use moves both on.
+	if nextIdle, nextEnd := idle(second.str("refresh_token")); !nextIdle.After(idleAt) || !nextEnd.After(endsAt) {
+		t.Errorf("after a rotation: idle %v (was %v), end %v (was %v); want both moved on", nextIdle, idleAt, nextEnd, endsAt)
 	}
 
 	// Unused past its idle expiry, the token is refused.

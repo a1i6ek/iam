@@ -1,0 +1,49 @@
+<script lang="ts">
+	import { FormSection, Input, Select } from '#lib/components/ui/index.js';
+	import type { ApplicationForm } from '../form.svelte';
+
+	type Props = { form: ApplicationForm };
+
+	let { form }: Props = $props();
+
+	const algorithms = [
+		{ value: 'RS256', label: 'RS256', description: 'What every OpenID Connect client accepts' },
+		{ value: 'PS256', label: 'PS256', description: 'RSA with PSS padding' },
+		{ value: 'ES256', label: 'ES256', description: 'P-256: smaller tokens' }
+	];
+</script>
+
+<FormSection
+	title="Token lifetimes"
+	description="For developers: how long the tokens the application is given are valid. Short is safer; a signed-in app renews them on its own."
+>
+	<div class="pair">
+		<Input
+			label="Access token"
+			bind:value={form.accessMinutes}
+			type="number"
+			min="1"
+			max={form.machine ? 15 : 60}
+			suffix="minutes"
+		/>
+		{#if !form.machine}
+			<Input label="ID token" bind:value={form.idMinutes} type="number" min="1" suffix="minutes" />
+		{/if}
+	</div>
+	{#if !form.machine}
+		<Select
+			label="ID tokens signed with"
+			bind:value={form.input.id_token_signed_response_alg}
+			options={algorithms}
+			hint="Its logout tokens are signed the same way."
+		/>
+	{/if}
+</FormSection>
+
+<style>
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: var(--space-3);
+	}
+</style>

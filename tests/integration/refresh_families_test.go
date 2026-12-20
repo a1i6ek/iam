@@ -9,39 +9,40 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An application that keeps people signed in gives a refresh token at every
-// sign-in, offline_access asked or not, and its family has no absolute end:
-// each use moves it on by the idle lifetime. Unused for that long, or once
-// revoked, it ends like any other.
+// An application with the refresh_token grant gives a refresh token at every
+// sign-in, offline_access asked or not, and its family has no fixed end:
+// each use moves it on by the idle lifetime (ADR 0037). Unused for that
+// long, replayed or revoked, it ends.
 func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 	t.Parallel()
 
 	withoutOffline := url.Values{"scope": {"openid profile email"}}
 
-	t.Run("off, a sign-in without offline_access has no refresh token", func(t *testing.T) {
+	t.Run("without the refresh_token grant, a sign-in has no refresh token", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)
+		f.s.changeApplication(f.clientID, func(app *model.Application) {
+			app.GrantTypes = []string{model.GrantAuthorizationCode}
+		})
 
 		verifier, challenge := pkce(t)
 		tokens := f.exchange(f.signInWith(f.s.browser(), challenge, withoutOffline).Query().Get("code"), verifier)
 		if got := tokens.str("refresh_token"); got != "" {
-			t.Errorf("a refresh token was given without offline_access or keep_signed_in")
+			t.Errorf("a refresh token was given without the refresh_token grant or offline_access")
 		}
 	})
 
-	t.Run("on, every sign-in has one, and each use moves its end on", func(t *testing.T) {
+	t.Run("every sign-in has one, and each use moves its end on", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)
 		f.s.changeApplication(f.clientID, func(app *model.Application) {
-			app.KeepSignedIn = true
-			app.RefreshTokenLifetime = 3600 // unused when keeping people signed in
 			app.RefreshTokenIdleLifetime = 30 * 24 * 3600
 		})
 
 		verifier, challenge := pkce(t)
 		first := f.exchange(f.signInWith(f.s.browser(), challenge, withoutOffline).Query().Get("code"), verifier).str("refresh_token")
 		if first == "" {
-			t.Fatal("keeping people signed in gave no refresh token")
+			t.Fatal("a sign-in without offline_access gave no refresh token")
 		}
 
 		row := func(token string) model.RefreshToken {
@@ -59,7 +60,7 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		month := 30 * 24 * time.Hour
 		start := row(first)
 		if !near(start.ExpiresAt, month) || start.IdleExpiresAt == nil || !start.IdleExpiresAt.Equal(start.ExpiresAt) {
-			t.Fatalf("the first token ends %v (idle %v), want a month from now, not the hour of refresh_token_lifetime", start.ExpiresAt, start.IdleExpiresAt)
+			t.Fatalf("the first token ends %v (idle %v), want a month from now", start.ExpiresAt, start.IdleExpiresAt)
 		}
 
 		// A family begun a month ago, still in use: its next token lasts a
@@ -86,10 +87,9 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		}
 	})
 
-	t.Run("on, a replayed token still ends the family", func(t *testing.T) {
+	t.Run("a replayed token still ends the family", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)
-		f.s.changeApplication(f.clientID, func(app *model.Application) { app.KeepSignedIn = true })
 
 		verifier, challenge := pkce(t)
 		first := f.exchange(f.signInWith(f.s.browser(), challenge, withoutOffline).Query().Get("code"), verifier).str("refresh_token")
@@ -103,6 +103,37 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		}
 		if after := f.refresh(second); after.status != http.StatusBadRequest || after.str("error") != "invalid_grant" {
 			t.Errorf("the family after a replay = %d %v, want invalid_grant", after.status, after.body)
+		}
+	})
+
+	// Every application gets a refresh token, so signing the browser out
+	// signs out what was signed in through it, there and then. A token the
+	// application was granted offline_access for outlives it, as OpenID
+	// Connect intends (Core §11).
+	t.Run("signing out ends what was signed in through the browser, not offline access", func(t *testing.T) {
+		t.Parallel()
+		f := newOAuthFixture(t)
+		b := f.s.browser()
+
+		verifier, challenge := pkce(t)
+		online := f.exchange(f.signInWith(b, challenge, withoutOffline).Query().Get("code"), verifier)
+		offlineVerifier, offlineChallenge := pkce(t)
+		back := b.visit(f.authorizeURL(offlineChallenge, nil))
+		offline := f.exchange(back.Query().Get("code"), offlineVerifier)
+		if online.str("refresh_token") == "" || offline.str("refresh_token") == "" {
+			t.Fatalf("refresh tokens: %v and %v, want one each", online.body, offline.body)
+		}
+
+		b.visit(f.s.root + "/oauth2/logout?" + url.Values{"id_token_hint": {online.str("id_token")}}.Encode())
+
+		if after := f.refresh(online.str("refresh_token")); after.status != http.StatusBadRequest || after.str("error") != "invalid_grant" {
+			t.Errorf("a refresh after signing out = %d %v, want invalid_grant", after.status, after.body)
+		}
+		if f.active(online.str("access_token")) {
+			t.Error("its access token is still active after signing out")
+		}
+		if kept := f.refresh(offline.str("refresh_token")); kept.status != http.StatusOK {
+			t.Errorf("an offline_access refresh after signing out = %d %v, want it kept", kept.status, kept.body)
 		}
 	})
 }

@@ -30,7 +30,7 @@ func TestFlowRequestApplyToCreating(t *testing.T) {
 					return errors.New("a new flow made itself the default")
 				case f.IsEnabled:
 					return errors.New("a new flow offered itself before anyone turned it on")
-				case !f.RenewSessions || f.SessionLifetimeHours != 24*180:
+				case f.SessionLifetimeHours != 24*180:
 					return errors.New("a new flow does not keep people signed in for six months unused")
 				}
 				return nil
@@ -81,12 +81,7 @@ func TestFlowRequestApplyToCreating(t *testing.T) {
 			want:    "a flow must ask for at least one of: email_code, password, social, phone_code",
 		},
 		{
-			name:    "a fixed session that lasts a year",
-			request: flowRequest{Name: new("Staff"), RenewSessions: new(false), SessionLifetimeHours: new(24 * 365)},
-			want:    "session_lifetime_hours must be between 1 and 2160",
-		},
-		{
-			name:    "a renewing session unused for more than a year",
+			name:    "a session unused for more than a year",
 			request: flowRequest{Name: new("Staff"), SessionLifetimeHours: new(24*365 + 1)},
 			want:    "session_lifetime_hours must be between 1 and 8760",
 		},

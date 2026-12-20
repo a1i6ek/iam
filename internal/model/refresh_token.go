@@ -31,13 +31,13 @@ type RefreshToken struct {
 	AuthenticatedAt time.Time  `gorm:"not null"`
 	Methods         StringList `gorm:"type:jsonb;serializer:json"`
 
-	// ExpiresAt is the family's: a rotated token keeps its predecessor's, so
-	// rotating cannot keep a session alive for ever, unless its application
-	// keeps people signed in (KeepSignedIn), when each use moves it on.
+	// ExpiresAt is when this token ends unused: its issue time and the
+	// application's idle lifetime, so each use moves the family on (ADR 0037).
+	// A token from before that may end sooner, at its family's fixed end.
 	ExpiresAt time.Time `gorm:"not null;index"`
-	// IdleExpiresAt is when this token ends if it is not used first: its
-	// issue time and the application's idle lifetime, never past ExpiresAt.
-	// Nil for a token from before there was one.
+	// IdleExpiresAt is when this token ends if it is not used first, never
+	// past ExpiresAt: the same for a token issued now. Nil for a token from
+	// before there was one.
 	IdleExpiresAt *time.Time
 	// The partial index finds the rows still holding a sealed successor, so
 	// clearing them every RefreshReuseGrace reads only those.

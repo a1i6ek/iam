@@ -26,8 +26,7 @@ export class ApplicationForm {
 	hasPlayDecryptionKey = $state(false);
 	accessMinutes = $state('60');
 	idMinutes = $state('60');
-	refreshDays = $state('30');
-	refreshIdleDays = $state('14');
+	refreshIdleDays = $state('180');
 	kind = $derived(profiles[this.input.profile]);
 	/** A machine client has no user: nothing to redirect and no ID token. */
 	machine = $derived(this.input.profile === 'machine');
@@ -55,19 +54,7 @@ export class ApplicationForm {
 				: false;
 		this.accessMinutes = String(Math.round(input.access_token_lifetime / MINUTE));
 		this.idMinutes = String(Math.round(input.id_token_lifetime / MINUTE));
-		this.refreshDays = String(Math.round(input.refresh_token_lifetime / DAY));
 		this.refreshIdleDays = String(Math.round(input.refresh_token_idle_lifetime / DAY));
-	}
-
-	/** Turning it on starts at six months unused unless one of the choices is set; turning it off
-	    keeps the unused days within the days a sign-in lasts. */
-	keepSignedIn(on: boolean): void {
-		const days = Number(this.refreshIdleDays);
-		if (on) {
-			if (!UNUSED_DAYS.some((choice) => choice.days === days)) this.refreshIdleDays = '180';
-		} else if (!(days >= 1 && days <= Number(this.refreshDays))) {
-			this.refreshIdleDays = String(Math.min(14, Number(this.refreshDays) || 14));
-		}
 	}
 
 	setGrant(grant: GrantType, on: boolean): void {
@@ -111,7 +98,6 @@ export class ApplicationForm {
 			play_integrity_verification_key: verification,
 			access_token_lifetime: Number(this.accessMinutes) * MINUTE,
 			id_token_lifetime: Number(this.idMinutes) * MINUTE,
-			refresh_token_lifetime: Number(this.refreshDays) * DAY,
 			refresh_token_idle_lifetime: Number(this.refreshIdleDays) * DAY
 		};
 	}
@@ -125,8 +111,8 @@ const UNUSED_DAYS = [
 	{ days: 365, label: '1 year' }
 ];
 
-/** How long unused before signing in again, for someone kept signed in: the usual choices, and the
-    days set, if the API was given another number. */
+/** How long unused before signing in again: the usual choices, and the days set, if the API was
+    given another number. */
 export function unusedChoices(
 	current: string
 ): { value: string; label: string; description?: string }[] {

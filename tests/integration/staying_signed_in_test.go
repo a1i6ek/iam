@@ -150,49 +150,33 @@ func TestLiveSessionsRenewWhileInUse(t *testing.T) {
 		}
 	})
 
-	t.Run("a flow that does not renew keeps the end it gave", func(t *testing.T) {
+	t.Run("a session from before sessions renewed keeps the end it was given", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)
-		var flows struct {
-			Flows []struct {
-				ID        string `json:"id"`
-				IsDefault bool   `json:"is_default"`
-			} `json:"flows"`
-		}
-		f.super.must(http.StatusOK, http.MethodGet, "/login-flows", nil, &flows)
-		for _, flow := range flows.Flows {
-			if flow.IsDefault {
-				f.super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+flow.ID, map[string]any{
-					"renew_sessions": false, "session_lifetime_hours": 24 * 14,
-				}, nil)
-			}
-		}
-
 		laptop := f.s.browser()
 		_, challenge := pkce(t)
 		f.signIn(laptop, challenge)
 		id := currentSession(t, laptop)
-		if row := f.sessionRow(id); row.RenewFor != 0 || !within(row.ExpiresAt, 14*24*time.Hour) {
-			t.Fatalf("a session of a flow that does not renew: renews for %d, ends %v; want 0 and two weeks", row.RenewFor, row.ExpiresAt)
+		if err := f.s.db.Exec("UPDATE user_sessions SET renew_for = 0, last_used_at = NULL WHERE id = ?", id).Error; err != nil {
+			t.Fatal(err)
 		}
 
 		f.setSessionTimes(id, 24*time.Hour, 2*time.Hour, time.Hour)
 		f.authorizeWith(laptop)
 		if row := f.sessionRow(id); !within(row.ExpiresAt, time.Hour) {
-			t.Errorf("a session that does not renew was moved to %v", row.ExpiresAt)
+			t.Errorf("an old session that does not renew was moved to %v", row.ExpiresAt)
 		}
 
 		// Its lifetime runs from its sign-in, however recently it was used.
-		f.setSessionTimes(id, 15*24*time.Hour, time.Minute, time.Hour)
+		f.setSessionTimes(id, 181*24*time.Hour, time.Minute, time.Hour)
 		if back, _ := f.authorizeWith(laptop); !strings.HasPrefix(back.String(), testSignInURL+"/login?") {
-			t.Errorf("a fixed session past its lifetime sent the browser to %s, want the sign-in page", back)
+			t.Errorf("an old session past its lifetime sent the browser to %s, want the sign-in page", back)
 		}
 	})
 
 	t.Run("an application refreshing renews the session it began in", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)
-		f.s.changeApplication(f.clientID, func(app *model.Application) { app.KeepSignedIn = true })
 		phone := f.s.browser()
 		verifier, challenge := pkce(t)
 		refresh := f.exchange(f.signIn(phone, challenge).Query().Get("code"), verifier).str("refresh_token")
