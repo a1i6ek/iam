@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# my-app: the account, signed in at the issuer as the "my" client. Context: the repository root, since the app
+# iam-my: the account, signed in at the issuer as the "my" client. Context: the repository root, since the app
 # imports ../../i18n.
-#   docker build -f web/my/Dockerfile --build-arg ORIGIN=https://my.example.com -t my-app .
+#   docker build -f web/my/Dockerfile --build-arg ORIGIN=https://my.example.com -t iam-my .
 
 FROM oven/bun:1.4.2-alpine AS build
 # The app's own address, built in: adapter-node does not read it at run time.
@@ -17,7 +17,7 @@ RUN ORIGIN="${ORIGIN}" bun run build \
 
 FROM node:24-alpine
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="my-app" \
+LABEL org.opencontainers.image.title="iam-my" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app

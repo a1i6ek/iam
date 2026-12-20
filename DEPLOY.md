@@ -5,9 +5,9 @@ One Linux machine. Docker runs the API and the three apps
 server's own, installed and run however you like.
 
 ```
-internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  auth-app  ─▶ iam-server:8080 (auth) ─┐
-                       ├─▶ 127.0.0.1:3002  my-app    ─▶ iam-server:8081 (my)   ├─┐
-                       └─▶ 127.0.0.1:3001  admin-app ─▶ iam-server:8082 (admin)┘ │
+internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  iam-auth  ─▶ iam-server:8080 (auth) ─┐
+                       ├─▶ 127.0.0.1:3002  iam-my    ─▶ iam-server:8081 (my)   ├─┐
+                       └─▶ 127.0.0.1:3001  iam-admin ─▶ iam-server:8082 (admin)┘ │
                                                                                   │
           Postgres, Redis on the host (host.docker.internal) ◀────────────────────┘
           Prometheus scrapes 127.0.0.1:9464
@@ -217,9 +217,13 @@ changes with it. Before `make docker-up`:
 - **Rename every setting** in `.env.prod` from `ID_` to `IAM_`
   (`sed -i 's/^ID_/IAM_/' .env.prod`); the values stay, the secret key
   exactly. A setting still named `ID_` is not read.
-- **Stop the old stack** first: its project was `id-service`, so
-  `docker compose -p id-service down`. The API's image and container are
-  now `iam-server`, and the network `iam`, on the same 172.30.0.0/24.
+- **Take the old stack down** first: `docker compose -p id-service down`.
+  Its network holds the same 172.30.0.0/24 and its apps the same ports, so
+  until then compose stops with "Pool overlaps with other one on this
+  address space"; `make docker-up` checks for it and says so. The
+  containers and images are now `iam-server`, `iam-auth`, `iam-my` and
+  `iam-admin` (were `id-server`, `auth-app`, `my-app`, `admin-app`), the
+  compose project `iam-service` and its network `iam`.
 - **Everyone signs in again**, once: the cookies are named `iam_…`.
 - **The system APIs are `urn:iam:admin-api` and `urn:iam:my-api`**; the
   database is renamed on start (changelog 5), with the tokens and requests
@@ -324,7 +328,7 @@ suspected leak (ADR 0007):
    `IAM_SECRET_KEY` (`openssl rand -base64 32`).
 3. `make docker-up`: the server seals new secrets under the new key and still
    opens the old ones.
-4. `docker compose exec iam-server /app/id keys reseal`: it seals every stored secret
+4. `docker compose exec iam-server /app/iam keys reseal`: it seals every stored secret
    again under the new key, in batches, and says how many in each table. It
    can be stopped and run again.
 5. Empty `IAM_OLD_SECRET_KEYS` and `make docker-up` again. The old key opens
@@ -354,7 +358,7 @@ request.
 
 ```sh
 make docker-ps                         # every container healthy, with its address
-make docker-logs service=iam-server           # the API's log
+make docker-logs service=iam-server    # the API's log
 curl -sI https://auth.example.com/.well-known/openid-configuration   # 200, with HSTS
 ```
 
