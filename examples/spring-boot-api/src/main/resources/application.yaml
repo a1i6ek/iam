@@ -1,0 +1,41 @@
+# Every value comes from the environment, or from .env beside this project
+# (copy .env.example). Nothing here is a secret.
+spring:
+  application:
+    name: iam-example-api
+  config:
+    import: optional:file:.env[.properties]
+  security:
+    oauth2:
+      client:
+        # This API's own machine client in IAM, used only to exchange a
+        # caller's token for one for IAM's My API (RFC 8693).
+        registration:
+          my-api:
+            provider: iam
+            client-id: ${IAM_CLIENT_ID}
+            client-secret: ${IAM_CLIENT_SECRET}
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: urn:ietf:params:oauth:grant-type:token-exchange
+        provider:
+          iam:
+            # Discovery: endpoints and keys from <issuer>/.well-known/openid-configuration.
+            issuer-uri: ${IAM_ISSUER}
+
+server:
+  address: 127.0.0.1
+  port: ${PORT:8071}
+
+iam:
+  issuer: ${IAM_ISSUER}
+  # This API's identifier, registered under APIs in IAM: the aud its tokens carry.
+  audience: ${API_AUDIENCE}
+  # IAM's private My API listener (IAM_MY_ADDR): reached from servers beside IAM only.
+  my-api-url: ${IAM_MY_API_URL}
+  cors-origins: ${CORS_ORIGINS:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,7 @@
+{
+  "IAM_ISSUER": "http://localhost:5173",
+  "IAM_CLIENT_ID": "<the Mobile app's client ID in IAM>",
+  "IAM_REDIRECT_URI": "com.example.iamexamples:/callback",
+  "API_URL": "http://localhost:8070",
+  "API_AUDIENCE": "urn:examples:api"
+}

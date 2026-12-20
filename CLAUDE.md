@@ -72,6 +72,9 @@ internal/             layered, each importing only what is left of it
 tests/integration/    the whole server over HTTP (TestLive…)
 i18n/                 the text that ships: id/ (sign-in, en/ru/ky), admin/ (problems, en)
 web/<app>/            an independent SvelteKit app each; nothing shared
+examples/             integration examples, apps of their own (Go, Spring
+                      Boot, SvelteKit, React, Flutter): outside make check,
+                      CI's examples job runs each one's checks
 docs/                 clients.md, threat-model.md, adr/ (never rewritten)
 ```
 

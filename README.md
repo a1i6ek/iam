@@ -135,14 +135,15 @@ of their own, with `.env.prod`, beside your own Postgres, Redis and nginx (`DEPL
 
 ## Endpoints and design notes
 
-| Where                               | What                                           |
-| ----------------------------------- | ---------------------------------------------- |
-| `/.well-known/openid-configuration` | Discovery: every endpoint and what it supports |
-| `/.well-known/jwks.json`            | The public signing keys                        |
-| `docs/clients.md`                   | Integrating each kind of application           |
-| `docs/threat-model.md`              | What is protected, and how                     |
-| `docs/adr/`                         | Why things are the way they are                |
-| `DEPLOY.md`                         | A server, from DNS to backups                  |
+| Where                               | What                                                     |
+| ----------------------------------- | -------------------------------------------------------- |
+| `/.well-known/openid-configuration` | Discovery: every endpoint and what it supports           |
+| `/.well-known/jwks.json`            | The public signing keys                                  |
+| `docs/clients.md`                   | Integrating each kind of application                     |
+| `examples/`                         | Working apps: Go, Spring Boot, SvelteKit, React, Flutter |
+| `docs/threat-model.md`              | What is protected, and how                               |
+| `docs/adr/`                         | Why things are the way they are                          |
+| `DEPLOY.md`                         | A server, from DNS to backups                            |
 
 The provider's endpoints, on the id origin:
 
