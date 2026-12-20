@@ -96,6 +96,8 @@ export const account = {
 		}),
 
 	endSession: (id: string) => request<void>(`/my/sessions/${encode(id)}`, { method: 'DELETE' }),
+	/** Signs out of every other browser and device; this one stays signed in. */
+	endOtherSessions: () => request<void>('/my/sessions', { method: 'DELETE' }),
 
 	applications: (fetch?: Fetch) =>
 		request<{ applications: ConnectedApplication[] }>('/my/connected-applications', {

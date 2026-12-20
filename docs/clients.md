@@ -35,6 +35,24 @@ token is rotated on each use. A token for an API is asked for with
 `resource=<the API's identifier>` (RFC 8707), at the authorization, PAR,
 token or device endpoint: one per request, and its `aud` is exactly that.
 
+### Staying signed in
+
+An application whose settings keep people signed in (Tokens tab; a new
+mobile app starts with it on, ADR 0036) gets a refresh token at every
+sign-in, without asking for `offline_access`. Keep it in the platform's
+secure storage; when the access token runs out (or an API answers 401),
+send it with `grant_type=refresh_token` and keep the new one it is
+answered with. The person stays signed in until they sign out, end the
+session, or leave the app unused for the time the panel sets. Any other
+application gets one only by asking for `offline_access`, which the panel
+must allow, and signs in again after its fixed lifetime.
+
+The browser's session at the sign-in pages renews the same way under a flow
+that renews sessions: each visit, refresh or account page moves its end on,
+so a person who keeps coming back is never asked to sign in again. Signing
+out, or ending the session from the account's devices, ends it, and the
+tokens issued in it, at once.
+
 ## Connecting
 
 The admin panel gives each application what it is connected with, as values

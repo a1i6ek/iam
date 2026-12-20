@@ -32,7 +32,8 @@ type RefreshToken struct {
 	Methods         StringList `gorm:"type:jsonb;serializer:json"`
 
 	// ExpiresAt is the family's: a rotated token keeps its predecessor's, so
-	// rotating cannot keep a session alive for ever.
+	// rotating cannot keep a session alive for ever, unless its application
+	// keeps people signed in (KeepSignedIn), when each use moves it on.
 	ExpiresAt time.Time `gorm:"not null;index"`
 	// IdleExpiresAt is when this token ends if it is not used first: its
 	// issue time and the application's idle lifetime, never past ExpiresAt.

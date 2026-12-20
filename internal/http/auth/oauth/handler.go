@@ -85,11 +85,20 @@ func (h *Handler) Authorize(c *gin.Context) {
 		h.serverError(c, err, "loading the user session failed")
 		return
 	}
+	var lasted time.Time
+	if current != nil {
+		lasted = current.Record.ExpiresAt
+	}
 
 	authorization, err := h.oauth.Authorize(ctx, params, current)
 	if err != nil {
 		h.serverError(c, err, "authorization failed")
 		return
+	}
+
+	// A session renewed in use keeps its cookie as long (ADR 0036).
+	if current != nil && current.Record.ExpiresAt.After(lasted) {
+		session.SetUser(c, cookie(c), current.Record.ExpiresAt, current.Record.RememberMe, h.secure)
 	}
 
 	// A session that has to pass a second factor first: the cookie names

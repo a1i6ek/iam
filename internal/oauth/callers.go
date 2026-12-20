@@ -137,6 +137,10 @@ func (s *Service) liveSession(ctx context.Context, sid string, user uuid.UUID) (
 	if record.UserID != user || !record.Active(s.now()) {
 		return nil, ErrTokenRefused
 	}
+	// The account app in use is the session in use (ADR 0036).
+	if _, err := s.store.RenewUserSession(ctx, record, s.now()); err != nil {
+		return nil, err
+	}
 
 	return record, nil
 }

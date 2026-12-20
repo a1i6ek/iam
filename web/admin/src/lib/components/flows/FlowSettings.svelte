@@ -64,15 +64,19 @@
 		if (creating && !slugTouched) draft.slug = freeSlug(slugFrom(name), taken);
 	}
 
-	const lifetimes: { value: string; label: string }[] = [
-		{ value: '1', label: 'One hour' },
-		{ value: '8', label: 'Eight hours, a working day' },
-		{ value: '24', label: 'One day' },
-		{ value: '168', label: 'One week' },
-		{ value: '336', label: 'Two weeks' },
-		{ value: '720', label: 'Thirty days' },
-		{ value: '2160', label: 'Ninety days' }
-	];
+	const lifetimes: { value: string; label: string; renews?: boolean }[] = $derived(
+		[
+			{ value: '1', label: 'One hour' },
+			{ value: '8', label: 'Eight hours, a working day' },
+			{ value: '24', label: 'One day' },
+			{ value: '168', label: 'One week' },
+			{ value: '336', label: 'Two weeks' },
+			{ value: '720', label: 'Thirty days' },
+			{ value: '2160', label: 'Ninety days' },
+			{ value: '4320', label: 'Six months', renews: true },
+			{ value: '8760', label: 'One year', renews: true }
+		].filter((one) => !one.renews || draft.renew_sessions)
+	);
 
 	// A length set some other way stays a choice rather than vanishing.
 	const lifetimeOptions = $derived(
@@ -249,8 +253,8 @@
 				onChange={(on) => toggle('social', on)}
 			/>
 			<SwitchField
-				label="Keep people signed in"
-				description="Sessions last after the browser closes, until people sign out or the session lifetime ends, as on most sites. Off: every session ends when the browser closes, for shared or kiosk computers."
+				label="Stay signed in after the browser closes"
+				description="The browser keeps the sign-in when it is closed, as on most sites; how long is set under Sessions. Off: every session ends when the browser closes, for shared or kiosk computers."
 				bind:checked={draft.allow_remember_me}
 			/>
 		</Panel>
@@ -325,12 +329,22 @@
 		</Panel>
 
 		<Panel title="Sessions" icon="ri-time-line">
+			<SwitchField
+				label="Stay signed in until signing out"
+				description="As Telegram does: each visit starts the time below again, so someone who keeps coming back is never asked to sign in again. Off: a sign-in ends that long after it was made, however often it is used."
+				bind:checked={draft.renew_sessions}
+				onChange={(on) => {
+					if (!on && draft.session_lifetime_hours > 24 * 90) draft.session_lifetime_hours = 24 * 90;
+				}}
+			/>
 			<Select
-				label="Stay signed in for"
+				label={draft.renew_sessions ? 'Sign out after not being used for' : 'Stay signed in for'}
 				value={String(draft.session_lifetime_hours)}
 				options={lifetimeOptions}
 				onChange={(value) => (draft.session_lifetime_hours = Number(value))}
-				hint="How long a sign-in lasts before it is asked for again."
+				hint={draft.renew_sessions
+					? 'Signing out, or ending the session from the account’s devices, ends it at once.'
+					: 'How long a sign-in lasts before it is asked for again.'}
 			/>
 		</Panel>
 	</fieldset>

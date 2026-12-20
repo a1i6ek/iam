@@ -340,7 +340,8 @@ describe('the account pages are usable without seeing them', () => {
 					ip: '203.0.113.7',
 					user_agent: 'Mozilla/5.0 (Macintosh) Chrome/140.0',
 					signed_in_at: '2026-10-01T10:00:00Z',
-					expires_at: '2026-11-01T10:00:00Z',
+					last_used_at: '2026-10-20T10:00:00Z',
+					expires_at: '2027-04-18T10:00:00Z',
 					current: true
 				},
 				{
@@ -348,7 +349,8 @@ describe('the account pages are usable without seeing them', () => {
 					ip: '',
 					user_agent: '',
 					signed_in_at: '2026-10-02T10:00:00Z',
-					expires_at: '2026-11-02T10:00:00Z',
+					last_used_at: '2026-10-02T10:00:00Z',
+					expires_at: '2027-03-31T10:00:00Z',
 					current: false
 				}
 			]

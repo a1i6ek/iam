@@ -44,6 +44,10 @@ type LoginFlow struct {
 	AllowEmailChange bool `gorm:"not null" json:"allow_email_change"`
 
 	SessionLifetimeHours int `gorm:"not null" json:"session_lifetime_hours"`
+	// RenewSessions counts SessionLifetimeHours from a session's last use
+	// rather than its sign-in (ADR 0036): someone who keeps coming back stays
+	// signed in until they sign out.
+	RenewSessions bool `gorm:"not null" json:"renew_sessions"`
 }
 
 func (LoginFlow) TableName() string {
@@ -157,7 +161,25 @@ func LoginStepSpecOf(step LoginStep) (LoginStepSpec, bool) {
 
 var proofSteps = []LoginStep{StepEmailCode, StepPassword, StepSocial, StepPhoneCode}
 
-const maxSessionLifetimeHours = 24 * 90
+// A session that ends a fixed time after its sign-in lasts at most ninety
+// days; one that renews, a year unused, the longest Telegram keeps one.
+const (
+	maxSessionLifetimeHours         = 24 * 90
+	maxRenewingSessionLifetimeHours = 24 * 365
+)
+
+// DefaultSessionLifetimeHours is six months unused, for a flow that renews
+// its sessions.
+const DefaultSessionLifetimeHours = 24 * 180
+
+// SessionRenewFor is a new session's RenewFor under the flow: its lifetime,
+// in seconds, when it renews sessions, zero when it does not.
+func (f LoginFlow) SessionRenewFor() int {
+	if !f.RenewSessions {
+		return 0
+	}
+	return f.SessionLifetimeHours * 60 * 60
+}
 
 // DefaultLoginFlow signs people in by their address or their number alike:
 // a phone code is offered once the Phone page sets up a channel to send it.
@@ -177,7 +199,9 @@ func DefaultLoginFlow() LoginFlow {
 		// account is used. Only seeds a fresh installation's flow and new
 		// ones; a stored flow keeps its own setting.
 		RequireVerifiedEmail: true,
-		SessionLifetimeHours: 24 * 14,
+		// Signed in until signing out, or six months away (ADR 0036).
+		SessionLifetimeHours: DefaultSessionLifetimeHours,
+		RenewSessions:        true,
 	}
 }
 
@@ -212,8 +236,12 @@ func (f LoginFlow) Validate() error {
 		return fmt.Errorf("require_second_factor needs the %s step", StepTOTP)
 	}
 
-	if f.SessionLifetimeHours < 1 || f.SessionLifetimeHours > maxSessionLifetimeHours {
-		return fmt.Errorf("session_lifetime_hours must be between 1 and %d", maxSessionLifetimeHours)
+	maxHours := maxSessionLifetimeHours
+	if f.RenewSessions {
+		maxHours = maxRenewingSessionLifetimeHours
+	}
+	if f.SessionLifetimeHours < 1 || f.SessionLifetimeHours > maxHours {
+		return fmt.Errorf("session_lifetime_hours must be between 1 and %d", maxHours)
 	}
 
 	if f.IsDefault && !f.IsEnabled {

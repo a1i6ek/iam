@@ -103,6 +103,8 @@ export type Session = {
 	expires_at: string;
 	id: string;
 	ip: string;
+	/** When it was last in use: renewed (at most an hour behind), or signed in. */
+	last_used_at: string;
 	signed_in_at: string;
 	user_agent: string;
 };

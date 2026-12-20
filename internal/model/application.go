@@ -109,6 +109,11 @@ type Application struct {
 	// RefreshTokenIdleLifetime ends a refresh family unused for that long,
 	// within its absolute RefreshTokenLifetime.
 	RefreshTokenIdleLifetime int `gorm:"not null" json:"refresh_token_idle_lifetime"`
+	// KeepSignedIn keeps people signed in until they sign out (ADR 0036): a
+	// refresh token comes with every sign-in, offline_access asked or not,
+	// and its family has no absolute end, only RefreshTokenIdleLifetime,
+	// counted again from each use. RefreshTokenLifetime then goes unused.
+	KeepSignedIn bool `gorm:"not null;default:false" json:"keep_signed_in"`
 
 	// IDTokenSigningAlg signs the application's ID tokens and logout tokens
 	// (id_token_signed_response_alg): RS256, which every client accepts,
@@ -231,6 +236,10 @@ func NewApplication(profile Profile) Application {
 	switch profile {
 	case ProfileWeb:
 		app.TokenAuthMethod = AuthClientSecretBasic
+	case ProfileNative:
+		// A phone's app keeps its person signed in, as people expect of one.
+		app.KeepSignedIn = true
+		app.RefreshTokenIdleLifetime = DefaultKeptSignInIdleLifetime
 	case ProfileDesktop:
 		// A command line or a TV may have no browser of its own.
 		app.GrantTypes = append(app.GrantTypes, GrantDeviceCode)
@@ -284,6 +293,10 @@ const (
 	// DefaultRefreshTokenIdleLifetime is how long a refresh family may go
 	// unused before it ends, whatever is left of its absolute lifetime.
 	DefaultRefreshTokenIdleLifetime = 14 * 24 * 60 * 60
+	// DefaultKeptSignInIdleLifetime is how long an application that keeps
+	// people signed in may go unopened before they sign in again: six
+	// months, as Telegram ends a session unused for that long.
+	DefaultKeptSignInIdleLifetime = 180 * 24 * 60 * 60
 )
 
 // MaxAccessTokenLifetime is the longest an access token lives, an
@@ -423,6 +436,12 @@ func (a *Application) Normalize() {
 
 	a.GrantTypes = ordered(a.GrantTypes, GrantTypes)
 	a.Scopes = ordered(a.Scopes, Scopes)
+	// Staying signed in is refresh tokens: without the grant, there is none,
+	// and the unused lifetime goes back within the absolute one.
+	if a.KeepSignedIn && !slices.Contains(a.GrantTypes, GrantRefreshToken) {
+		a.KeepSignedIn = false
+		a.RefreshTokenIdleLifetime = min(a.RefreshTokenIdleLifetime, a.RefreshTokenLifetime)
+	}
 	a.RedirectURIs = tidyURIs(a.RedirectURIs)
 	a.PostLogoutRedirectURIs = tidyURIs(a.PostLogoutRedirectURIs)
 	a.AllowedOrigins = tidyOrigins(a.AllowedOrigins)
@@ -554,7 +573,7 @@ func (a Application) Validate() error {
 		{"access_token_lifetime", a.AccessTokenLifetime, a.maxAccessTokenLifetime()},
 		{"id_token_lifetime", a.IDTokenLifetime, maxIDTokenLifetime},
 		{"refresh_token_lifetime", a.RefreshTokenLifetime, maxRefreshTokenLifetime},
-		{"refresh_token_idle_lifetime", a.RefreshTokenIdleLifetime, a.RefreshTokenLifetime},
+		{"refresh_token_idle_lifetime", a.RefreshTokenIdleLifetime, a.maxRefreshTokenIdleLifetime()},
 	}
 	for _, lifetime := range lifetimes {
 		if lifetime.value < minTokenLifetime || lifetime.value > lifetime.max {
@@ -563,6 +582,15 @@ func (a Application) Validate() error {
 	}
 
 	return nil
+}
+
+// maxRefreshTokenIdleLifetime is the absolute lifetime, which the idle one
+// cannot outlast, or a year where there is none (KeepSignedIn).
+func (a Application) maxRefreshTokenIdleLifetime() int {
+	if a.KeepSignedIn {
+		return maxRefreshTokenLifetime
+	}
+	return a.RefreshTokenLifetime
 }
 
 // checkRedirectURI enforces RFC 9700 and the profile: absolute, no fragment or
