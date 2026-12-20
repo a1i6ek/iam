@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onImageError } from '#lib/utils/image.js';
 	/** The organisation's mark: its uploaded logo, else the first letter of its name. */
 	type Props = {
 		src?: string;
@@ -19,7 +20,7 @@
 
 <span class="logo {size}" class:picture aria-hidden="true">
 	{#if picture}
-		<img src={picture} alt="" onerror={() => (failed = picture)} />
+		<img src={picture} alt="" {@attach onImageError(() => (failed = picture))} />
 	{:else}
 		{initial}
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onImageError } from '#lib/utils/image.js';
 	import type { IconName } from './icon';
 
 	type Props = {
@@ -35,7 +36,7 @@
 	aria-hidden="true"
 >
 	{#if picture}
-		<img src={picture} alt="" onerror={() => (failed = picture)} />
+		<img src={picture} alt="" {@attach onImageError(() => (failed = picture))} />
 	{:else if icon}
 		<i class={icon} style:font-size="{glyph[size]}px" aria-hidden="true"></i>
 	{:else if text}

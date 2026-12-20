@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onImageError } from '#lib/utils/image.js';
 	import { initials } from '#lib/utils/format.js';
 
 	type Props = {
@@ -21,7 +22,7 @@
 <!-- The person's picture where they have one, else their initials. -->
 <span class={['avatar', size]} aria-hidden="true">
 	{#if picture}
-		<img src={picture} alt="" onerror={() => (failed = user.avatar ?? '')} />
+		<img src={picture} alt="" {@attach onImageError(() => (failed = user.avatar ?? ''))} />
 	{:else}
 		{initials(user)}
 	{/if}
