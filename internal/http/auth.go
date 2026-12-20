@@ -1,5 +1,5 @@
 // The auth site: OAuth 2.0 and OpenID Connect, social and enterprise sign-in,
-// the sign-in pages' API (/api/v1/auth) and native sign-in, on ID_AUTH_ADDR.
+// the sign-in pages' API (/api/v1/auth) and native sign-in, on IAM_AUTH_ADDR.
 // Everything about signing in and proving who someone is, and nothing else.
 
 package http
@@ -9,20 +9,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/http/auth/login"
-	"github.com/a1i6ek/id/internal/http/auth/native"
-	"github.com/a1i6ek/id/internal/http/auth/oauth"
-	"github.com/a1i6ek/id/internal/http/auth/phonehook"
-	"github.com/a1i6ek/id/internal/http/auth/steps"
-	"github.com/a1i6ek/id/internal/http/csrf"
-	"github.com/a1i6ek/id/internal/http/ratelimit"
-	"github.com/a1i6ek/id/internal/http/services"
-	"github.com/a1i6ek/id/internal/http/session"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/http/auth/login"
+	"github.com/a1i6ek/iam/internal/http/auth/native"
+	"github.com/a1i6ek/iam/internal/http/auth/oauth"
+	"github.com/a1i6ek/iam/internal/http/auth/phonehook"
+	"github.com/a1i6ek/iam/internal/http/auth/steps"
+	"github.com/a1i6ek/iam/internal/http/csrf"
+	"github.com/a1i6ek/iam/internal/http/ratelimit"
+	"github.com/a1i6ek/iam/internal/http/services"
+	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 func newAuth(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logger, provider *services.Provider, shared *cache.Redis) (*gin.Engine, error) {

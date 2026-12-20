@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
 const purpose = "test recovery code"

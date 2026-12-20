@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // The services' own API addresses. Configuration may point elsewhere only
-// for tests (ID_TELEGRAM_GATEWAY_URL, ID_WHATSAPP_API_URL). Telegram's
+// for tests (IAM_TELEGRAM_GATEWAY_URL, IAM_WHATSAPP_API_URL). Telegram's
 // API is gatewayapi.telegram.org; gateway.telegram.org is the account's
 // dashboard, where the token comes from, and answers with web pages.
 const (

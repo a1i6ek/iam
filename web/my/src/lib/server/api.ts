@@ -69,7 +69,7 @@ async function send(
 		if (value !== null) headers.set(name, value);
 	}
 	// The caller's address, resolved here and sent alone: the API believes
-	// X-Forwarded-For only from this server (ID_TRUSTED_PROXIES).
+	// X-Forwarded-For only from this server (IAM_TRUSTED_PROXIES).
 	headers.set('x-forwarded-for', event.getClientAddress());
 	if (token) headers.set('authorization', `Bearer ${token}`);
 

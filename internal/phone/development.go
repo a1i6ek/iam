@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"slices"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // Development stands in for the channels while developing

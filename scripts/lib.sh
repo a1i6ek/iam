@@ -23,7 +23,7 @@ env_file() { if [[ -f .env.local ]]; then echo .env.local; else echo .env.prod; 
 # for a name does.
 #
 # The line is cut at its first "=" by hand. `IFS='=' read` would drop a lone
-# trailing "=", which every base64 ID_SECRET_KEY ends with: the scripts
+# trailing "=", which every base64 IAM_SECRET_KEY ends with: the scripts
 # then ran the server with a different key from the one `make run` reads.
 # internal/config's tests hold this function to the server's reading.
 load_env() {

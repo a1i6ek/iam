@@ -3,7 +3,7 @@ package signin
 import (
 	"testing"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // Only a development server's codes are fixed; a production one's are

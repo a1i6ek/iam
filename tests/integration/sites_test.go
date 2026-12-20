@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/app/apptest"
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/http/session"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/app/apptest"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // myPrefixes are the account's own routes, on the My API: the account app

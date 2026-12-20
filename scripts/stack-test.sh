@@ -15,8 +15,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-project=id-stack-test
-dsn="${STACK_DB_DSN:-postgres://postgres:postgres@host.docker.internal:5432/id_stack_test?sslmode=disable}"
+project=iam-stack-test
+dsn="${STACK_DB_DSN:-postgres://postgres:postgres@host.docker.internal:5432/iam_stack_test?sslmode=disable}"
 admin_dsn="${STACK_DB_ADMIN_DSN-postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable}"
 database="$(basename "${dsn%%\?*}")"
 redis_host="${STACK_REDIS_HOST-host.docker.internal}"
@@ -43,7 +43,7 @@ cleanup() {
 		docker compose -p "$project" -f docker-compose.stack.yml -f "$override" --env-file "$env_file" down --remove-orphans >/dev/null 2>&1 || true
 		[[ -n $admin_dsn ]] && psql "$admin_dsn" -qc "DROP DATABASE IF EXISTS \"$database\" WITH (FORCE)" >/dev/null 2>&1 || true
 		if [[ -n $redis_host ]] && command -v redis-cli >/dev/null; then
-			keys="$(redis-cli --scan --pattern 'id-stack-test:*' 2>/dev/null || true)"
+			keys="$(redis-cli --scan --pattern 'iam-stack-test:*' 2>/dev/null || true)"
 			# shellcheck disable=SC2086 # one key per word
 			[[ -z $keys ]] || redis-cli del $keys >/dev/null 2>&1 || true
 		fi
@@ -56,24 +56,24 @@ trap cleanup EXIT
 secret() { openssl rand -base64 32; }
 cat >"$env_file" <<EOF
 MODE=prod
-ID_ISSUER=http://localhost:3000
-ID_MY_URL=http://localhost:3002
-ID_ADMIN_URL=http://localhost:3001
-ID_SECRET_KEY=$(secret)
-ID_MY_CLIENT_SECRET=$(secret)
+IAM_ISSUER=http://localhost:3000
+IAM_MY_URL=http://localhost:3002
+IAM_ADMIN_URL=http://localhost:3001
+IAM_SECRET_KEY=$(secret)
+IAM_MY_CLIENT_SECRET=$(secret)
 MY_SESSION_KEY=$(secret)
-ID_DB_DSN=$dsn
-ID_REDIS_HOST=$redis_host
-ID_REDIS_PREFIX=id-stack-test:
-ID_ADMIN_MFA=optional
-ID_ADDRESS_HEADER=x-real-ip
+IAM_DB_DSN=$dsn
+IAM_REDIS_HOST=$redis_host
+IAM_REDIS_PREFIX=iam-stack-test:
+IAM_ADMIN_MFA=optional
+IAM_ADDRESS_HEADER=x-real-ip
 EOF
 
 # The stack's own file, with this configuration in place of .env.prod and
 # the container names left to the project, so nothing clashes with a real one.
 cat >"$override" <<EOF
 services:
-  id-server: { container_name: !reset null, env_file: !override [$env_file] }
+  iam-server: { container_name: !reset null, env_file: !override [$env_file] }
   auth-app: { container_name: !reset null }
   admin-app: { container_name: !reset null }
   my-app: { container_name: !reset null }

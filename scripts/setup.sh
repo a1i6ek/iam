@@ -26,32 +26,32 @@ fi
 file="$(env_file)"
 
 # A key that already exists stays: the stored signing keys are sealed with it.
-if ! grep -qE '^ID_SECRET_KEY=.{32,}' "$file"; then
-	sed -i.bak '/^ID_SECRET_KEY=/d' "$file" && rm "$file.bak"
-	echo "ID_SECRET_KEY=$(openssl rand -base64 32)" >>"$file"
-	echo "wrote a new ID_SECRET_KEY to $file"
+if ! grep -qE '^IAM_SECRET_KEY=.{32,}' "$file"; then
+	sed -i.bak '/^IAM_SECRET_KEY=/d' "$file" && rm "$file.bak"
+	echo "IAM_SECRET_KEY=$(openssl rand -base64 32)" >>"$file"
+	echo "wrote a new IAM_SECRET_KEY to $file"
 fi
 
 # A settings file from before the server had Redis gets the Redis settings,
 # copied from .env.example; one that has them keeps its own, even an empty host.
-if ! grep -qE '^ID_REDIS_HOST=' "$file"; then
-	{ echo; sed -n '/^# Redis:/,/^ID_REDIS_PREFIX=/p' .env.example; } >>"$file"
+if ! grep -qE '^IAM_REDIS_HOST=' "$file"; then
+	{ echo; sed -n '/^# Redis:/,/^IAM_REDIS_PREFIX=/p' .env.example; } >>"$file"
 	echo "added the Redis settings to $file"
 fi
 
 # A Redis that is configured has to answer, or the server will not start.
-redis_host="$(sed -n 's/^ID_REDIS_HOST=//p' "$file" | tail -n 1)"
-redis_port="$(sed -n 's/^ID_REDIS_PORT=//p' "$file" | tail -n 1)"
+redis_host="$(sed -n 's/^IAM_REDIS_HOST=//p' "$file" | tail -n 1)"
+redis_port="$(sed -n 's/^IAM_REDIS_PORT=//p' "$file" | tail -n 1)"
 if [[ -n $redis_host ]] && command -v redis-cli >/dev/null; then
 	redis-cli -h "$redis_host" -p "${redis_port:-6379}" ping >/dev/null 2>&1 ||
-		echo "warning: Redis at $redis_host:${redis_port:-6379} is not answering — start it (brew services start redis), or empty ID_REDIS_HOST in $file"
+		echo "warning: Redis at $redis_host:${redis_port:-6379} is not answering — start it (brew services start redis), or empty IAM_REDIS_HOST in $file"
 fi
 
 go mod download
 scripts/db.sh create
-go run ./cmd/id migrate up
+go run ./cmd/iam migrate up
 
 # The apps' dependencies.
-for app in admin id docs; do (cd "web/$app" && bun install --frozen-lockfile); done
+for app in admin auth my; do (cd "web/$app" && bun install --frozen-lockfile); done
 
 echo "Ready. Start everything with: make dev (in development, sign-in codes are 000000)"

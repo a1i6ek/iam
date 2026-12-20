@@ -543,7 +543,7 @@ describe('the panel is usable without seeing it', () => {
 				{ code: 'ru', name: 'Russian', is_default: false }
 			].map((language) => ({
 				...language,
-				apps: ['id' as const],
+				apps: ['iam' as const],
 				base: false,
 				built_in: true,
 				coverage: {},

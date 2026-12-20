@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // A message has to leave here as a mail client expects to find it: headers

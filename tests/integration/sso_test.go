@@ -23,8 +23,8 @@ import (
 	"github.com/crewjam/saml/logger"
 	dsig "github.com/russellhaering/goxmldsig"
 
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
 // Enterprise single sign-on, end to end, against identity providers that are

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"net/mail"
 
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 type Store interface {

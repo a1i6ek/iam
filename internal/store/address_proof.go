@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // An unverified account may have been registered by somebody other than the

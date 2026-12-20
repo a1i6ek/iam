@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/a1i6ek/id/internal/crypto/totp"
-	"github.com/a1i6ek/id/internal/http/session"
-	"github.com/a1i6ek/id/internal/mail"
+	"github.com/a1i6ek/iam/internal/crypto/totp"
+	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/mail"
 )
 
 // Setting up a second factor while signing in to an application whose flow

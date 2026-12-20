@@ -1,5 +1,5 @@
 // The my site: each person's own profile and settings (/api/v1/my), on
-// ID_MY_ADDR, called by the account app's server with the person's token.
+// IAM_MY_ADDR, called by the account app's server with the person's token.
 
 package http
 
@@ -8,14 +8,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/http/csrf"
-	"github.com/a1i6ek/id/internal/http/my/profile"
-	"github.com/a1i6ek/id/internal/http/my/twostep"
-	"github.com/a1i6ek/id/internal/http/ratelimit"
-	"github.com/a1i6ek/id/internal/http/services"
-	"github.com/a1i6ek/id/internal/http/signedin"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/http/csrf"
+	"github.com/a1i6ek/iam/internal/http/my/profile"
+	"github.com/a1i6ek/iam/internal/http/my/twostep"
+	"github.com/a1i6ek/iam/internal/http/ratelimit"
+	"github.com/a1i6ek/iam/internal/http/services"
+	"github.com/a1i6ek/iam/internal/http/signedin"
 )
 
 func newMy(cfg config.Config, log *slog.Logger, provider *services.Provider, shared *cache.Redis) (*gin.Engine, error) {

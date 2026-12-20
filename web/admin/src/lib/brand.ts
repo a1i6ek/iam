@@ -1,6 +1,6 @@
 /**
  * The admin panel's brand: its fallback name and mark, its favicon, and every name it builds from the
- * slug. The sign-in pages keep their own (web/id/src/lib/brand.ts) and the server its own
+ * slug. The sign-in pages keep their own (web/auth/src/lib/brand.ts) and the server its own
  * (internal/brand); internal/brand's tests hold the three to the same slug and to the cookie names
  * the server reads back.
  *
@@ -18,7 +18,7 @@ export const BRAND = {
 	company: 'Avtotet',
 
 	/** What the names below are built from: lower-case letters and digits, as the server's. */
-	slug: 'id',
+	slug: 'iam',
 
 	/** Imported, so Vite builds it into the app and the URL works in production. */
 	favicon

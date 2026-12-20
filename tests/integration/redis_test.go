@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/cache/cachetest"
 )
 
 // The session database keeps administrators without their password, so a

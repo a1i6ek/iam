@@ -15,15 +15,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/http/cors"
-	"github.com/a1i6ek/id/internal/http/middleware"
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/http/services"
-	"github.com/a1i6ek/id/internal/oidc"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/http/cors"
+	"github.com/a1i6ek/iam/internal/http/middleware"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/services"
+	"github.com/a1i6ek/iam/internal/oidc"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // TokenLimitMultiple loosens the provider's endpoints relative to the sign-in

@@ -981,7 +981,7 @@ export type UserSessionPage = {
 	sessions: UserSessionRecord[];
 };
 
-export type LocaleApp = 'id';
+export type LocaleApp = 'iam';
 
 export type Language = {
 	apps: LocaleApp[];
@@ -990,12 +990,12 @@ export type Language = {
 	built_in: boolean;
 	code: string;
 	coverage: {
-		id?: number;
+		iam?: number;
 	};
 	is_default: boolean;
 	is_enabled: boolean;
 	missing: {
-		id?: number;
+		iam?: number;
 	};
 	name: string;
 	native_name: string;

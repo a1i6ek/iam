@@ -10,12 +10,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/http/audit"
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/phone"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/http/audit"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/phone"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 type Handler struct {

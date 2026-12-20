@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/a1i6ek/id/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
 func (s *Service) MaintainKeys(ctx context.Context) {

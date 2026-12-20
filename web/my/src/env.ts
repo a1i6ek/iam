@@ -6,7 +6,7 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 // API_URL is the my API's listener, AUTH_API_URL the auth API's (the token
 // endpoint and the sign-in pages' public settings), both reached from this
 // server only. ISSUER is where the browser goes to sign in. MY_CLIENT_SECRET
-// is the server's ID_MY_CLIENT_SECRET; MY_SESSION_KEY seals the session
+// is the server's IAM_MY_CLIENT_SECRET; MY_SESSION_KEY seals the session
 // cookie: 32 random bytes, base64. Development runs everything on this machine.
 export const variables = defineEnvVars({
 	API_URL: { schema: (input) => input || 'http://localhost:8081' },

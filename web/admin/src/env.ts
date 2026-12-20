@@ -1,6 +1,6 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// API_URL is where the admin API really listens (the server's ID_ADMIN_ADDR),
+// API_URL is where the admin API really listens (the server's IAM_ADMIN_ADDR),
 // which the browser never sees: this server passes the API's paths on to it.
 // Development runs it on this machine.
 export const variables = defineEnvVars({

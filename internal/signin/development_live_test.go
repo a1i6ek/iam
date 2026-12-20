@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/phone"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/phone"
 )
 
 // While developing, an emailed code is zeros and is not mailed, and the

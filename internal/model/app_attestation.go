@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/crypto/attest"
+	"github.com/a1i6ek/iam/internal/crypto/attest"
 )
 
 // AttestationMode is whether a native sign-in must prove it comes from a

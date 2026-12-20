@@ -72,8 +72,8 @@ func TestLiveLanguages(t *testing.T) {
 		switch {
 		case shipped == nil:
 			t.Fatalf("%s is not installed", code)
-		case shipped.Coverage["id"] != 100:
-			t.Errorf("%s covers %d%% of the sign-in pages, want all of them", code, shipped.Coverage["id"])
+		case shipped.Coverage["iam"] != 100:
+			t.Errorf("%s covers %d%% of the sign-in pages, want all of them", code, shipped.Coverage["iam"])
 		case !shipped.Enabled || shipped.IsDefault != (code == "en"):
 			t.Errorf("%s = %+v, want it offered, and only English the default", code, shipped)
 		}
@@ -93,8 +93,8 @@ func TestLiveLanguages(t *testing.T) {
 		"code": "de", "name": "German", "native_name": "Deutsch",
 	}, &created)
 
-	if created.Language.Coverage["id"] != 0 {
-		t.Errorf("a new language covers %d%% of the sign-in pages, want nothing yet", created.Language.Coverage["id"])
+	if created.Language.Coverage["iam"] != 0 {
+		t.Errorf("a new language covers %d%% of the sign-in pages, want nothing yet", created.Language.Coverage["iam"])
 	}
 
 	// The panel is shown in English only: a language an installation adds is a
@@ -119,16 +119,16 @@ func TestLiveLanguages(t *testing.T) {
 		Language languageBody `json:"language"`
 		Ignored  int          `json:"ignored"`
 	}
-	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/id", map[string]any{
+	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/iam", map[string]any{
 		"messages": map[string]string{"action.sign_in": "Anmelden", "nothing.here": "x", "$name": "Deutsch"},
 	}, &saved)
 
 	if saved.Ignored != 1 {
 		t.Errorf("ignored = %d, want the one key nothing looks up", saved.Ignored)
 	}
-	if saved.Language.Missing["id"] != created.Language.Missing["id"]-1 {
+	if saved.Language.Missing["iam"] != created.Language.Missing["iam"]-1 {
 		t.Errorf("missing = %d after translating one of %d, want one fewer",
-			saved.Language.Missing["id"], created.Language.Missing["id"])
+			saved.Language.Missing["iam"], created.Language.Missing["iam"])
 	}
 
 	super.must(http.StatusNotFound, http.MethodPut, "/languages/de/translations/mobile", map[string]any{
@@ -165,7 +165,7 @@ func TestLiveLanguages(t *testing.T) {
 	// Read once more — from the cache, when there is one — then reword it: the
 	// sign-in pages have the new text on the very next read, not an hour on.
 	s.public("/languages/de", &text)
-	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/id", map[string]any{
+	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/iam", map[string]any{
 		"messages": map[string]string{"action.sign_in": "Einloggen"},
 	}, nil)
 	s.public("/languages/de", &text)
@@ -175,7 +175,7 @@ func TestLiveLanguages(t *testing.T) {
 
 	// English is what every other language falls back to, so rewording it
 	// reaches German's untranslated keys at once too.
-	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/id", map[string]any{
+	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/iam", map[string]any{
 		"messages": map[string]string{"login.title": "Welcome back"},
 	}, nil)
 	s.public("/languages/de", &text)
@@ -204,7 +204,7 @@ func TestLiveLanguages(t *testing.T) {
 		"copy_from": "en", "is_default": true,
 	}, &created)
 
-	if created.Language.Coverage["id"] != 100 || !created.Language.Enabled || !created.Language.IsDefault {
+	if created.Language.Coverage["iam"] != 100 || !created.Language.Enabled || !created.Language.IsDefault {
 		t.Errorf("en-GB = %+v, want all of English's text, offered and the default", created.Language)
 	}
 	super.must(http.StatusOK, http.MethodGet, "/languages", nil, &list)
@@ -254,16 +254,16 @@ func TestLiveShippedLanguages(t *testing.T) {
 	var draft struct {
 		Messages map[string]string `json:"messages"`
 	}
-	super.must(http.StatusOK, http.MethodGet, "/languages/ru/translations/id", nil, &draft)
+	super.must(http.StatusOK, http.MethodGet, "/languages/ru/translations/iam", nil, &draft)
 	if draft.Messages["action.sign_in"] != "Войти" {
 		t.Fatalf("the editor's Russian action.sign_in = %q, want the shipped text", draft.Messages["action.sign_in"])
 	}
 	draft.Messages["action.sign_in"] = "Вход"
-	super.must(http.StatusOK, http.MethodPut, "/languages/ru/translations/id", map[string]any{"messages": draft.Messages}, nil)
+	super.must(http.StatusOK, http.MethodPut, "/languages/ru/translations/iam", map[string]any{"messages": draft.Messages}, nil)
 
 	var stored int
 	if err := s.db.Raw(`SELECT count(*) FROM translations t, jsonb_object_keys(t.messages)
-		WHERE t.language_id = (SELECT id FROM languages WHERE code = 'ru') AND t.app = 'id'`).Scan(&stored).Error; err != nil {
+		WHERE t.language_id = (SELECT id FROM languages WHERE code = 'ru') AND t.app = 'iam'`).Scan(&stored).Error; err != nil {
 		t.Fatal(err)
 	}
 	if stored != 1 {

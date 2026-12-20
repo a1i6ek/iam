@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/brand"
+	"github.com/a1i6ek/iam/internal/brand"
 )
 
 type API struct {
@@ -72,7 +72,7 @@ const (
 func NewMyApplication(myURL string) Application {
 	app := NewApplication(ProfileWeb)
 	app.Name = "Account"
-	app.Description = "The account app (my.<domain>), where people manage their own account. Made by the server; its address and secret follow ID_MY_URL and ID_MY_CLIENT_SECRET."
+	app.Description = "The account app (my.<domain>), where people manage their own account. Made by the server; its address and secret follow IAM_MY_URL and IAM_MY_CLIENT_SECRET."
 	app.ClientID = MyClientID
 	app.AllowRegistration = false
 	app.AssertRoles = false

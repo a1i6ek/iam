@@ -15,7 +15,7 @@ import (
 // imported another's would tie the sites back together, so what they share
 // lives in http/ itself.
 func TestNoSiteImportsAnothersHandlers(t *testing.T) {
-	const module = "github.com/a1i6ek/id/internal/http/"
+	const module = "github.com/a1i6ek/iam/internal/http/"
 	sites := []string{"auth", "my", "admin"}
 
 	for _, site := range sites {

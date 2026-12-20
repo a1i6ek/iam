@@ -5,7 +5,7 @@
 #   cp .env.example .env.prod && $EDITOR .env.prod
 #   docker compose up -d --build --wait
 
-name: id-service
+name: iam-service
 
 include:
   - path: docker-compose.stack.yml

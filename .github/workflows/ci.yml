@@ -49,8 +49,8 @@ jobs:
         image: redis:8-alpine
         ports: ["6379:6379"]
     env:
-      ID_TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
-      ID_TEST_REDIS: localhost:6379
+      IAM_TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+      IAM_TEST_REDIS: localhost:6379
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -98,7 +98,7 @@ jobs:
     services:
       postgres:
         image: postgres:18-alpine
-        env: { POSTGRES_DB: id, POSTGRES_PASSWORD: postgres }
+        env: { POSTGRES_DB: iam, POSTGRES_PASSWORD: postgres }
         # On every address: the stack's containers reach it at
         # host.docker.internal, as on a server. The runner is thrown away.
         ports: ["5432:5432"]

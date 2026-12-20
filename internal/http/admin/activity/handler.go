@@ -13,11 +13,11 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/a1i6ek/id/internal/http/query"
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/http/session"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/http/query"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 const (

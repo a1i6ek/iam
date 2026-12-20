@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
 // TestAdminRequestValidate covers the form an administrator is made and

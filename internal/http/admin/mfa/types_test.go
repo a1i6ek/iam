@@ -3,8 +3,8 @@ package mfa
 import (
 	"testing"
 
-	"github.com/a1i6ek/id/internal/admin"
-	"github.com/a1i6ek/id/internal/http/apitypes"
+	"github.com/a1i6ek/iam/internal/admin"
+	"github.com/a1i6ek/iam/internal/http/apitypes"
 )
 
 // Each answer has the fields of its type in web/admin's types.ts.

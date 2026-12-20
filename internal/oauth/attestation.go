@@ -11,11 +11,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/crypto/attest"
-	"github.com/a1i6ek/id/internal/metrics"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/crypto/attest"
+	"github.com/a1i6ek/iam/internal/metrics"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // App attestation (ADR 0027): a native sign-in proves it comes from a

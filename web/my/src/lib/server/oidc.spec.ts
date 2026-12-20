@@ -29,7 +29,7 @@ describe('authorizeURL', () => {
 		expect(url.origin + url.pathname).toBe('https://auth.example.com/oauth2/authorize');
 		expect(query.get('client_id')).toBe('my');
 		expect(query.get('redirect_uri')).toBe('https://my.example.com/auth/callback');
-		expect(query.get('resource')).toBe('urn:id:my-api');
+		expect(query.get('resource')).toBe('urn:iam:my-api');
 		expect(query.get('scope')).toBe('openid offline_access my.read my.write');
 		expect(query.get('state')).toBe(pending.state);
 		expect(query.get('nonce')).toBe(pending.nonce);
@@ -80,7 +80,7 @@ describe('redeem', () => {
 		expect(init.headers['X-Forwarded-For']).toBe('192.0.2.1');
 		const form = init.body as URLSearchParams;
 		expect(form.get('code_verifier')).toBe(pending.verifier);
-		expect(form.get('resource')).toBe('urn:id:my-api');
+		expect(form.get('resource')).toBe('urn:iam:my-api');
 	});
 
 	it.each([

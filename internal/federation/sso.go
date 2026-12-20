@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/a1i6ek/id/i18n"
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/i18n"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // Enterprise SSO, this server as relying party. OIDC: PKCE, state and nonce
@@ -321,7 +321,7 @@ func (s *Service) SSOErrorPage(err error) string {
 		reason = known
 	}
 
-	description, ok := i18n.Text(i18n.ID, "error."+reason.Code)
+	description, ok := i18n.Text(i18n.IAM, "error."+reason.Code)
 	if !ok {
 		description = reason.Code
 	}

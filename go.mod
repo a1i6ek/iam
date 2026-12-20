@@ -1,4 +1,4 @@
-module github.com/a1i6ek/id
+module github.com/a1i6ek/iam
 
 go 1.27.5
 

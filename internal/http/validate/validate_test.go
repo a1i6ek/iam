@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
 // fault is the fault an error carries, and whether it carried one at all.

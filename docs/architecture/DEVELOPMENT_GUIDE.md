@@ -10,7 +10,7 @@ Prereqs: Go (see `go.mod`), Postgres, Redis (optional), Node, Bun (the two
 web apps), Java 25 + Maven Wrapper for the Spring example.
 
 ```sh
-cp .env.example .env.local    # fill in the database DSN and a ID_SECRET_KEY
+cp .env.example .env.local    # fill in the database DSN and an IAM_SECRET_KEY
 make migrate-up               # schema
 make dev                      # API on :8080, apps on http://localhost:5173 and :5175
 ```
@@ -22,7 +22,7 @@ and trusts only the local proxies, whatever `.env.local` says. Production builds
 scans). `make check` alone is lint + unit tests and is the bar every change
 must clear.
 
-First administrator: `cmd/id admin create -email … -first-name …` (password
+First administrator: `cmd/iam admin create -email … -first-name …` (password
 on stdin), or the setup page on a fresh database. Secrets:
 `scripts/db.sh`, `scripts/vuln.sh`; migrations: `make migrate-new name=x`.
 
@@ -34,7 +34,7 @@ on stdin), or the setup page on a fresh database. Secrets:
 | add business logic                           | the service package (`internal/oauth`, `internal/signin`, …) — never in the handler; return values or `authreq.Error`, never HTTP |
 | add a SQL query                              | `internal/store` (one file per subject); a new cross-domain invariant is a new `…In(tx, …)` composition inside the store |
 | validate permissions                         | the route group in `server.go` (`session.Can`, `session.CanAnywhere`, `session.RequireSuperAdmin`); handlers narrow with `session.Allowed`/`Reach` when a route spans applications |
-| add an error answer                          | `respond.Define(status, "code", respond.Admin|Public|Both)` beside the handler (or `respond/shared.go`); add the sentence as `error.<code>` in `i18n/<app>/server.en.json` (for `id`, in `.ru` and `.ky` too); OAuth endpoints extend `authreq`'s error catalogue instead |
+| add an error answer                          | `respond.Define(status, "code", respond.Admin|Public|Both)` beside the handler (or `respond/shared.go`); add the sentence as `error.<code>` in `i18n/<app>/server.en.json` (for `iam`, in `.ru` and `.ky` too); OAuth endpoints extend `authreq`'s error catalogue instead |
 | add a model type                             | its own file in `internal/model`, embedding `Base`, registered in `model.All()` (bump `TestAllListsEveryModel`); sealed columns get a `…Where` in `model/sealed.go` and join `store.SealedColumns` |
 | add a migration                              | `make migrate-new name=x` (a changelog under `internal/database/migrations/changelogs`); never edit `migrations/setup` once released; an index on a growing table is `CONCURRENTLY` via `addOutsideTransaction`; a `down` is required |
 | add middleware                               | `internal/http/middleware` for the shared chain; per-route guards belong in `internal/http/session` — and only if they aren't better done in the handler |
@@ -66,7 +66,7 @@ make test-integration   # TestLive… over throwaway Postgres (and Redis if set)
   `httptest`; the store's live tests run against a real database.
 - A live test (`TestLive…`) exercises the whole server over HTTP. The
   throwaway databases are created from the DSN in `.env.local`
-  (`ID_TEST_DB_DSN` overrides); point `ID_TEST_REDIS` at Redis for the
+  (`IAM_TEST_DB_DSN` overrides); point `IAM_TEST_REDIS` at Redis for the
   cache-behaviour tests.
 - Regression tests for a security fix are mandatory and go in the same commit
   (see `tests/integration` for the live ones, `internal/*/…_test.go` for
@@ -89,5 +89,5 @@ make test-integration   # TestLive… over throwaway Postgres (and Redis if set)
   start from the setup schema, or restore into a fresh one.
 - **The apps say the API is unreachable**: `make dev` must own the addresses;
   check `.logs/` for the API and each app.
-- **`test-integration` finds no database**: set `ID_DB_DSN` in `.env.local` or
-  `ID_TEST_DB_DSN` for a throwaway target.
+- **`test-integration` finds no database**: set `IAM_DB_DSN` in `.env.local` or
+  `IAM_TEST_DB_DSN` for a throwaway target.

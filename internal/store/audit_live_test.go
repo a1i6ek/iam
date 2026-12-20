@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"github.com/a1i6ek/id/internal/cache/cachetest"
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // Every entry is one kind of actor and no other, so the three filters split

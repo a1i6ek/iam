@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // pictureTimeout bounds what fetching a new account's picture adds to its

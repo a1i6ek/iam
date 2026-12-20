@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/phone"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/phone"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // fakePhone stands in for Telegram and WhatsApp: it keeps every code it is

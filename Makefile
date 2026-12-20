@@ -53,14 +53,14 @@ start: ## Start the API and the apps from production builds — `make start env=
 	@scripts/start.sh $(or $(env),prod)
 
 run: ## Start only the API — auth :8080, my :8081, admin :8082
-	go run ./cmd/id
+	go run ./cmd/iam
 
 ## Build
 
 build: build-api build-web ## Build the API and every app
 
-build-api: ## Build the API into bin/id
-	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o bin/id ./cmd/id
+build-api: ## Build the API into bin/iam
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o bin/iam ./cmd/iam
 
 build-web: ## Build both apps into web/*/build (run each with `node build`)
 	@$(call each-app,bun install --frozen-lockfile && bun run build)
@@ -94,10 +94,10 @@ test-web: ## Run the apps' unit tests only
 
 test-integration: ## Run the TestLive… tests against Postgres and Redis (throwaway databases)
 	@. scripts/lib.sh && load_env && \
-		dsn="$${ID_TEST_DB_DSN:-$${DB_URL:-$$ID_DB_DSN}}" && \
-		{ [[ -n "$$dsn" ]] || { echo "test-integration: no database to test against: set ID_DB_DSN in .env.local, or ID_TEST_DB_DSN" >&2; exit 1; }; } && \
-		ID_TEST_DB_DSN="$$dsn" \
-		ID_TEST_REDIS="$${ID_TEST_REDIS:-$${ID_REDIS_HOST:+$$ID_REDIS_HOST:$${ID_REDIS_PORT:-6379}}}" \
+		dsn="$${IAM_TEST_DB_DSN:-$${DB_URL:-$$IAM_DB_DSN}}" && \
+		{ [[ -n "$$dsn" ]] || { echo "test-integration: no database to test against: set IAM_DB_DSN in .env.local, or IAM_TEST_DB_DSN" >&2; exit 1; }; } && \
+		IAM_TEST_DB_DSN="$$dsn" \
+		IAM_TEST_REDIS="$${IAM_TEST_REDIS:-$${IAM_REDIS_HOST:+$$IAM_REDIS_HOST:$${IAM_REDIS_PORT:-6379}}}" \
 		go test -count=1 -parallel 8 -run Live ./internal/... ./tests/...
 
 bench: ## Run the Go benchmarks
@@ -127,17 +127,17 @@ ci: check test-integration docker-config vuln audit ## Everything a CI run would
 ## Database
 
 migrate-up: ## Apply pending migrations
-	go run ./cmd/id migrate up
+	go run ./cmd/iam migrate up
 
 migrate-down: ## Roll back the newest migration
-	go run ./cmd/id migrate down
+	go run ./cmd/iam migrate down
 
 migrate-status: ## Show which migrations have run
-	go run ./cmd/id migrate status
+	go run ./cmd/iam migrate status
 
 migrate-new: ## Create a migration — make migrate-new name=add_x
 	@[[ -n "$(name)" ]] || { echo "usage: make migrate-new name=add_x"; exit 1; }
-	go run ./cmd/id migrate new $(name)
+	go run ./cmd/iam migrate new $(name)
 
 db-create: ## Create the database in .env.local (else .env.prod) if it is missing
 	@scripts/db.sh create
@@ -160,7 +160,7 @@ db-backup: ## Dump the database in .env.prod (or .env.local) into backups/, keep
 docker-down: ## Stop the containers
 	$(COMPOSE) down
 
-docker-logs: ## Follow the logs — every service, or one: make docker-logs service=id-server
+docker-logs: ## Follow the logs — every service, or one: make docker-logs service=iam-server
 	$(COMPOSE) logs -f $(service)
 
 docker-build: ## Build the images

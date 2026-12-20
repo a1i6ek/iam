@@ -139,7 +139,7 @@ func TestEachAppIsBuiltWithItsOwnAddress(t *testing.T) {
 	}
 
 	compose := read(t, "../../docker-compose.stack.yml")
-	for app, url := range map[string]string{"web/auth": "ID_ISSUER", "web/my": "ID_MY_URL", "web/admin": "ID_ADMIN_URL"} {
+	for app, url := range map[string]string{"web/auth": "IAM_ISSUER", "web/my": "IAM_MY_URL", "web/admin": "IAM_ADMIN_URL"} {
 		if !strings.Contains(compose, "dockerfile: "+app+"/Dockerfile\n      args: { VERSION: \"${VERSION:-dev}\", ORIGIN: \"${"+url+"?set "+url+" in .env.prod}\" }") {
 			t.Errorf("docker-compose.stack.yml does not build %s with ORIGIN ${%s}", app, url)
 		}

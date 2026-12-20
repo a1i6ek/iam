@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // samlRefreshLook is how often the worker looks for metadata due a read.

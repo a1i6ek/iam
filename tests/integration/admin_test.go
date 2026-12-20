@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/cache/cachetest"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 func TestLiveWrongPasswordsMakeAnAdministratorWait(t *testing.T) {

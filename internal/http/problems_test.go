@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/i18n"
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/http/respond"
+	"github.com/a1i6ek/iam/i18n"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
 // clientCodes are the `error.*` keys an app says itself, so this server
@@ -75,7 +75,7 @@ func TestEveryProviderProblemIsAnswered(t *testing.T) {
 			t.Errorf("authreq.%s has no problem in the public API", refused.Code)
 			continue
 		}
-		if !slices.Contains(problem.Apps, i18n.ID) {
+		if !slices.Contains(problem.Apps, i18n.IAM) {
 			t.Errorf("%s is not for the sign-in pages", refused.Code)
 		}
 	}

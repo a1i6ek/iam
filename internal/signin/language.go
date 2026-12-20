@@ -3,9 +3,9 @@ package signin
 import (
 	"context"
 
-	"github.com/a1i6ek/id/i18n"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/i18n"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // PublicLanguage is one language in the picker: its code and its English and
@@ -62,12 +62,12 @@ func (s *Service) textIn(ctx context.Context, code string) *i18n.Catalog {
 	}
 
 	if err == nil {
-		if text, err := s.store.ResolvedTranslation(ctx, language, i18n.ID); err == nil {
+		if text, err := s.store.ResolvedTranslation(ctx, language, i18n.IAM); err == nil {
 			return i18n.NewCatalog(language.Code, text)
 		}
 	}
 
-	return i18n.English(i18n.ID)
+	return i18n.English(i18n.IAM)
 }
 
 func (s *Service) LanguageText(ctx context.Context, code string) (PublicLanguage, map[string]string, error) {
@@ -80,7 +80,7 @@ func (s *Service) LanguageText(ctx context.Context, code string) (PublicLanguage
 		return PublicLanguage{}, nil, store.ErrNotFound
 	}
 
-	messages, err := s.store.ResolvedTranslation(ctx, language, i18n.ID)
+	messages, err := s.store.ResolvedTranslation(ctx, language, i18n.IAM)
 	if err != nil {
 		return PublicLanguage{}, nil, err
 	}

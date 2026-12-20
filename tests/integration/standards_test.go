@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // A pushed authorization request (RFC 9126) is sent server to server, and the
@@ -382,7 +382,7 @@ func TestLiveARepeatedParameterIsRefused(t *testing.T) {
 	}
 }
 
-// ID_REQUIRE_PAR requires every application to push its requests (RFC
+// IAM_REQUIRE_PAR requires every application to push its requests (RFC
 // 9126 §5), whatever its own setting says, and discovery says so: a request
 // sent through the browser is refused before it reaches the sign-in page,
 // and a pushed one goes on.

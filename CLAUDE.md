@@ -4,11 +4,11 @@ An OAuth 2.0 authorization server and OpenID Connect provider in Go, with
 three SvelteKit apps people use. `README.md` is the overview for people: keep
 it true.
 
-| App         | `make dev`            | `docker-compose.yml` | API it passes on             | What                             |
-| ----------- | --------------------- | -------------------- | ---------------------------- | -------------------------------- |
-| `web/auth`  | http://localhost:5173 | 127.0.0.1:3000       | auth, `ID_AUTH_ADDR` :8080   | Sign-in pages, at the issuer     |
-| `web/my`    | http://localhost:5174 | 127.0.0.1:3002       | my, `ID_MY_ADDR` :8081       | Each person's account (ADR 0031) |
-| `web/admin` | http://localhost:5175 | 127.0.0.1:3001       | admin, `ID_ADMIN_ADDR` :8082 | The admin panel                  |
+| App         | `make dev`            | `docker-compose.yml` | API it passes on              | What                             |
+| ----------- | --------------------- | -------------------- | ----------------------------- | -------------------------------- |
+| `web/auth`  | http://localhost:5173 | 127.0.0.1:3000       | auth, `IAM_AUTH_ADDR` :8080   | Sign-in pages, at the issuer     |
+| `web/my`    | http://localhost:5174 | 127.0.0.1:3002       | my, `IAM_MY_ADDR` :8081       | Each person's account (ADR 0031) |
+| `web/admin` | http://localhost:5175 | 127.0.0.1:3001       | admin, `IAM_ADMIN_ADDR` :8082 | The admin panel                  |
 
 One Go binary serves three listeners, one per API (ADR 0030): the provider,
 `/webhooks`, `/api/v1/auth` and `/api/v1/native` on the auth one; `/api/v1/my`
@@ -41,7 +41,7 @@ Project commands: `/check`, `/preview` (the apps on spare ports), `/endpoint`,
 ## Layout
 
 ```
-cmd/id/               serve, migrate, admin create, keys reseal; calls internal/app
+cmd/iam/              serve, migrate, admin create, keys reseal; calls internal/app
 internal/             layered, each importing only what is left of it
                       (layers_test.go; a new folder goes in its layerOf):
   model/                one file per table, every model in model.All()
@@ -55,7 +55,7 @@ internal/             layered, each importing only what is left of it
   signin/               the sign-in use cases
   oauth/                the token protocol; oidc/ and federation/ on top,
                         neither importing the other; admin/ is the panel's
-  metrics/              Prometheus: every counter, served on ID_METRICS_ADDR
+  metrics/              Prometheus: every counter, served on IAM_METRICS_ADDR
   crypto/               jose, totp, recovery: primitives that know nothing of
                         the server; brand/ and config/ sit beside them
   http/                 server.go (New, the three sites); auth.go, my.go,
@@ -90,7 +90,7 @@ every new case.
   passwords, TOTP seeds and keys are sealed with `jose.Sealer`, bound to
   table, column and row (`SealFor(model.X.YWhere(), …)`; a new sealed column
   gets its `…Where` in `model/sealed.go` and joins `store.SealedColumns`).
-  `ID_OLD_SECRET_KEYS` open what older keys sealed until `keys reseal`
+  `IAM_OLD_SECRET_KEYS` open what older keys sealed until `keys reseal`
   (ADR 0007). Short codes and throttle keys are keyed hashes (`Sealer.Tag`).
   Nothing keeps a token it hands out, except a just-replaced refresh token's
   successor for the reuse grace.
@@ -208,7 +208,7 @@ every new case.
   live session its `sid` names (`oauth.Service.MyCaller`), read on every
   call; another application's is the person through that application only.
   `my` is built in (`model.NewMyApplication`, `IsBuiltIn`): made, given
-  `ID_MY_URL` and `ID_MY_CLIENT_SECRET`, and allowed every My API scope at
+  `IAM_MY_URL` and `IAM_MY_CLIENT_SECRET`, and allowed every My API scope at
   each start, asked for no consent, never deleted. `web/my` holds its own
   pages to their origin and to JSON before it adds the token, and reads only
   the public settings (`PUBLIC_AUTH_PATHS`) at the auth API.
@@ -244,8 +244,8 @@ every new case.
   `constants.ts`.
 - **A listener per API** (ADR 0030). `http.New` returns the auth, my and
   admin handlers; each keeps its own cookies, CSRF origin, HSTS and rate
-  limits, and a path is served by one only. `ID_AUTH_ADDR`, `ID_MY_ADDR` and
-  `ID_ADMIN_ADDR` are loopback by default; one address for two is refused.
+  limits, and a path is served by one only. `IAM_AUTH_ADDR`, `IAM_MY_ADDR` and
+  `IAM_ADMIN_ADDR` are loopback by default; one address for two is refused.
 - **No other site calls cookie APIs.** CORS opens only the provider
   endpoints, without credentials. CSRF takes state changes only as JSON from
   the app's own origin. `web/auth` turns SvelteKit's origin check off for the
@@ -293,7 +293,7 @@ every new case.
   to the same fields. `/endpoint` walks through it.
 - **An error:** `respond.Define(status, "code", respond.Admin|Public|Both)`
   beside the handler (or `respond/shared.go`), its sentence as
-  `error.<code>` in `i18n/<app>/server.en.json` (for `id`, in `.ru` and `.ky`
+  `error.<code>` in `i18n/<app>/server.en.json` (for `iam`, in `.ru` and `.ky`
   too).
   Problem details (RFC 9457); OAuth endpoints keep RFC 6749's `error`.
 - **A model:** its own file, embedding `Base`, in `model.All()` (bump
@@ -314,7 +314,7 @@ every new case.
 - **A metric:** a package-level vector in `internal/metrics`, labelled only
   with bounded values (a route's pattern, an action, a grant type known
   here), never an address, an id or what a caller typed. Served on
-  `ID_METRICS_ADDR`, apart from the API (ADR 0020).
+  `IAM_METRICS_ADDR`, apart from the API (ADR 0020).
 - **A permission:** `model/admin_permission.go`, `session.Can`, and
   `AdminPermissionName` in the admin panel's `types.ts`.
 - **An activity entry:** `audit.Record`, then its sentence and icon in the
@@ -327,11 +327,11 @@ every new case.
   Everything works with no Redis.
 - **A setting people sign in under:** a singleton row seeded from
   configuration, owned by the panel after. The organisation
-  (`ID_ORGANIZATION_*`) and the mail server (`ID_SMTP_*`) follow the
+  (`IAM_ORGANIZATION_*`) and the mail server (`IAM_SMTP_*`) follow the
   configuration at every start until the panel first saves them
   (`store.seedSettings`, `Base.Saved`).
 - **A language:** the sign-in pages and emails ship in English, Russian and
-  Kyrgyz (`i18n/id/*.{en,ru,ky}.json`, `i18n.Shipped`, ADR 0019): a new key
+  Kyrgyz (`i18n/iam/*.{en,ru,ky}.json`, `i18n.Shipped`, ADR 0019): a new key
   goes in all three (`TestEveryShippedLanguageTranslatesEverything`). The
   panel and the admin API are English only. Other languages are added in the
   panel; what it saves for a shipped one is stored only where it differs.
@@ -350,7 +350,7 @@ every new case.
 ## Conventions
 
 - **Text:** sign-in pages never hold a literal (`useTranslator()`, keys in
-  `i18n/id/*.json`); the panel is English in the markup, showing the API's
+  `i18n/iam/*.json`); the panel is English in the markup, showing the API's
   sentence for errors. Sentences have no plural forms: write them to read
   right with any number (`Осталось попыток: {count}`). A page's title is its short
   name and the organisation's, nothing more (`PageTitle`: «Вход · Avtotet»).
@@ -366,7 +366,7 @@ every new case.
   (`favicon.svg`, Svelte's shape in the brand blue `#2475d6`, the same
   in each app), drawn in `--logo-mark` (a step lighter on a dark page). The sign-in
   pages' cards keep each application's own mark. Identifiers (cookies, the Redis prefix,
-  URNs, `ID_` settings, every one but `MODE`) are built from the slug in the brands
+  URNs, `IAM_` settings, every one but `MODE`) are built from the slug in the brands
   (`internal/brand`, each app's `brand.ts`), which `brand_test.go` holds to
   the same value.
 - **Styles:** plain CSS in each app's `src/lib/styles`; colours, spacing,
@@ -430,7 +430,7 @@ every new case.
 - **Names** are spelled out; identifiers in American spelling.
 - **Tests** are table-driven and named for what they prove. Live tests are
   `TestLive…`, start with `t.Parallel()`, and skip without
-  `ID_TEST_DB_DSN`. New components join the app's `a11y.spec.ts`.
+  `IAM_TEST_DB_DSN`. New components join the app's `a11y.spec.ts`.
 - **Formatting** is enforced: gofmt and each app's Prettier (a hook runs
   them on every write).
 
@@ -448,7 +448,7 @@ every new case.
 - **The browser opens the apps' ports only**; a path reaches the API only if
   it is in that app's `API_PATHS` (`TestEveryRouteIsReachableThroughItsApp`).
 - **The API trusts only the apps' servers** to name the caller
-  (`ID_TRUSTED_PROXIES`).
+  (`IAM_TRUSTED_PROXIES`).
 - **Scripts and the server read the settings file alike** (`load_env`, viper):
   change both or neither (`TestTheScriptsReadDotEnvLikeTheServer`,
   `TestDotEnvLocalIsReadBeforeDotEnvProd`).

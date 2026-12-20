@@ -15,7 +15,7 @@
 	// The sign-in pages' languages: what a code can be asked for in.
 	const pageLanguages = $derived(
 		languages.data.languages.filter(
-			(language) => language.is_enabled && language.apps.includes('id')
+			(language) => language.is_enabled && language.apps.includes('iam')
 		)
 	);
 

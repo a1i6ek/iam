@@ -89,7 +89,7 @@ export function logoutURL(idToken: string, returnTo: string): string {
 /**
  * Calls the auth API as the my client, authenticated with its secret (client_secret_basic). The
  * person's address goes with it, which the API believes from this server alone
- * (ID_TRUSTED_PROXIES): its rate limits count each person, not this app.
+ * (IAM_TRUSTED_PROXIES): its rate limits count each person, not this app.
  */
 async function asClient(
 	path: string,

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/config"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/config"
 )
 
 // fakeChannels are Telegram Gateway and the WhatsApp Cloud API as this server

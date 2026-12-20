@@ -46,4 +46,5 @@ Each record has four parts:
 | [0031 The account app is a client of the issuer](0031-the-account-app-is-a-client-of-the-issuer.md)            | Accepted                                                                   |
 | [0032 One field for a number or an address](0032-one-field-for-a-number-or-an-address.md)                      | Accepted                                                                   |
 | [0033 Handlers grouped by the site that serves them](0033-handlers-grouped-by-site.md)                         | Accepted                                                                   |
-| [0034 No API documentation app](0034-no-api-documentation-app.md)                                             | Accepted                                                                   |
+| [0034 No API documentation app](0034-no-api-documentation-app.md)                                              | Accepted                                                                   |
+| [0035 The project is named IAM](0035-the-project-is-named-iam.md)                                              | Accepted                                                                   |

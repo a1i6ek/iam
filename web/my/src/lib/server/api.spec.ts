@@ -77,7 +77,7 @@ describe('toApi', () => {
 				headers: {
 					origin: 'http://my.test',
 					'content-type': 'application/json',
-					cookie: 'id_my_session=sealed',
+					cookie: 'iam_my_session=sealed',
 					authorization: 'Bearer planted',
 					'x-forwarded-for': '203.0.113.9'
 				},
@@ -119,7 +119,7 @@ describe('toApi', () => {
 		const fetch = vi.fn().mockResolvedValue(new Response('{}'));
 		vi.stubGlobal('fetch', fetch);
 
-		await toApi(event('/api/v1/auth/organization', { headers: { cookie: 'id_my_session=x' } }));
+		await toApi(event('/api/v1/auth/organization', { headers: { cookie: 'iam_my_session=x' } }));
 
 		const [url, init] = fetch.mock.calls[0];
 		expect(String(url)).toBe('http://auth-api.test/api/v1/auth/organization');
