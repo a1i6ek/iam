@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onImageError } from '#lib/utils/image.js';
 	import { BRAND } from '#lib/brand.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 
@@ -25,7 +26,7 @@
 		style="
 
 --size: {size}px"
-		onerror={() => (failed = true)}
+		{@attach onImageError(() => (failed = true))}
 	/>
 {:else}
 	<span
