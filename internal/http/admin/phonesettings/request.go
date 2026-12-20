@@ -24,6 +24,9 @@ type settingsRequest struct {
 	// Countries replaces the list whole; [] lets every country.
 	Countries      *[]string `json:"countries" validate:"omitempty,max=250"`
 	DefaultCountry *string   `json:"default_country"`
+	// TestNumbers replaces the list whole: numbers that sign in with the
+	// fixed code and are sent nothing.
+	TestNumbers *[]string `json:"test_numbers" validate:"omitempty,max=100"`
 }
 
 // testRequest sends one code to a number by one channel, with the form's

@@ -1206,6 +1206,8 @@ export type MailSettings = {
 	host: string;
 	is_enabled: boolean;
 	port: number;
+	/** Addresses that sign in with the fixed code (zeros) and are sent nothing, lower case. */
+	test_addresses: string[];
 	username: string;
 };
 
@@ -1228,6 +1230,8 @@ export type PhoneSettings = {
 	has_whatsapp_app_secret: boolean;
 	has_whatsapp_token: boolean;
 	telegram_enabled: boolean;
+	/** Numbers that sign in with the fixed code (zeros) and are sent nothing, in E.164. */
+	test_numbers: string[];
 	/** Where Meta posts the webhook: the id app's address, with /webhooks/whatsapp. */
 	whatsapp_callback_url: string;
 	whatsapp_enabled: boolean;
@@ -1258,6 +1262,8 @@ export type PhoneSettingsInput = {
 	default_country?: string;
 	telegram_enabled?: boolean;
 	telegram_token?: string;
+	/** Replaces the list whole. */
+	test_numbers?: string[];
 	whatsapp_app_secret?: string;
 	whatsapp_enabled?: boolean;
 	whatsapp_language?: string;
@@ -1290,6 +1296,8 @@ export type MailSettingsInput = {
 	is_enabled?: boolean;
 	password?: string;
 	port?: number;
+	/** Replaces the list whole. */
+	test_addresses?: string[];
 	username?: string;
 };
 

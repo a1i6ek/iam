@@ -91,6 +91,10 @@ func (s *Service) StartPhoneSignIn(ctx context.Context, start PhoneStart, client
 	if err != nil {
 		return nil, err
 	}
+	test, err := s.isTestNumber(ctx, number)
+	if err != nil {
+		return nil, err
+	}
 
 	handle, handleHash, err := model.NewSecret()
 	if err != nil {
@@ -101,7 +105,7 @@ func (s *Service) StartPhoneSignIn(ctx context.Context, start PhoneStart, client
 	// again if it did not go, before the next is made.
 	var failed error
 	for _, channel := range attempts {
-		code, codeHash, err := s.newOTP(min(settings.CodeLength, model.MaxPhoneCodeLength))
+		code, codeHash, err := s.newOTP(min(settings.CodeLength, model.MaxPhoneCodeLength), test)
 		if err != nil {
 			return nil, err
 		}
@@ -124,7 +128,7 @@ func (s *Service) StartPhoneSignIn(ctx context.Context, start PhoneStart, client
 			return nil, authreq.ErrCodeTooSoon
 		}
 
-		if failed = s.sendPhoneCode(ctx, waiting, code, client); failed == nil {
+		if failed = s.sendPhoneCode(ctx, waiting, code, client, test); failed == nil {
 			answer := phoneChallenge(handle, waiting, *settings, channels, now)
 			return &answer, nil
 		}
@@ -154,10 +158,15 @@ func (s *Service) ResendPhoneCode(ctx context.Context, handle string, channel mo
 		return nil, err
 	}
 
+	test, err := s.isTestNumber(ctx, waiting.Phone)
+	if err != nil {
+		return nil, err
+	}
+
 	previous := *waiting
 	var failed error
 	for _, channel := range attempts {
-		code, codeHash, err := s.newOTP(min(settings.CodeLength, model.MaxPhoneCodeLength))
+		code, codeHash, err := s.newOTP(min(settings.CodeLength, model.MaxPhoneCodeLength), test)
 		if err != nil {
 			return nil, err
 		}
@@ -171,7 +180,7 @@ func (s *Service) ResendPhoneCode(ctx context.Context, handle string, channel mo
 			return nil, authreq.ErrCodeTooSoon
 		}
 
-		if failed = s.sendPhoneCode(ctx, *waiting, code, client); failed == nil {
+		if failed = s.sendPhoneCode(ctx, *waiting, code, client, test); failed == nil {
 			answer := phoneChallenge(handle, *waiting, *settings, channels, now)
 			return &answer, nil
 		}
@@ -405,9 +414,26 @@ func (s *Service) countryAllowed(ctx context.Context, number string, client auth
 	return nil
 }
 
+// isTestNumber says whether the panel lists the number as a test number:
+// its code is the fixed one, and nothing is sent.
+func (s *Service) isTestNumber(ctx context.Context, number string) (bool, error) {
+	settings, err := s.store.PhoneSettings(ctx)
+	if err != nil {
+		return false, err
+	}
+	return settings.IsTestNumber(number), nil
+}
+
 // sendPhoneCode sends while the person waits, so a number the channel
-// cannot reach is known at once and the next channel can be tried.
-func (s *Service) sendPhoneCode(ctx context.Context, waiting model.PhoneCode, code string, client authreq.Client) error {
+// cannot reach is known at once and the next channel can be tried. A test
+// number's code is fixed, so nothing is sent or paid for.
+func (s *Service) sendPhoneCode(ctx context.Context, waiting model.PhoneCode, code string, client authreq.Client, test bool) error {
+	if test {
+		s.log.Info("a test number's sign-in code was not sent", "to", model.MaskPhone(waiting.Phone))
+		s.authreq.Record(ctx, nil, waiting.Phone, "user.phone_code_sent", client, map[string]any{"channel": waiting.Channel, "test": true})
+		return nil
+	}
+
 	err := s.phone.Send(ctx, waiting.Channel, phone.Message{
 		To:   waiting.Phone,
 		Code: code,

@@ -1,6 +1,8 @@
 package mailsettings
 
 import (
+	"slices"
+
 	"github.com/google/uuid"
 
 	"github.com/a1i6ek/iam/internal/crypto/jose"
@@ -28,6 +30,12 @@ func (r *settingsRequest) applyTo(settings *model.MailSettings, sealer *jose.Sea
 	updated.Username = validate.Text(r.Username, settings.Username)
 	updated.FromAddress = validate.Lower(r.FromAddress, settings.FromAddress)
 	updated.FromName = validate.Text(r.FromName, settings.FromName)
+	if r.TestAddresses != nil {
+		updated.TestAddresses = make([]string, 0, len(*r.TestAddresses))
+		for _, typed := range *r.TestAddresses {
+			updated.TestAddresses = append(updated.TestAddresses, model.NormalizeEmail(typed))
+		}
+	}
 
 	// A password is write-only: the request sends nothing, a new one, or "" for
 	// none.
@@ -66,6 +74,7 @@ func (r *settingsRequest) applyTo(settings *model.MailSettings, sealer *jose.Sea
 		{"password", passwordChanged},
 		{"from_address", updated.FromAddress != settings.FromAddress},
 		{"from_name", updated.FromName != settings.FromName},
+		{"test_addresses", !slices.Equal(updated.TestAddressList(), settings.TestAddressList())},
 	} {
 		if field.moved {
 			changed = append(changed, field.name)

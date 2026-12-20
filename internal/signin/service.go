@@ -78,9 +78,10 @@ func phoneSender(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *s
 	return phone.NewGateway(st, sealer, cfg.Phone.TelegramURL, cfg.Phone.WhatsAppURL)
 }
 
-// newOTP makes a sign-in code: a random one, or zeros while developing.
-func (s *Service) newOTP(length int) (code, hash string, err error) {
-	if s.development {
+// newOTP makes a sign-in code: a random one, or zeros while developing and
+// for a test number or address the panel lists (model/test_sign_in.go).
+func (s *Service) newOTP(length int, test bool) (code, hash string, err error) {
+	if s.development || test {
 		code, hash = model.DevelopmentOTP(length)
 		return code, hash, nil
 	}

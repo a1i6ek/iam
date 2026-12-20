@@ -21,6 +21,9 @@ type settingsRequest struct {
 	Password    *string `json:"password"`
 	FromAddress *string `json:"from_address"`
 	FromName    *string `json:"from_name"`
+	// TestAddresses replaces the list whole: addresses that sign in with
+	// the fixed code and are sent nothing.
+	TestAddresses *[]string `json:"test_addresses" validate:"omitempty,max=100"`
 }
 
 // testRequest is a test send with the form's settings, falling back to stored

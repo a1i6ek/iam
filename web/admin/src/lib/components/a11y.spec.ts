@@ -11,6 +11,7 @@ import {
 import CountryChecklist from './phone/CountryChecklist.svelte';
 import PhoneField from './ui/PhoneField.svelte';
 import PhoneChannels from './phone/PhoneChannels.svelte';
+import MailServer from './mail/MailServer.svelte';
 import ActivityTable from './activity/ActivityTable.svelte';
 import IntrospectorList from './apis/IntrospectorList.svelte';
 import ExchangeRuleList from './apis/ExchangeRuleList.svelte';
@@ -529,6 +530,7 @@ describe('the panel is usable without seeing it', () => {
 					whatsapp_template: '',
 					countries: ['KG', 'KZ'],
 					default_country: 'KG',
+					test_numbers: ['+996700000001'],
 					has_whatsapp_app_secret: true,
 					whatsapp_callback_url: 'https://id.example.com/webhooks/whatsapp',
 					whatsapp_verify_token: 'b0RCkJm2p3xQ9vTtq1Hk3uK8Zr5Yw2Nn4Lc7Ae6Sd1F',
@@ -555,6 +557,24 @@ describe('the panel is usable without seeing it', () => {
 			}))
 		})
 	);
+
+	it('the mail server, with a test address listed', () =>
+		expectAccessibleWithQueries(MailServer, {
+			settings: {
+				mail: {
+					is_enabled: true,
+					host: 'smtp.example.com',
+					port: 587,
+					encryption: 'starttls',
+					username: 'mailer',
+					from_address: 'no-reply@example.com',
+					from_name: '',
+					has_password: true,
+					test_addresses: ['dev@example.com']
+				},
+				encryptions: ['starttls', 'tls', 'none']
+			}
+		}));
 
 	it('the countries a number may be from', { timeout: everyCountry }, () =>
 		expectAccessible(CountryChecklist, { value: ['KG'] })

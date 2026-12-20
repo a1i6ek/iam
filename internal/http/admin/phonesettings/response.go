@@ -19,6 +19,7 @@ type settingsResponse struct {
 	WhatsAppTemplateLanguages map[string]string `json:"whatsapp_template_languages"`
 	Countries                 []string          `json:"countries"`
 	DefaultCountry            string            `json:"default_country"`
+	TestNumbers               []string          `json:"test_numbers"`
 
 	// What Meta's dashboard asks for to post the WhatsApp webhook, and what
 	// it last posted: when, and the last failure it reported.
@@ -57,6 +58,7 @@ func newResponse(settings model.PhoneSettings, hook webhook) response {
 		WhatsAppTemplateLanguages: templateLanguagesOf(settings),
 		Countries:                 settings.AllowedCountries(),
 		DefaultCountry:            settings.DefaultCountry,
+		TestNumbers:               settings.TestNumberList(),
 		HasWhatsAppAppSecret:      len(settings.WhatsAppAppSecret) > 0,
 		WhatsAppCallbackURL:       hook.callbackURL,
 		WhatsAppVerifyToken:       hook.verifyToken,
