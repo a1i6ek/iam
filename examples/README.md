@@ -1,0 +1,153 @@
+# Integrating with IAM: examples
+
+Five small apps that sign people in with IAM, protect an API with its tokens,
+read who the person is, and let them manage their IAM account. Each one uses
+the established library for its platform, not a hand-written OAuth client:
+
+| Example                              | What it is                        | Signs in with / checks tokens with                                                                                     | Port |
+| ------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---- |
+| [`go-api`](go-api)                   | A protected API (resource server) | [`coreos/go-oidc`](https://github.com/coreos/go-oidc), [`golang.org/x/oauth2`](https://pkg.go.dev/golang.org/x/oauth2) | 8070 |
+| [`spring-boot-api`](spring-boot-api) | The same API, in Spring Boot      | Spring Security's OAuth2 Resource Server and OAuth2 Client                                                             | 8071 |
+| [`sveltekit`](sveltekit)             | A server-rendered website (a BFF) | [`openid-client`](https://github.com/panva/openid-client) (OpenID Certified), [`jose`](https://github.com/panva/jose)  | 5190 |
+| [`react-tanstack`](react-tanstack)   | A single-page app                 | [`oidc-client-ts`](https://github.com/authts/oidc-client-ts), `react-oidc-context`, TanStack Router and Query          | 5191 |
+| [`flutter`](flutter)                 | A mobile app (Android, iOS)       | [`flutter_appauth`](https://pub.dev/packages/flutter_appauth) (the OpenID Foundation's AppAuth SDKs)                   | —    |
+
+The two APIs answer the same routes, so any app works with either: point its
+`API_URL` at 8070 or 8071.
+
+## How the pieces fit
+
+```mermaid
+flowchart LR
+    subgraph People's devices
+        W[sveltekit<br/>website]
+        R[react-tanstack<br/>SPA]
+        F[flutter<br/>mobile app]
+    end
+    subgraph IAM
+        A[Sign-in pages<br/>the issuer]
+        M[My API<br/>private, IAM_MY_ADDR]
+    end
+    API[go-api / spring-boot-api<br/>urn:examples:api]
+
+    W & R & F -- "1. sign in: code + PKCE,<br/>resource=urn:examples:api" --> A
+    W & R & F -- "2. Bearer access token" --> API
+    API -- "3. userinfo" --> A
+    API -- "4. token exchange (RFC 8693)" --> A
+    API -- "5. Bearer exchanged token" --> M
+```
+
+1. **Signing in.** Every app uses the authorization code flow with PKCE,
+   through the issuer's discovery document
+   (`<issuer>/.well-known/openid-configuration`). It asks for
+   `resource=urn:examples:api`, so its access token is for the API: its
+   `aud` is the API's identifier. Every app with the `refresh_token` grant gets
+   a refresh token at sign-in and keeps the person signed in with it.
+2. **Protecting the API.** The API takes only a token IAM signed (checked
+   against IAM's published keys), typed `at+jwt` (an ID token is never an
+   access token), from this issuer, for this API, unexpired, and holding the
+   scope the route needs: `notes.read`, `notes.write`, `my.read` or `my.write`.
+   It keys each person's data on `sub`, never on their address.
+3. **Who the person is.** The ID token says who signed in; `GET /api/me`
+   shows what the API sees: the token's claims, and IAM's userinfo, which
+   takes the same access token.
+4. **Managing the account.** IAM's My API (`/api/v1/my`, the person's profile,
+   sessions and connected apps) takes only a token for it, and listens only
+   beside IAM (`IAM_MY_ADDR`, never published). So the API, running beside
+   IAM, does it for the apps: it exchanges the person's token for one for the
+   My API (RFC 8693 token exchange, as its own machine client) and passes the
+   call on. IAM allows the exchange only by a rule an administrator made, and
+   the token it issues holds only the scopes the person's token held under
+   the same names (`my.read`, `my.write`), acts for the same person, and ends
+   with their token.
+
+| API route                           | Scope                       | What                                        |
+| ----------------------------------- | --------------------------- | ------------------------------------------- |
+| `GET /api/health`                   | none                        | Up                                          |
+| `GET /api/me`                       | any                         | The token's claims and IAM's userinfo       |
+| `GET /api/notes`, `POST /api/notes` | `notes.read`, `notes.write` | The person's notes (in memory)              |
+| `GET /api/account`                  | `my.read`                   | The IAM profile (My API `GET /me`)          |
+| `PATCH /api/account`                | `my.write`                  | `{"first_name", "last_name"}` (`PATCH /me`) |
+| `GET /api/account/sessions`         | `my.read`                   | Where they are signed in (`GET /sessions`)  |
+| `DELETE /api/account/sessions/{id}` | `my.write`                  | Sign one of them out                        |
+
+## What to register in IAM
+
+| In IAM                            | For              | Settings                                                                                                  | The app is given                     |
+| --------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **API** `urn:examples:api`        | both APIs        | Scopes `notes.read`, `notes.write`, `my.read`, `my.write`                                                 | `API_AUDIENCE`                       |
+| **Web application**               | `sveltekit`      | Callback `http://localhost:5190/auth/callback`, sign-out return `http://localhost:5190/`; the API allowed | `IAM_CLIENT_ID`, `IAM_CLIENT_SECRET` |
+| **Single-page app**               | `react-tanstack` | Callback `http://localhost:5191/callback`, sign-out return `http://localhost:5191/`; the API allowed      | `VITE_IAM_CLIENT_ID`                 |
+| **Mobile app**                    | `flutter`        | Callback and sign-out return `com.example.iamexamples:/callback`; the API allowed                         | `IAM_CLIENT_ID`                      |
+| **Server or service** application | both APIs        | The **My API** allowed (`my.read`, `my.write`)                                                            | `IAM_CLIENT_ID`, `IAM_CLIENT_SECRET` |
+| **My API → Token exchange**       | both APIs        | One rule per app above: the machine application may exchange that app's tokens, `my.read` and `my.write`  | —                                    |
+
+Only the website and the machine have a secret. An SPA and a mobile app are
+public clients: their code ships to people, so PKCE alone proves them.
+
+## Quick start (development)
+
+You need IAM running with `make dev` (sign-in pages on 5173, the panel on
+5175, the My API on 8081), a super administrator, and `jq`.
+
+```sh
+# 1. Register everything above and write each example's .env (and
+#    flutter/config/dev.json). Safe to run again; it rotates the two secrets.
+IAM_ADMIN_EMAIL=you@example.com IAM_ADMIN_PASSWORD='…' examples/scripts/register-dev.sh
+
+# 2. An API (either one)
+cd examples/go-api && go run .                       # http://localhost:8070
+cd examples/spring-boot-api && ./mvnw spring-boot:run # http://localhost:8071
+
+# 3. An app
+cd examples/sveltekit && npm install && npm run dev       # http://localhost:5190
+cd examples/react-tanstack && npm install && npm run dev  # http://localhost:5191
+cd examples/flutter && flutter run --dart-define-from-file=config/dev.json
+```
+
+In development mode (`MODE=dev`) every emailed code is `000000`, so any
+address signs in. Without the script, register the table above in the admin
+panel and copy each example's `.env.example` to `.env`.
+
+The script reads `IAM_ADMIN_URL` (default `http://localhost:5175`),
+`IAM_ISSUER` (`http://localhost:5173`) and `IAM_MY_API_URL`
+(`http://127.0.0.1:8081`) for an IAM elsewhere. It is for development only:
+in production, register in the panel and keep the secrets in your secret
+store.
+
+## Going to production
+
+- **https everywhere.** Each example allows plain http only for an issuer on
+  `localhost`. The Flutter example allows cleartext only in its debug build.
+- **Exact addresses.** Callback and sign-out URLs are matched exactly: add the
+  production ones to each application.
+- **Secrets** (`IAM_CLIENT_SECRET`, `SESSION_SECRET`) come from the
+  environment or a secret store, never git. `.env` and `flutter/config/dev.json`
+  are ignored.
+- **The APIs reach the My API privately.** It is never published; run the API
+  that manages accounts on IAM's network (or the same host) and set
+  `IAM_MY_API_URL` to the My API's listener.
+- **Tokens in a browser.** The SvelteKit app keeps them on its server, in a
+  sealed cookie; the SPA keeps them in `sessionStorage`, readable by any script
+  on its page: serve it with a strict Content Security Policy and no
+  third-party scripts.
+- **Notes are in memory** in both APIs: a real API keeps its own data, keyed
+  on `sub`.
+
+## Tests
+
+| Example           | Checks                                           |
+| ----------------- | ------------------------------------------------ |
+| `go-api`          | `go vet ./... && go test ./...`                  |
+| `spring-boot-api` | `./mvnw test`                                    |
+| `sveltekit`       | `npm run check && npm run lint && npm run build` |
+| `react-tanstack`  | `npm run lint && npm run build`                  |
+| `flutter`         | `flutter analyze && flutter test`                |
+
+The unit tests run without IAM. Each example was also run against a real IAM
+in development mode: signing in, the API's checks, userinfo, notes, renaming
+the account and ending a session through the My API, a refresh, and signing
+out; the Flutter app on an Android emulator.
+
+See also [`docs/clients.md`](../docs/clients.md), the full guide to
+integrating a client.

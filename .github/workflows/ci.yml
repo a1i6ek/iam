@@ -1,7 +1,8 @@
 # Everything `make ci` runs, and the production stack, on every pull request
 # and every push to main: lint and unit tests, the live tests against
 # Postgres and Redis, the Go and package vulnerability checks, the compose
-# file, and the images run as a server runs them (`make stack-test`).
+# file, the images run as a server runs them (`make stack-test`), and each
+# integration example's own checks.
 name: ci
 
 on:
@@ -80,6 +81,58 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make vuln
+
+  # Each integration example in examples/ by its own checks: they are apps of
+  # their own, outside make check, and would otherwise break unnoticed.
+  examples:
+    name: examples (${{ matrix.example }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [go-api, spring-boot-api, sveltekit, react-tanstack, flutter]
+    defaults:
+      run:
+        working-directory: examples/${{ matrix.example }}
+    steps:
+      - uses: actions/checkout@v5
+      - if: matrix.example == 'go-api'
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: examples/go-api/go.mod
+      - if: matrix.example == 'go-api'
+        run: go vet ./... && go test ./...
+      - if: matrix.example == 'spring-boot-api'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - if: matrix.example == 'spring-boot-api'
+        run: ./mvnw -B verify
+      - if: matrix.example == 'sveltekit' || matrix.example == 'react-tanstack'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - if: matrix.example == 'sveltekit'
+        # The build checks the settings are there; these stand in for them.
+        env:
+          IAM_ISSUER: http://localhost:5173
+          IAM_CLIENT_ID: ci
+          IAM_CLIENT_SECRET: ci
+          API_URL: http://localhost:8070
+          API_AUDIENCE: urn:examples:api
+          SESSION_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: npm ci && npm run check && npm run lint && npm run build
+      - if: matrix.example == 'react-tanstack'
+        run: npm ci && npm run lint && npm run build
+      - if: matrix.example == 'flutter'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+      - if: matrix.example == 'flutter'
+        run: flutter pub get && flutter analyze && flutter test
 
   deploy:
     name: compose file

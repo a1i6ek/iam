@@ -2,7 +2,9 @@
 
 Every application is registered with one of five profiles (ADR 0005). The
 profile decides what the application may use, and the server holds it to
-that whatever else is edited. This guide is the path for each.
+that whatever else is edited. This guide is the path for each;
+[`examples/`](../examples) has working apps for each kind (Go, Spring Boot,
+SvelteKit, React, Flutter), from signing in to the account.
 
 Making one takes its kind, a name and, for one that signs people in, a
 callback URL (ADR 0013): the server gives it its profile's grants, scopes,

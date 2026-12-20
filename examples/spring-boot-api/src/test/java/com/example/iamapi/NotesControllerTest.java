@@ -1,0 +1,68 @@
+package com.example.iamapi;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** The scopes each route needs, with IAM's token check stood in for. */
+@WebMvcTest(NotesController.class)
+@Import(SecurityConfig.class)
+@EnableConfigurationProperties(IamProperties.class)
+class NotesControllerTest {
+
+	@Autowired
+	MockMvc mvc;
+
+	@MockitoBean
+	JwtDecoder decoder;
+
+	// IAM's client registration needs IAM itself (discovery); none is used here.
+	@MockitoBean
+	ClientRegistrationRepository registrations;
+
+	@Test
+	void aRequestWithoutATokenIsRefused() throws Exception {
+		mvc.perform(get("/api/notes")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void readingNeedsNotesRead() throws Exception {
+		mvc.perform(get("/api/notes").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.write"))))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/notes").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.read"))))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void eachPersonSeesOnlyTheirOwnNotes() throws Exception {
+		var write = new SimpleGrantedAuthority("SCOPE_notes.write");
+		var read = new SimpleGrantedAuthority("SCOPE_notes.read");
+		mvc.perform(post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"Ada's\"}")
+			.with(jwt().jwt(j -> j.subject("ada")).authorities(write))).andExpect(status().isCreated());
+
+		mvc.perform(get("/api/notes").with(jwt().jwt(j -> j.subject("ada")).authorities(read)))
+			.andExpect(jsonPath("$.notes.length()").value(1));
+		mvc.perform(get("/api/notes").with(jwt().jwt(j -> j.subject("grace")).authorities(read)))
+			.andExpect(jsonPath("$.notes.length()").value(0));
+	}
+
+	@Test
+	void anEmptyNoteIsRefused() throws Exception {
+		mvc.perform(post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"  \"}")
+			.with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.write")))).andExpect(status().isBadRequest());
+	}
+}
