@@ -389,10 +389,10 @@ func (s *Service) issue(ctx context.Context, g authreq.Grant) (*TokenResponse, e
 	}
 
 	// A refresh token is decided now, so the access token can name the family
-	// it belongs to: revoking the family ends it too. An application that
-	// keeps people signed in gets one with every sign-in.
+	// it belongs to: revoking the family ends it too. An application allowed
+	// the grant gets one with every sign-in, so people stay signed in.
 	refreshes := g.Again != "" || g.User != nil &&
-		(g.Replaces != nil || g.App.KeepSignedIn ||
+		(g.Replaces != nil || slices.Contains(g.App.GrantTypes, model.GrantRefreshToken) ||
 			slices.Contains(strings.Fields(scopeOf(evaluated.AccessToken)), model.ScopeOfflineAccess))
 	switch {
 	case g.Replaces != nil:
@@ -466,7 +466,7 @@ func (s *Service) issue(ctx context.Context, g authreq.Grant) (*TokenResponse, e
 
 	// A refresh always rotates, even if offline_access was narrowed away, so a
 	// stolen token cannot be replayed without reaching reuse detection. Other
-	// grants get a refresh token only with offline_access, or KeepSignedIn.
+	// grants get a refresh token with the refresh_token grant or offline_access.
 	switch {
 	case g.Again != "":
 		response.RefreshToken = g.Again
@@ -499,9 +499,10 @@ func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope st
 		Resource:        g.Audience,
 		AuthenticatedAt: g.AuthTime,
 		Methods:         g.Methods,
-		ExpiresAt:       familyEnds(now, g.App, nil),
+		ExpiresAt:       lastsUntil(now, g.App),
 	}
-	next.IdleExpiresAt = idleUntil(now, g.App, next.ExpiresAt)
+	idle := next.ExpiresAt
+	next.IdleExpiresAt = &idle
 
 	if g.Replaces == nil {
 		next.FamilyID = *g.Family
@@ -510,8 +511,6 @@ func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope st
 
 	next.FamilyID = g.Replaces.FamilyID
 	next.CodeID = g.Replaces.CodeID
-	next.ExpiresAt = familyEnds(now, g.App, g.Replaces)
-	next.IdleExpiresAt = idleUntil(now, g.App, next.ExpiresAt)
 
 	if next.ID, err = uuid.NewV7(); err != nil {
 		return "", err
@@ -945,27 +944,10 @@ func (s *Service) renewSession(ctx context.Context, id uuid.UUID, now time.Time)
 	return err
 }
 
-// familyEnds is when a refresh family ends: its absolute lifetime from its
-// first token, which a rotation keeps, so rotating cannot keep it alive for
-// ever. An application that keeps people signed in has no such end: each
-// token lasts its idle lifetime from its issue, so a family in use goes on
-// until it is revoked.
-func familyEnds(now time.Time, app *model.Application, replaces *model.RefreshToken) time.Time {
-	switch {
-	case app.KeepSignedIn:
-		return now.Add(time.Duration(app.RefreshTokenIdleLifetime) * time.Second)
-	case replaces != nil:
-		return replaces.ExpiresAt
-	}
-	return now.Add(time.Duration(app.RefreshTokenLifetime) * time.Second)
-}
-
-// idleUntil is when a refresh token issued now ends unused: the
-// application's idle lifetime from now, never past the family's end.
-func idleUntil(now time.Time, app *model.Application, familyEnds time.Time) *time.Time {
-	until := now.Add(time.Duration(app.RefreshTokenIdleLifetime) * time.Second)
-	if app.RefreshTokenIdleLifetime <= 0 || until.After(familyEnds) {
-		until = familyEnds
-	}
-	return &until
+// lastsUntil is when a refresh token issued now ends unused: the
+// application's idle lifetime from now. A family has no fixed end, so one in
+// use goes on until it is revoked (ADR 0037): rotation and reuse detection
+// still hold each token to one use.
+func lastsUntil(now time.Time, app *model.Application) time.Time {
+	return now.Add(time.Duration(app.RefreshTokenIdleLifetime) * time.Second)
 }

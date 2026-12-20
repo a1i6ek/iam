@@ -43,11 +43,10 @@ type LoginFlow struct {
 
 	AllowEmailChange bool `gorm:"not null" json:"allow_email_change"`
 
-	SessionLifetimeHours int `gorm:"not null" json:"session_lifetime_hours"`
-	// RenewSessions counts SessionLifetimeHours from a session's last use
-	// rather than its sign-in (ADR 0036): someone who keeps coming back stays
+	// SessionLifetimeHours is how long a session lasts unused, counted from
+	// its last use (ADR 0036, 0037): someone who keeps coming back stays
 	// signed in until they sign out.
-	RenewSessions bool `gorm:"not null" json:"renew_sessions"`
+	SessionLifetimeHours int `gorm:"not null" json:"session_lifetime_hours"`
 }
 
 func (LoginFlow) TableName() string {
@@ -161,23 +160,15 @@ func LoginStepSpecOf(step LoginStep) (LoginStepSpec, bool) {
 
 var proofSteps = []LoginStep{StepEmailCode, StepPassword, StepSocial, StepPhoneCode}
 
-// A session that ends a fixed time after its sign-in lasts at most ninety
-// days; one that renews, a year unused, the longest Telegram keeps one.
-const (
-	maxSessionLifetimeHours         = 24 * 90
-	maxRenewingSessionLifetimeHours = 24 * 365
-)
+// A session lasts at most a year unused, the longest Telegram keeps one.
+const maxSessionLifetimeHours = 24 * 365
 
-// DefaultSessionLifetimeHours is six months unused, for a flow that renews
-// its sessions.
+// DefaultSessionLifetimeHours is six months unused.
 const DefaultSessionLifetimeHours = 24 * 180
 
-// SessionRenewFor is a new session's RenewFor under the flow: its lifetime,
-// in seconds, when it renews sessions, zero when it does not.
+// SessionRenewFor is a new session's RenewFor under the flow: its
+// lifetime, in seconds, counted again from each use.
 func (f LoginFlow) SessionRenewFor() int {
-	if !f.RenewSessions {
-		return 0
-	}
 	return f.SessionLifetimeHours * 60 * 60
 }
 
@@ -201,7 +192,6 @@ func DefaultLoginFlow() LoginFlow {
 		RequireVerifiedEmail: true,
 		// Signed in until signing out, or six months away (ADR 0036).
 		SessionLifetimeHours: DefaultSessionLifetimeHours,
-		RenewSessions:        true,
 	}
 }
 
@@ -236,12 +226,8 @@ func (f LoginFlow) Validate() error {
 		return fmt.Errorf("require_second_factor needs the %s step", StepTOTP)
 	}
 
-	maxHours := maxSessionLifetimeHours
-	if f.RenewSessions {
-		maxHours = maxRenewingSessionLifetimeHours
-	}
-	if f.SessionLifetimeHours < 1 || f.SessionLifetimeHours > maxHours {
-		return fmt.Errorf("session_lifetime_hours must be between 1 and %d", maxHours)
+	if f.SessionLifetimeHours < 1 || f.SessionLifetimeHours > maxSessionLifetimeHours {
+		return fmt.Errorf("session_lifetime_hours must be between 1 and %d", maxSessionLifetimeHours)
 	}
 
 	if f.IsDefault && !f.IsEnabled {

@@ -51,7 +51,6 @@
 		{ value: 'overview', label: 'Overview', icon: 'ri-dashboard-line' },
 		{ value: 'connect', label: 'Connect', icon: 'ri-plug-line' },
 		{ value: 'apis', label: 'API access', icon: 'ri-code-box-line' },
-		{ value: 'credentials', label: 'Credentials', icon: 'ri-key-2-line' },
 		{ value: 'settings', label: 'Settings', icon: 'ri-settings-3-line' },
 		{ value: 'activity', label: 'Activity', icon: 'ri-history-line' }
 	];
@@ -90,14 +89,17 @@
 					{:else}
 						<ClientSetup {application} access={access.data} />
 					{/if}
+					<!-- How it proves who it is belongs with how it is connected. -->
+					<section class="credentials" aria-labelledby="credentials-title">
+						<h3 id="credentials-title">Credentials</h3>
+						<ApplicationCredentials {application} {editable} />
+					</section>
 				{:else if value === 'apis'}
 					<ApplicationApis applicationId={application.id} {editable} />
 					<section class="preview" aria-labelledby="preview-title">
 						<h3 id="preview-title">Preview a token</h3>
 						<TokenPreviewPanel {application} admin={data.admin} />
 					</section>
-				{:else if value === 'credentials'}
-					<ApplicationCredentials {application} {editable} />
 				{:else if value === 'settings'}
 					<ApplicationSettings {application} {editable} />
 				{:else if value === 'activity'}
@@ -119,11 +121,13 @@
 		padding-bottom: var(--space-6);
 	}
 
-	.preview {
+	.preview,
+	.credentials {
 		margin-top: var(--space-6);
 	}
 
-	.preview h3 {
+	.preview h3,
+	.credentials h3 {
 		margin: 0 0 var(--space-1);
 		font-size: var(--font-size-md);
 	}

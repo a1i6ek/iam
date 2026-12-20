@@ -78,10 +78,6 @@ func NewMyApplication(myURL string) Application {
 	app.AssertRoles = false
 	app.Scopes = []string{ScopeOpenID, ScopeProfile, ScopePhone, ScopeEmail, ScopeOfflineAccess}
 	app.AccessTokenLifetime = 5 * 60
-	// Its tokens live as long as the browser session they name (MyCaller),
-	// which renews in use: they are kept as long (ADR 0036).
-	app.KeepSignedIn = true
-	app.RefreshTokenIdleLifetime = DefaultKeptSignInIdleLifetime
 	app.FollowMyURL(myURL)
 	return app
 }

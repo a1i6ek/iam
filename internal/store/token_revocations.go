@@ -68,14 +68,20 @@ func familiesRevokedIn(tx *gorm.DB, at time.Time, condition string, args ...any)
 
 // revokeSessionRefreshIn revokes the refresh families issued in these
 // sessions, and the access tokens of those families. Every token of a family
-// carries the session it began in, so the whole family is matched.
-func revokeSessionRefreshIn(tx *gorm.DB, at time.Time, sessions []uuid.UUID) error {
-	if err := familiesRevokedIn(tx, at, "session_id IN ?", sessions); err != nil {
+// carries the session it began in, so the whole family is matched. Unless
+// offline is true, a family granted offline_access is kept: the application
+// asked for it to outlive the session (OpenID Connect Core §11).
+func revokeSessionRefreshIn(tx *gorm.DB, at time.Time, sessions []uuid.UUID, offline bool) error {
+	condition := "session_id IN ?"
+	if !offline {
+		condition += " AND (' ' || scope || ' ') NOT LIKE '% " + model.ScopeOfflineAccess + " %'"
+	}
+	if err := familiesRevokedIn(tx, at, condition, sessions); err != nil {
 		return err
 	}
 
 	return tx.Model(&model.RefreshToken{}).
-		Where("session_id IN ? AND revoked_at IS NULL", sessions).
+		Where(condition+" AND revoked_at IS NULL", sessions).
 		Update("revoked_at", at).Error
 }
 

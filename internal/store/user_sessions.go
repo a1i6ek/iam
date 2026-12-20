@@ -112,10 +112,11 @@ func (s *Store) UserSessionByHash(ctx context.Context, hash string) (*model.User
 	return &session, nil
 }
 
-// RevokeUserSession signs a browser out, as a logout does. The refresh tokens
-// issued in it are left alone: offline_access outlives the browser's session
-// (OpenID Connect Core §11), and an application that signs the browser out
-// ends its own refresh tokens.
+// RevokeUserSession signs a browser out, as a logout does, and the
+// applications signed in through it: every application gets a refresh token
+// at sign-in (ADR 0037), so signing out has to end them. Those granted
+// offline_access are left alone: the application asked for them to outlive
+// the browser's session (OpenID Connect Core §11).
 func (s *Store) RevokeUserSession(ctx context.Context, id uuid.UUID, at time.Time) error {
 	return s.revokeUserSessions(ctx, at, false, "id = ?", id)
 }
@@ -128,12 +129,15 @@ func (s *Store) EndUserSession(ctx context.Context, id uuid.UUID, at time.Time) 
 	return s.revokeUserSessions(ctx, at, true, "id = ?", id)
 }
 
-func (s *Store) revokeUserSessions(ctx context.Context, at time.Time, withRefresh bool, condition string, args ...any) error {
+// revokeUserSessions ends the sessions condition matches, with the refresh
+// families issued in them; offline says whether those granted offline_access
+// end too.
+func (s *Store) revokeUserSessions(ctx context.Context, at time.Time, offline bool, condition string, args ...any) error {
 	var ended endedSessions
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var err error
 		ended, err = revokeUserSessionsIn(tx, at, condition, args...)
-		if err != nil || !withRefresh || len(ended.sessions) == 0 {
+		if err != nil || len(ended.sessions) == 0 {
 			return err
 		}
 
@@ -141,7 +145,7 @@ func (s *Store) revokeUserSessions(ctx context.Context, at time.Time, withRefres
 		for i, session := range ended.sessions {
 			ids[i] = session.ID
 		}
-		return revokeSessionRefreshIn(tx, at, ids)
+		return revokeSessionRefreshIn(tx, at, ids, offline)
 	})
 	if err == nil {
 		s.sessionsEnded(ctx, ended)

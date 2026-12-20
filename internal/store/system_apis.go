@@ -117,7 +117,6 @@ func (s *Store) ensureAdminCLI(ctx context.Context, admin *model.API) error {
 		IsEnabled:                true,
 		AccessTokenLifetime:      5 * 60,
 		IDTokenLifetime:          model.DefaultIDTokenLifetime,
-		RefreshTokenLifetime:     model.DefaultRefreshTokenLifetime,
 		RefreshTokenIdleLifetime: model.DefaultRefreshTokenIdleLifetime,
 	}
 	// It is made with no key: until an administrator registers the public

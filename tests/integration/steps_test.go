@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // withSteps sets the default flow's steps.
@@ -254,9 +256,12 @@ func TestLiveAllowedApplicationsCanBeDisconnected(t *testing.T) {
 
 	f := newOAuthFixture(t)
 	f.withSteps("identifier", "password", "consent")
-
-	// Without offline_access: nothing is issued that would outlive the
+	// Without the refresh grant: nothing is issued that would outlive the
 	// sign-in, so only the consent connects them.
+	f.s.changeApplication(f.clientID, func(app *model.Application) {
+		app.GrantTypes = []string{model.GrantAuthorizationCode}
+	})
+
 	narrow := url.Values{"scope": {"openid email"}, "resource": {""}}
 
 	b := f.s.browser()
@@ -264,7 +269,7 @@ func TestLiveAllowedApplicationsCanBeDisconnected(t *testing.T) {
 	request := page(t, f.signInWith(b, challenge, narrow), "/consent")
 	back := answer(t, b, "/consent", request, true)
 	if tokens := f.exchange(back.Query().Get("code"), verifier); tokens.str("refresh_token") != "" {
-		t.Fatal("a refresh token was issued without offline_access")
+		t.Fatal("a refresh token was issued without the refresh_token grant")
 	}
 
 	var listed struct {

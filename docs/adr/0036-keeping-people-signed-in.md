@@ -1,6 +1,7 @@
 # 0036 Keeping people signed in until they sign out
 
-- **Status:** Accepted (2026-12-20).
+- **Status:** Accepted (2026-12-20). Its switches are superseded by
+  [0037](0037-always-signed-in.md).
 
 ## Context
 

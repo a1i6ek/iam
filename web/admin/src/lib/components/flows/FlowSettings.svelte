@@ -64,19 +64,16 @@
 		if (creating && !slugTouched) draft.slug = freeSlug(slugFrom(name), taken);
 	}
 
-	const lifetimes: { value: string; label: string; renews?: boolean }[] = $derived(
-		[
-			{ value: '1', label: 'One hour' },
-			{ value: '8', label: 'Eight hours, a working day' },
-			{ value: '24', label: 'One day' },
-			{ value: '168', label: 'One week' },
-			{ value: '336', label: 'Two weeks' },
-			{ value: '720', label: 'Thirty days' },
-			{ value: '2160', label: 'Ninety days' },
-			{ value: '4320', label: 'Six months', renews: true },
-			{ value: '8760', label: 'One year', renews: true }
-		].filter((one) => !one.renews || draft.renew_sessions)
-	);
+	const lifetimes: { value: string; label: string; description?: string }[] = [
+		{ value: '1', label: 'One hour' },
+		{ value: '8', label: 'Eight hours, a working day' },
+		{ value: '24', label: 'One day' },
+		{ value: '168', label: 'One week' },
+		{ value: '720', label: 'Thirty days' },
+		{ value: '2160', label: 'Ninety days' },
+		{ value: '4320', label: 'Six months', description: 'Recommended, as Telegram' },
+		{ value: '8760', label: 'One year' }
+	];
 
 	// A length set some other way stays a choice rather than vanishing.
 	const lifetimeOptions = $derived(
@@ -173,52 +170,57 @@
 	{/snippet}
 </PageHeader>
 
+{#snippet about()}
+	<div class="wide">
+		<Panel title="About this flow" icon="ri-information-line">
+			<FieldGrid>
+				<Input
+					label="Name"
+					value={draft.name}
+					oninput={(event) => rename(event.currentTarget.value)}
+					maxlength={100}
+					required
+				/>
+				<Input
+					label="Identifier"
+					bind:value={draft.slug}
+					oninput={() => (slugTouched = true)}
+					readOnly={!creating}
+					maxlength={64}
+					hint={creating
+						? 'Lower case letters, numbers and dashes. It cannot change later.'
+						: 'Set when the flow was made.'}
+				/>
+			</FieldGrid>
+			<Textarea label="Description" bind:value={draft.description} maxlength={500} rows={2} />
+
+			<SwitchField
+				label="On"
+				description={draft.is_default
+					? 'The default flow is always on.'
+					: 'Off, its applications fall back to the default flow.'}
+				bind:checked={draft.is_enabled}
+				disabled={draft.is_default}
+			/>
+			<SwitchField
+				label="Default flow"
+				description={!creating && flow!.is_default
+					? 'Applications with no flow of their own use this one. Make another flow the default to change it.'
+					: 'Applications with no flow of their own use the default.'}
+				bind:checked={draft.is_default}
+				disabled={!creating && flow!.is_default}
+				onChange={(on) => {
+					if (on) draft.is_enabled = true;
+				}}
+			/>
+		</Panel>
+	</div>
+{/snippet}
+
 <form onsubmit={save}>
 	<fieldset disabled={!editable}>
-		<div class="wide">
-			<Panel title="About this flow" icon="ri-information-line">
-				<FieldGrid>
-					<Input
-						label="Name"
-						value={draft.name}
-						oninput={(event) => rename(event.currentTarget.value)}
-						maxlength={100}
-						required
-					/>
-					<Input
-						label="Identifier"
-						bind:value={draft.slug}
-						oninput={() => (slugTouched = true)}
-						readOnly={!creating}
-						maxlength={64}
-						hint={creating
-							? 'Lower case letters, numbers and dashes. It cannot change later.'
-							: 'Set when the flow was made.'}
-					/>
-				</FieldGrid>
-				<Textarea label="Description" bind:value={draft.description} maxlength={500} rows={2} />
-
-				<SwitchField
-					label="On"
-					description={draft.is_default
-						? 'The default flow is always on.'
-						: 'Off, its applications fall back to the default flow.'}
-					bind:checked={draft.is_enabled}
-					disabled={draft.is_default}
-				/>
-				<SwitchField
-					label="Default flow"
-					description={!creating && flow!.is_default
-						? 'Applications with no flow of their own use this one. Make another flow the default to change it.'
-						: 'Applications with no flow of their own use the default.'}
-					bind:checked={draft.is_default}
-					disabled={!creating && flow!.is_default}
-					onChange={(on) => {
-						if (on) draft.is_enabled = true;
-					}}
-				/>
-			</Panel>
-		</div>
+		<!-- A new flow starts with its name; an existing one with what people may do. -->
+		{#if creating}{@render about()}{/if}
 
 		<Panel title="Signing in" icon="ri-login-box-line">
 			<SwitchField
@@ -256,6 +258,20 @@
 				label="Stay signed in after the browser closes"
 				description="The browser keeps the sign-in when it is closed, as on most sites; how long is set under Sessions. Off: every session ends when the browser closes, for shared or kiosk computers."
 				bind:checked={draft.allow_remember_me}
+			/>
+		</Panel>
+
+		<Panel title="Sessions" icon="ri-time-line">
+			<p class="lead">
+				People stay signed in until they sign out, as in Telegram: each visit starts the time below
+				again.
+			</p>
+			<Select
+				label="Sign out after not being used for"
+				value={String(draft.session_lifetime_hours)}
+				options={lifetimeOptions}
+				onChange={(value) => (draft.session_lifetime_hours = Number(value))}
+				hint="Signing out, or ending the session from the account’s devices, ends it at once."
 			/>
 		</Panel>
 
@@ -328,25 +344,7 @@
 			/>
 		</Panel>
 
-		<Panel title="Sessions" icon="ri-time-line">
-			<SwitchField
-				label="Stay signed in until signing out"
-				description="As Telegram does: each visit starts the time below again, so someone who keeps coming back is never asked to sign in again. Off: a sign-in ends that long after it was made, however often it is used."
-				bind:checked={draft.renew_sessions}
-				onChange={(on) => {
-					if (!on && draft.session_lifetime_hours > 24 * 90) draft.session_lifetime_hours = 24 * 90;
-				}}
-			/>
-			<Select
-				label={draft.renew_sessions ? 'Sign out after not being used for' : 'Stay signed in for'}
-				value={String(draft.session_lifetime_hours)}
-				options={lifetimeOptions}
-				onChange={(value) => (draft.session_lifetime_hours = Number(value))}
-				hint={draft.renew_sessions
-					? 'Signing out, or ending the session from the account’s devices, ends it at once.'
-					: 'How long a sign-in lasts before it is asked for again.'}
-			/>
-		</Panel>
+		{#if !creating}{@render about()}{/if}
 	</fieldset>
 
 	{#if editable && dirty && problems.length > 0}
@@ -397,6 +395,12 @@
 />
 
 <style>
+	.lead {
+		margin: 0;
+		color: var(--color-text-hint);
+		font: var(--font-body);
+	}
+
 	form,
 	fieldset {
 		display: flex;

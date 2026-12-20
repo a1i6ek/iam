@@ -253,12 +253,9 @@ export type Application = {
 	privacy_url: string;
 	profile: ApplicationProfile;
 	redirect_uris: string[];
-	/** Ends a refresh family unused for this long, in seconds. */
+	/** How long people stay signed in unused, in seconds: each refresh token lasts this long from
+	    its issue, so a family in use never ends until it is revoked. */
 	refresh_token_idle_lifetime: number;
-	refresh_token_lifetime: number;
-	/** Keeps people signed in until they sign out: a refresh token with every sign-in, ending only
-	    when unused for `refresh_token_idle_lifetime`; `refresh_token_lifetime` goes unused. */
-	keep_signed_in: boolean;
 	/** Authorization requests must be pushed first (RFC 9126). */
 	require_pushed_authorization_requests: boolean;
 	require_role_assignment: boolean;
@@ -326,10 +323,8 @@ export type ApplicationInput = {
 	privacy_url?: string;
 	profile?: ApplicationProfile;
 	redirect_uris?: string[];
-	/** Ends a refresh family unused for this long, in seconds. */
+	/** How long people stay signed in unused, in seconds. */
 	refresh_token_idle_lifetime?: number;
-	refresh_token_lifetime?: number;
-	keep_signed_in?: boolean;
 	/** Authorization requests must be pushed first (RFC 9126). */
 	require_pushed_authorization_requests?: boolean;
 	require_role_assignment?: boolean;
@@ -938,9 +933,8 @@ export type LoginFlow = {
 	planned: LoginStep[];
 	require_second_factor: boolean;
 	require_verified_email: boolean;
+	/** How long a session lasts unused, counted again from each use. */
 	session_lifetime_hours: number;
-	/** Counts session_lifetime_hours from each use rather than the sign-in: signed in until signing out. */
-	renew_sessions: boolean;
 	slug: string;
 	steps: LoginStep[];
 	updated_at: string;
@@ -960,7 +954,6 @@ export type LoginFlowInput = {
 	require_second_factor?: boolean;
 	require_verified_email?: boolean;
 	session_lifetime_hours?: number;
-	renew_sessions?: boolean;
 	slug?: string;
 	steps?: LoginStep[];
 	verify_email_on_register?: boolean;

@@ -7,6 +7,7 @@
 	import { apisOptions, firstPage, keys, LIST_PAGE_SIZE } from '#lib/query/index.js';
 	import { can } from '#lib/permissions.js';
 	import {
+		Alert,
 		Button,
 		ConfirmDialog,
 		IconButton,
@@ -37,6 +38,9 @@
 	const rows = $derived(apis.data.slice(0, shown));
 
 	const canWrite = $derived(can(data.admin, 'apis.write'));
+
+	/** Only the server's own APIs: nothing of the organisation's yet, which is all most need. */
+	const onlyBuiltIn = $derived(!narrowed && apis.data.every((api) => api.system !== ''));
 
 	let search = $derived(data.search);
 
@@ -111,7 +115,7 @@
 <PageHeader
 	crumbs={['Dashboard', 'APIs']}
 	count={apis.data.length}
-	description="APIs represent the protected resources that applications can access. Applications request access tokens for an API, and each token is issued for a specific audience."
+	description="Your own backends that take this server's tokens, such as an orders service. An application asks for a token for one, and the backend accepts only tokens made for it."
 >
 	{#snippet secondary()}
 		<IconButton
@@ -142,6 +146,13 @@
 		oninput={debounced}
 	/>
 </Toolbar>
+
+{#if onlyBuiltIn}
+	<Alert tone="info">
+		Signing people in needs no API: the ones here are this server's own. Add one only when a backend
+		of yours should check who is calling it; it then accepts only tokens made for it.
+	</Alert>
+{/if}
 
 <ApiTable
 	apis={rows}

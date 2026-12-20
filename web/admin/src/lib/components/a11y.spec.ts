@@ -32,6 +32,8 @@ import ProfilePicker from './applications/ProfilePicker.svelte';
 import NativeSignInSection from './applications/settings/NativeSignInSection.svelte';
 import MobileAppSection from './applications/settings/MobileAppSection.svelte';
 import RedirectsSection from './applications/settings/RedirectsSection.svelte';
+import StayingSignedInSection from './applications/settings/StayingSignedInSection.svelte';
+import TokenLifetimesSection from './applications/settings/TokenLifetimesSection.svelte';
 import { ApplicationForm } from './applications/form.svelte';
 import FlowTable from './flows/FlowTable.svelte';
 import PermissionMatrix from './admins/PermissionMatrix.svelte';
@@ -500,6 +502,21 @@ describe('the panel is usable without seeing it', () => {
 			]
 		} as unknown as Application);
 		return expectAccessible(MobileAppSection, { form });
+	});
+
+	it.each([
+		{ name: 'with the refresh grant', grants: ['authorization_code', 'refresh_token'] },
+		{ name: 'without it', grants: ['authorization_code'] }
+	])('staying signed in to an app, $name', ({ grants }) => {
+		const form = new ApplicationForm();
+		form.fill({ profile: 'native', name: 'Shop', grant_types: grants } as unknown as Application);
+		return expectAccessibleWithQueries(StayingSignedInSection, { form });
+	});
+
+	it('an application’s token lifetimes', () => {
+		const form = new ApplicationForm();
+		form.fill({ profile: 'web', name: 'Shop' } as unknown as Application);
+		return expectAccessibleWithQueries(TokenLifetimesSection, { form });
 	});
 
 	it('a mobile app’s redirects', () => {

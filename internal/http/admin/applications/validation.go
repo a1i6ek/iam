@@ -105,13 +105,7 @@ func (r *applicationRequest) applyTo(app *model.Application, creating bool) erro
 	app.PlayIntegrityDeviceVerdict = model.DeviceVerdict(trimmed(r.PlayIntegrityDeviceVerdict, string(app.PlayIntegrityDeviceVerdict)))
 	app.AccessTokenLifetime = lifetime(r.AccessTokenLifetime, model.DefaultAccessTokenLifetime, app.AccessTokenLifetime)
 	app.IDTokenLifetime = lifetime(r.IDTokenLifetime, model.DefaultIDTokenLifetime, app.IDTokenLifetime)
-	app.RefreshTokenLifetime = lifetime(r.RefreshTokenLifetime, model.DefaultRefreshTokenLifetime, app.RefreshTokenLifetime)
-	app.KeepSignedIn = validate.Flag(r.KeepSignedIn, app.KeepSignedIn)
-	idleDefault := min(model.DefaultRefreshTokenIdleLifetime, app.RefreshTokenLifetime)
-	if app.KeepSignedIn {
-		idleDefault = model.DefaultKeptSignInIdleLifetime
-	}
-	app.RefreshTokenIdleLifetime = lifetime(r.RefreshTokenIdleLifetime, idleDefault, app.RefreshTokenIdleLifetime)
+	app.RefreshTokenIdleLifetime = lifetime(r.RefreshTokenIdleLifetime, model.DefaultRefreshTokenIdleLifetime, app.RefreshTokenIdleLifetime)
 	app.AssertRoles = validate.Flag(r.AssertRoles, app.AssertRoles)
 	app.RequireRoleAssignment = validate.Flag(r.RequireRoleAssignment, app.RequireRoleAssignment)
 	app.IsEnabled = validate.Flag(r.IsEnabled, app.IsEnabled)

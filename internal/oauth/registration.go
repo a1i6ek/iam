@@ -173,7 +173,6 @@ func applicationFrom(m ClientMetadata) (*model.Application, error) {
 		IsEnabled:                true,
 		AccessTokenLifetime:      model.DefaultAccessTokenLifetime,
 		IDTokenLifetime:          model.DefaultIDTokenLifetime,
-		RefreshTokenLifetime:     model.DefaultRefreshTokenLifetime,
 		RefreshTokenIdleLifetime: model.DefaultRefreshTokenIdleLifetime,
 	}
 	if m.JWKS != nil {

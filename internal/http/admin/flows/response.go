@@ -30,7 +30,6 @@ type flowResponse struct {
 	RequireSecondFactor   bool `json:"require_second_factor"`
 	AllowEmailChange      bool `json:"allow_email_change"`
 	SessionLifetimeHours  int  `json:"session_lifetime_hours"`
-	RenewSessions         bool `json:"renew_sessions"`
 
 	// Applications is how many applications name this flow. The ones that
 	// name none are not counted: they follow whichever flow is the default.
@@ -86,7 +85,6 @@ func newFlowResponse(flow model.LoginFlow, applications int) flowResponse {
 		RequireSecondFactor:   flow.RequireSecondFactor,
 		AllowEmailChange:      flow.AllowEmailChange,
 		SessionLifetimeHours:  flow.SessionLifetimeHours,
-		RenewSessions:         flow.RenewSessions,
 		Applications:          applications,
 		Planned:               plannedSteps(flow),
 		CreatedAt:             flow.CreatedAt,
