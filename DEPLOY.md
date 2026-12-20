@@ -13,9 +13,10 @@ internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  iam-auth  ─▶ iam-server:8
           Prometheus scrapes 127.0.0.1:9464
 ```
 
-- **A network of their own.** The four containers share the `id` network
-  (172.30.0.0/24). The apps and the metrics are published on the host's
-  loopback alone, so `docker ps` lists them; nginx reaches the apps there.
+- **A network of their own.** The four containers share the `iam` network
+  (172.30.0.0/24, or the /24 `IAM_DOCKER_NETWORK` names). The apps and
+  the metrics are published on the host's loopback alone, so `docker ps`
+  lists them; nginx reaches the apps there.
 - **The API is published nowhere.** Each API has its own port (ADR 0030):
   8080 the provider and the sign-in pages' API, 8081 the My API, 8082 the
   admin API. None may be reachable from outside: only each one's app reaches it,
@@ -75,6 +76,18 @@ sudo ufw allow from 172.30.0.0/24 to any port 5432,6379 proto tcp
 ```
 
 ufw's default denies everyone else, so neither is on the internet.
+
+**When another network holds that range**, compose stops with "Pool
+overlaps with other one on this address space": Docker often hands a whole
+/16, such as 172.30.0.0/16, to another project's network. `make docker-up`
+checks first and names the network. Pick a free /24, set its first three
+numbers in `.env.prod` (10.x is outside the pools Docker hands out), and use
+that range in `pg_hba.conf` and ufw above:
+
+```sh
+docker network ls -q | xargs docker network inspect --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'
+IAM_DOCKER_NETWORK=10.250.0   # in .env.prod: the stack is then 10.250.0.0/24
+```
 
 ## First deployment
 

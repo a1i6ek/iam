@@ -71,24 +71,21 @@ IAM_REDIS_HOST=$redis_host
 IAM_REDIS_PREFIX=iam-stack-test:
 IAM_ADMIN_MFA=optional
 IAM_ADDRESS_HEADER=x-real-ip
+IAM_DOCKER_NETWORK=$net
 EOF
 
-# The stack's own file, with this configuration in place of .env.prod, the
-# container names left to the project and the network on its own subnet, so
-# nothing clashes with a real one.
+# The stack's own file, with this configuration in place of .env.prod (its
+# own subnet, IAM_DOCKER_NETWORK, among it) and the container names left to
+# the project, so nothing clashes with a real one.
 cat >"$override" <<EOF
-networks:
-  iam: { ipam: !override { config: [{ subnet: $net.0/24 }] } }
 services:
   iam-server:
     container_name: !reset null
     env_file: !override [$env_file]
-    environment: { IAM_TRUSTED_PROXIES: "$net.10/32,$net.11/32,$net.12/32" }
-    networks: !override { iam: { ipv4_address: $net.2 } }
     ports: !override ["127.0.0.1:$metrics_port:9464"]
-  iam-auth: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.10 } } }
-  iam-admin: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.11 } } }
-  iam-my: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.12 } } }
+  iam-auth: { container_name: !reset null }
+  iam-admin: { container_name: !reset null }
+  iam-my: { container_name: !reset null }
 EOF
 
 if [[ -n $admin_dsn ]]; then
