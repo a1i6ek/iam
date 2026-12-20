@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# admin-app: the admin panel. Context: the repository root, like the others.
-#   docker build -f web/admin/Dockerfile --build-arg ORIGIN=https://admin.example.com -t admin-app .
+# iam-admin: the admin panel. Context: the repository root, like the others.
+#   docker build -f web/admin/Dockerfile --build-arg ORIGIN=https://admin.example.com -t iam-admin .
 
 FROM oven/bun:1.4.2-alpine AS build
 # The app's own address, built in: adapter-node does not read it at run time.
@@ -15,7 +15,7 @@ RUN ORIGIN="${ORIGIN}" bun run build \
 
 FROM node:24-alpine
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="admin-app" \
+LABEL org.opencontainers.image.title="iam-admin" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app

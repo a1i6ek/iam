@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# auth-app: the sign-in pages and the provider, at the issuer. Context: the repository root, since the app
+# iam-auth: the sign-in pages and the provider, at the issuer. Context: the repository root, since the app
 # imports ../../i18n.
-#   docker build -f web/auth/Dockerfile --build-arg ORIGIN=https://auth.example.com -t auth-app .
+#   docker build -f web/auth/Dockerfile --build-arg ORIGIN=https://auth.example.com -t iam-auth .
 
 FROM oven/bun:1.4.2-alpine AS build
 # The app's own address, built in: adapter-node does not read it at run time.
@@ -17,7 +17,7 @@ RUN ORIGIN="${ORIGIN}" bun run build \
 
 FROM node:24-alpine
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="auth-app" \
+LABEL org.opencontainers.image.title="iam-auth" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app

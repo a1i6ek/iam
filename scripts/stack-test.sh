@@ -10,6 +10,8 @@
 #
 # STACK_DB_DSN is the database the containers use (created and dropped here
 # when STACK_DB_ADMIN_DSN is set); STACK_REDIS_HOST their Redis, empty for none.
+# STACK_SUBNET_PREFIX (172.30.1) and STACK_METRICS_PORT (9464) move it off
+# what a stack or a server already running here holds.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,9 +25,11 @@ redis_host="${STACK_REDIS_HOST-host.docker.internal}"
 
 die() { echo "stack-test: $*" >&2; exit 1; }
 
-# The stack's network and ports are fixed: a production stack already up on
-# this machine holds them.
-for port in 3000 3001 3002 9464; do
+# A subnet of its own, so a production stack on this machine (172.30.0.0/24)
+# does not stop it; its ports are still the real ones.
+net="${STACK_SUBNET_PREFIX:-172.30.1}"
+metrics_port="${STACK_METRICS_PORT:-9464}"
+for port in 3000 3001 3002 "$metrics_port"; do
 	code=0 && curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$port" || code=$?
 	[[ $code == 7 ]] || die "port $port is in use (is the stack already up? docker compose down)"
 done
@@ -69,14 +73,22 @@ IAM_ADMIN_MFA=optional
 IAM_ADDRESS_HEADER=x-real-ip
 EOF
 
-# The stack's own file, with this configuration in place of .env.prod and
-# the container names left to the project, so nothing clashes with a real one.
+# The stack's own file, with this configuration in place of .env.prod, the
+# container names left to the project and the network on its own subnet, so
+# nothing clashes with a real one.
 cat >"$override" <<EOF
+networks:
+  iam: { ipam: !override { config: [{ subnet: $net.0/24 }] } }
 services:
-  iam-server: { container_name: !reset null, env_file: !override [$env_file] }
-  auth-app: { container_name: !reset null }
-  admin-app: { container_name: !reset null }
-  my-app: { container_name: !reset null }
+  iam-server:
+    container_name: !reset null
+    env_file: !override [$env_file]
+    environment: { IAM_TRUSTED_PROXIES: "$net.10/32,$net.11/32,$net.12/32" }
+    networks: !override { iam: { ipv4_address: $net.2 } }
+    ports: !override ["127.0.0.1:$metrics_port:9464"]
+  iam-auth: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.10 } } }
+  iam-admin: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.11 } } }
+  iam-my: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.12 } } }
 EOF
 
 if [[ -n $admin_dsn ]]; then
@@ -124,7 +136,7 @@ expect 200 http://localhost:3001/api/v1/admin/setup
 expect 404 http://localhost:3001/.well-known/openid-configuration
 expect 404 http://localhost:3001/api/v1/my/me
 # Metrics, on loopback only.
-expect 200 http://127.0.0.1:9464/metrics
+expect 200 "http://127.0.0.1:$metrics_port/metrics"
 
 echo "==> an administrator's session, through the panel"
 jar="$work/cookies"
