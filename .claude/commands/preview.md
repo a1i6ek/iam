@@ -12,25 +12,25 @@ reading. If something is, leave it alone and raise a throwaway instance beside
 it:
 
 1. A database of its own:
-   `psql "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable" -c "CREATE DATABASE id_preview;"`
+   `psql "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable" -c "CREATE DATABASE iam_preview;"`
 2. The API, built from the working tree into `bin/` (which is ignored), on
    a spare port, applying its migrations on start:
 
    ```sh
-   go build -o bin/id-preview ./cmd/id
-   ID_ADDR=127.0.0.1:8090 \
-     ID_DB_DSN="postgres://postgres:postgres@localhost:5432/id_preview?sslmode=disable" \
-     ID_DB_DRIVER=postgres ID_DB_MIGRATE=true \
-     ID_ISSUER=http://localhost:5183 ID_ACCOUNT_URL=http://localhost:5183 \
-     ID_ADMIN_URL=http://localhost:5184 ID_ADMIN_MFA=optional \
-     ID_TRUSTED_PROXIES=127.0.0.1/32,::1/128 \
-     ID_SECRET_KEY="$(openssl rand -base64 32)" \
-     ID_REDIS_PREFIX=id-preview: \
-     bin/id-preview &
+   go build -o bin/iam-preview ./cmd/iam
+   IAM_ADDR=127.0.0.1:8090 \
+     IAM_DB_DSN="postgres://postgres:postgres@localhost:5432/iam_preview?sslmode=disable" \
+     IAM_DB_DRIVER=postgres IAM_DB_MIGRATE=true \
+     IAM_ISSUER=http://localhost:5183 IAM_ACCOUNT_URL=http://localhost:5183 \
+     IAM_ADMIN_URL=http://localhost:5184 IAM_ADMIN_MFA=optional \
+     IAM_TRUSTED_PROXIES=127.0.0.1/32,::1/128 \
+     IAM_SECRET_KEY="$(openssl rand -base64 32)" \
+     IAM_REDIS_PREFIX=iam-preview: \
+     bin/iam-preview &
    ```
 
-   `ID_ADMIN_MFA=optional` is what makes signing in one step instead of
-   needing an authenticator. `ID_REDIS_PREFIX` keeps its cache apart
+   `IAM_ADMIN_MFA=optional` is what makes signing in one step instead of
+   needing an authenticator. `IAM_REDIS_PREFIX` keeps its cache apart
    from the running stack's: the binary reads `.env`, so without it the two
    share one Redis, each reads the other's cached rows — an organisation
    whose id is not in its own database, say — and saves go wrong.
@@ -39,7 +39,7 @@ it:
    and passes `/api/v1/admin` on to `API_URL`, so the browser calls the API
    on the panel's own origin:
    `API_URL=http://127.0.0.1:8090 ./node_modules/.bin/vite dev --port 5184 --strictPort`
-   (and, for the sign-in pages, from `web/id`:
+   (and, for the sign-in pages, from `web/auth`:
    `API_URL=http://127.0.0.1:8090 ./node_modules/.bin/vite dev --port 5183 --strictPort`).
    The app's own Vite, not `bunx vite`: bunx can resolve a copy of its own,
    which starts without the SvelteKit plugin and answers every page 404.
@@ -62,6 +62,6 @@ it:
 
 Then take it all down: stop every process you started — the API and the Vite
 servers, found by their spare ports, never the running stack's —
-`DROP DATABASE id_preview WITH (FORCE)`, clear its cache
-(`redis-cli --scan --pattern 'id-preview:*' | xargs redis-cli del`), and
+`DROP DATABASE iam_preview WITH (FORCE)`, clear its cache
+(`redis-cli --scan --pattern 'iam-preview:*' | xargs redis-cli del`), and
 close the tab. Say what you saw, and what you changed if you fixed something.

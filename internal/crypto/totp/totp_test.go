@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/a1i6ek/id/internal/brand"
+	"github.com/a1i6ek/iam/internal/brand"
 )
 
 // The SHA-1 vectors of RFC 6238 appendix B, which use eight digits; six-digit

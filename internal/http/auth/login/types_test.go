@@ -3,10 +3,10 @@ package login
 import (
 	"testing"
 
-	"github.com/a1i6ek/id/internal/http/apitypes"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/oauth"
-	"github.com/a1i6ek/id/internal/signin"
+	"github.com/a1i6ek/iam/internal/http/apitypes"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/oauth"
+	"github.com/a1i6ek/iam/internal/signin"
 )
 
 // Each answer has the fields of its type in web/auth's types.ts.

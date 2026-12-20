@@ -17,21 +17,21 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/a1i6ek/id/internal/app/apptest"
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/cache/cachetest"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/http/services"
-	"github.com/a1i6ek/id/internal/mail"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/app/apptest"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/http/services"
+	"github.com/a1i6ek/iam/internal/mail"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // These tests run the whole server — routes, permission checks, store and
 // migrations — against a real Postgres. They need a database server to make
-// throwaway databases on, named by ID_TEST_DB_DSN:
+// throwaway databases on, named by IAM_TEST_DB_DSN:
 //
-//	ID_TEST_DB_DSN=postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable go test ./tests/integration/
+//	IAM_TEST_DB_DSN=postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable go test ./tests/integration/
 //
 // Without it they are skipped, so `go test ./...` still passes anywhere.
 

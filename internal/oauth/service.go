@@ -11,14 +11,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/attest"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/outbound"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/signing"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/attest"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/outbound"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/signing"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // A client's published keys are held for an hour, and fetched within
@@ -38,7 +38,7 @@ type Service struct {
 	sealer *jose.Sealer
 
 	// requirePushed refuses every authorization request not pushed first,
-	// whatever the application says (ID_REQUIRE_PAR).
+	// whatever the application says (IAM_REQUIRE_PAR).
 	requirePushed bool
 
 	// outbound reaches a client's jwks_uri, held to the outbound rules;

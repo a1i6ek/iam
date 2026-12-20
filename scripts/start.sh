@@ -10,7 +10,7 @@
 #
 #   scripts/start.sh dev   the apps as Vite dev servers, with hot reload
 #   scripts/start.sh prod  the API and the apps built, and run as they are
-#                          deployed: bin/id and `node build`
+#                          deployed: bin/iam and `node build`
 #
 # The production containers are docker-compose.yml, on a server (DEPLOY.md).
 #
@@ -32,30 +32,30 @@ need bun "https://bun.sh"
 # servers, on this machine, are the one proxy it trusts: they send it the
 # caller's address.
 #
-# ID_PUBLIC_AUTH_URL, from the command line, is where browsers and phones
+# IAM_PUBLIC_AUTH_URL, from the command line, is where browsers and phones
 # reach the sign-in app instead, through a tunnel to port 5173 (ngrok, say): it
 # is then the issuer, the sign-in app's origin, and a host its dev server takes.
-auth_url="${ID_PUBLIC_AUTH_URL:-http://localhost:5173}"
+auth_url="${IAM_PUBLIC_AUTH_URL:-http://localhost:5173}"
 auth_url="${auth_url%/}"
 host_of() { local rest="${1#*://}"; rest="${rest%%/*}"; echo "${rest%%:*}"; }
-export ID_ISSUER="$auth_url"
-export ID_MY_URL=http://localhost:5174
-export ID_ADMIN_URL=http://localhost:5175
-export ID_TRUSTED_PROXIES=127.0.0.1/32,::1/128
+export IAM_ISSUER="$auth_url"
+export IAM_MY_URL=http://localhost:5174
+export IAM_ADMIN_URL=http://localhost:5175
+export IAM_TRUSTED_PROXIES=127.0.0.1/32,::1/128
 load_env
 
 # Each API has a port of its own, and only its app's server calls it: whatever
 # interface .env.local names, they stay on this machine.
 port_of() { local port="${1:-$2}"; echo "${port##*:}"; }
-auth_port="$(port_of "${ID_AUTH_ADDR:-}" 8080)"
-my_port="$(port_of "${ID_MY_ADDR:-}" 8081)"
-admin_port="$(port_of "${ID_ADMIN_ADDR:-}" 8082)"
-export ID_AUTH_ADDR="127.0.0.1:$auth_port" ID_MY_ADDR="127.0.0.1:$my_port" ID_ADMIN_ADDR="127.0.0.1:$admin_port"
+auth_port="$(port_of "${IAM_AUTH_ADDR:-}" 8080)"
+my_port="$(port_of "${IAM_MY_ADDR:-}" 8081)"
+admin_port="$(port_of "${IAM_ADMIN_ADDR:-}" 8082)"
+export IAM_AUTH_ADDR="127.0.0.1:$auth_port" IAM_MY_ADDR="127.0.0.1:$my_port" IAM_ADMIN_ADDR="127.0.0.1:$admin_port"
 
 # The account app signs in at the issuer as the built-in "my" client with this
 # secret, and seals its session cookie with this key: both made for this run
 # unless .env.local keeps them (a session then outlives a restart).
-export ID_MY_CLIENT_SECRET="${ID_MY_CLIENT_SECRET:-$(openssl rand -base64 32)}"
+export IAM_MY_CLIENT_SECRET="${IAM_MY_CLIENT_SECRET:-$(openssl rand -base64 32)}"
 export MY_SESSION_KEY="${MY_SESSION_KEY:-$(openssl rand -base64 32)}"
 
 # name  port  API
@@ -71,7 +71,7 @@ app_env() {
 	if [[ $1 == my ]]; then
 		echo "AUTH_API_URL=http://127.0.0.1:$auth_port"
 		echo "ISSUER=$auth_url"
-		echo "MY_CLIENT_SECRET=$ID_MY_CLIENT_SECRET"
+		echo "MY_CLIENT_SECRET=$IAM_MY_CLIENT_SECRET"
 		echo "MY_SESSION_KEY=$MY_SESSION_KEY"
 	fi
 }
@@ -106,7 +106,7 @@ ready() {
 
 echo "==> building ($mode)"
 if [[ $mode == prod ]]; then
-	go build -trimpath -o bin/id ./cmd/id
+	go build -trimpath -o bin/iam ./cmd/iam
 	for app in "${apps[@]}"; do
 		read -r name port _ <<<"$app"
 		# The app's own address is built into it (vite.config.ts).
@@ -118,7 +118,7 @@ if [[ $mode == prod ]]; then
 		}
 	done
 else
-	go build -o bin/id ./cmd/id
+	go build -o bin/iam ./cmd/iam
 fi
 
 for app in "${apps[@]}"; do
@@ -143,6 +143,6 @@ for app in "${apps[@]}"; do
 done
 
 echo "==> ID ($mode, MODE=${MODE:-prod}) — open http://localhost:5175/login — logs in .logs/"
-bin/id &
+bin/iam &
 pids+=($!)
 wait $!

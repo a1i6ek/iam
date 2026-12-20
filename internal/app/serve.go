@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/a1i6ek/id/internal/metrics"
+	"github.com/a1i6ek/iam/internal/metrics"
 )
 
 // Connection timeouts, so a slow client cannot hold a goroutine forever. Bodies

@@ -9,10 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/app"
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/metrics"
+	"github.com/a1i6ek/iam/internal/app"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/metrics"
 )
 
 // serveCommand runs the server until it is told to stop.

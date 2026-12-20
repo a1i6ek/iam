@@ -17,10 +17,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/database"
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/database"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // The migrations are written out by hand and the models are not, so nothing

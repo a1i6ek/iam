@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // roleRef names another role, and its scope: enough to show it and to send

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	api "github.com/a1i6ek/id/internal/http"
+	api "github.com/a1i6ek/iam/internal/http"
 )
 
 // raw sends one request with exactly these headers, and returns the status.

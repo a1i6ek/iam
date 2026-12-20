@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/crypto/attest/attesttest"
+	"github.com/a1i6ek/iam/internal/crypto/attest/attesttest"
 )
 
 func TestKeyUnwrapMatchesRFC3394(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/http/services"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/http/services"
 )
 
 func init() {
@@ -118,7 +118,7 @@ func TestTheMyAPITakesOnlyABearerToken(t *testing.T) {
 
 	for name, headers := range map[string]map[string]string{
 		"nothing":            nil,
-		"the session cookie": {"Cookie": "id_session=abc"},
+		"the session cookie": {"Cookie": "iam_session=abc"},
 		"another scheme":     {"Authorization": "Basic YTpi"},
 	} {
 		w := do(my, http.MethodGet, "/api/v1/my/me", headers)

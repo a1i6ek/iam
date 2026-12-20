@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 type Fault struct {

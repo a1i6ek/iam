@@ -3,8 +3,6 @@ package changelogs
 import (
 	"context"
 	"database/sql"
-
-	"github.com/a1i6ek/id/internal/brand"
 )
 
 // The account API became the My API when the account moved to an app of
@@ -16,9 +14,11 @@ func init() {
 	add(2, upMyAPI, downMyAPI)
 }
 
+// Written out as they were when this ran: the slug has since become "iam"
+// (changelog 5).
 const (
-	accountAPIIdentifier = "urn:" + brand.Slug + ":account-api"
-	myAPIIdentifier      = "urn:" + brand.Slug + ":my-api"
+	accountAPIIdentifier = "urn:id:account-api"
+	myAPIIdentifier      = "urn:id:my-api"
 )
 
 func upMyAPI(_ context.Context, tx *sql.Tx) error {

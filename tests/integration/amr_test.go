@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/a1i6ek/id/internal/crypto/totp"
+	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
 // amrOf is the amr claim of a token answer's ID token.

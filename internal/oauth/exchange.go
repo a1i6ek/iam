@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // The claims an exchanged token carries beside RFC 8693's act: the tokens it

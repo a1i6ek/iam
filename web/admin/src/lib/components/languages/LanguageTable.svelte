@@ -27,7 +27,7 @@
 	]);
 
 	function appName(app: LocaleApp): string {
-		return app === 'id' ? 'Sign-in pages' : app;
+		return app === 'iam' ? 'Sign-in pages' : app;
 	}
 </script>
 

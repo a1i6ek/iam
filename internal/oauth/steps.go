@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // The Agreements and Consent steps run after the user is known and before a

@@ -12,13 +12,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/federation"
-	"github.com/a1i6ek/id/internal/http/audit"
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/http/validate"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/federation"
+	"github.com/a1i6ek/iam/internal/http/audit"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/validate"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 type Handler struct {
@@ -37,7 +37,7 @@ type Deps struct {
 	Federation *federation.Service
 	Audit      audit.Recorder
 	Log        *slog.Logger
-	Issuer     string // is ID_ISSUER, which tokens name the server by
+	Issuer     string // is IAM_ISSUER, which tokens name the server by
 }
 
 func New(deps Deps) *Handler {

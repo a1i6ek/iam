@@ -149,7 +149,7 @@ func TestCatalog(t *testing.T) {
 		{name: "a parameter nobody passed", catalog: kyrgyz, key: "login.hello", want: "Салам, {name}!"},
 		{name: "a key the language lacks", catalog: kyrgyz, key: "nothing.here", want: "nothing.here"},
 		{name: "a code go-i18n cannot read", catalog: NewCatalog("not a tag", Messages{"a": "{n} left"}), key: "a", params: map[string]any{"n": 3}, want: "3 left"},
-		{name: "the shipped English", catalog: English(ID), key: "login.subtitle_app", params: map[string]any{"app": "Shop"}, want: "to continue to Shop"},
+		{name: "the shipped English", catalog: English(IAM), key: "login.subtitle_app", params: map[string]any{"app": "Shop"}, want: "to continue to Shop"},
 	}
 
 	for _, tt := range tests {
@@ -166,7 +166,7 @@ func TestCatalog(t *testing.T) {
 }
 
 func TestCoverage(t *testing.T) {
-	keys := Keys(ID)
+	keys := Keys(IAM)
 
 	tests := []struct {
 		name        string
@@ -177,12 +177,12 @@ func TestCoverage(t *testing.T) {
 		{name: "one key", messages: Messages{keys[0]: "x"}, wantMissing: len(keys) - 1},
 		{name: "a key that is only spaces", messages: Messages{keys[0]: "  "}, wantMissing: len(keys)},
 		{name: "a key nothing looks up", messages: Messages{"nothing.here": "x"}, wantMissing: len(keys)},
-		{name: "the shipped English", messages: Resolve(ID), wantMissing: 0},
+		{name: "the shipped English", messages: Resolve(IAM), wantMissing: 0},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, missing := Coverage(ID, tt.messages); missing != tt.wantMissing {
+			if _, missing := Coverage(IAM, tt.messages); missing != tt.wantMissing {
 				t.Errorf("missing = %d, want %d", missing, tt.wantMissing)
 			}
 		})
@@ -192,7 +192,7 @@ func TestCoverage(t *testing.T) {
 func TestResolve(t *testing.T) {
 	const key = "action.sign_in"
 
-	english, _ := Text(ID, key)
+	english, _ := Text(IAM, key)
 	if english == "" {
 		t.Fatalf("the shipped English has no %s", key)
 	}
@@ -210,21 +210,21 @@ func TestResolve(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := Resolve(ID, tt.layers...)[key]; got != tt.want {
+			if got := Resolve(IAM, tt.layers...)[key]; got != tt.want {
 				t.Errorf("Resolve()[%q] = %q, want %q", key, got, tt.want)
 			}
 		})
 	}
 
-	if _, kept := Resolve(ID, Messages{"nothing.here": "x"})["nothing.here"]; kept {
+	if _, kept := Resolve(IAM, Messages{"nothing.here": "x"})["nothing.here"]; kept {
 		t.Error("Resolve kept a key the shipped English does not have")
 	}
 }
 
 func TestKnown(t *testing.T) {
-	keys := Keys(ID)
+	keys := Keys(IAM)
 
-	kept, dropped := Known(ID, Messages{"$name": "German", keys[0]: "Hallo", keys[1]: "  ", "nothing.here": "x"})
+	kept, dropped := Known(IAM, Messages{"$name": "German", keys[0]: "Hallo", keys[1]: "  ", "nothing.here": "x"})
 
 	if !maps.Equal(kept, Messages{keys[0]: "Hallo"}) {
 		t.Errorf("kept = %v, want only %s", kept, keys[0])
@@ -240,7 +240,7 @@ func TestParseApp(t *testing.T) {
 		app  string
 		ok   bool
 	}{
-		{name: "the sign-in pages", app: "id", ok: true},
+		{name: "the sign-in pages", app: "iam", ok: true},
 		{name: "the panel, which is not translated", app: "admin"},
 		{name: "a path", app: "../id"},
 	}

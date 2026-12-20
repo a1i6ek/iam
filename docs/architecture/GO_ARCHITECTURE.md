@@ -8,7 +8,7 @@ document and an ADR disagree, the ADR's dates say which is newer.
 
 ## The shape in one paragraph
 
-One binary (`cmd/id`) builds a server in `internal/app`, the only package
+One binary (`cmd/iam`) builds a server in `internal/app`, the only package
 that knows every other. The code under `internal/` is layered: `model` is the
 vocabulary, `store` (with `database`, `cache`, `mail`, `passkey`, `signing`,
 `outbound`) adapts the outside world, `authreq` → `signin` → `oauth` →
@@ -21,7 +21,7 @@ not by review alone.
 ## Directory map
 
 ```
-cmd/id/        the binary: serve (default), migrate, admin create, keys reseal
+cmd/iam/        the binary: serve (default), migrate, admin create, keys reseal
 internal/
   doc.go         the layer map, as package documentation
   model/         one file per table: types, validation, hashing, sealing; model.All()
@@ -104,7 +104,7 @@ Rules, enforced by `layers_test.go`:
 
 `internal/app/app.go` is the one place that knows everything:
 
-1. `config.Load` validates the environment (`ID_*`).
+1. `config.Load` validates the environment (`IAM_*`).
 2. `database.Connect` opens the pool; `cache.Open` Redis (optional — the
    server runs without it, and never falls back to insecure behaviour when
    it is configured but down).
@@ -118,7 +118,7 @@ Rules, enforced by `layers_test.go`:
    (key maintenance, audit sweeping, back-channel sender, metadata refresh),
    stopping everything in order within `shutdownGrace` (15 s) on signal.
 
-`cmd/id/main.go` only parses the sub-command and calls `app`.
+`cmd/iam/main.go` only parses the sub-command and calls `app`.
 
 ## HTTP handlers
 

@@ -1,4 +1,4 @@
-# ID
+# IAM
 
 An OAuth 2.0 authorization server and OpenID Connect provider in Go, with
 hosted sign-in pages and an admin panel.
@@ -57,7 +57,7 @@ flowchart LR
     browser([Browser])
     app([Your application])
 
-    subgraph ID
+    subgraph IAM
         auth["web/auth<br/>sign-in pages"]
         my["web/my<br/>account"]
         admin["web/admin<br/>admin panel"]
@@ -93,7 +93,7 @@ sequenceDiagram
     autonumber
     participant U as Person
     participant A as Application
-    participant V as ID
+    participant V as IAM
     U->>A: Open the application
     A->>V: /oauth2/authorize (client_id, redirect_uri, scope, state, code_challenge)
     V->>U: Sign-in page (address, password or passkey, two-step, consent)
@@ -172,20 +172,20 @@ switched on under Phone); `MODE=prod` on the server, the default
 when unset, in Docker too. `dev` is refused unless every address is on
 this machine. The essentials:
 
-| Variable             | Purpose                                                          |
-| -------------------- | ---------------------------------------------------------------- |
-| `ID_SECRET_KEY`      | Seals keys and secrets at rest. **Back it up.**                  |
-| `ID_DB_DSN`          | PostgreSQL                                                       |
-| `ID_ISSUER`          | The id app's public URL, the issuer                              |
-| `ID_ADMIN_URL`       | The admin panel's public URL                                     |
-| `ID_REDIS_HOST`      | Redis; empty runs without (`ID_REDIS_TLS` for managed ones)      |
-| `ID_METRICS_ADDR`    | Prometheus's `/metrics`, on a listener of its own; empty is off  |
-| `ID_TRUSTED_PROXIES` | The apps' servers, the only callers trusted to say who calls     |
-| `ID_PASSKEY_RP_ID`   | The domain passkeys belong to; set it once, before the first one |
-| `ID_ORGANIZATION_*`  | Your company: name, support contacts, terms, privacy, time zone  |
-| `ID_SMTP_*`          | The mail server, and the sender address                          |
-| `ID_TELEGRAM_*`      | Telegram Gateway, for sign-in codes sent to phones               |
-| `ID_WHATSAPP_*`      | The WhatsApp Cloud API, likewise                                 |
+| Variable              | Purpose                                                          |
+| --------------------- | ---------------------------------------------------------------- |
+| `IAM_SECRET_KEY`      | Seals keys and secrets at rest. **Back it up.**                  |
+| `IAM_DB_DSN`          | PostgreSQL                                                       |
+| `IAM_ISSUER`          | The id app's public URL, the issuer                              |
+| `IAM_ADMIN_URL`       | The admin panel's public URL                                     |
+| `IAM_REDIS_HOST`      | Redis; empty runs without (`IAM_REDIS_TLS` for managed ones)     |
+| `IAM_METRICS_ADDR`    | Prometheus's `/metrics`, on a listener of its own; empty is off  |
+| `IAM_TRUSTED_PROXIES` | The apps' servers, the only callers trusted to say who calls     |
+| `IAM_PASSKEY_RP_ID`   | The domain passkeys belong to; set it once, before the first one |
+| `IAM_ORGANIZATION_*`  | Your company: name, support contacts, terms, privacy, time zone  |
+| `IAM_SMTP_*`          | The mail server, and the sender address                          |
+| `IAM_TELEGRAM_*`      | Telegram Gateway, for sign-in codes sent to phones               |
+| `IAM_WHATSAPP_*`      | The WhatsApp Cloud API, likewise                                 |
 
 Your company's details, mail server and phone channels are applied at every
 start until an administrator saves them in the admin panel (Settings, Mail,
@@ -204,7 +204,7 @@ company's name: the project has none of its own to show.
 | `make db-reset`         | A fresh local database (asks first)                |
 
 ```
-cmd/id/            the binary: serve, migrate, admin create, keys reseal
+cmd/iam/            the binary: serve, migrate, admin create, keys reseal
 internal/
   model/           the concepts and their rules
   store/           every query; database, cache, mail, signing, outbound

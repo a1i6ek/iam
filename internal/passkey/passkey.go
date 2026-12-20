@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-webauthn/webauthn/webauthn"
 
-	"github.com/a1i6ek/id/internal/brand"
+	"github.com/a1i6ek/iam/internal/brand"
 )
 
 // RelyingParty is the passkey relying party of the sites at siteURLs, where

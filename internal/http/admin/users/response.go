@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // pageResponse is a page of users, with enough about the page for the panel

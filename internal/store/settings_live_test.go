@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // The organisation and the mail server follow the configuration at every

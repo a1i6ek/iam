@@ -19,8 +19,8 @@ const usage = `usage: %s [command]
             take them all down and up again; new <name> for a changelog
   admin     create the first administrator: admin create -email … -first-name …,
             with the password on standard input
-  keys      reseal: seal every stored secret again under ID_SECRET_KEY,
-            opening each with it or one of ID_OLD_SECRET_KEYS
+  keys      reseal: seal every stored secret again under IAM_SECRET_KEY,
+            opening each with it or one of IAM_OLD_SECRET_KEYS
 `
 
 func main() {

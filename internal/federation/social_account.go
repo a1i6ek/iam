@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // The account a social sign-in lands on: the one already linked to the

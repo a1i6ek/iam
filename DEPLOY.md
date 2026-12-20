@@ -1,13 +1,13 @@
-# Deploying ID on a server
+# Deploying IAM on a server
 
 One Linux machine. Docker runs the API and the three apps
 (`docker-compose.yml`); Postgres, Redis, nginx and Prometheus are the
 server's own, installed and run however you like.
 
 ```
-internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  auth-app  ─▶ id-server:8080 (auth) ─┐
-                       ├─▶ 127.0.0.1:3002  my-app    ─▶ id-server:8081 (my)   ├─┐
-                       └─▶ 127.0.0.1:3001  admin-app ─▶ id-server:8082 (admin)┘ │
+internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  auth-app  ─▶ iam-server:8080 (auth) ─┐
+                       ├─▶ 127.0.0.1:3002  my-app    ─▶ iam-server:8081 (my)   ├─┐
+                       └─▶ 127.0.0.1:3001  admin-app ─▶ iam-server:8082 (admin)┘ │
                                                                                   │
           Postgres, Redis on the host (host.docker.internal) ◀────────────────────┘
           Prometheus scrapes 127.0.0.1:9464
@@ -21,7 +21,7 @@ internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  auth-app  ─▶ id-server:80
   admin API. None may be reachable from outside: only each one's app reaches it,
   over the network. The compose file fixes it whatever `.env.prod` says.
 - **The API believes only the apps** about who is calling
-  (`ID_TRUSTED_PROXIES`, fixed to their two addresses), and the apps believe
+  (`IAM_TRUSTED_PROXIES`, fixed to their two addresses), and the apps believe
   only nginx's `X-Real-IP`.
 - **Postgres and Redis are the host's,** reached at `host.docker.internal`,
   so `.env.prod` names that host, not `localhost`.
@@ -45,31 +45,31 @@ internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  auth-app  ─▶ id-server:80
 
 A database, an owner that migrates it, and a role the server runs as, which
 reads and writes rows and nothing more. The server makes that role itself on
-its first start, from `ID_DB_DSN`, when it migrates as the owner:
+its first start, from `IAM_DB_DSN`, when it migrates as the owner:
 
 ```sql
 -- openssl rand -hex 32 for each password. CREATEROLE lets the server make
--- id_app; without it, make id_app here (LOGIN PASSWORD '…') instead.
-CREATE ROLE id LOGIN CREATEROLE PASSWORD '…';
-CREATE DATABASE id OWNER id;
+-- iam_app; without it, make iam_app here (LOGIN PASSWORD '…') instead.
+CREATE ROLE iam LOGIN CREATEROLE PASSWORD '…';
+CREATE DATABASE iam OWNER iam;
 ```
 
 ```sh
-ID_DB_MIGRATE_DSN=postgres://id:…@host.docker.internal:5432/id?sslmode=disable
-ID_DB_DSN=postgres://id_app:…@host.docker.internal:5432/id?sslmode=disable
-ID_REDIS_HOST=host.docker.internal
+IAM_DB_MIGRATE_DSN=postgres://iam:…@host.docker.internal:5432/iam?sslmode=disable
+IAM_DB_DSN=postgres://iam_app:…@host.docker.internal:5432/iam?sslmode=disable
+IAM_REDIS_HOST=host.docker.internal
 ```
 
 Use hex passwords: a `/` or `+` makes the URL unparseable. Give Redis a
-password (`requirepass`) and set `ID_REDIS_PASSWORD`; leave
-`ID_REDIS_HOST` empty to run without it.
+password (`requirepass`) and set `IAM_REDIS_PASSWORD`; leave
+`IAM_REDIS_HOST` empty to run without it.
 
 The containers come from 172.30.0.0/24, so Postgres and Redis have to listen
 beyond loopback, and the firewall lets in that network alone:
 
 ```sh
 # postgresql.conf: listen_addresses = '*'
-# pg_hba.conf:     host  id  all  172.30.0.0/24  scram-sha-256
+# pg_hba.conf:     host  iam  all  172.30.0.0/24  scram-sha-256
 # redis.conf:      bind 0.0.0.0, with requirepass set
 sudo ufw allow from 172.30.0.0/24 to any port 5432,6379 proto tcp
 ```
@@ -82,7 +82,7 @@ The repository is private, so the server needs to be able to read it: give it
 a deploy key of its own, without write access.
 
 ```sh
-git clone git@github.com:a1i6ek/id.git && cd id
+git clone git@github.com:a1i6ek/iam.git && cd iam
 cp .env.example .env.prod && chmod 600 .env.prod
 $EDITOR .env.prod
 docker compose up -d --build --wait   # or: make docker-up
@@ -96,21 +96,21 @@ on a server (the default when unset). The server refuses `MODE=dev` unless
 every address is on the machine itself.
 `.env.example` lists each one with its default. On a server set at least:
 
-| Setting                                 | To                                                                                             |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `ID_ISSUER`                             | `https://auth.example.com` — the one address integrations name                                 |
-| `ID_MY_URL`                             | `https://my.example.com`                                                                       |
-| `ID_ADMIN_URL`                          | `https://admin.example.com`                                                                    |
-| `ID_MY_CLIENT_SECRET`, `MY_SESSION_KEY` | `openssl rand -base64 32` each: the account app's client secret, and its session cookie's key  |
-| `ID_SECRET_KEY`                         | `openssl rand -base64 32` — back it up, keep it forever                                        |
-| `ID_DB_DSN`, `ID_DB_MIGRATE_DSN`        | as above                                                                                       |
-| `ID_REDIS_HOST`, `ID_REDIS_PASSWORD`    | your Redis, or an empty host for none                                                          |
-| `ID_ADMIN_MFA`                          | `required`                                                                                     |
-| `ID_ORGANIZATION_*`, `ID_SMTP_*`, phone | your company, mail server and phone channels; the admin panel takes over each once saved there |
+| Setting                                   | To                                                                                             |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `IAM_ISSUER`                              | `https://auth.example.com` — the one address integrations name                                 |
+| `IAM_MY_URL`                              | `https://my.example.com`                                                                       |
+| `IAM_ADMIN_URL`                           | `https://admin.example.com`                                                                    |
+| `IAM_MY_CLIENT_SECRET`, `MY_SESSION_KEY`  | `openssl rand -base64 32` each: the account app's client secret, and its session cookie's key  |
+| `IAM_SECRET_KEY`                          | `openssl rand -base64 32` — back it up, keep it forever                                        |
+| `IAM_DB_DSN`, `IAM_DB_MIGRATE_DSN`        | as above                                                                                       |
+| `IAM_REDIS_HOST`, `IAM_REDIS_PASSWORD`    | your Redis, or an empty host for none                                                          |
+| `IAM_ADMIN_MFA`                           | `required`                                                                                     |
+| `IAM_ORGANIZATION_*`, `IAM_SMTP_*`, phone | your company, mail server and phone channels; the admin panel takes over each once saved there |
 
-`ID_SECRET_KEY` unlocks the signing keys and every sealed secret: without
+`IAM_SECRET_KEY` unlocks the signing keys and every sealed secret: without
 it every token and session is lost. The addresses are built into the apps,
-so after changing `ID_ISSUER`, `ID_MY_URL` or `ID_ADMIN_URL` rebuild
+so after changing `IAM_ISSUER`, `IAM_MY_URL` or `IAM_ADMIN_URL` rebuild
 (`docker compose up -d --build`).
 
 Then open `https://admin.example.com/new-super-admin` and make the first
@@ -118,15 +118,15 @@ administrator straight away: until someone has, whoever opens that page
 first can.
 
 The server refuses to start on plain http addresses other than localhost.
-`ID_ALLOW_INSECURE_HTTP` lets plain http through for a test setup, with a
+`IAM_ALLOW_INSECURE_HTTP` lets plain http through for a test setup, with a
 warning at every start; never set it on a real server. It never lets a weak
-`ID_SECRET_KEY` through.
+`IAM_SECRET_KEY` through.
 
 ## nginx
 
 One server block per site. The apps require `X-Real-IP`: it is how they,
 the activity log and the rate limit know the caller. Never set
-`ID_ADDRESS_HEADER` on a server: empty, it makes every caller nginx.
+`IAM_ADDRESS_HEADER` on a server: empty, it makes every caller nginx.
 
 ```nginx
 server {
@@ -209,6 +209,32 @@ make db-backup               # first, always
 make docker-up               # rebuilds what changed, migrates the database on start
 ```
 
+### From ID: `ID_` settings
+
+The project is now named IAM (ADR 0035), and every name built from its slug
+changes with it. Before `make docker-up`:
+
+- **Rename every setting** in `.env.prod` from `ID_` to `IAM_`
+  (`sed -i 's/^ID_/IAM_/' .env.prod`); the values stay, the secret key
+  exactly. A setting still named `ID_` is not read.
+- **Stop the old stack** first: its project was `id-service`, so
+  `docker compose -p id-service down`. The API's image and container are
+  now `iam-server`, and the network `iam`, on the same 172.30.0.0/24.
+- **Everyone signs in again**, once: the cookies are named `iam_…`.
+- **The system APIs are `urn:iam:admin-api` and `urn:iam:my-api`**; the
+  database is renamed on start (changelog 5), with the tokens and requests
+  under way. A machine client asking for `resource=urn:id:…` has to ask
+  for the new name; an API an administrator named keeps its own.
+- **Metrics are `iam_…`**, not `id_…`: update Prometheus' rules and
+  dashboards.
+- **Redis keys start `iam:`** unless `IAM_REDIS_PREFIX` says otherwise; the
+  old ones expire on their own.
+- **An SSO domain still being proved** needs its TXT record at
+  `_iam-challenge.<domain>`, with the value `iam-domain-verification=…`.
+  Proved domains stay proved.
+- **The binary is `bin/iam`** (`cmd/iam`), and the Go module
+  `github.com/a1i6ek/iam`.
+
 ### From a version with one port and `web/id`
 
 - **Three listeners** (ADR 0030): `ID_ADDR` is replaced by `ID_AUTH_ADDR`
@@ -281,7 +307,7 @@ What changed in each release before then is in the git history.
 
 ### A weak secret key
 
-The server refuses to start with a weak `ID_SECRET_KEY`, whatever else is set: a
+The server refuses to start with a weak `IAM_SECRET_KEY`, whatever else is set: a
 key made only of hex digits needs at least 64 characters, and any other key at
 least 43 characters and 16 distinct ones. A key made with `openssl rand -base64
 32` (as `.env.example` says) or `openssl rand -hex 32` passes. The key
@@ -290,30 +316,30 @@ with a weak key starts again with a fresh database.
 
 ## Rotating the secret key
 
-`ID_SECRET_KEY` seals every stored secret. To replace it, say after a
+`IAM_SECRET_KEY` seals every stored secret. To replace it, say after a
 suspected leak (ADR 0007):
 
 1. `make db-backup`.
-2. In `.env.prod`, move the current key into `ID_OLD_SECRET_KEYS` and set a new
-   `ID_SECRET_KEY` (`openssl rand -base64 32`).
+2. In `.env.prod`, move the current key into `IAM_OLD_SECRET_KEYS` and set a new
+   `IAM_SECRET_KEY` (`openssl rand -base64 32`).
 3. `make docker-up`: the server seals new secrets under the new key and still
    opens the old ones.
-4. `docker compose exec id-server /app/id keys reseal`: it seals every stored secret
+4. `docker compose exec iam-server /app/id keys reseal`: it seals every stored secret
    again under the new key, in batches, and says how many in each table. It
    can be stopped and run again.
-5. Empty `ID_OLD_SECRET_KEYS` and `make docker-up` again. The old key opens
+5. Empty `IAM_OLD_SECRET_KEYS` and `make docker-up` again. The old key opens
    nothing any more.
 
 ## Backups
 
 `make db-backup` runs `pg_dump` against the database in `.env.prod` (as
-`ID_DB_MIGRATE_DSN` when set) and writes `backups/id-<time>.dump`,
+`IAM_DB_MIGRATE_DSN` when set) and writes `backups/iam-<time>.dump`,
 keeping the newest 14 (`KEEP=30 make db-backup` for more). Run it from cron,
 and copy the dumps off the machine: they hold every user and every sealed
 secret.
 
 ```
-15 3 * * * cd /srv/id && make db-backup >>/var/log/id-backup.log 2>&1
+15 3 * * * cd /srv/iam && make db-backup >>/var/log/iam-backup.log 2>&1
 ```
 
 Restoring is in the comment at the top of `scripts/db-backup.sh`.
@@ -328,9 +354,9 @@ request.
 
 ```sh
 make docker-ps                         # every container healthy, with its address
-make docker-logs service=id-server           # the API's log
+make docker-logs service=iam-server           # the API's log
 curl -sI https://auth.example.com/.well-known/openid-configuration   # 200, with HSTS
 ```
 
-Prometheus scrapes `127.0.0.1:9464/metrics` (`ID_METRICS_ADDR`), on this
+Prometheus scrapes `127.0.0.1:9464/metrics` (`IAM_METRICS_ADDR`), on this
 machine only.

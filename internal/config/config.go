@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/viper"
 	"golang.org/x/net/publicsuffix"
 
-	"github.com/a1i6ek/id/internal/brand"
+	"github.com/a1i6ek/iam/internal/brand"
 )
 
 type Config struct {
@@ -54,7 +54,7 @@ type Config struct {
 	MyClientSecret string
 
 	// PasskeyRPID is the WebAuthn relying party ID users' passkeys are bound
-	// to (ID_PASSKEY_RP_ID): the sign-in pages' host, or a parent domain of
+	// to (IAM_PASSKEY_RP_ID): the sign-in pages' host, or a parent domain of
 	// it so other sites on that domain may use the same passkeys. It can
 	// never change once anybody has a passkey (ADR 0010).
 	PasskeyRPID string
@@ -92,7 +92,7 @@ type Config struct {
 	// SecretKey seals stored private keys and secrets. Losing it signs everyone
 	// out; leaking it with the database lets anyone sign tokens.
 	SecretKey string
-	// OldSecretKeys are the keys before SecretKey (ID_OLD_SECRET_KEYS): what
+	// OldSecretKeys are the keys before SecretKey (IAM_OLD_SECRET_KEYS): what
 	// they sealed still opens until `keys reseal` seals it again under
 	// SecretKey, after which they can be dropped.
 	OldSecretKeys []string
@@ -111,14 +111,14 @@ type Config struct {
 
 	Redis Redis
 
-	// Insecure names each plain http URL ID_ALLOW_INSECURE_HTTP let
+	// Insecure names each plain http URL IAM_ALLOW_INSECURE_HTTP let
 	// through that would otherwise have stopped the server; the server warns
 	// of each as it starts. Empty without it.
 	Insecure []string
 }
 
 // Mode is how the server treats sign-in codes: for real, or with a fixed one
-// while developing. It is read from MODE, the one setting without the ID_
+// while developing. It is read from MODE, the one setting without the IAM_
 // prefix, so the line in .env reads MODE=dev or MODE=prod.
 type Mode string
 

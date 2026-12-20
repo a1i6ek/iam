@@ -12,7 +12,7 @@ import favicon from '#lib/assets/favicon.svg';
 export const BRAND = {
 	/** What the names below are built from, and the recovery codes' file name: lower-case letters
 	    and digits, as the server's. */
-	slug: 'id',
+	slug: 'iam',
 
 	/** The company whose wordmark (BrandLogo) heads the account pages, as a screen reader names it. */
 	company: 'Avtotet',

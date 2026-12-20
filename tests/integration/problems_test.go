@@ -158,7 +158,7 @@ func TestLiveResetEmailIsInTheReadersLanguage(t *testing.T) {
 	super.must(http.StatusCreated, http.MethodPost, "/languages", map[string]any{
 		"code": "de", "name": "German", "native_name": "Deutsch", "is_enabled": true,
 	}, nil)
-	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/id", map[string]any{"messages": map[string]string{
+	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/iam", map[string]any{"messages": map[string]string{
 		"email.reset.subject": "Passwort zurücksetzen",
 		"email.reset.body":    "Wählen Sie hier ein neues Passwort für {app}:\n{link}\n",
 	}}, nil)

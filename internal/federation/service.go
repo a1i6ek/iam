@@ -9,13 +9,13 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/oauth"
-	"github.com/a1i6ek/id/internal/outbound"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/oauth"
+	"github.com/a1i6ek/iam/internal/outbound"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 type Service struct {

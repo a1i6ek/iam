@@ -7,16 +7,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // MyApplication is what the built-in my application follows from the
 // configuration on every start: where the account app is, and its secret.
 type MyApplication struct {
-	// URL is the account app's origin (ID_MY_URL).
+	// URL is the account app's origin (IAM_MY_URL).
 	URL string
-	// Secret is the account app's client secret (ID_MY_CLIENT_SECRET); ""
+	// Secret is the account app's client secret (IAM_MY_CLIENT_SECRET); ""
 	// leaves the one it has.
 	Secret string
 }
@@ -137,8 +137,8 @@ func (s *Store) ensureAdminCLI(ctx context.Context, admin *model.API) error {
 }
 
 // ensureMyApplication makes the account app's application, or brings it in
-// line with the configuration: its redirects follow ID_MY_URL and its secret
-// ID_MY_CLIENT_SECRET, so a deployment changes them in one place.
+// line with the configuration: its redirects follow IAM_MY_URL and its secret
+// IAM_MY_CLIENT_SECRET, so a deployment changes them in one place.
 func (s *Store) ensureMyApplication(ctx context.Context, api *model.API, my MyApplication) error {
 	now := time.Now()
 

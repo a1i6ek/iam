@@ -3,8 +3,8 @@ package activity
 import (
 	"time"
 
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // targetResponse is what an entry happened to. Name is left out when the

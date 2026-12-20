@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/signin"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 var ErrTokenRefused = errors.New("oidc: the access token is not accepted by this API")

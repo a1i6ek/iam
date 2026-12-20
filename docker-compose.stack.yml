@@ -1,15 +1,15 @@
 # The services docker-compose.yml runs, with .env.prod. Postgres, Redis and
 # nginx are the host's (DEPLOY.md).
 #
-#   nginx ─▶ 127.0.0.1:3000  auth-app  ─▶ id-server:8080 (auth API) ─┐
-#        ├▶ 127.0.0.1:3002  my-app    ─▶ id-server:8081 (my API)   ├▶ Postgres, Redis
-#        └▶ 127.0.0.1:3001  admin-app ─▶ id-server:8082 (admin API)─┘
+#   nginx ─▶ 127.0.0.1:3000  auth-app  ─▶ iam-server:8080 (auth API) ─┐
+#        ├▶ 127.0.0.1:3002  my-app    ─▶ iam-server:8081 (my API)   ├▶ Postgres, Redis
+#        └▶ 127.0.0.1:3001  admin-app ─▶ iam-server:8082 (admin API)─┘
 #
 # Only the apps' loopback ports are published; the APIs are reached on this
 # network alone, each by its own app (my-app reads the token endpoint at 8080).
 
 networks:
-  id:
+  iam:
     # Fixed, so the API trusts the three apps' addresses and no other.
     ipam: { config: [{ subnet: 172.30.0.0/24 }] }
 
@@ -34,19 +34,19 @@ x-healthcheck: &healthcheck
 x-app: &app
   <<: *service
   depends_on:
-    id-server: { condition: service_healthy }
+    iam-server: { condition: service_healthy }
 
 x-app-environment: &app-environment
   HOST: 0.0.0.0
   # nginx's X-Real-IP; empty only with nothing in front, as on a laptop.
-  ADDRESS_HEADER: ${ID_ADDRESS_HEADER-x-real-ip}
+  ADDRESS_HEADER: ${IAM_ADDRESS_HEADER-x-real-ip}
   BODY_SIZE_LIMIT: 1M
 
 services:
-  id-server:
+  iam-server:
     <<: *service
-    container_name: id-server
-    image: id-server
+    container_name: iam-server
+    image: iam-server
     build:
       context: .
       dockerfile: Dockerfile
@@ -54,12 +54,12 @@ services:
     env_file: .env.prod
     # Whatever .env.prod says.
     environment:
-      ID_AUTH_ADDR: 0.0.0.0:8080
-      ID_MY_ADDR: 0.0.0.0:8081
-      ID_ADMIN_ADDR: 0.0.0.0:8082
-      ID_METRICS_ADDR: 0.0.0.0:9464
-      ID_TRUSTED_PROXIES: 172.30.0.10/32,172.30.0.11/32,172.30.0.12/32
-    networks: { id: { ipv4_address: 172.30.0.2 } }
+      IAM_AUTH_ADDR: 0.0.0.0:8080
+      IAM_MY_ADDR: 0.0.0.0:8081
+      IAM_ADMIN_ADDR: 0.0.0.0:8082
+      IAM_METRICS_ADDR: 0.0.0.0:9464
+      IAM_TRUSTED_PROXIES: 172.30.0.10/32,172.30.0.11/32,172.30.0.12/32
+    networks: { iam: { ipv4_address: 172.30.0.2 } }
     # Needed on Linux; Docker Desktop has it built in.
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:9464:9464"]
@@ -77,13 +77,13 @@ services:
     build:
       context: .
       dockerfile: web/auth/Dockerfile
-      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${ID_ISSUER?set ID_ISSUER in .env.prod}" }
+      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${IAM_ISSUER?set IAM_ISSUER in .env.prod}" }
     environment:
       <<: *app-environment
-      API_URL: http://id-server:8080
-      MY_URL: ${ID_MY_URL}
+      API_URL: http://iam-server:8080
+      MY_URL: ${IAM_MY_URL}
       PORT: 3000
-    networks: { id: { ipv4_address: 172.30.0.10 } }
+    networks: { iam: { ipv4_address: 172.30.0.10 } }
     ports: ["127.0.0.1:3000:3000"]
     healthcheck:
       <<: *healthcheck
@@ -96,12 +96,12 @@ services:
     build:
       context: .
       dockerfile: web/admin/Dockerfile
-      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${ID_ADMIN_URL?set ID_ADMIN_URL in .env.prod}" }
+      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${IAM_ADMIN_URL?set IAM_ADMIN_URL in .env.prod}" }
     environment:
       <<: *app-environment
-      API_URL: http://id-server:8082
+      API_URL: http://iam-server:8082
       PORT: 3001
-    networks: { id: { ipv4_address: 172.30.0.11 } }
+    networks: { iam: { ipv4_address: 172.30.0.11 } }
     ports: ["127.0.0.1:3001:3001"]
     healthcheck:
       <<: *healthcheck
@@ -114,16 +114,16 @@ services:
     build:
       context: .
       dockerfile: web/my/Dockerfile
-      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${ID_MY_URL?set ID_MY_URL in .env.prod}" }
+      args: { VERSION: "${VERSION:-dev}", ORIGIN: "${IAM_MY_URL?set IAM_MY_URL in .env.prod}" }
     environment:
       <<: *app-environment
-      API_URL: http://id-server:8081
-      AUTH_API_URL: http://id-server:8080
-      ISSUER: ${ID_ISSUER}
-      MY_CLIENT_SECRET: ${ID_MY_CLIENT_SECRET?set ID_MY_CLIENT_SECRET in .env.prod}
+      API_URL: http://iam-server:8081
+      AUTH_API_URL: http://iam-server:8080
+      ISSUER: ${IAM_ISSUER}
+      MY_CLIENT_SECRET: ${IAM_MY_CLIENT_SECRET?set IAM_MY_CLIENT_SECRET in .env.prod}
       MY_SESSION_KEY: ${MY_SESSION_KEY?set MY_SESSION_KEY in .env.prod}
       PORT: 3002
-    networks: { id: { ipv4_address: 172.30.0.12 } }
+    networks: { iam: { ipv4_address: 172.30.0.12 } }
     ports: ["127.0.0.1:3002:3002"]
     healthcheck:
       <<: *healthcheck

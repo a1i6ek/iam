@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# The database named by ID_DB_DSN (.env.local, else .env.prod), or by DB_URL when set.
+# The database named by IAM_DB_DSN (.env.local, else .env.prod), or by DB_URL when set.
 #
 #   scripts/db.sh create    create it if it is missing
 #   scripts/db.sh reset     every migration down and up again: a new installation (asks first)
@@ -12,8 +12,8 @@ set -euo pipefail
 need psql "install the PostgreSQL client tools"
 load_env
 
-url="${DB_URL:-${ID_DB_DSN:-}}"
-[[ -n $url ]] || die "set ID_DB_DSN in $(env_file), or pass DB_URL"
+url="${DB_URL:-${IAM_DB_DSN:-}}"
+[[ -n $url ]] || die "set IAM_DB_DSN in $(env_file), or pass DB_URL"
 name="$(sed -E 's|.*/([^/?]+)(\?.*)?$|\1|' <<<"$url")"
 server="$(sed -E 's|/[^/?]+(\?.*)?$|/postgres\1|' <<<"$url")" # creating needs another database
 
@@ -28,7 +28,7 @@ create)
 reset)
 	read -rp "Delete every row in \"$name\"? Type yes: " answer
 	[[ $answer == yes ]] || die "cancelled"
-	ID_DB_DSN="$url" go run ./cmd/id migrate reset -yes
+	IAM_DB_DSN="$url" go run ./cmd/iam migrate reset -yes
 	;;
 psql) exec psql "$url" ;;
 *) die "usage: scripts/db.sh create|reset|psql" ;;

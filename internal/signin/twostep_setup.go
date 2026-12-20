@@ -11,13 +11,13 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/crypto/recovery"
-	"github.com/a1i6ek/id/internal/crypto/totp"
-	"github.com/a1i6ek/id/internal/mail"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/crypto/recovery"
+	"github.com/a1i6ek/iam/internal/crypto/totp"
+	"github.com/a1i6ek/iam/internal/mail"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // Two-step verification from the account page: what the user has, adding an

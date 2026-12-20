@@ -3,8 +3,8 @@ package signin
 import (
 	"context"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // Start is one field's sign-in: whatever the person typed, an address or a

@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 func (s *Store) Organization(ctx context.Context) (*model.Organization, error) {

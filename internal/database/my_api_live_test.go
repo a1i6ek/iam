@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/database"
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/database"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // An installation from before the split has the account API the server
@@ -35,7 +35,7 @@ func TestLiveTheAccountAPIBecomesTheMyAPI(t *testing.T) {
 	}
 	old := model.API{
 		Name:             "Account API",
-		Identifier:       "urn:" + brand.Slug + ":account-api",
+		Identifier:       "urn:id:account-api",
 		System:           "account",
 		SigningAlgorithm: model.AlgRS256,
 		Scopes:           []model.APIScope{{Name: "account.read", IsDefault: true}, {Name: "account.write"}},

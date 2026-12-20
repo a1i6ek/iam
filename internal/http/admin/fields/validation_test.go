@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // status is the status a fault carries, or 0 when the error is not one.

@@ -12,11 +12,11 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/internal/authreq"
-	"github.com/a1i6ek/id/internal/crypto/recovery"
-	"github.com/a1i6ek/id/internal/crypto/totp"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/crypto/recovery"
+	"github.com/a1i6ek/iam/internal/crypto/totp"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // A user's own two-step verification: an authenticator, passkeys, and

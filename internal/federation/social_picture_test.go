@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 func pictureBytes(t *testing.T) []byte {

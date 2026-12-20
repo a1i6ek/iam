@@ -19,7 +19,7 @@ FROM node:24-alpine
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="my-app" \
 	org.opencontainers.image.version="${VERSION}" \
-	org.opencontainers.image.source="https://github.com/a1i6ek/id"
+	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app
 ENV NODE_ENV=production PORT=3002
 # Owned by root, run as node: the server cannot change its own code.

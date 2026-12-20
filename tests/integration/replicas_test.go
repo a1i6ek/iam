@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // These tests run two servers on one database and one Redis, the way a

@@ -9,14 +9,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/a1i6ek/id/i18n"
-	"github.com/a1i6ek/id/internal/brand"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/http/audit"
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/mail"
-	"github.com/a1i6ek/id/internal/model"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/i18n"
+	"github.com/a1i6ek/iam/internal/brand"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/http/audit"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/mail"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 type Handler struct {
@@ -163,11 +163,11 @@ func (h *Handler) Content(c *gin.Context) {
 		return
 	}
 
-	english := i18n.Resolve(i18n.ID)
+	english := i18n.Resolve(i18n.IAM)
 
 	out := make([]languageContent, 0, len(languages))
 	for _, language := range languages {
-		messages, err := h.store.Translation(ctx, language.ID, string(i18n.ID))
+		messages, err := h.store.Translation(ctx, language.ID, string(i18n.IAM))
 		if err != nil {
 			respond.Failure(c, h.log, err, "loading a translation failed")
 			return
@@ -203,7 +203,7 @@ func (h *Handler) SaveContent(c *gin.Context) {
 		return
 	}
 
-	if err := h.store.SaveTranslationKeys(c.Request.Context(), language, string(i18n.ID), req.Messages); err != nil {
+	if err := h.store.SaveTranslationKeys(c.Request.Context(), language, string(i18n.IAM), req.Messages); err != nil {
 		respond.Failure(c, h.log, err, "saving email content failed")
 		return
 	}
@@ -212,13 +212,13 @@ func (h *Handler) SaveContent(c *gin.Context) {
 		"language": language.Code, "keys": len(req.Messages),
 	})
 
-	messages, err := h.store.Translation(c.Request.Context(), language.ID, string(i18n.ID))
+	messages, err := h.store.Translation(c.Request.Context(), language.ID, string(i18n.IAM))
 	if err != nil {
 		respond.Failure(c, h.log, err, "loading a translation failed")
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"language": newLanguageContent(*language, messages, i18n.Resolve(i18n.ID)),
+		"language": newLanguageContent(*language, messages, i18n.Resolve(i18n.IAM)),
 	})
 }

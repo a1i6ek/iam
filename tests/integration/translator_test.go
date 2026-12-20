@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // The emails are a super admin's, on the Mail page: the reset email puts a
@@ -36,7 +36,7 @@ func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 		Base     map[string]string `json:"base"`
 		Messages map[string]string `json:"messages"`
 	}
-	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/id", nil, &text)
+	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/iam", nil, &text)
 	if text.Base["email.reset.body"] == "" {
 		t.Fatal("the shipped English has no reset email to protect")
 	}
@@ -48,9 +48,9 @@ func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 	maps.Copy(draft, text.Base)
 	draft["email.reset.body"] = reworded
 	draft["action.sign_in"] = "Sign in now"
-	translator.must(http.StatusOK, http.MethodPut, "/languages/en/translations/id", map[string]any{"messages": draft}, nil)
+	translator.must(http.StatusOK, http.MethodPut, "/languages/en/translations/iam", map[string]any{"messages": draft}, nil)
 
-	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/id", nil, &text)
+	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/iam", nil, &text)
 	if text.Messages["email.reset.body"] == reworded {
 		t.Errorf("a translator reworded the reset email to %q", reworded)
 	}
@@ -60,8 +60,8 @@ func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 
 	// A super admin rewords it, as the Mail page does.
 	draft["email.reset.body"] = "Choose a new password: {link}"
-	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/id", map[string]any{"messages": draft}, nil)
-	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/id", nil, &text)
+	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/iam", map[string]any{"messages": draft}, nil)
+	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/iam", nil, &text)
 	if text.Messages["email.reset.body"] != "Choose a new password: {link}" {
 		t.Errorf("a super admin's rewording = %q, want it saved", text.Messages["email.reset.body"])
 	}

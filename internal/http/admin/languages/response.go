@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/a1i6ek/id/i18n"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/i18n"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 // languageResponse is one language as the panel sees it: its settings, and

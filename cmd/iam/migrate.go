@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/a1i6ek/id/internal/app"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/database/migrations"
+	"github.com/a1i6ek/iam/internal/app"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/database/migrations"
 )
 
 // migrateCommand applies, rolls back, lists and resets the database

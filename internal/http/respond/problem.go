@@ -6,7 +6,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/a1i6ek/id/i18n"
+	"github.com/a1i6ek/iam/i18n"
 )
 
 type Problem struct {
@@ -16,9 +16,9 @@ type Problem struct {
 }
 
 var (
-	Public = []i18n.App{i18n.ID}
+	Public = []i18n.App{i18n.IAM}
 	Admin  = []i18n.App{i18n.Admin}
-	Both   = []i18n.App{i18n.ID, i18n.Admin}
+	Both   = []i18n.App{i18n.IAM, i18n.Admin}
 )
 
 var (

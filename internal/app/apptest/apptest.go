@@ -1,7 +1,7 @@
 // Package apptest starts the whole server — its three APIs, their routes and
 // permission checks, the services, the store and the migrations — on
-// throwaway Postgres (and Redis, with ID_TEST_REDIS), for the integration
-// tests in tests/integration. Without ID_TEST_DB_DSN a test that starts
+// throwaway Postgres (and Redis, with IAM_TEST_REDIS), for the integration
+// tests in tests/integration. Without IAM_TEST_DB_DSN a test that starts
 // one is skipped.
 package apptest
 
@@ -15,15 +15,15 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/a1i6ek/id/internal/cache"
-	"github.com/a1i6ek/id/internal/cache/cachetest"
-	"github.com/a1i6ek/id/internal/config"
-	"github.com/a1i6ek/id/internal/crypto/jose"
-	"github.com/a1i6ek/id/internal/database/databasetest"
-	"github.com/a1i6ek/id/internal/http"
-	"github.com/a1i6ek/id/internal/http/services"
-	"github.com/a1i6ek/id/internal/mail"
-	"github.com/a1i6ek/id/internal/store"
+	"github.com/a1i6ek/iam/internal/cache"
+	"github.com/a1i6ek/iam/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/config"
+	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/database/databasetest"
+	"github.com/a1i6ek/iam/internal/http"
+	"github.com/a1i6ek/iam/internal/http/services"
+	"github.com/a1i6ek/iam/internal/mail"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 // SignInURL is where the provider sends browsers to sign in. Nothing is
@@ -109,7 +109,7 @@ func Start(t *testing.T, o Options) *Server {
 	}
 	o.Configure(&serverCfg)
 
-	// With ID_TEST_REDIS the whole server runs with its cache, under a
+	// With IAM_TEST_REDIS the whole server runs with its cache, under a
 	// prefix of its own, so every test also proves that a write is seen by
 	// the next read through the cache.
 	st := store.New(o.DB).WithCache(o.Cache)

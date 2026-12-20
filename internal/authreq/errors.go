@@ -3,7 +3,7 @@ package authreq
 import (
 	"net/http"
 
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 const (
@@ -51,7 +51,7 @@ func OAuthError(code, description string) *Error {
 }
 
 // Problem is why a user's sign-in or change was refused. It carries only its
-// code: what the user reads is `error.<code>` in i18n/id, and the HTTP status
+// code: what the user reads is `error.<code>` in i18n/iam, and the HTTP status
 // is chosen in http/account (`provided`), since this package knows
 // nothing of HTTP.
 type Problem struct {

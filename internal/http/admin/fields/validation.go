@@ -5,9 +5,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/a1i6ek/id/internal/http/respond"
-	"github.com/a1i6ek/id/internal/http/validate"
-	"github.com/a1i6ek/id/internal/model"
+	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/validate"
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 var (
