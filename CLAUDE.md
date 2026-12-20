@@ -6,9 +6,9 @@ it true.
 
 | App         | `make dev`            | `docker-compose.yml` | API it passes on              | What                             |
 | ----------- | --------------------- | -------------------- | ----------------------------- | -------------------------------- |
-| `web/auth`  | http://localhost:5173 | 127.0.0.1:3000       | auth, `IAM_AUTH_ADDR` :8080   | Sign-in pages, at the issuer     |
-| `web/my`    | http://localhost:5174 | 127.0.0.1:3002       | my, `IAM_MY_ADDR` :8081       | Each person's account (ADR 0031) |
-| `web/admin` | http://localhost:5175 | 127.0.0.1:3001       | admin, `IAM_ADMIN_ADDR` :8082 | The admin panel                  |
+| `web/auth`  | http://localhost:5173 | 127.0.0.1:5173       | auth, `IAM_AUTH_ADDR` :8080   | Sign-in pages, at the issuer     |
+| `web/my`    | http://localhost:5174 | 127.0.0.1:5174       | my, `IAM_MY_ADDR` :8081       | Each person's account (ADR 0031) |
+| `web/admin` | http://localhost:5175 | 127.0.0.1:5175       | admin, `IAM_ADMIN_ADDR` :8082 | The admin panel                  |
 
 One Go binary serves three listeners, one per API (ADR 0030): the provider,
 `/webhooks`, `/api/v1/auth` and `/api/v1/native` on the auth one; `/api/v1/my`

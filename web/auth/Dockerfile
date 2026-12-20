@@ -21,11 +21,11 @@ LABEL org.opencontainers.image.title="iam-auth" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production PORT=5173
 # Owned by root, run as node: the server cannot change its own code.
 COPY --from=build --chown=root:root /src/web/auth/package.json ./
 COPY --from=build --chown=root:root /src/web/auth/node_modules ./node_modules
 COPY --from=build --chown=root:root /src/web/auth/build ./build
 USER node
-EXPOSE 3000
+EXPOSE 5173
 CMD ["node", "build"]
