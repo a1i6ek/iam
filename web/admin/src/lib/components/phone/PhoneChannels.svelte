@@ -19,6 +19,7 @@
 		Select,
 		SwitchField,
 		Tag,
+		Textarea,
 		notify
 	} from '#lib/components/ui/index.js';
 	import { keys } from '#lib/query/index.js';
@@ -49,7 +50,8 @@
 			template_languages: { ...phone.whatsapp_template_languages },
 			limited: phone.countries.length > 0,
 			countries: [...phone.countries],
-			default_country: phone.default_country
+			default_country: phone.default_country,
+			test_numbers: phone.test_numbers.join('\n')
 		};
 	}
 
@@ -108,6 +110,15 @@
 		countries.join() !== stored.countries.join() || defaultCountry !== stored.default_country
 	);
 
+	/** One per line; the server brings each to E.164 and refuses what is no number. */
+	const testNumbers = $derived(
+		form.test_numbers
+			.split('\n')
+			.map((line) => line.trim())
+			.filter((line) => line !== '')
+	);
+	const testNumbersChanged = $derived(testNumbers.join() !== stored.test_numbers.join());
+
 	const allCountries = countryList();
 	const defaultOptions = $derived(
 		(countries.length > 0
@@ -157,6 +168,7 @@
 
 	const dirty = $derived(
 		countriesChanged ||
+			testNumbersChanged ||
 			!sameLanguages(templateLanguages, stored.whatsapp_template_languages) ||
 			appSecretInput !== undefined ||
 			tokens.telegram_token !== undefined ||
@@ -179,7 +191,8 @@
 				whatsapp_app_secret: appSecretInput,
 				whatsapp_template_languages: templateLanguages,
 				countries,
-				default_country: defaultCountry
+				default_country: defaultCountry,
+				test_numbers: testNumbers
 			}
 		],
 		when: () => dirty && complete,
@@ -489,6 +502,26 @@
 			placeholder="By the page’s language"
 			clearable
 			hint="Anyone can pick another country there. By the page’s language: Kyrgyz and Russian pages start on Kyrgyzstan and Russia."
+		/>
+	</FormSection>
+
+	<FormSection
+		title="Test numbers"
+		description="Developers' numbers that sign in with a fixed code instead of a sent one, so testing an app costs no messages. Only the numbers listed: everyone else gets a real code."
+		icon="ri-code-s-slash-line"
+	>
+		{#snippet meta()}
+			{#if stored.test_numbers.length > 0}
+				<Tag tone="warning" small>{stored.test_numbers.length} listed</Tag>
+			{/if}
+		{/snippet}
+
+		<Textarea
+			label="Numbers"
+			bind:value={form.test_numbers}
+			rows={3}
+			placeholder="+996700000001"
+			hint="One per line, with the country code, at most 20. Their code is zeros, one per digit (000000 for six), and nothing is sent. Anybody who knows a listed number can sign in to its account: list only test accounts, and remove them when testing is over."
 		/>
 	</FormSection>
 

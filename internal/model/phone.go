@@ -170,6 +170,10 @@ type PhoneSettings struct {
 	// lets every one. DefaultCountry is the one the field starts on.
 	Countries      []string `gorm:"type:jsonb;serializer:json;not null;default:'[]'" json:"countries"`
 	DefaultCountry string   `gorm:"size:2;not null;default:''" json:"default_country"`
+
+	// TestNumbers sign in with the fixed code and are sent nothing
+	// (test_sign_in.go), in E.164.
+	TestNumbers []string `gorm:"type:jsonb;serializer:json;not null;default:'[]'" json:"test_numbers"`
 }
 
 func (PhoneSettings) TableName() string {
@@ -178,7 +182,7 @@ func (PhoneSettings) TableName() string {
 
 // DefaultPhoneSettings sends nothing: phone sign-in waits for a channel.
 func DefaultPhoneSettings() PhoneSettings {
-	return PhoneSettings{WhatsAppLanguage: "en", WhatsAppTemplateLanguages: map[string]string{}, Countries: []string{}}
+	return PhoneSettings{WhatsAppLanguage: "en", WhatsAppTemplateLanguages: map[string]string{}, Countries: []string{}, TestNumbers: []string{}}
 }
 
 // AllowedCountries are the countries whose numbers may sign in, never nil:
@@ -257,6 +261,10 @@ func (p PhoneSettings) Validate() error {
 		if len(p.Countries) > 0 && !seen[p.DefaultCountry] {
 			return fmt.Errorf("default_country must be one of the countries allowed")
 		}
+	}
+
+	if err := checkTestIdentifiers("test_numbers", IdentifierPhone, p.TestNumbers, "an international number such as +996700000001"); err != nil {
+		return err
 	}
 
 	if p.TelegramEnabled && len(p.TelegramToken) == 0 {

@@ -52,6 +52,17 @@ func (r *settingsRequest) merged(settings model.PhoneSettings) model.PhoneSettin
 	if r.DefaultCountry != nil {
 		updated.DefaultCountry = strings.ToUpper(strings.TrimSpace(*r.DefaultCountry))
 	}
+	if r.TestNumbers != nil {
+		updated.TestNumbers = make([]string, 0, len(*r.TestNumbers))
+		for _, typed := range *r.TestNumbers {
+			// One that is no number is kept as typed, for Validate to name.
+			number, err := model.NormalizePhone(typed)
+			if err != nil {
+				number = strings.TrimSpace(typed)
+			}
+			updated.TestNumbers = append(updated.TestNumbers, number)
+		}
+	}
 	return updated
 }
 
@@ -114,6 +125,7 @@ func (r *settingsRequest) applyTo(settings *model.PhoneSettings, sealer *jose.Se
 		{"whatsapp_template_languages", !maps.Equal(updated.WhatsAppTemplateLanguages, settings.WhatsAppTemplateLanguages)},
 		{"countries", !slices.Equal(updated.Countries, settings.Countries)},
 		{"default_country", updated.DefaultCountry != settings.DefaultCountry},
+		{"test_numbers", !slices.Equal(updated.TestNumberList(), settings.TestNumberList())},
 	} {
 		if field.moved {
 			changed = append(changed, field.name)

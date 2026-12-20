@@ -28,6 +28,9 @@ type settingsResponse struct {
 	FromAddress string `json:"from_address"`
 	FromName    string `json:"from_name"`
 
+	// TestAddresses sign in with the fixed code and are sent nothing.
+	TestAddresses []string `json:"test_addresses"`
+
 	// HasPassword says a password is stored, without saying what it is. The
 	// form shows "set" rather than asking for one that is already there.
 	HasPassword bool `json:"has_password"`
@@ -51,6 +54,8 @@ func newResponse(settings model.MailSettings) response {
 			FromAddress: settings.FromAddress,
 			FromName:    settings.FromName,
 			HasPassword: len(settings.Password) > 0,
+
+			TestAddresses: settings.TestAddressList(),
 		},
 		Encryptions: model.MailEncryptions,
 	}

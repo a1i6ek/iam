@@ -91,11 +91,16 @@ func (s *Service) StartEmailSignIn(ctx context.Context, start EmailStart, client
 		return nil, err
 	}
 
+	test, err := s.isTestAddress(ctx, email)
+	if err != nil {
+		return nil, err
+	}
+
 	handle, handleHash, err := model.NewSecret()
 	if err != nil {
 		return nil, err
 	}
-	code, codeHash, err := s.newOTP(settings.CodeLength)
+	code, codeHash, err := s.newOTP(settings.CodeLength, test)
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +122,8 @@ func (s *Service) StartEmailSignIn(ctx context.Context, start EmailStart, client
 		return nil, authreq.ErrCodeTooSoon
 	}
 
-	s.authreq.Record(ctx, nil, email, "user.login_code_sent", client, nil)
-	s.mailCode(ctx, email, code, start.Request, client, *settings)
+	s.authreq.Record(ctx, nil, email, "user.login_code_sent", client, testDetail(test))
+	s.mailCode(ctx, email, code, start.Request, client, *settings, test)
 
 	answer := challenge(handle, waiting, *settings, now)
 	return &answer, nil
@@ -276,7 +281,11 @@ func (s *Service) ResendLoginCode(ctx context.Context, handle string, client aut
 		return nil, err
 	}
 
-	code, codeHash, err := s.newOTP(waiting.settings.CodeLength)
+	test, err := s.isTestAddress(ctx, waiting.code.Email)
+	if err != nil {
+		return nil, err
+	}
+	code, codeHash, err := s.newOTP(waiting.settings.CodeLength, test)
 	if err != nil {
 		return nil, err
 	}
@@ -290,8 +299,12 @@ func (s *Service) ResendLoginCode(ctx context.Context, handle string, client aut
 		return nil, authreq.ErrCodeTooSoon
 	}
 
-	s.authreq.Record(ctx, nil, waiting.code.Email, "user.login_code_sent", client, map[string]any{"resent": true})
-	s.mailCode(ctx, waiting.code.Email, code, waiting.code.Request, client, *waiting.settings)
+	detail := map[string]any{"resent": true}
+	if test {
+		detail["test"] = true
+	}
+	s.authreq.Record(ctx, nil, waiting.code.Email, "user.login_code_sent", client, detail)
+	s.mailCode(ctx, waiting.code.Email, code, waiting.code.Request, client, *waiting.settings, test)
 
 	answer := challenge(handle, *waiting.code, *waiting.settings, now)
 	return &answer, nil
@@ -340,10 +353,16 @@ func (s *Service) mailCode(
 	email, code, request string,
 	client authreq.Client,
 	settings model.OTPSettings,
+	test bool,
 ) {
 	// Developing, the code is fixed: nothing needs a mail server.
 	if s.development {
 		s.log.Info("development: a sign-in code was not emailed", "to", maskEmail(email), "code", code)
+		return
+	}
+	// A test address's code is fixed too, and nothing is sent to it.
+	if test {
+		s.log.Info("a test address's sign-in code was not emailed", "to", maskEmail(email))
 		return
 	}
 
@@ -375,6 +394,24 @@ func (s *Service) mailCode(
 			s.log.Error("sending a one-time code failed", "error", err)
 		}
 	}()
+}
+
+// isTestAddress says whether the panel lists the address as a test
+// address: its code is the fixed one, and nothing is sent.
+func (s *Service) isTestAddress(ctx context.Context, email string) (bool, error) {
+	settings, err := s.store.MailSettings(ctx)
+	if err != nil {
+		return false, err
+	}
+	return settings.IsTestAddress(email), nil
+}
+
+// testDetail marks an activity entry for a test address's code.
+func testDetail(test bool) map[string]any {
+	if !test {
+		return nil
+	}
+	return map[string]any{"test": true}
 }
 
 func maskEmail(email string) string {

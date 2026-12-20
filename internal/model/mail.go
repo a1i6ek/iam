@@ -22,6 +22,10 @@ type MailSettings struct {
 
 	FromAddress string `gorm:"size:255;not null;default:''" json:"from_address"`
 	FromName    string `gorm:"size:100;not null;default:''" json:"from_name"`
+
+	// TestAddresses sign in with the fixed code and are sent nothing
+	// (test_sign_in.go), lower case.
+	TestAddresses []string `gorm:"type:jsonb;serializer:json;not null;default:'[]'" json:"test_addresses"`
 }
 
 func (MailSettings) TableName() string {
@@ -53,7 +57,8 @@ func DefaultMailSettings() MailSettings {
 		Encryption:  MailStartTLS,
 		FromAddress: "no-reply@localhost",
 		// Empty: mail is from the organisation, by its name in Settings.
-		FromName: "",
+		FromName:      "",
+		TestAddresses: []string{},
 	}
 }
 
@@ -84,6 +89,11 @@ func (m MailSettings) Validate() error {
 		if _, err := mail.ParseAddress(m.FromAddress); err != nil {
 			return fmt.Errorf("from_address must be an email address")
 		}
+	}
+
+	// Test addresses need no mail server: nothing is sent to them.
+	if err := checkTestIdentifiers("test_addresses", IdentifierEmail, m.TestAddresses, "a plain address such as dev@example.com"); err != nil {
+		return err
 	}
 
 	if !m.IsEnabled {

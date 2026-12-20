@@ -139,6 +139,12 @@ every new case.
   loopback, and the server warns at every start. `MODE=prod` is the default;
   `docker-compose.yml` passes on `.env.prod`'s. Nothing else may depend on the
   mode: a new relaxation is a security change, with its test.
+- **Test numbers and addresses** (`model/test_sign_in.go`): the panel's
+  Phone and Mail settings list at most 20 of each, held to exactly the form a
+  sign-in compares (E.164, a lower-case address). Those sign in with the
+  fixed code (`DevelopmentOTPCode`) and are sent nothing, in either mode;
+  every other number and address gets a random code. The code stays single
+  use, counted and throttled.
 - **Sign-in is throttled, never locked**, counted before it is checked
   (`ReserveSignIn`) against the network and a keyed hash of the address typed;
   a known browser (`model.KnownBrowser`) has its own budget. Administrators

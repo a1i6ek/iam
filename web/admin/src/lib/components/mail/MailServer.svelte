@@ -11,6 +11,7 @@
 		Select,
 		SwitchField,
 		Tag,
+		Textarea,
 		notify
 	} from '#lib/components/ui/index.js';
 	import { keys } from '#lib/query/index.js';
@@ -26,9 +27,9 @@
 
 	const stored = $derived(settings.mail);
 
-	function formOf({ has_password, port, ...rest }: MailResponse['mail']) {
+	function formOf({ has_password, port, test_addresses, ...rest }: MailResponse['mail']) {
 		void has_password;
-		return { ...rest, port: String(port) };
+		return { ...rest, port: String(port), test_addresses: test_addresses.join('\n') };
 	}
 
 	// Seeded once, when the panel is first drawn: a refetch in the background
@@ -59,12 +60,22 @@
 		from_name: form.from_name.trim()
 	});
 
+	/** One per line, lower case: what the server compares. */
+	const testAddresses = $derived(
+		form.test_addresses
+			.split('\n')
+			.map((line) => line.trim().toLowerCase())
+			.filter((line) => line !== '')
+	);
+	const testAddressesChanged = $derived(testAddresses.join() !== stored.test_addresses.join());
+
 	const passwordInput = $derived(
 		password !== '' ? password : removePassword && stored.has_password ? '' : undefined
 	);
 
 	const dirty = $derived(
 		passwordInput !== undefined ||
+			testAddressesChanged ||
 			(Object.keys(input) as (keyof typeof input)[]).some((key) => input[key] !== stored[key])
 	);
 
@@ -96,7 +107,7 @@
 	}
 
 	const save = submit<Awaited<ReturnType<typeof mailApi.update>>>({
-		input: () => [{ ...input, password: passwordInput }],
+		input: () => [{ ...input, password: passwordInput, test_addresses: testAddresses }],
 		when: () => !(!dirty || !complete),
 		pending: (busy) => (saving = busy),
 		done: async (result) => {
@@ -238,6 +249,26 @@
 				hint="What a mail client shows instead of the address. Empty: the organisation's name, from Settings."
 			/>
 		</FieldGrid>
+	</FormSection>
+
+	<FormSection
+		title="Test addresses"
+		description="Developers' addresses that sign in with a fixed code instead of an emailed one. Only the addresses listed: everyone else gets a real code. They work with mail switched off."
+		icon="ri-code-s-slash-line"
+	>
+		{#snippet meta()}
+			{#if stored.test_addresses.length > 0}
+				<Tag tone="warning" small>{stored.test_addresses.length} listed</Tag>
+			{/if}
+		{/snippet}
+
+		<Textarea
+			label="Addresses"
+			bind:value={form.test_addresses}
+			rows={3}
+			placeholder="dev@example.com"
+			hint="One per line, at most 20. Their code is zeros, one per digit (000000 for six), and nothing is emailed. Anybody who knows a listed address can sign in to its account: list only test accounts, and remove them when testing is over."
+		/>
 	</FormSection>
 
 	<FormSection
