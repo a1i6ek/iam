@@ -19,6 +19,7 @@
 		notify
 	} from '#lib/components/ui/index.js';
 	import CreateApplication from '#lib/components/applications/CreateApplication.svelte';
+	import QuickSetup from '#lib/components/applications/QuickSetup.svelte';
 	import ApplicationTable from '#lib/components/applications/ApplicationTable.svelte';
 	import { countOf, typedConfirmation } from '#lib/utils/format.js';
 	import type { PageData } from './$types';
@@ -45,6 +46,9 @@
 	let search = $derived(data.search);
 
 	let creating = $state(false);
+	/** The quick setup makes an API too. */
+	const canSetUp = $derived(canRegister && can(data.admin, 'apis.write'));
+	let settingUp = $state(false);
 
 	let selected = $state<string[]>([]);
 	const visible = $derived(new Set(rows.map((app) => app.id)));
@@ -132,6 +136,12 @@
 	{/snippet}
 
 	{#snippet actions()}
+		{#if canSetUp}
+			<Button variant="subtle" onclick={() => (settingUp = true)}>
+				<i class="ri-flashlight-line" aria-hidden="true"></i>
+				Quick setup
+			</Button>
+		{/if}
 		{#if canRegister}
 			<Button onclick={() => openApplication(null)}>
 				<i class="ri-add-line" aria-hidden="true"></i>
@@ -220,3 +230,4 @@
 />
 
 <CreateApplication bind:open={creating} />
+<QuickSetup bind:open={settingUp} />

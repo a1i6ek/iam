@@ -272,6 +272,8 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 
 		registerApps := managed.Group("", session.Can(model.PermApplicationsWrite))
 		registerApps.POST("/applications", h.applications.Create)
+		// The quick setup makes an API too.
+		registerApps.POST("/applications/starter", session.Can(model.PermAPIsWrite), h.applications.CreateStarter)
 		registerApps.DELETE("/applications/:id", h.applications.Delete)
 
 		// User roles, global and per application. Handlers narrow to the

@@ -13,4 +13,6 @@ func TestAnswersMatchTheAppsTypes(t *testing.T) {
 	apitypes.Match(t, apitypes.Admin, "ApplicationPage", pageResponse{})
 	apitypes.Match(t, apitypes.Admin, "APIAccess", accessAPI{})
 	apitypes.Match(t, apitypes.Admin, "LogoutDelivery", logoutDelivery{})
+	apitypes.Match(t, apitypes.Admin, "StarterSet", starterResponse{})
+	apitypes.Match(t, apitypes.Admin, "StarterAPI", starterAPI{})
 }

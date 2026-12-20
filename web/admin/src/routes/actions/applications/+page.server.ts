@@ -4,5 +4,6 @@ import type { Actions } from './$types';
 
 export const actions = {
 	create: action(applicationsApi.create),
-	update: action(applicationsApi.update)
+	update: action(applicationsApi.update),
+	starter: action(applicationsApi.createStarter)
 } satisfies Actions;

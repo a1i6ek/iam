@@ -311,3 +311,18 @@ func newLogResponse(events []model.AuditLog) logResponse {
 type logResponse struct {
 	Logs []logEntry `json:"logs"`
 }
+
+type starterAPI struct {
+	ID         uuid.UUID `json:"id"`
+	Name       string    `json:"name"`
+	Identifier string    `json:"identifier"`
+}
+
+// starterResponse is what the quick setup made. The website's secret is
+// shown this once, as at any creation.
+type starterResponse struct {
+	API           starterAPI          `json:"api"`
+	Website       applicationResponse `json:"website"`
+	Mobile        applicationResponse `json:"mobile"`
+	WebsiteSecret string              `json:"website_client_secret"`
+}

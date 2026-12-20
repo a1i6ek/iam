@@ -346,3 +346,29 @@ func (s *Store) RevokeApplicationAPI(ctx context.Context, applicationID, apiID u
 		return tx.Exec("DELETE FROM application_apis WHERE application_id = ? AND api_id = ?", applicationID, apiID).Error
 	}), cache.Grants)
 }
+
+// CreateStarterSet makes an API and the applications that call it, each
+// allowed every scope of the API, in one transaction: the panel's quick
+// setup leaves all of it or none.
+func (s *Store) CreateStarterSet(ctx context.Context, api *model.API, apps []*model.Application) error {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(api).Error; err != nil {
+			return err
+		}
+		for _, app := range apps {
+			if err := tx.Create(app).Error; err != nil {
+				return err
+			}
+			if err := tx.Create(&model.ApplicationAPI{ApplicationID: app.ID, APIID: api.ID}).Error; err != nil {
+				return err
+			}
+			for _, scope := range api.Scopes {
+				if err := tx.Create(&model.ApplicationAPIScope{ApplicationID: app.ID, APIScopeID: scope.ID}).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	return s.forgetting(ctx, translate(err), cache.Clients, cache.Grants)
+}

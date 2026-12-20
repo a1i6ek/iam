@@ -114,6 +114,14 @@ func (a Application) IsBuiltIn() bool {
 	return a.ClientID == AdminCLIClientID || a.ClientID == MyClientID
 }
 
+// TakesNewAccounts says whether people may make an account signing in to
+// the application, as far as it decides; its flow decides too. The account
+// app leaves it to the flow alone, whatever its own setting: the account
+// page is where someone with no application registers.
+func (a Application) TakesNewAccounts() bool {
+	return a.IsEnabled && (a.AllowRegistration || a.ClientID == MyClientID)
+}
+
 func SystemAPIs() []API {
 	admin := API{
 		Name:             "Admin API",

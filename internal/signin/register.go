@@ -38,7 +38,7 @@ func (s *Service) Register(ctx context.Context, r Registration, client authreq.C
 			return nil, err
 		}
 		app = req.Application
-		if !app.AllowRegistration || !app.IsEnabled {
+		if !app.TakesNewAccounts() {
 			return nil, authreq.ErrRegistrationClosed
 		}
 	}

@@ -588,3 +588,43 @@ func issueIfNeeded(app *model.Application) (string, error) {
 
 	return app.IssueSecret(time.Now(), 0)
 }
+
+// CreateStarter is the quick setup: a website, a mobile app and the API they
+// call, both allowed it, made together or not at all.
+func (h *Handler) CreateStarter(c *gin.Context) {
+	var req starterRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respond.Fail(c, respond.InvalidBody)
+		return
+	}
+
+	set, err := req.build()
+	if err != nil {
+		respond.Failure(c, h.log, err, "checking the quick setup failed")
+		return
+	}
+
+	secret, err := issueIfNeeded(set.website)
+	if err != nil {
+		respond.Failure(c, h.log, err, "making a client secret failed")
+		return
+	}
+
+	if err := h.store.CreateStarterSet(c.Request.Context(), set.api, []*model.Application{set.website, set.mobile}); err != nil {
+		respond.Taken(c, h.log, err, starterAPITaken, "the quick setup failed")
+		return
+	}
+
+	h.audit.Record(c, "api.created", "api", set.api.ID.String())
+	for _, app := range []*model.Application{set.website, set.mobile} {
+		h.audit.Record(c, "application.created", targetType, app.ID.String())
+		h.audit.RecordWith(c, "application.api_authorized", targetType, app.ID.String(), apiMetadata(app, set.api))
+	}
+
+	c.JSON(http.StatusCreated, starterResponse{
+		API:           starterAPI{ID: set.api.ID, Name: set.api.Name, Identifier: set.api.Identifier},
+		Website:       h.withCount(c, set.website),
+		Mobile:        h.withCount(c, set.mobile),
+		WebsiteSecret: secret,
+	})
+}
