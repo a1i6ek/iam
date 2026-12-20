@@ -59,6 +59,17 @@ export class ApplicationForm {
 		this.refreshIdleDays = String(Math.round(input.refresh_token_idle_lifetime / DAY));
 	}
 
+	/** Turning it on starts at six months unused unless one of the choices is set; turning it off
+	    keeps the unused days within the days a sign-in lasts. */
+	keepSignedIn(on: boolean): void {
+		const days = Number(this.refreshIdleDays);
+		if (on) {
+			if (!UNUSED_DAYS.some((choice) => choice.days === days)) this.refreshIdleDays = '180';
+		} else if (!(days >= 1 && days <= Number(this.refreshDays))) {
+			this.refreshIdleDays = String(Math.min(14, Number(this.refreshDays) || 14));
+		}
+	}
+
 	setGrant(grant: GrantType, on: boolean): void {
 		this.input.grant_types = toggled(this.input.grant_types, grant, on);
 	}
@@ -104,6 +115,26 @@ export class ApplicationForm {
 			refresh_token_idle_lifetime: Number(this.refreshIdleDays) * DAY
 		};
 	}
+}
+
+const UNUSED_DAYS = [
+	{ days: 7, label: '1 week' },
+	{ days: 30, label: '1 month' },
+	{ days: 90, label: '3 months' },
+	{ days: 180, label: '6 months', description: 'Recommended, as Telegram' },
+	{ days: 365, label: '1 year' }
+];
+
+/** How long unused before signing in again, for someone kept signed in: the usual choices, and the
+    days set, if the API was given another number. */
+export function unusedChoices(
+	current: string
+): { value: string; label: string; description?: string }[] {
+	const choices = UNUSED_DAYS.map(({ days, ...rest }) => ({ value: String(days), ...rest }));
+	if (current !== '' && !choices.some((choice) => choice.value === current)) {
+		choices.push({ value: current, label: `${current} days` });
+	}
+	return choices;
 }
 
 function toggled<T extends string>(list: T[], value: T, on: boolean): T[] {

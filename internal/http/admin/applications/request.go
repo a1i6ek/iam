@@ -74,6 +74,9 @@ type applicationRequest struct {
 	// RefreshTokenIdleLifetime: zero takes the default, or the absolute
 	// lifetime when that is shorter.
 	RefreshTokenIdleLifetime *int `json:"refresh_token_idle_lifetime"`
+	// KeepSignedIn: signed in until signing out, ending only when unused
+	// for the idle lifetime.
+	KeepSignedIn *bool `json:"keep_signed_in"`
 
 	AssertRoles           *bool `json:"assert_roles"`
 	RequireRoleAssignment *bool `json:"require_role_assignment"`

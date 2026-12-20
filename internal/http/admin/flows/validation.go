@@ -36,6 +36,7 @@ func (r *flowRequest) applyTo(flow *model.LoginFlow, creating bool) error {
 	flow.RequireSecondFactor = validate.Flag(r.RequireSecondFactor, flow.RequireSecondFactor)
 	flow.AllowEmailChange = validate.Flag(r.AllowEmailChange, flow.AllowEmailChange)
 
+	flow.RenewSessions = validate.Flag(r.RenewSessions, flow.RenewSessions)
 	if r.SessionLifetimeHours != nil {
 		flow.SessionLifetimeHours = *r.SessionLifetimeHours
 	}

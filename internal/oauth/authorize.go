@@ -174,6 +174,13 @@ func (s *Service) authorize(ctx context.Context, p AuthorizeParams, session *sig
 			stepUp = true
 		}
 	}
+	// Signing an application in is using the session: one that renews is
+	// moved on (ADR 0036), and the caller sees it in session.Record.
+	if session != nil {
+		if _, err := s.store.RenewUserSession(ctx, &session.Record, now); err != nil {
+			return "", err
+		}
+	}
 
 	if session == nil && slices.Contains(prompts, "none") {
 		return back(authreq.ErrLoginRequired, "the user is not signed in")
@@ -354,21 +361,32 @@ const (
 // sessionMeets says whether this flow would have made the session, and if
 // not, whether a second factor passed in it now would do. Every way in a flow
 // offers is a whole sign-in, so a session made by any of them will do. The
-// flow's lifetime runs from when the session began: a step-up renews
-// auth_time, never how long a session may last.
+// flow's lifetime runs from when the session began, or, for a flow that
+// renews sessions, from its last use: a step-up renews auth_time, never how
+// long a session may last.
 func sessionMeets(flow *model.LoginFlow, session *signin.Session, now time.Time) sessionVerdict {
 	switch {
 	case !flow.AllowSignIn:
 		return sessionSignInAgain
 	case flow.RequireVerifiedEmail && !session.User.ContactProved():
 		return sessionSignInAgain
-	case now.Sub(session.Record.CreatedAt) > time.Duration(flow.SessionLifetimeHours)*time.Hour:
+	case now.Sub(sessionStart(flow, session.Record)) > time.Duration(flow.SessionLifetimeHours)*time.Hour:
 		return sessionSignInAgain
 	case flow.RequireSecondFactor && !model.ProvedSecondFactor(session.Record.Methods):
 		return sessionStepUp
 	}
 
 	return sessionSatisfied
+}
+
+// sessionStart is where the flow's lifetime is counted from: the session's
+// last use when the flow renews sessions and the session renews, else its
+// beginning.
+func sessionStart(flow *model.LoginFlow, record model.UserSession) time.Time {
+	if flow.RenewSessions && record.RenewFor > 0 {
+		return record.LastUsed()
+	}
+	return record.CreatedAt
 }
 
 type PendingRequest struct {

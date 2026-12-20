@@ -122,6 +122,8 @@ type SessionInfo struct {
 	UserAgent string    `json:"user_agent"`
 	SignedIn  time.Time `json:"signed_in_at"`
 	ExpiresAt time.Time `json:"expires_at"`
+	// LastUsed is when it was last in use: renewed, or signed in.
+	LastUsed time.Time `json:"last_used_at"`
 	// Current marks the session the request itself carries.
 	Current bool `json:"current"`
 }
@@ -140,6 +142,7 @@ func (s *Service) Sessions(ctx context.Context, session *Session) ([]SessionInfo
 			UserAgent: record.UserAgent,
 			SignedIn:  record.AuthenticatedAt,
 			ExpiresAt: record.ExpiresAt,
+			LastUsed:  record.LastUsed(),
 			Current:   record.ID == session.Record.ID,
 		})
 	}
@@ -170,6 +173,23 @@ func (s *Service) EndSession(ctx context.Context, session *Session, id uuid.UUID
 	return nil
 }
 
+// EndOtherSessions signs the person out everywhere but here: every other
+// browser and device, and the applications on them (store.EndOtherUserSessions).
+// Only from the person's own browser, which keeps its session.
+func (s *Service) EndOtherSessions(ctx context.Context, session *Session, client authreq.Client) error {
+	if !session.InBrowser() {
+		return authreq.ErrBrowserRequired
+	}
+
+	if err := s.store.EndOtherUserSessions(ctx, session.User.ID, session.Record.ID, s.now()); err != nil {
+		return err
+	}
+
+	s.authreq.Record(ctx, session.User, session.User.Identifier(), "user.other_sessions_revoked", client, nil)
+
+	return nil
+}
+
 // ConnectedApplication is an application that can still act for the user:
 // one holding a refresh token for them.
 type ConnectedApplication struct {
@@ -193,6 +213,11 @@ func (s *Service) ConnectedApplications(ctx context.Context, session *Session) (
 
 	out := make([]ConnectedApplication, 0, len(grants))
 	for _, grant := range grants {
+		// The account app is the account itself, not an application acting
+		// for it: it is signed out of with the session (Sessions).
+		if grant.Application.ClientID == model.MyClientID {
+			continue
+		}
 		scopes := []string{}
 		for scope := range strings.FieldsSeq(strings.Join(grant.Scopes, " ")) {
 			if !slices.Contains(scopes, scope) {

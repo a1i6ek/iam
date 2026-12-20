@@ -48,3 +48,4 @@ Each record has four parts:
 | [0033 Handlers grouped by the site that serves them](0033-handlers-grouped-by-site.md)                         | Accepted                                                                   |
 | [0034 No API documentation app](0034-no-api-documentation-app.md)                                              | Accepted                                                                   |
 | [0035 The project is named IAM](0035-the-project-is-named-iam.md)                                              | Accepted                                                                   |
+| [0036 Keeping people signed in until they sign out](0036-keeping-people-signed-in.md)                          | Accepted                                                                   |

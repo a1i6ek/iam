@@ -17,6 +17,7 @@ export type FlowDraft = {
 	require_second_factor: boolean;
 	allow_email_change: boolean;
 	session_lifetime_hours: number;
+	renew_sessions: boolean;
 };
 
 export function draftOf(flow: FlowDraft): FlowDraft {
@@ -35,7 +36,8 @@ export function draftOf(flow: FlowDraft): FlowDraft {
 		require_verified_email: flow.require_verified_email,
 		require_second_factor: flow.require_second_factor,
 		allow_email_change: flow.allow_email_change,
-		session_lifetime_hours: flow.session_lifetime_hours
+		session_lifetime_hours: flow.session_lifetime_hours,
+		renew_sessions: flow.renew_sessions
 	};
 }
 
@@ -57,7 +59,8 @@ export const NEW_FLOW: FlowDraft = {
 	require_verified_email: true,
 	require_second_factor: false,
 	allow_email_change: false,
-	session_lifetime_hours: 24 * 14
+	session_lifetime_hours: 24 * 180,
+	renew_sessions: true
 };
 
 /** The order steps are kept in. The server asks only whether a flow has a
@@ -86,7 +89,9 @@ export function withStep(steps: LoginStep[], step: LoginStep, on: boolean): Logi
 
 const PROOF_STEPS: LoginStep[] = ['email_code', 'password', 'social', 'phone_code'];
 
+/** A fixed session lasts at most ninety days; a renewing one, a year unused. */
 export const MAX_SESSION_HOURS = 24 * 90;
+export const MAX_RENEWING_SESSION_HOURS = 24 * 365;
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -106,12 +111,17 @@ export function problemsOf(draft: FlowDraft): string[] {
 		problems.push('Turn on two-step verification to require it.');
 	if (draft.is_default && !draft.is_enabled)
 		problems.push('The default flow cannot be turned off.');
+	const most = draft.renew_sessions ? MAX_RENEWING_SESSION_HOURS : MAX_SESSION_HOURS;
 	if (
 		!Number.isInteger(draft.session_lifetime_hours) ||
 		draft.session_lifetime_hours < 1 ||
-		draft.session_lifetime_hours > MAX_SESSION_HOURS
+		draft.session_lifetime_hours > most
 	)
-		problems.push('A session has to last between one hour and ninety days.');
+		problems.push(
+			draft.renew_sessions
+				? 'A session has to end after between one hour and a year unused.'
+				: 'A session has to last between one hour and ninety days.'
+		);
 
 	return problems;
 }

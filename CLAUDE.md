@@ -240,6 +240,19 @@ every new case.
   own app redirects (Telegram's App Link) are the app's to keep: the server
   stores none, and `assetlinks.json` and `apple-app-site-association`
   publish only the applications' builds, for passkeys.
+- **Renewing sessions** (ADR 0036): under a flow with `renew_sessions` a
+  session's lifetime is how long it lasts unused; signing an application
+  in, a refresh in its family and the account app's calls renew it, at
+  most hourly (`store.RenewUserSession`, an UPDATE held to a live session),
+  and authorize writes its cookie again. A step-up is not a use
+  (`UserSession.LastUsed`). `DELETE /api/v1/my/sessions` ends every other
+  session, browser only.
+- **Staying signed in** (ADR 0036): an application with `keep_signed_in`
+  gets a refresh token at every sign-in, and its families have no absolute
+  end, each token lasting the idle lifetime (a year at most) from its issue
+  (`oauth.familyEnds`); rotation, reuse detection and every revocation hold.
+  A new native application starts with it on; without the `refresh_token`
+  grant it is off (`Normalize`).
 - **Introspection** answers a token's own confidential client, or one listed
   for the token's API (`api_introspectors`). **Token exchange** only as a
   `token_exchange_rules` row allows, never widening scopes or lifetime.

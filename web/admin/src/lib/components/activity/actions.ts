@@ -249,6 +249,12 @@ const actions: Record<string, Action> = {
 		category: 'access',
 		icon: 'ri-logout-box-r-line'
 	},
+	'user.other_sessions_revoked': {
+		label: 'Other devices signed out',
+		verb: 'signed out all their other devices',
+		category: 'access',
+		icon: 'ri-logout-box-r-line'
+	},
 	'user.session_ended': {
 		label: 'Session ended',
 		verb: 'signed out a session of',
@@ -912,6 +918,7 @@ const selfTargeted = new Set([
 	'user.address_proved',
 	'user.identity_connected',
 	'user.session_revoked',
+	'user.other_sessions_revoked',
 	'user.application_disconnected',
 	'user.two_step_enabled',
 	'user.two_step_removed',

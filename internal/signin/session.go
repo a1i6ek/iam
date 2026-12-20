@@ -323,6 +323,7 @@ func (s *Service) openSession(
 		// Kept past the browser's closing, as most sites keep a sign-in,
 		// unless the flow ends sessions with the browser.
 		RememberMe: flow.AllowRememberMe,
+		RenewFor:   flow.SessionRenewFor(),
 		IP:         client.IP,
 		UserAgent:  model.Truncate(client.UserAgent, 255),
 	}

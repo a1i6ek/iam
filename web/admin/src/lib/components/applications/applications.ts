@@ -223,7 +223,9 @@ export function blank(profile: ApplicationProfile): ApplicationSettings {
 		access_token_lifetime: machine ? 15 * 60 : 60 * 60,
 		id_token_lifetime: 60 * 60,
 		refresh_token_lifetime: 30 * 24 * 60 * 60,
-		refresh_token_idle_lifetime: 14 * 24 * 60 * 60,
+		// A phone's app keeps its person signed in, ending after six months unopened.
+		refresh_token_idle_lifetime: (profile === 'native' ? 180 : 14) * 24 * 60 * 60,
+		keep_signed_in: profile === 'native',
 		assert_roles: true,
 		require_role_assignment: false,
 		is_enabled: true,

@@ -227,6 +227,16 @@ func (h *Handler) EndSession(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// EndOtherSessions signs the user out of every browser and device but this one.
+func (h *Handler) EndOtherSessions(c *gin.Context) {
+	if err := h.signin.EndOtherSessions(c.Request.Context(), signedin.Session(c), signedin.Client(c)); err != nil {
+		signedin.Fail(c, h.log, err, "ending the other sessions failed")
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
 // Applications lists the applications that can still act for the user.
 func (h *Handler) Applications(c *gin.Context) {
 	apps, err := h.signin.ConnectedApplications(c.Request.Context(), signedin.Session(c))

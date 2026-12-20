@@ -68,11 +68,16 @@ func TestLoginFlowValidate(t *testing.T) {
 		{
 			name:   "a session that never ends",
 			change: func(f *LoginFlow) { f.SessionLifetimeHours = 0 },
-			want:   "session_lifetime_hours must be between 1 and 2160",
+			want:   "session_lifetime_hours must be between 1 and 8760",
 		},
 		{
-			name:   "a session lasting a year",
-			change: func(f *LoginFlow) { f.SessionLifetimeHours = 24 * 365 },
+			name:   "a renewing session unused for more than a year",
+			change: func(f *LoginFlow) { f.SessionLifetimeHours = 24*365 + 1 },
+			want:   "session_lifetime_hours must be between 1 and 8760",
+		},
+		{
+			name:   "a fixed session lasting a year",
+			change: func(f *LoginFlow) { f.RenewSessions, f.SessionLifetimeHours = false, 24*365 },
 			want:   "session_lifetime_hours must be between 1 and 2160",
 		},
 		{

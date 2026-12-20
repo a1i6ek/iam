@@ -62,6 +62,7 @@ func registerMyRoutes(r *gin.Engine, h myHandlers) {
 		own.POST("/password", h.limit, h.profile.ChangePassword)
 		own.POST("/email", h.limit, h.profile.ChangeEmail)
 		own.GET("/sessions", h.profile.Sessions)
+		own.DELETE("/sessions", h.limit, h.profile.EndOtherSessions)
 		own.DELETE("/sessions/:id", h.profile.EndSession)
 		own.GET("/connected-applications", h.profile.Applications)
 		own.DELETE("/connected-applications/:client_id", h.profile.Disconnect)

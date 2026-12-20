@@ -150,6 +150,34 @@ func (s *Store) revokeUserSessions(ctx context.Context, at time.Time, withRefres
 	return err
 }
 
+// EndOtherUserSessions ends every session of the user but keep, as their
+// "sign out of all other devices" does: each browser, and every refresh
+// family issued in it, in one transaction, so none of them outlives it.
+func (s *Store) EndOtherUserSessions(ctx context.Context, user, keep uuid.UUID, at time.Time) error {
+	return s.revokeUserSessions(ctx, at, true, "user_id = ? AND id <> ?", user, keep)
+}
+
+// RenewUserSession moves a session in use on to RenewFor from now, when it
+// is due (model.UserSession.DueForRenewal), saying whether it did. The
+// UPDATE holds to a live session, so it never brings back one that was
+// ended meanwhile; session is changed to match.
+func (s *Store) RenewUserSession(ctx context.Context, session *model.UserSession, now time.Time) (bool, error) {
+	if !session.DueForRenewal(now) {
+		return false, nil
+	}
+
+	expires := now.Add(time.Duration(session.RenewFor) * time.Second)
+	result := s.db.WithContext(ctx).Model(&model.UserSession{}).
+		Where("id = ? AND revoked_at IS NULL AND expires_at > ? AND renew_for > 0", session.ID, now).
+		Updates(map[string]any{"expires_at": expires, "last_used_at": now})
+	if result.Error != nil || result.RowsAffected == 0 {
+		return false, result.Error
+	}
+
+	session.ExpiresAt, session.LastUsedAt = expires, &now
+	return true, nil
+}
+
 // RememberSessionApplication records that an application was given an ID
 // token in a session, so it is told when the session ends.
 func (s *Store) RememberSessionApplication(ctx context.Context, session, application uuid.UUID) error {
