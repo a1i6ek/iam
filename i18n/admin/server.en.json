@@ -67,6 +67,7 @@
 		"admin_password_required": "A password is required.",
 		"api_identifier_fixed": "An API's identifier cannot be changed: register a new API instead.",
 		"api_identifier_taken": "An API with this identifier already exists.",
+		"starter_api_taken": "An API with this address already exists. Choose another address for the backend.",
 		"api_too_many_scopes": "An API may have at most {max} scopes.",
 		"api_scope_foreign": "{scope} is not a scope of this API.",
 		"api_too_many_introspectors": "At most {max} applications may introspect one API's tokens.",

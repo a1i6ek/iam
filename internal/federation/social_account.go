@@ -224,7 +224,7 @@ func (s *Service) socialRegistrationAllowed(ctx context.Context, request string)
 		return err
 	}
 
-	if !req.Application.AllowRegistration || !req.Application.IsEnabled {
+	if !req.Application.TakesNewAccounts() {
 		return authreq.ErrSocialRegistrationClosed
 	}
 

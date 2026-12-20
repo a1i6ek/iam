@@ -2,6 +2,7 @@ package applications
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -26,6 +27,7 @@ var (
 	loginFlowUnknown       = respond.Define(http.StatusBadRequest, "application_login_flow_unknown", respond.Admin)
 	noPreviousSecret       = respond.Define(http.StatusConflict, "application_no_previous_secret", respond.Admin)
 	authMethodInvalid      = respond.Define(http.StatusBadRequest, "application_auth_method_invalid", respond.Admin)
+	starterAPITaken        = respond.Define(http.StatusConflict, "starter_api_taken", respond.Admin)
 )
 
 func (r *applicationRequest) applyTo(app *model.Application, creating bool) error {
@@ -173,4 +175,64 @@ func flowID(sent string) (*uuid.UUID, error) {
 	}
 
 	return &id, nil
+}
+
+// starterSet is what the quick setup makes: a website and a mobile app, each
+// starting as a new one of its kind does, and the API both call, with a read
+// and a write scope every signed-in person's token carries.
+type starterSet struct {
+	website, mobile *model.Application
+	api             *model.API
+}
+
+func (r *starterRequest) build() (starterSet, error) {
+	r.Name = strings.TrimSpace(r.Name)
+	r.WebsiteURL = strings.TrimSpace(r.WebsiteURL)
+	r.MobileCallback = strings.TrimSpace(r.MobileCallback)
+	r.APIIdentifier = strings.TrimSpace(r.APIIdentifier)
+	if err := validate.Struct(r); err != nil {
+		return starterSet{}, err
+	}
+
+	website := model.NewApplication(model.ProfileWeb)
+	website.Name = r.Name + " website"
+	website.RedirectURIs = []string{r.WebsiteURL}
+	// Signing out returns to the website's home page.
+	if callback, err := url.Parse(r.WebsiteURL); err == nil && callback.Scheme != "" && callback.Host != "" {
+		home := callback.Scheme + "://" + callback.Host
+		website.WebsiteURL = home
+		website.PostLogoutRedirectURIs = []string{home + "/"}
+	}
+
+	mobile := model.NewApplication(model.ProfileNative)
+	mobile.Name = r.Name + " mobile app"
+	mobile.RedirectURIs = []string{r.MobileCallback}
+
+	api := &model.API{
+		Name:             r.Name + " API",
+		Identifier:       r.APIIdentifier,
+		Description:      "The backend the website and the mobile app call.",
+		SigningAlgorithm: model.AlgRS256,
+		Scopes: []model.APIScope{
+			{Name: "read", Description: "Read through the API", IsDefault: true},
+			{Name: "write", Description: "Make changes through the API", IsDefault: true},
+		},
+	}
+	if err := api.Validate(); err != nil {
+		return starterSet{}, respond.Invalid(err.Error())
+	}
+
+	for _, app := range []*model.Application{&website, &mobile} {
+		app.Normalize()
+		if err := app.Validate(); err != nil {
+			return starterSet{}, respond.Invalid(app.Name + ": " + err.Error())
+		}
+		clientID, err := model.NewClientID()
+		if err != nil {
+			return starterSet{}, err
+		}
+		app.ClientID = clientID
+	}
+
+	return starterSet{website: &website, mobile: &mobile, api: api}, nil
 }

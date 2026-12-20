@@ -310,7 +310,7 @@ func (s *Service) codeRegistration(ctx context.Context, flow *model.LoginFlow, r
 			return nil, err
 		}
 		app = pending.Application
-		if !app.AllowRegistration || !app.IsEnabled {
+		if !app.TakesNewAccounts() {
 			return nil, authreq.ErrRegistrationClosed
 		}
 	}

@@ -26,6 +26,8 @@ import type {
 	ApplicationInput,
 	ApplicationPage,
 	ApplicationWithSecret,
+	StarterInput,
+	StarterSet,
 	AdminInput,
 	AdminPage,
 	AdminPermission,
@@ -510,6 +512,10 @@ export const applicationsApi = {
 
 	create: (input: ApplicationInput) =>
 		api.post<ApplicationWithSecret>('/admin/applications', input),
+
+	/** A website, a mobile app and the API both call, made together. */
+	createStarter: (input: StarterInput) =>
+		api.post<StarterSet>('/admin/applications/starter', input),
 
 	update: (id: string, input: ApplicationInput) =>
 		api.patch<ApplicationWithSecret>(`/admin/applications/${id}`, input),

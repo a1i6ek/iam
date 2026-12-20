@@ -153,3 +153,12 @@ func (r rotateRequest) overlap() (time.Duration, error) {
 	}
 	return overlap, nil
 }
+
+// starterRequest is the body of the quick setup: what to call the set, where
+// the website and the mobile app finish signing in, and the backend's address.
+type starterRequest struct {
+	Name           string `json:"name" validate:"required,max=80"`
+	WebsiteURL     string `json:"website_callback_url" validate:"required,max=512"`
+	MobileCallback string `json:"mobile_callback_url" validate:"required,max=512"`
+	APIIdentifier  string `json:"api_identifier" validate:"required,max=255"`
+}

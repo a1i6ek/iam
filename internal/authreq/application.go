@@ -27,7 +27,7 @@ func NewPublicApplication(app *model.Application) PublicApplication {
 		WebsiteURL:        app.WebsiteURL,
 		PrivacyURL:        app.PrivacyURL,
 		TermsURL:          app.TermsURL,
-		AllowRegistration: app.AllowRegistration && app.IsEnabled,
+		AllowRegistration: app.TakesNewAccounts(),
 		Account:           app.ClientID == model.MyClientID,
 	}
 }

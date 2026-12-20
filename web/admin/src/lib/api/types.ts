@@ -351,6 +351,29 @@ export type ApplicationWithSecret = {
 	client_secret?: string;
 };
 
+/** The quick setup's answers: where the website and the mobile app finish signing in, and the
+    backend's address, its API identifier. */
+export type StarterInput = {
+	name: string;
+	website_callback_url: string;
+	mobile_callback_url: string;
+	api_identifier: string;
+};
+
+export type StarterAPI = {
+	id: string;
+	name: string;
+	identifier: string;
+};
+
+/** What the quick setup made; the website's secret is shown this once. */
+export type StarterSet = {
+	api: StarterAPI;
+	website: Application;
+	mobile: Application;
+	website_client_secret: string;
+};
+
 export type ApplicationPage = {
 	applications: Application[];
 	limit: number;

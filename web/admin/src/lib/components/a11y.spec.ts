@@ -32,6 +32,7 @@ import ProfilePicker from './applications/ProfilePicker.svelte';
 import NativeSignInSection from './applications/settings/NativeSignInSection.svelte';
 import MobileAppSection from './applications/settings/MobileAppSection.svelte';
 import RedirectsSection from './applications/settings/RedirectsSection.svelte';
+import QuickSetup from './applications/QuickSetup.svelte';
 import StayingSignedInSection from './applications/settings/StayingSignedInSection.svelte';
 import TokenLifetimesSection from './applications/settings/TokenLifetimesSection.svelte';
 import { ApplicationForm } from './applications/form.svelte';
@@ -512,6 +513,9 @@ describe('the panel is usable without seeing it', () => {
 		form.fill({ profile: 'native', name: 'Shop', grant_types: grants } as unknown as Application);
 		return expectAccessibleWithQueries(StayingSignedInSection, { form });
 	});
+
+	it('the quick setup of a website, a mobile app and their API', () =>
+		expectAccessibleWithQueries(QuickSetup, { open: true }));
 
 	it('an application’s token lifetimes', () => {
 		const form = new ApplicationForm();
