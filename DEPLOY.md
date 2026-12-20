@@ -5,9 +5,9 @@ One Linux machine. Docker runs the API and the three apps
 server's own, installed and run however you like.
 
 ```
-internet ─▶ nginx (TLS) ─▶ 127.0.0.1:3000  iam-auth  ─▶ iam-server:8080 (auth) ─┐
-                       ├─▶ 127.0.0.1:3002  iam-my    ─▶ iam-server:8081 (my)   ├─┐
-                       └─▶ 127.0.0.1:3001  iam-admin ─▶ iam-server:8082 (admin)┘ │
+internet ─▶ nginx (TLS) ─▶ 127.0.0.1:5173  iam-auth  ─▶ iam-server:8080 (auth) ─┐
+                       ├─▶ 127.0.0.1:5174  iam-my    ─▶ iam-server:8081 (my)   ├─┐
+                       └─▶ 127.0.0.1:5175  iam-admin ─▶ iam-server:8082 (admin)┘ │
                                                                                   │
           Postgres, Redis on the host (host.docker.internal) ◀────────────────────┘
           Prometheus scrapes 127.0.0.1:9464
@@ -132,13 +132,13 @@ the activity log and the rate limit know the caller. Never set
 server {
     listen 443 ssl;
     http2 on;
-    server_name auth.example.com;          # my.example.com: 3002, admin.example.com: 3001
+    server_name auth.example.com;          # my.example.com: 5174, admin.example.com: 5175
     ssl_certificate     /etc/letsencrypt/live/auth.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/auth.example.com/privkey.pem;
     client_max_body_size 1m;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:5173;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -149,9 +149,9 @@ server {
 WhatsApp's webhook is `https://auth.example.com/webhooks/whatsapp`; its verify
 token and app secret are on the admin panel's Phone page.
 
-An app opened at `127.0.0.1:3000` directly, past nginx, answers 500: no
+An app opened at `127.0.0.1:5173` directly, past nginx, answers 500: no
 `X-Real-IP`. Test through the domain, or send one:
-`curl -H 'X-Real-IP: 192.0.2.1' http://127.0.0.1:3000/login`.
+`curl -H 'X-Real-IP: 192.0.2.1' http://127.0.0.1:5173/login`.
 
 ## Behind Cloudflare
 
@@ -208,6 +208,14 @@ git pull
 make db-backup               # first, always
 make docker-up               # rebuilds what changed, migrates the database on start
 ```
+
+### Apps on 5173, 5174 and 5175
+
+The apps are published on the ports `make dev` uses: the sign-in pages on
+5173 (were 3000), the account on 5174 (were 3002), the admin panel on 5175
+(were 3001). Point nginx's `proxy_pass` at them, `sudo nginx -t && sudo
+systemctl reload nginx`, then `make docker-up`. Anything else on the server
+using those ports has to move first.
 
 ### From ID: `ID_` settings
 

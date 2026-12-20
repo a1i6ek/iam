@@ -21,11 +21,11 @@ LABEL org.opencontainers.image.title="iam-my" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.source="https://github.com/a1i6ek/iam"
 WORKDIR /app
-ENV NODE_ENV=production PORT=3002
+ENV NODE_ENV=production PORT=5174
 # Owned by root, run as node: the server cannot change its own code.
 COPY --from=build --chown=root:root /src/web/my/package.json ./
 COPY --from=build --chown=root:root /src/web/my/node_modules ./node_modules
 COPY --from=build --chown=root:root /src/web/my/build ./build
 USER node
-EXPOSE 3002
+EXPOSE 5174
 CMD ["node", "build"]

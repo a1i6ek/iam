@@ -10,7 +10,8 @@
 #
 # STACK_DB_DSN is the database the containers use (created and dropped here
 # when STACK_DB_ADMIN_DSN is set); STACK_REDIS_HOST their Redis, empty for none.
-# STACK_SUBNET_PREFIX (172.30.1) and STACK_METRICS_PORT (9464) move it off
+# STACK_SUBNET_PREFIX (172.30.1), STACK_METRICS_PORT (9464) and
+# STACK_AUTH_PORT, STACK_MY_PORT, STACK_ADMIN_PORT (15173-15175) move it off
 # what a stack or a server already running here holds.
 set -euo pipefail
 
@@ -29,7 +30,12 @@ die() { echo "stack-test: $*" >&2; exit 1; }
 # does not stop it; its ports are still the real ones.
 net="${STACK_SUBNET_PREFIX:-172.30.1}"
 metrics_port="${STACK_METRICS_PORT:-9464}"
-for port in 3000 3001 3002 "$metrics_port"; do
+# The apps listen on 5173-5175 as in production, published here 10000 up, so
+# `make dev` on the same ports can stay up.
+auth_port="${STACK_AUTH_PORT:-15173}"
+my_port="${STACK_MY_PORT:-15174}"
+admin_port="${STACK_ADMIN_PORT:-15175}"
+for port in "$auth_port" "$my_port" "$admin_port" "$metrics_port"; do
 	code=0 && curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$port" || code=$?
 	[[ $code == 7 ]] || die "port $port is in use (is the stack already up? docker compose down)"
 done
@@ -60,9 +66,9 @@ trap cleanup EXIT
 secret() { openssl rand -base64 32; }
 cat >"$env_file" <<EOF
 MODE=prod
-IAM_ISSUER=http://localhost:3000
-IAM_MY_URL=http://localhost:3002
-IAM_ADMIN_URL=http://localhost:3001
+IAM_ISSUER=http://localhost:$auth_port
+IAM_MY_URL=http://localhost:$my_port
+IAM_ADMIN_URL=http://localhost:$admin_port
 IAM_SECRET_KEY=$(secret)
 IAM_MY_CLIENT_SECRET=$(secret)
 MY_SESSION_KEY=$(secret)
@@ -86,9 +92,18 @@ services:
     environment: { IAM_TRUSTED_PROXIES: "$net.10/32,$net.11/32,$net.12/32" }
     networks: !override { iam: { ipv4_address: $net.2 } }
     ports: !override ["127.0.0.1:$metrics_port:9464"]
-  iam-auth: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.10 } } }
-  iam-admin: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.11 } } }
-  iam-my: { container_name: !reset null, networks: !override { iam: { ipv4_address: $net.12 } } }
+  iam-auth:
+    container_name: !reset null
+    networks: !override { iam: { ipv4_address: $net.10 } }
+    ports: !override ["127.0.0.1:$auth_port:5173"]
+  iam-admin:
+    container_name: !reset null
+    networks: !override { iam: { ipv4_address: $net.11 } }
+    ports: !override ["127.0.0.1:$admin_port:5175"]
+  iam-my:
+    container_name: !reset null
+    networks: !override { iam: { ipv4_address: $net.12 } }
+    ports: !override ["127.0.0.1:$my_port:5174"]
 EOF
 
 if [[ -n $admin_dsn ]]; then
@@ -114,34 +129,34 @@ expect() {
 
 echo "==> each site reaches its own API, and no other"
 # auth: the sign-in pages, the provider and the auth API.
-expect 200 http://localhost:3000/login
-expect 200 http://localhost:3000/.well-known/openid-configuration
-expect 200 http://localhost:3000/.well-known/jwks.json
-expect 200 http://localhost:3000/api/v1/auth/organization
-expect 401 http://localhost:3000/api/v1/auth/me
-expect 303 http://localhost:3000/ http://localhost:3002
-expect 404 http://localhost:3000/api/v1/admin/setup
-expect 404 http://localhost:3000/api/v1/my/me
-expect 404 'http://localhost:3000/api/v1/auth/..%2fadmin/setup'
+expect 200 "http://localhost:$auth_port/login"
+expect 200 "http://localhost:$auth_port/.well-known/openid-configuration"
+expect 200 "http://localhost:$auth_port/.well-known/jwks.json"
+expect 200 "http://localhost:$auth_port/api/v1/auth/organization"
+expect 401 "http://localhost:$auth_port/api/v1/auth/me"
+expect 303 "http://localhost:$auth_port/" "http://localhost:$my_port"
+expect 404 "http://localhost:$auth_port/api/v1/admin/setup"
+expect 404 "http://localhost:$auth_port/api/v1/my/me"
+expect 404 "http://localhost:$auth_port/api/v1/auth/..%2fadmin/setup"
 # my: signs in at the issuer, and calls only the My API.
-expect 303 http://localhost:3002/ http://localhost:3002/auth/login
-expect 303 http://localhost:3002/auth/login http://localhost:3000/oauth2/authorize
-expect 401 http://localhost:3002/api/v1/my/me
-expect 200 http://localhost:3002/api/v1/auth/organization
-expect 404 http://localhost:3002/api/v1/admin/setup
-expect 404 http://localhost:3002/.well-known/openid-configuration
+expect 303 "http://localhost:$my_port/" "http://localhost:$my_port/auth/login"
+expect 303 "http://localhost:$my_port/auth/login" "http://localhost:$auth_port/oauth2/authorize"
+expect 401 "http://localhost:$my_port/api/v1/my/me"
+expect 200 "http://localhost:$my_port/api/v1/auth/organization"
+expect 404 "http://localhost:$my_port/api/v1/admin/setup"
+expect 404 "http://localhost:$my_port/.well-known/openid-configuration"
 # admin: the panel and the admin API only.
-expect 307 http://localhost:3001/login http://localhost:3001/new-super-admin
-expect 200 http://localhost:3001/api/v1/admin/setup
-expect 404 http://localhost:3001/.well-known/openid-configuration
-expect 404 http://localhost:3001/api/v1/my/me
+expect 307 "http://localhost:$admin_port/login" "http://localhost:$admin_port/new-super-admin"
+expect 200 "http://localhost:$admin_port/api/v1/admin/setup"
+expect 404 "http://localhost:$admin_port/.well-known/openid-configuration"
+expect 404 "http://localhost:$admin_port/api/v1/my/me"
 # Metrics, on loopback only.
 expect 200 "http://127.0.0.1:$metrics_port/metrics"
 
 echo "==> an administrator's session, through the panel"
 jar="$work/cookies"
 admin=(-s -o "$work/body" -w '%{http_code}' -b "$jar" -c "$jar" -H 'X-Real-IP: 192.0.2.1'
-	-H 'Content-Type: application/json' -H 'Origin: http://localhost:3001')
+	-H 'Content-Type: application/json' -H "Origin: http://localhost:$admin_port")
 password="$(openssl rand -hex 16)"
 # step <name> <status> <curl arguments…>
 step() {
@@ -155,20 +170,20 @@ step() {
 		failures=$((failures + 1))
 	fi
 }
-step "the first administrator" 201 -X POST http://localhost:3001/api/v1/admin/setup \
+step "the first administrator" 201 -X POST "http://localhost:$admin_port/api/v1/admin/setup" \
 	-d "{\"email\":\"stack@example.com\",\"password\":\"$password\",\"first_name\":\"Stack\"}"
-step "a second setup, refused" 409 -X POST http://localhost:3001/api/v1/admin/setup \
+step "a second setup, refused" 409 -X POST "http://localhost:$admin_port/api/v1/admin/setup" \
 	-d "{\"email\":\"other@example.com\",\"password\":\"$password\",\"first_name\":\"Other\"}"
-step "a wrong password" 401 -X POST http://localhost:3001/api/v1/admin/auth/login \
+step "a wrong password" 401 -X POST "http://localhost:$admin_port/api/v1/admin/auth/login" \
 	-d '{"username":"stack@example.com","password":"not the password"}'
-step "another site's origin, refused" 403 -X POST http://localhost:3001/api/v1/admin/auth/login \
-	-H 'Origin: http://localhost:3000' -d "{\"username\":\"stack@example.com\",\"password\":\"$password\"}"
-step "signing in" 200 -X POST http://localhost:3001/api/v1/admin/auth/login \
+step "another site's origin, refused" 403 -X POST "http://localhost:$admin_port/api/v1/admin/auth/login" \
+	-H "Origin: http://localhost:$auth_port" -d "{\"username\":\"stack@example.com\",\"password\":\"$password\"}"
+step "signing in" 200 -X POST "http://localhost:$admin_port/api/v1/admin/auth/login" \
 	-d "{\"username\":\"stack@example.com\",\"password\":\"$password\"}"
-step "the session in use" 200 http://localhost:3001/api/v1/admin/me
-step "the session, not on another site" 404 http://localhost:3000/api/v1/admin/me
-step "signing out" 200 -X POST http://localhost:3001/api/v1/admin/auth/logout
-step "the session, ended" 401 http://localhost:3001/api/v1/admin/me
+step "the session in use" 200 "http://localhost:$admin_port/api/v1/admin/me"
+step "the session, not on another site" 404 "http://localhost:$auth_port/api/v1/admin/me"
+step "signing out" 200 -X POST "http://localhost:$admin_port/api/v1/admin/auth/logout"
+step "the session, ended" 401 "http://localhost:$admin_port/api/v1/admin/me"
 
 [[ $failures == 0 ]] || die "$failures checks failed"
 echo "==> the stack is up and every site answers as it should"
