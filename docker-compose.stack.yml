@@ -1,12 +1,12 @@
 # The services docker-compose.yml runs, with .env.prod. Postgres, Redis and
 # nginx are the host's (DEPLOY.md).
 #
-#   nginx ─▶ 127.0.0.1:3000  auth-app  ─▶ iam-server:8080 (auth API) ─┐
-#        ├▶ 127.0.0.1:3002  my-app    ─▶ iam-server:8081 (my API)   ├▶ Postgres, Redis
-#        └▶ 127.0.0.1:3001  admin-app ─▶ iam-server:8082 (admin API)─┘
+#   nginx ─▶ 127.0.0.1:3000  iam-auth  ─▶ iam-server:8080 (auth API) ─┐
+#        ├▶ 127.0.0.1:3002  iam-my    ─▶ iam-server:8081 (my API)   ├▶ Postgres, Redis
+#        └▶ 127.0.0.1:3001  iam-admin ─▶ iam-server:8082 (admin API)─┘
 #
 # Only the apps' loopback ports are published; the APIs are reached on this
-# network alone, each by its own app (my-app reads the token endpoint at 8080).
+# network alone, each by its own app (iam-my reads the token endpoint at 8080).
 
 networks:
   iam:
@@ -70,10 +70,10 @@ services:
     # Requests under way get 15s to finish.
     stop_grace_period: 20s
 
-  auth-app:
+  iam-auth:
     <<: *app
-    container_name: auth-app
-    image: auth-app
+    container_name: iam-auth
+    image: iam-auth
     build:
       context: .
       dockerfile: web/auth/Dockerfile
@@ -89,10 +89,10 @@ services:
       <<: *healthcheck
       test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:3000/robots.txt"]
 
-  admin-app:
+  iam-admin:
     <<: *app
-    container_name: admin-app
-    image: admin-app
+    container_name: iam-admin
+    image: iam-admin
     build:
       context: .
       dockerfile: web/admin/Dockerfile
@@ -107,10 +107,10 @@ services:
       <<: *healthcheck
       test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:3001/robots.txt"]
 
-  my-app:
+  iam-my:
     <<: *app
-    container_name: my-app
-    image: my-app
+    container_name: iam-my
+    image: iam-my
     build:
       context: .
       dockerfile: web/my/Dockerfile

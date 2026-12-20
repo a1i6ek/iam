@@ -151,6 +151,7 @@ db-psql: ## Open psql on the database in .env.local (else .env.prod)
 ## Docker (the server: docker-compose.yml, with .env.prod; DEPLOY.md)
 
 docker-up: ## Build and start the API and the apps in the background, in production
+	@scripts/docker-preflight.sh
 	VERSION=$(VERSION) $(COMPOSE) build --pull
 	VERSION=$(VERSION) $(COMPOSE) up -d --wait
 
