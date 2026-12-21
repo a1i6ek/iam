@@ -220,7 +220,7 @@ export function blank(profile: ApplicationProfile): ApplicationSettings {
 		play_integrity_decryption_key: '',
 		play_integrity_verification_key: '',
 		play_integrity_device_verdict: 'device',
-		access_token_lifetime: machine ? 15 * 60 : 60 * 60,
+		access_token_lifetime: machine ? 15 * 60 : 10 * 60,
 		id_token_lifetime: 60 * 60,
 		// Signed in until signing out, or six months unopened.
 		refresh_token_idle_lifetime: 180 * 24 * 60 * 60,

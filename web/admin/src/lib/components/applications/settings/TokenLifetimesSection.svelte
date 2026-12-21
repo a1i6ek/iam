@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormSection, Input, Select } from '#lib/components/ui/index.js';
+	import { FormSection, Input, LifetimeField, Select } from '#lib/components/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	type Props = { form: ApplicationForm };
@@ -18,13 +18,10 @@
 	description="For developers: how long the tokens the application is given are valid. Short is safer; a signed-in app renews them on its own."
 >
 	<div class="pair">
-		<Input
+		<LifetimeField
 			label="Access token"
-			bind:value={form.accessMinutes}
-			type="number"
-			min="1"
-			max={form.machine ? 15 : 60}
-			suffix="minutes"
+			bind:minutes={form.accessMinutes}
+			maxMinutes={form.maxAccessMinutes}
 		/>
 		{#if !form.machine}
 			<Input label="ID token" bind:value={form.idMinutes} type="number" min="1" suffix="minutes" />

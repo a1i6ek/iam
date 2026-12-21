@@ -60,6 +60,7 @@ import Spinner from './ui/Spinner.svelte';
 import DataTable from './ui/DataTable.svelte';
 import SessionTable from './sessions/SessionTable.svelte';
 import EmptyState from './ui/EmptyState.svelte';
+import LifetimeField from './ui/LifetimeField.svelte';
 import MultiSelect from './ui/MultiSelect.svelte';
 import DatePicker from './ui/DatePicker.svelte';
 import IconButton from './ui/IconButton.svelte';
@@ -413,6 +414,12 @@ describe('the panel is usable without seeing it', () => {
 
 	it("an administrator's avatar, initials standing in for a picture", () =>
 		expectAccessible(Avatar, { name: 'Ada Lovelace' }));
+
+	it('a token lifetime, a preset', () =>
+		expectAccessible(LifetimeField, { label: 'Access token', minutes: '10', maxMinutes: 60 }));
+
+	it('a token lifetime, typed', () =>
+		expectAccessible(LifetimeField, { label: 'Access token', minutes: '45', maxMinutes: 60 }));
 
 	it('a select of several choices, some on', () =>
 		expectAccessible(MultiSelect, {

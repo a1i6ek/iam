@@ -24,12 +24,15 @@ export class ApplicationForm {
 	/** A Play Integrity decryption key typed to replace the kept one; empty keeps it. */
 	playDecryptionKey = $state('');
 	hasPlayDecryptionKey = $state(false);
-	accessMinutes = $state('60');
+	accessMinutes = $state('10');
 	idMinutes = $state('60');
 	refreshIdleDays = $state('180');
 	kind = $derived(profiles[this.input.profile]);
 	/** A machine client has no user: nothing to redirect and no ID token. */
 	machine = $derived(this.input.profile === 'machine');
+	/** A machine asks again rather than refresh, so its tokens last a quarter of an hour at most,
+	    as the server holds them (MaxMachineTokenLifetime). */
+	maxAccessMinutes = $derived(this.machine ? 15 : 60);
 	ready = $derived(this.input.name.trim() !== '');
 
 	fill(from: Application | ApplicationSettings | null): void {
@@ -96,7 +99,7 @@ export class ApplicationForm {
 			ios_app_ids: lines(this.iosAppIds),
 			android_apps: androidApps(this.android),
 			play_integrity_verification_key: verification,
-			access_token_lifetime: Number(this.accessMinutes) * MINUTE,
+			access_token_lifetime: Math.min(Number(this.accessMinutes), this.maxAccessMinutes) * MINUTE,
 			id_token_lifetime: Number(this.idMinutes) * MINUTE,
 			refresh_token_idle_lifetime: Number(this.refreshIdleDays) * DAY
 		};

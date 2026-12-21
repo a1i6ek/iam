@@ -421,6 +421,13 @@ An API (a resource server) is registered under APIs with an identifier, its
 | Revocation | Not seen until the token expires (an hour at most; fifteen minutes for a machine) | Seen at once: a revoked token, ended session or family, turned-off user         |
 | Needs      | The JWKS                                                                          | A confidential client of the API's own, listed for it under Token introspection |
 
+**Choosing a lifetime.** An API checking tokens locally sees a sign-out only
+when the token expires, so its lifetime is how long a revoked token still
+works there. The default is 10 minutes. Up to an hour (the API's settings,
+or the application's) suits a low-risk API that only reads; an API where a
+revoked token must stop at once (payments, account changes) uses
+introspection instead. A machine's tokens last 15 minutes at most.
+
 **Locally**, check every one of these, and refuse the token if any fails:
 
 1. The JWT's header: `typ` is `at+jwt` (RFC 9068; an ID token is `JWT` and
