@@ -105,7 +105,9 @@
 {/snippet}
 
 {#snippet statusCell(user: UserRecord)}
-	{#if user.is_blocked}
+	{#if user.delete_after}
+		<Tag tone="warning" dot>Deletion scheduled</Tag>
+	{:else if user.is_blocked}
 		<Tag tone="danger" dot>Blocked</Tag>
 	{:else if user.is_active}
 		<Tag tone="success" dot>Active</Tag>

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidate } from '$app/navigation';
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import type { Organization } from '#lib/api/index.js';
 	import {
@@ -13,7 +12,6 @@
 		Tag,
 		notify
 	} from '#lib/components/ui/index.js';
-	import { ADMIN_DEPENDENCY } from '#lib/constants.js';
 	import { keys, organizationOptions } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import LogoField from './LogoField.svelte';
@@ -57,20 +55,18 @@
 		done: async (result) => {
 			queryClient.setQueryData(keys.organization.settings, result);
 			form = settingsOf(result.organization);
-			notify.success('Settings saved', 'The sign-in pages and the discovery document follow.');
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: keys.admin.overview }),
-				invalidate(ADMIN_DEPENDENCY)
-			]);
+			notify.success(
+				'Settings saved',
+				'Emails, the sign-in pages and the discovery document follow.'
+			);
+			await queryClient.invalidateQueries({ queryKey: keys.admin.overview });
 		},
 		failed: (err) => notify.error(err, 'Could not save these settings')
 	});
 
-	// The logo is saved the moment it is chosen, apart from the form: the
-	// settings view takes the new version, and the header reloads its own.
-	async function logoSaved(saved: Organization) {
+	// The logo is saved the moment it is chosen, apart from the form.
+	function logoSaved(saved: Organization) {
 		queryClient.setQueryData(keys.organization.settings, { organization: saved });
-		await invalidate(ADMIN_DEPENDENCY);
 	}
 </script>
 
@@ -83,27 +79,22 @@
 
 	<fieldset disabled={!editable}>
 		<FormSection
-			title="Identity"
-			description="What the organization is called, and the logo this panel's header and the sign-in pages show."
-			icon="ri-building-line"
+			title="Email branding"
+			description="The name and logo at the top of every email: sign-in codes, address confirmations, password resets and notices. They are shown nowhere else."
+			icon="ri-mail-star-line"
 		>
-			<FieldGrid spacing="comfortable">
-				<Input
-					label="Name"
-					bind:value={form.name}
-					required
-					maxlength={100}
-					hint="Shown on the sign-in pages."
-				/>
+			{#snippet meta()}
+				<Tag small>Emails</Tag>
+				<Tag small>Sign-in codes</Tag>
+			{/snippet}
 
-				<Input
-					label="Identifier"
-					bind:value={form.slug}
-					required
-					maxlength={64}
-					hint="Lower case letters, numbers and dashes."
-				/>
-			</FieldGrid>
+			<Input
+				label="Name"
+				bind:value={form.name}
+				required
+				maxlength={100}
+				hint="Heads every email, and is who it is from unless the Mail page names a sender."
+			/>
 
 			<LogoField
 				version={organization.logo_version}
@@ -114,13 +105,21 @@
 		</FormSection>
 
 		<FormSection
-			title="Region"
-			description="The zone dates are written in on a user's account pages, such as when the account was made."
-			icon="ri-global-line"
+			title="Organization"
+			description="Its identifier, and the zone dates are written in on a user's account pages, such as when the account was made."
+			icon="ri-building-line"
 		>
 			{#snippet meta()}
 				{#if offset}<Tag small>{offset}</Tag>{/if}
 			{/snippet}
+
+			<Input
+				label="Identifier"
+				bind:value={form.slug}
+				required
+				maxlength={64}
+				hint="Lower case letters, numbers and dashes."
+			/>
 
 			<Select
 				label="Timezone"

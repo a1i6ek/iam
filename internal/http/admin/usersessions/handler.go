@@ -2,6 +2,7 @@
 package usersessions
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	"github.com/a1i6ek/iam/internal/http/query"
 	"github.com/a1i6ek/iam/internal/http/respond"
 	"github.com/a1i6ek/iam/internal/http/validate"
+	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
 	"github.com/a1i6ek/iam/internal/store"
 )
 
@@ -55,13 +58,25 @@ func (h *Handler) List(c *gin.Context) {
 		return
 	}
 
+	methods := make([][]string, 0, len(found))
+	for _, session := range found {
+		methods = append(methods, session.Methods)
+	}
+	providers, err := signin.SessionProviders(c.Request.Context(), func(ctx context.Context) ([]model.SocialProvider, error) {
+		return h.store.SocialProviders(ctx, false)
+	}, methods...)
+	if err != nil {
+		respond.Failure(c, h.log, err, "naming the sessions' providers failed")
+		return
+	}
+
 	out := listResponse{Sessions: make([]sessionResponse, 0, min(len(found), limit))}
 	for i, session := range found {
 		if i == limit {
 			out.Next = found[i-1].ID.String()
 			break
 		}
-		out.Sessions = append(out.Sessions, newSessionResponse(session))
+		out.Sessions = append(out.Sessions, newSessionResponse(session, providers))
 	}
 
 	c.JSON(http.StatusOK, out)

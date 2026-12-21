@@ -130,7 +130,7 @@ func (s *Store) usernameTaken(ctx context.Context, name string) (bool, error) {
 // SaveUser writes everything but whether the user is blocked: a copy read
 // before a block and saved after it would undo it (SetUserBlocked).
 func (s *Store) SaveUser(ctx context.Context, user *model.User) error {
-	return translate(s.db.WithContext(ctx).Omit(clause.Associations, "IsBlocked").Save(user).Error)
+	return translate(s.db.WithContext(ctx).Omit(clause.Associations, "IsBlocked", "DeleteAfter").Save(user).Error)
 }
 
 // SaveUserProfile writes only the name, so a stale snapshot cannot roll back a
@@ -142,14 +142,82 @@ func (s *Store) SaveUserProfile(ctx context.Context, user *model.User) error {
 	}).Error)
 }
 
+// ScheduleUserDeletion sets the account to be deleted at deleteAfter. Asking
+// again keeps the first date, so a repeated request never puts it off.
+func (s *Store) ScheduleUserDeletion(ctx context.Context, user *model.User, deleteAfter time.Time) error {
+	result := s.db.WithContext(ctx).Model(&model.User{}).
+		Where("id = ? AND delete_after IS NULL", user.ID).
+		Update("delete_after", deleteAfter)
+	if result.Error != nil {
+		return translate(result.Error)
+	}
+	if result.RowsAffected == 1 {
+		user.DeleteAfter = &deleteAfter
+		return nil
+	}
+	return translate(s.db.WithContext(ctx).Model(&model.User{}).Select("delete_after").
+		Where("id = ?", user.ID).Scan(&user.DeleteAfter).Error)
+}
+
+// KeepUser cancels the account's deletion, reporting whether one was waiting.
+func (s *Store) KeepUser(ctx context.Context, user *model.User) (bool, error) {
+	result := s.db.WithContext(ctx).Model(&model.User{}).
+		Where("id = ? AND delete_after IS NOT NULL", user.ID).
+		Update("delete_after", nil)
+	if result.Error != nil {
+		return false, translate(result.Error)
+	}
+	user.DeleteAfter = nil
+	return result.RowsAffected == 1, nil
+}
+
+// DeleteDueUsers deletes, one by one as DeleteUser does, the accounts whose
+// wait ended before now, and returns how many. Each is read again in its own
+// transaction, so one kept meanwhile stays.
+func (s *Store) DeleteDueUsers(ctx context.Context, now time.Time) (int64, error) {
+	var due []uuid.UUID
+	if err := s.db.WithContext(ctx).Model(&model.User{}).
+		Where("delete_after IS NOT NULL AND delete_after < ?", now).
+		Limit(sweepBatch).Pluck("id", &due).Error; err != nil {
+		return 0, translate(err)
+	}
+
+	var deleted int64
+	for _, id := range due {
+		gone, err := s.deleteUserWhere(ctx, id, "delete_after IS NOT NULL AND delete_after < ?", now)
+		if err != nil {
+			return deleted, err
+		}
+		if gone {
+			deleted++
+		}
+	}
+	return deleted, nil
+}
+
 // DeleteUser removes a user. Their sessions and refresh families are ended
 // first, with their access tokens' revocations, so the applications they were
 // signed in to hear of it before the record of which ones goes with the rows,
 // and no token issued to them reads as live anywhere this server answers.
 func (s *Store) DeleteUser(ctx context.Context, user *model.User) error {
+	_, err := s.deleteUserWhere(ctx, user.ID, "TRUE")
+	return err
+}
+
+// deleteUserWhere deletes the user if, with the row locked, condition still
+// holds of it; reporting whether it did.
+func (s *Store) deleteUserWhere(ctx context.Context, id uuid.UUID, condition string, args ...any) (bool, error) {
 	var ended endedSessions
+	deleted := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user model.User
+		found := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ?", id).Where(condition, args...).Limit(1).Find(&user)
+		if found.Error != nil || found.RowsAffected == 0 {
+			return found.Error
+		}
+
 		var err error
 		at := time.Now()
 		if ended, err = revokeUserSessionsIn(tx, at, "user_id = ?", user.ID); err != nil {
@@ -163,13 +231,17 @@ func (s *Store) DeleteUser(ctx context.Context, user *model.User) error {
 			return err
 		}
 
-		return tx.Delete(user).Error
+		if err := tx.Delete(&user).Error; err != nil {
+			return err
+		}
+		deleted = true
+		return nil
 	})
 	if err == nil {
 		s.sessionsEnded(ctx, ended)
 	}
 
-	return err
+	return deleted, err
 }
 
 func (s *Store) FieldValueTaken(ctx context.Context, field string, value any, except uuid.UUID) (bool, error) {

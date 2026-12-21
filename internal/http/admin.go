@@ -80,7 +80,7 @@ func newAdmin(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog
 		sso:          sso.New(sso.Deps{Store: st, Sealer: sealer, Federation: provider.Federation, Audit: recorder, Log: log, Issuer: cfg.Issuer}),
 		flows:        flows.New(flows.Deps{Store: st, Audit: recorder, Log: log}),
 		languages:    languages.New(languages.Deps{Store: st, Audit: recorder, Log: log}),
-		mail:         mailsettings.New(mailsettings.Deps{Store: st, Sealer: sealer, Audit: recorder, Log: log}),
+		mail:         mailsettings.New(mailsettings.Deps{Store: st, Sealer: sealer, Audit: recorder, Log: log, SignInURL: cfg.SignInURL}),
 		phone:        phonesettings.New(phonesettings.Deps{Store: st, Sealer: sealer, Gateway: phone.NewGateway(st, sealer, cfg.Phone.TelegramURL, cfg.Phone.WhatsAppURL), CallbackURL: cfg.SignInURL + phonehook.Path, Audit: recorder, Log: log}),
 		otp:          otp.New(otp.Deps{Store: st, Audit: recorder, Log: log}),
 		apis:         apis.New(apis.Deps{Store: st, Audit: recorder, Log: log, Issuer: cfg.Issuer}),
@@ -194,6 +194,8 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 		writeUsers.POST("/users", h.users.Create)
 		writeUsers.PATCH("/users/:id", h.users.Update)
 		writeUsers.DELETE("/users/:id", h.users.Delete)
+		writeUsers.PUT("/users/:id/deletion", h.users.MarkDeleted)
+		writeUsers.DELETE("/users/:id/deletion", h.users.Restore)
 		writeUsers.DELETE("/users/:id/social-accounts/:identity", h.users.Disconnect)
 		writeUsers.DELETE("/users/:id/two-step", h.users.ResetTwoStep)
 		writeUsers.PUT("/users/:id/block", h.users.Block)

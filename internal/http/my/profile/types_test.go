@@ -11,4 +11,5 @@ import (
 func TestAnswersMatchTheAppsTypes(t *testing.T) {
 	apitypes.Match(t, apitypes.My, "User", userResponse{})
 	apitypes.Match(t, apitypes.My, "Session", signin.SessionInfo{})
+	apitypes.Match(t, apitypes.My, "ProviderConnection", signin.ProviderConnection{})
 }

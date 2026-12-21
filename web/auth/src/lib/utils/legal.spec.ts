@@ -15,8 +15,6 @@ const application = (over: Partial<Application> = {}): Application => ({
 });
 
 const organization = (over: Partial<Organization> = {}): Organization => ({
-	name: 'Acme',
-	logo_url: '',
 	support_email: '',
 	support_phone: '',
 	terms_url: '',

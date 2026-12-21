@@ -5,6 +5,7 @@ import type {
 	ConnectedApplication,
 	LoginOptions,
 	Organization,
+	ProviderConnection,
 	PublicLanguage,
 	RecoveryCodes,
 	Session,
@@ -52,6 +53,14 @@ export const account = {
 
 	removeAvatar: () => request<{ user: User }>('/my/avatar', { method: 'DELETE' }),
 
+	deleteAccount: (currentPassword: string) =>
+		request<{ user: User }>('/my/me', {
+			method: 'DELETE',
+			body: { current_password: currentPassword }
+		}),
+
+	keepAccount: () => request<{ user: User }>('/my/me/deletion', { method: 'DELETE' }),
+
 	changePassword: (body: { current_password: string; new_password: string }) =>
 		request<{ status: string }>('/my/password', { method: 'POST', body }),
 
@@ -98,6 +107,9 @@ export const account = {
 	endSession: (id: string) => request<void>(`/my/sessions/${encode(id)}`, { method: 'DELETE' }),
 	/** Signs out of every other browser and device; this one stays signed in. */
 	endOtherSessions: () => request<void>('/my/sessions', { method: 'DELETE' }),
+
+	connections: (fetch?: Fetch) =>
+		request<{ connections: ProviderConnection[] }>('/my/connections', { fetch }),
 
 	applications: (fetch?: Fetch) =>
 		request<{ applications: ConnectedApplication[] }>('/my/connected-applications', {

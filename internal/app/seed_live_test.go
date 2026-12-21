@@ -58,7 +58,7 @@ func TestLiveTheCompanyAndItsMailComeFromConfiguration(t *testing.T) {
 		t.Errorf("organization = %+v, want %+v", got, company)
 	}
 
-	settings, err := mail.FromStore(st, sealer)(ctx)
+	settings, err := mail.FromStore(st, sealer, "https://id.example.com")(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

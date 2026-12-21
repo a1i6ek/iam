@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BRAND } from '#lib/brand.js';
 	import { signIn } from '#lib/api/index.js';
 	import { AuthCard, Decision, LegalLinkList } from '#lib/components/auth/index.js';
 	import { Alert, PageTitle } from '#lib/components/ui/index.js';
@@ -52,7 +53,7 @@
 	>
 		{#if error}<Alert tone="danger">{error}</Alert>{/if}
 
-		<p>{t('agreements.body', { org: organization?.name ?? '' })}</p>
+		<p>{t('agreements.body', { org: BRAND.company })}</p>
 
 		<LegalLinkList links={links.map((link) => ({ label: t(link.key), href: link.href }))} />
 

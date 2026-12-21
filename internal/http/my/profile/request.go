@@ -18,11 +18,11 @@ type passwordRequest struct {
 	NewPassword     string `json:"new_password" validate:"required,max=128"`
 }
 
-// deleteRequest is the body of DELETE /account/me: the password, so a
-// session or token alone cannot end the account. A wrong one counts towards
+// deleteRequest is the body of DELETE /me: the password, where the account
+// has one, so a session or token alone cannot ask. A wrong one counts towards
 // the throttle, as at sign-in.
 type deleteRequest struct {
-	CurrentPassword string `json:"current_password" validate:"required,max=128"`
+	CurrentPassword string `json:"current_password" validate:"max=128"`
 }
 
 // avatarRequest is the body of PUT /avatar: the picture, base64, PNG or JPEG.

@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { UserSessionRecord } from '#lib/api/index.js';
 	import { Button, CellText, DataTable, Time, type Column } from '#lib/components/ui/index.js';
+	import { markFor } from '#lib/components/social/providers.js';
 	import { describeUserAgent } from '#lib/utils/format.js';
 
 	type Props = {
@@ -22,7 +23,7 @@
 	const columns = $derived<Column<UserSessionRecord>[]>([
 		...(onUser ? [{ key: 'user', label: 'User', min: '16rem', grow: true, cell: userCell }] : []),
 		{ key: 'device', label: 'Device', min: '13rem', grow: !onUser, cell: deviceCell },
-		{ key: 'signed_in', label: 'Signed in', min: '8rem', cell: signedInCell },
+		{ key: 'signed_in', label: 'Signed in', min: '9rem', cell: signedInCell },
 		{ key: 'expires', label: 'Expires', min: '11rem', hideBelow: '64rem', cell: expiresCell },
 		...(onEnd
 			? [
@@ -74,7 +75,18 @@
 {/snippet}
 
 {#snippet signedInCell(session: UserSessionRecord)}
-	<Time value={session.signed_in_at} relative />
+	<span class="signed-in">
+		<Time value={session.signed_in_at} relative />
+		{#if session.provider}
+			<span class="via" title={`Signed in with ${session.provider.name}`}>
+				<i
+					class={session.provider.kind ? markFor(session.provider.kind) : 'ri-key-2-line'}
+					aria-hidden="true"
+				></i>
+				{session.provider.name}
+			</span>
+		{/if}
+	</span>
 {/snippet}
 
 {#snippet expiresCell(session: UserSessionRecord)}
@@ -153,6 +165,21 @@
 		background: var(--color-field);
 		color: var(--color-text-hint);
 		font-size: var(--icon-md);
+	}
+
+	.signed-in {
+		display: flex;
+		flex-direction: column;
+		gap: var(--nudge-2);
+	}
+
+	.via {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--nudge-4);
+		color: var(--color-text-hint);
+		font-size: var(--font-size-md);
+		white-space: nowrap;
 	}
 
 	.quiet {

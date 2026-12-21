@@ -1,3 +1,4 @@
+export { default as AccountDeletion } from './AccountDeletion.svelte';
 export { default as AccountDetails } from './AccountDetails.svelte';
 export { default as AccountHeader } from './AccountHeader.svelte';
 export { default as AccountMenu } from './AccountMenu.svelte';

@@ -24,6 +24,11 @@ type userResponse struct {
 	// Avatar is the picture's version, "" for none: the picture itself is
 	// at /avatar?v=<version>.
 	Avatar string `json:"avatar"`
+	// DeleteAfter is when the account is deleted, as its person asked; nil
+	// for one that is kept.
+	DeleteAfter *time.Time `json:"delete_after"`
+	// HasPassword says whether asking to delete it takes the password.
+	HasPassword bool `json:"has_password"`
 }
 
 func newUserResponse(user *model.User, avatar string) userResponse {
@@ -36,6 +41,8 @@ func newUserResponse(user *model.User, avatar string) userResponse {
 		PhoneVerified: user.IsPhoneVerified,
 		FirstName:     user.FirstName,
 		LastName:      user.LastName,
+		DeleteAfter:   user.DeleteAfter,
+		HasPassword:   user.PasswordHash != "",
 		CreatedAt:     user.CreatedAt,
 		LastLoginAt:   user.LastLoginAt,
 		Avatar:        avatar,

@@ -14,6 +14,8 @@ import HeaderSearch from './account/HeaderSearch.svelte';
 import ThemeToggle from './layout/ThemeToggle.svelte';
 import AccountMenu from './account/AccountMenu.svelte';
 import ProfileIntro from './account/ProfileIntro.svelte';
+import AccountDetails from './account/AccountDetails.svelte';
+import AccountDeletion from './account/AccountDeletion.svelte';
 import Cell from './ui/Cell.svelte';
 import ErrorCard from './layout/ErrorCard.svelte';
 import PasskeyAdd from './account/PasskeyAdd.svelte';
@@ -87,7 +89,6 @@ describe('the account pages are usable without seeing them', () => {
 	it('the help button under the sign-in box', () =>
 		expectAccessible(SupportHelp, {
 			organization: {
-				name: 'Avtotet',
 				support_email: 'support@example.com',
 				support_phone: '+996 555 555 555'
 			} as never
@@ -122,7 +123,6 @@ describe('the account pages are usable without seeing them', () => {
 			SiteFooter,
 			{
 				organization: {
-					name: 'Avtotet',
 					support_email: 'support@example.com',
 					support_phone: '+996 555 555 555',
 					terms_url: 'https://example.com/terms',
@@ -161,9 +161,87 @@ describe('the account pages are usable without seeing them', () => {
 				last_name: '',
 				created_at: '',
 				last_login_at: null,
-				avatar: ''
+				avatar: '',
+				has_password: true,
+				delete_after: null
 			},
 			twoStep: null
+		}));
+
+	it('deleting the account', () =>
+		expectAccessible(AccountDeletion, {
+			user: {
+				id: '1',
+				email: 'ada@example.com',
+				email_verified: true,
+				phone: '',
+				phone_verified: false,
+				username: 'ada',
+				first_name: 'Ada',
+				last_name: '',
+				created_at: '2026-01-01T00:00:00Z',
+				last_login_at: null,
+				avatar: '',
+				has_password: true,
+				delete_after: null
+			},
+			timezone: 'UTC'
+		}));
+
+	it('an account waiting a week to be deleted, which can be kept', () =>
+		expectAccessible(AccountDeletion, {
+			user: {
+				id: '1',
+				email: 'ada@example.com',
+				email_verified: true,
+				phone: '',
+				phone_verified: false,
+				username: 'ada',
+				first_name: 'Ada',
+				last_name: '',
+				created_at: '2026-01-01T00:00:00Z',
+				last_login_at: null,
+				avatar: '',
+				has_password: true,
+				delete_after: '2026-12-28T10:00:00Z'
+			},
+			timezone: 'UTC'
+		}));
+
+	it('the account details, with the providers it signs in with', () =>
+		expectAccessible(AccountDetails, {
+			user: {
+				id: '1',
+				email: '',
+				email_verified: false,
+				phone: '',
+				phone_verified: false,
+				username: 'ada',
+				first_name: 'Ada',
+				last_name: '',
+				created_at: '2026-01-01T00:00:00Z',
+				last_login_at: '2026-12-20T08:00:00Z',
+				avatar: '',
+				has_password: true,
+				delete_after: null
+			},
+			connections: [
+				{
+					provider: 'VK ID',
+					kind: 'vk',
+					email: '',
+					connected_at: '2026-01-01T00:00:00Z',
+					last_login_at: '2026-12-20T08:00:00Z'
+				},
+				{
+					provider: 'Google',
+					kind: 'google',
+					email: 'ada@example.com',
+					connected_at: '2026-02-01T00:00:00Z',
+					last_login_at: null
+				}
+			],
+			timezone: 'UTC'
 		}));
 
 	it('an account with a picture, which can be changed or removed', () =>
@@ -179,7 +257,9 @@ describe('the account pages are usable without seeing them', () => {
 				last_name: 'Lovelace',
 				created_at: '',
 				last_login_at: null,
-				avatar: '0123456789abcdef'
+				avatar: '0123456789abcdef',
+				has_password: true,
+				delete_after: null
 			},
 			twoStep: null
 		}));
@@ -342,7 +422,8 @@ describe('the account pages are usable without seeing them', () => {
 					signed_in_at: '2026-10-01T10:00:00Z',
 					last_used_at: '2026-10-20T10:00:00Z',
 					expires_at: '2027-04-18T10:00:00Z',
-					current: true
+					current: true,
+					provider: null
 				},
 				{
 					id: '2',
@@ -351,7 +432,8 @@ describe('the account pages are usable without seeing them', () => {
 					signed_in_at: '2026-10-02T10:00:00Z',
 					last_used_at: '2026-10-02T10:00:00Z',
 					expires_at: '2027-03-31T10:00:00Z',
-					current: false
+					current: false,
+					provider: { name: 'VK ID', kind: 'vk' }
 				}
 			]
 		}));

@@ -204,6 +204,19 @@ const actions: Record<string, Action> = {
 		tone: 'danger',
 		icon: 'ri-user-unfollow-line'
 	},
+	'user.deletion_requested': {
+		label: 'Deletion requested',
+		verb: 'asked to delete their account in a week',
+		category: 'access',
+		tone: 'warning',
+		icon: 'ri-delete-bin-line'
+	},
+	'user.deletion_cancelled': {
+		label: 'Deletion cancelled',
+		verb: 'kept their account',
+		category: 'access',
+		icon: 'ri-arrow-go-back-line'
+	},
 	'user.email_change_requested': {
 		label: 'Email change requested',
 		verb: 'asked to change their email address',
@@ -367,6 +380,19 @@ const actions: Record<string, Action> = {
 		category: 'users',
 		tone: 'danger',
 		icon: 'ri-user-line'
+	},
+	'user.marked_deleted': {
+		label: 'User marked deleted',
+		verb: 'blocked, and set to delete in a week,',
+		category: 'users',
+		tone: 'danger',
+		icon: 'ri-delete-bin-line'
+	},
+	'user.restored': {
+		label: 'User restored',
+		verb: 'cancelled the deletion of',
+		category: 'users',
+		icon: 'ri-arrow-go-back-line'
 	},
 	'user.blocked': {
 		label: 'User blocked',
@@ -910,6 +936,8 @@ const selfTargeted = new Set([
 	'user.password_reset',
 	'user.password_changed_self',
 	'user.deleted_self',
+	'user.deletion_requested',
+	'user.deletion_cancelled',
 	'user.profile_updated',
 	'user.email_change_requested',
 	'user.email_changed',

@@ -122,7 +122,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (_ *App, err 
 			"url", cfg.AdminURL+auth.SetupPage)
 	}
 
-	mailer := mail.New(mail.FromStore(a.store, sealer), log)
+	mailer := mail.New(mail.FromStore(a.store, sealer, cfg.SignInURL), log)
 
 	// Load or create signing keys before serving, so a wrong IAM_SECRET_KEY
 	// stops startup here.

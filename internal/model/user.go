@@ -49,6 +49,12 @@ type User struct {
 	// social_identities.
 	SocialAccounts []SocialAccount `gorm:"-" json:"social_accounts"`
 
+	// DeleteAfter is when an account its person asked to delete is deleted,
+	// nil for one that is kept: a week (AccountDeletionWait) in which it
+	// still works and can be kept. Written only by store.ScheduleUserDeletion
+	// and store.KeepUser; SaveUser omits it.
+	DeleteAfter *time.Time `gorm:"index:idx_users_delete_after,where:delete_after IS NOT NULL" json:"delete_after"`
+
 	// LastLoginAt is when the user last signed in to an application.
 	LastLoginAt *time.Time `json:"last_login_at"`
 
@@ -165,3 +171,7 @@ func (u User) FullName() string {
 		return u.Identifier()
 	}
 }
+
+// AccountDeletionWait is how long an account its person asked to delete
+// waits, still working and theirs to keep, before it is deleted.
+const AccountDeletionWait = 7 * 24 * time.Hour

@@ -12,9 +12,9 @@
 
 	let { input, saved }: Props = $props();
 
-	// What the header shows: the uploaded logo, or the name's first letter.
+	// As the emails are headed: the logo, or the name's first letter.
 	const logo = $derived(organizationApi.logoUrl(saved.logo_version));
-	const details = $derived(publicDetails(input, saved));
+	const details = $derived(publicDetails(input));
 	const filled = $derived(details.filter((detail) => detail.filled).length);
 	const missing = $derived(details.filter((detail) => !detail.filled));
 </script>

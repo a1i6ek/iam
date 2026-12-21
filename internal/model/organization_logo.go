@@ -31,9 +31,12 @@ var (
 // picture served from the apps' own origin would run it.
 var logoTypes = []string{"image/png", "image/jpeg"}
 
-// OrganizationLogo is the organisation's app logo, a square mark the panel's
-// header and the sign-in pages show, kept in the database like everything
-// else. The organisation's row holds its version, so the cached organisation
+// OrganizationLogoPath serves the organisation's logo to anyone, by its
+// version: the emails show it, from wherever they are read.
+const OrganizationLogoPath = "/api/v1/auth/organization/logo"
+
+// OrganizationLogo is the organisation's logo, a square mark at the head of
+// every email, kept in the database like everything else. The organisation's row holds its version, so the cached organisation
 // never carries the bytes.
 type OrganizationLogo struct {
 	Base

@@ -12,10 +12,9 @@ export type Application = {
 	website_url: string;
 };
 
+/** Where to ask for help, the agreements and the zone. The organisation's name and logo head its
+    emails alone; the pages carry the company's (BRAND.company). */
 export type Organization = {
-	/** The app logo, on this app's own origin; "" while there is none. */
-	logo_url: string;
-	name: string;
 	privacy_url: string;
 	support_email: string;
 	support_phone: string;
@@ -85,9 +84,13 @@ export type User = {
 	/** The picture's version, "" for none: the picture is at /api/v1/my/avatar?v=<version>. */
 	avatar: string;
 	created_at: string;
+	/** When the account is deleted, as its person asked; null for one that is kept. */
+	delete_after: string | null;
 	email: string;
 	email_verified: boolean;
 	first_name: string;
+	/** Whether asking to delete the account takes the password. */
+	has_password: boolean;
 	id: string;
 	last_login_at: string | null;
 	last_name: string;
@@ -105,8 +108,28 @@ export type Session = {
 	ip: string;
 	/** When it was last in use: renewed (at most an hour behind), or signed in. */
 	last_used_at: string;
+	/** The social provider it signed in through; null for any other way in. */
+	provider: SessionProvider | null;
 	signed_in_at: string;
 	user_agent: string;
+};
+
+/** An account elsewhere that signs this one in. */
+export type ProviderConnection = {
+	connected_at: string;
+	/** The address it gave, "" for none. */
+	email: string;
+	kind: string;
+	last_login_at: string | null;
+	/** As the organisation names it. */
+	provider: string;
+};
+
+/** A social provider a session signed in through, as the organisation names it. */
+export type SessionProvider = {
+	/** Its kind, for its mark; '' for one deleted since. */
+	kind: string;
+	name: string;
 };
 
 export type ConnectedApplication = {

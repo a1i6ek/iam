@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/signin"
 	"github.com/a1i6ek/iam/internal/store"
 )
 
@@ -20,12 +21,15 @@ type sessionUser struct {
 
 // sessionResponse is one session as the panel lists it.
 type sessionResponse struct {
-	ID         string      `json:"id"`
-	User       sessionUser `json:"user"`
-	IP         string      `json:"ip"`
-	UserAgent  string      `json:"user_agent"`
-	SignedInAt time.Time   `json:"signed_in_at"`
-	ExpiresAt  time.Time   `json:"expires_at"`
+	ID        string      `json:"id"`
+	User      sessionUser `json:"user"`
+	IP        string      `json:"ip"`
+	UserAgent string      `json:"user_agent"`
+	// Provider is the social provider it signed in through; nil for any
+	// other way in.
+	Provider   *signin.SessionProvider `json:"provider"`
+	SignedInAt time.Time               `json:"signed_in_at"`
+	ExpiresAt  time.Time               `json:"expires_at"`
 }
 
 // listResponse is a page of sessions and a cursor, never a total.
@@ -34,9 +38,10 @@ type listResponse struct {
 	Next     string            `json:"next,omitempty"`
 }
 
-func newSessionResponse(session store.ActiveSession) sessionResponse {
+func newSessionResponse(session store.ActiveSession, providers map[string]*signin.SessionProvider) sessionResponse {
 	return sessionResponse{
-		ID: session.ID.String(),
+		Provider: providers[model.SocialProviderOf(session.Methods)],
+		ID:       session.ID.String(),
 		User: sessionUser{
 			ID:    session.UserID.String(),
 			Email: session.Email,

@@ -30,6 +30,7 @@ const ada = {
 	last_name: 'Lovelace',
 	is_active: true,
 	is_blocked: false,
+	delete_after: null,
 	is_password_temporary: false,
 	has_password: true,
 	two_step_enabled: false,

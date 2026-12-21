@@ -190,18 +190,10 @@ func (h *Handler) Logout(c *gin.Context) {
 }
 
 // Me returns the signed-in administrator, and tells the browser whether its
-// session is still alive. The organisation's public name and logo come with it
-// for the panel's header.
+// session is still alive.
 func (h *Handler) Me(c *gin.Context) {
-	organization, err := h.store.Organization(c.Request.Context())
-	if err != nil {
-		respond.Failure(c, h.log, err, "loading the organization failed")
-		return
-	}
-
 	c.JSON(http.StatusOK, gin.H{
-		"admin":        newAdminResponse(session.Admin(c)),
-		"organization": newOrganizationBrand(*organization),
+		"admin": newAdminResponse(session.Admin(c)),
 		// Where the provider answers: the panel shows the addresses built on
 		// it (an SSO connection's, a client's token endpoint) before a record
 		// that would carry them exists.

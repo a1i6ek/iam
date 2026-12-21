@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/a1i6ek/iam/internal/authreq"
+	"github.com/a1i6ek/iam/internal/mail"
 	"github.com/a1i6ek/iam/internal/model"
 	"github.com/a1i6ek/iam/internal/store"
 )
@@ -74,21 +75,71 @@ func (s *Service) ChangePassword(ctx context.Context, session *Session, current,
 	return nil
 }
 
-// DeleteAccount removes the signed-in user for good, given their current
-// password: a session or token alone is not enough to end an account. Their
-// sessions and refresh families are ended first, so the applications they
-// were signed in to hear of it (store.DeleteUser). The entry is written
-// before the row goes, while it can still name the user.
+// DeleteAccount sets the signed-in user's account to be deleted once
+// model.AccountDeletionWait has passed. Until then it works as before and
+// they can keep it (KeepAccount); then the sweep deletes it, ending its
+// sessions and refresh families so its applications hear of it
+// (store.DeleteDueUsers).
 func (s *Service) DeleteAccount(ctx context.Context, session *Session, password string, client authreq.Client) error {
 	user := session.User
 
-	if err := s.checkCurrentPassword(ctx, user, password, client); err != nil {
+	// A password, where the account has one, so a session or token alone
+	// cannot ask; an account without one has the week to keep it.
+	if user.PasswordHash != "" {
+		if err := s.checkCurrentPassword(ctx, user, password, client); err != nil {
+			return err
+		}
+	}
+
+	if err := s.store.ScheduleUserDeletion(ctx, user, s.now().Add(model.AccountDeletionWait)); err != nil {
 		return err
 	}
 
-	s.authreq.Record(ctx, user, user.Identifier(), "user.deleted_self", client, nil)
+	s.authreq.Record(ctx, user, user.Identifier(), "user.deletion_requested", client, map[string]any{
+		"delete_after": user.DeleteAfter.UTC().Format(time.RFC3339),
+	})
+	s.mailDeletionRequested(ctx, user, client)
 
-	return s.store.DeleteUser(ctx, user)
+	return nil
+}
+
+// KeepAccount cancels the deletion the person asked for, while it waits.
+func (s *Service) KeepAccount(ctx context.Context, session *Session, client authreq.Client) error {
+	kept, err := s.store.KeepUser(ctx, session.User)
+	if err != nil || !kept {
+		return err
+	}
+
+	s.authreq.Record(ctx, session.User, session.User.Identifier(), "user.deletion_cancelled", client, nil)
+	return nil
+}
+
+// mailDeletionRequested tells the account it will be deleted, and when: who
+// asked may not be its owner, who has the week to keep it. The request is
+// already kept, so a failure to send is only logged.
+func (s *Service) mailDeletionRequested(ctx context.Context, user *model.User, client authreq.Client) {
+	if user.Email == "" || user.DeleteAfter == nil {
+		return
+	}
+
+	text := s.textIn(ctx, client.Language)
+	params := map[string]any{
+		"email": user.Email,
+		"date":  user.DeleteAfter.UTC().Format("2006-01-02 15:04 UTC"),
+		"ip":    client.IP,
+	}
+
+	sendCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	err := s.mail.Send(sendCtx, mail.Message{
+		To:      user.Email,
+		Subject: text.Localize("email.deletion_requested.subject", params),
+		Body:    text.Localize("email.deletion_requested.body", params),
+	})
+	if err != nil {
+		s.log.Warn("sending the deletion notice failed", "user", user.ID, "error", err)
+	}
 }
 
 // checkCurrentPassword proves the person at a signed-in session knows the
@@ -126,6 +177,42 @@ type SessionInfo struct {
 	LastUsed time.Time `json:"last_used_at"`
 	// Current marks the session the request itself carries.
 	Current bool `json:"current"`
+	// Provider is the social provider it signed in through; nil for any
+	// other way in.
+	Provider *SessionProvider `json:"provider"`
+}
+
+// SessionProvider names the social provider a session signed in through:
+// as the panel names it, and its kind for its mark. One deleted since is
+// named by its slug, with no kind.
+type SessionProvider struct {
+	Name string           `json:"name"`
+	Kind model.SocialKind `json:"kind"`
+}
+
+// SessionProviders names the providers the sessions with these methods
+// signed in through, by slug; it reads the providers only when one did.
+func SessionProviders(ctx context.Context, providers func(context.Context) ([]model.SocialProvider, error), methods ...[]string) (map[string]*SessionProvider, error) {
+	named := map[string]*SessionProvider{}
+	for _, each := range methods {
+		if slug := model.SocialProviderOf(each); slug != "" {
+			named[slug] = &SessionProvider{Name: slug}
+		}
+	}
+	if len(named) == 0 {
+		return named, nil
+	}
+
+	all, err := providers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, provider := range all {
+		if found, ok := named[provider.Slug]; ok {
+			found.Name, found.Kind = provider.Name, provider.Kind
+		}
+	}
+	return named, nil
 }
 
 func (s *Service) Sessions(ctx context.Context, session *Session) ([]SessionInfo, error) {
@@ -134,9 +221,19 @@ func (s *Service) Sessions(ctx context.Context, session *Session) ([]SessionInfo
 		return nil, err
 	}
 
+	methods := make([][]string, 0, len(records))
+	for _, record := range records {
+		methods = append(methods, record.Methods)
+	}
+	providers, err := SessionProviders(ctx, s.allSocialProviders, methods...)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make([]SessionInfo, 0, len(records))
 	for _, record := range records {
 		out = append(out, SessionInfo{
+			Provider:  providers[model.SocialProviderOf(record.Methods)],
 			ID:        record.ID,
 			IP:        record.IP,
 			UserAgent: record.UserAgent,
@@ -148,6 +245,42 @@ func (s *Service) Sessions(ctx context.Context, session *Session) ([]SessionInfo
 	}
 
 	return out, nil
+}
+
+// ProviderConnection is an account elsewhere that signs this one in, as its
+// person sees it: the provider as the organisation names it, the address it
+// gave, and when it was connected and last used.
+type ProviderConnection struct {
+	Provider    string           `json:"provider"`
+	Kind        model.SocialKind `json:"kind"`
+	Email       string           `json:"email"`
+	ConnectedAt time.Time        `json:"connected_at"`
+	LastLoginAt *time.Time       `json:"last_login_at"`
+}
+
+// ProviderConnections lists the social accounts the signed-in person signs
+// in with, in the order the sign-in page offers their providers.
+func (s *Service) ProviderConnections(ctx context.Context, session *Session) ([]ProviderConnection, error) {
+	accounts, err := s.store.SocialAccountsFor(ctx, []uuid.UUID{session.User.ID})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]ProviderConnection, 0, len(accounts[session.User.ID]))
+	for _, account := range accounts[session.User.ID] {
+		out = append(out, ProviderConnection{
+			Provider:    account.Provider,
+			Kind:        account.Kind,
+			Email:       account.Email,
+			ConnectedAt: account.ConnectedAt,
+			LastLoginAt: account.LastLoginAt,
+		})
+	}
+	return out, nil
+}
+
+func (s *Service) allSocialProviders(ctx context.Context) ([]model.SocialProvider, error) {
+	return s.store.SocialProviders(ctx, false)
 }
 
 func (s *Service) EndSession(ctx context.Context, session *Session, id uuid.UUID, client authreq.Client) error {

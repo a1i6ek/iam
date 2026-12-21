@@ -249,5 +249,5 @@ tests/integration/   the whole server over HTTP
 - **Logo:** the Avtotet logo (`app-logo.svg`) in each app's
   `src/lib/assets`, drawn by its `BrandLogo` component: the wordmark in the
   text colour, after the app mark. The mark is the browser's icon (`favicon.svg`):
-  Svelte's shape in the brand blue (`#2475d6`), the same in each app. The API's and the panel's default organisation logo is a
-  placeholder "V".
+  Svelte's shape in the brand blue (`#2475d6`), the same in each app. The organisation's own name and logo,
+  set in the panel's Settings, head its emails and nothing else.

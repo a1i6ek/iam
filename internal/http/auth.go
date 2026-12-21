@@ -22,6 +22,7 @@ import (
 	"github.com/a1i6ek/iam/internal/http/ratelimit"
 	"github.com/a1i6ek/iam/internal/http/services"
 	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/model"
 	"github.com/a1i6ek/iam/internal/store"
 )
 
@@ -104,7 +105,7 @@ func registerAuthRoutes(r *gin.Engine, h authHandlers) {
 
 	// The organisation's logo, for the sign-in pages: anyone may see it, and
 	// the path is the provider's, which puts it in their addresses.
-	r.GET(authreq.PathOrganizationLogo, h.login.OrganizationLogo)
+	r.GET(model.OrganizationLogoPath, h.login.OrganizationLogo)
 
 	// Meta's WhatsApp webhook: posted from Meta's servers, so outside CSRF,
 	// and not rate limited, since a busy hour's reports come from few

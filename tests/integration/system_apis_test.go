@@ -372,7 +372,7 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 		body map[string]any
 		want string
 	}{
-		{"no password", map[string]any{}, "validation.required"},
+		{"no password", map[string]any{}, "wrong_password"},
 		{"the wrong password", map[string]any{"current_password": "not-ada-password"}, "wrong_password"},
 	}
 	for _, tt := range tests {
@@ -389,9 +389,16 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 	_, challenge := pkce(t)
 	f.signIn(elsewhere, challenge)
 
-	if status, body := f.bearer(http.MethodDelete, account+"/me", access, map[string]any{"current_password": adaPassword}); status != http.StatusNoContent {
-		t.Fatalf("DELETE /me with the password = %d %v, want 204", status, body)
+	if status, body := f.bearer(http.MethodDelete, account+"/me", access, map[string]any{"current_password": adaPassword}); status != http.StatusOK {
+		t.Fatalf("DELETE /me with the password = %d %v, want 200", status, body)
 	}
+
+	// The account works through its week; once it is over, the sweep
+	// deletes it.
+	if status, _ := f.bearer(http.MethodGet, account+"/me", access, nil); status != http.StatusOK {
+		t.Fatalf("the account in its week: GET /me = %d, want 200", status)
+	}
+	f.s.deleteDueAccounts()
 
 	if status, body := f.bearer(http.MethodGet, account+"/me", access, nil); status != http.StatusUnauthorized {
 		t.Errorf("the deleted account's token at /me = %d %v, want 401", status, body)
@@ -409,7 +416,7 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 	}
 }
 
-// From the person's own browser, deleting the account clears its cookie too.
+// From the person's own browser, the deleted account's cookie ends too.
 func TestLiveTheBrowserDeletesItsAccount(t *testing.T) {
 	t.Parallel()
 
@@ -418,9 +425,10 @@ func TestLiveTheBrowserDeletesItsAccount(t *testing.T) {
 	_, challenge := pkce(t)
 	f.signIn(b, challenge)
 
-	if status := b.account(http.MethodDelete, "/me", map[string]any{"current_password": adaPassword}, nil); status != http.StatusNoContent {
-		t.Fatalf("DELETE /me from the browser = %d, want 204", status)
+	if status := b.account(http.MethodDelete, "/me", map[string]any{"current_password": adaPassword}, nil); status != http.StatusOK {
+		t.Fatalf("DELETE /me from the browser = %d, want 200", status)
 	}
+	f.s.deleteDueAccounts()
 	if status := b.account(http.MethodGet, "/me", nil, nil); status != http.StatusUnauthorized {
 		t.Errorf("/me after deleting = %d, want 401", status)
 	}

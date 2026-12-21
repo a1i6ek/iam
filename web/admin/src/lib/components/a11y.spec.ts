@@ -18,6 +18,7 @@ import ExchangeRuleList from './apis/ExchangeRuleList.svelte';
 import ApplicationOverview from './applications/ApplicationOverview.svelte';
 import ApplicationTable from './applications/ApplicationTable.svelte';
 import UserTable from './users/UserTable.svelte';
+import UserDeletion from './users/UserDeletion.svelte';
 import ApplicationMark from './applications/ApplicationMark.svelte';
 import ApiOverview from './apis/ApiOverview.svelte';
 import ApiTable from './apis/ApiTable.svelte';
@@ -291,6 +292,7 @@ describe('the panel is usable without seeing it', () => {
 					user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Chrome/130.0',
 					signed_in_at: '2026-12-01T09:00:00Z',
 					expires_at: '2026-12-31T09:00:00Z',
+					provider: null,
 					user: { id: 'u1', email: 'ada@example.com', identifier: 'ada@example.com', name: 'Ada' }
 				}
 			],
@@ -307,6 +309,7 @@ describe('the panel is usable without seeing it', () => {
 					user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1',
 					signed_in_at: '2026-12-01T09:00:00Z',
 					expires_at: '2026-12-31T09:00:00Z',
+					provider: { name: 'VK ID', kind: 'vk' },
 					user: { id: 'u2', email: '', identifier: '+996555123456', name: '' }
 				}
 			],
@@ -754,6 +757,39 @@ describe('a field tells a screen reader what its hint says', () => {
 			onSelect: () => {}
 		}));
 
+	it("a user's deletion, not marked and marked", async () => {
+		const user = {
+			id: 'user-1',
+			email: 'ada@example.com',
+			phone: '',
+			username: 'ada',
+			first_name: 'Ada',
+			last_name: '',
+			is_email_verified: true,
+			is_phone_verified: false,
+			is_active: true,
+			is_blocked: false,
+			delete_after: null,
+			is_password_temporary: false,
+			has_password: true,
+			two_step_enabled: false,
+			data: null,
+			agreements_accepted_at: null,
+			last_login_at: null,
+			created_at: '2026-01-01T00:00:00Z',
+			updated_at: '2026-01-01T00:00:00Z',
+			social_accounts: [],
+			roles: []
+		};
+		const quiet = { editable: true, onchanged: () => {}, ondeleted: () => {} };
+
+		await expectAccessibleWithQueries(UserDeletion, { user, ...quiet });
+		await expectAccessibleWithQueries(UserDeletion, {
+			user: { ...user, is_blocked: true, delete_after: '2026-12-29T10:00:00Z' },
+			...quiet
+		});
+	});
+
 	it('the users, a row each with only what tells them apart', () => {
 		const person = {
 			id: '0b9f1c2e-4a5d-4e6f-8a7b-9c0d1e2f3a4b',
@@ -766,6 +802,7 @@ describe('a field tells a screen reader what its hint says', () => {
 			is_phone_verified: false,
 			is_active: true,
 			is_blocked: false,
+			delete_after: null,
 			is_password_temporary: false,
 			has_password: true,
 			two_step_enabled: false,
@@ -794,6 +831,7 @@ describe('a field tells a screen reader what its hint says', () => {
 					last_name: '',
 					is_active: false,
 					is_blocked: true,
+					delete_after: null,
 					last_login_at: null,
 					roles: []
 				}

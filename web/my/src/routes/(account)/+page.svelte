@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { AccountDetails, ProfileForm, ProfileIntro } from '#lib/components/account/index.js';
+	import {
+		AccountDeletion,
+		AccountDetails,
+		ProfileForm,
+		ProfileIntro
+	} from '#lib/components/account/index.js';
 	import { PageTitle, Stack } from '#lib/components/ui/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import type { PageProps } from './$types';
@@ -14,5 +19,6 @@
 <Stack gap="lg">
 	<ProfileIntro user={data.user} twoStep={data.twoStep} />
 	<ProfileForm user={data.user} mayChangeEmail={data.login?.allow_email_change ?? false} />
-	<AccountDetails user={data.user} timezone={data.timezone} />
+	<AccountDetails user={data.user} connections={data.connections} timezone={data.timezone} />
+	<AccountDeletion user={data.user} timezone={data.timezone} />
 </Stack>

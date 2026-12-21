@@ -14,6 +14,7 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 	"github.com/a1i6ek/iam/internal/cache"
 	"github.com/a1i6ek/iam/internal/cache/cachetest"
+	"github.com/a1i6ek/iam/internal/mail"
 	"github.com/a1i6ek/iam/internal/model"
 )
 
@@ -714,16 +715,10 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		t.Errorf("updated = %+v, want the values trimmed and lower cased", got)
 	}
 
-	// The panel's header reads the name from the session's own answer, which
-	// every administrator can ask for.
-	var me struct {
-		Organization struct {
-			Name string `json:"name"`
-		} `json:"organization"`
-	}
-	super.must(http.StatusOK, http.MethodGet, "/me", nil, &me)
-	if me.Organization.Name != "Acme Inc" {
-		t.Errorf("/me organization = %q, want the saved name", me.Organization.Name)
+	// The name heads the emails, from the next one on, and nothing else.
+	settings, err := mail.FromStore(s.store, nil, s.cfg.SignInURL)(context.Background())
+	if err != nil || settings.Brand.Name != "Acme Inc" {
+		t.Errorf("the emails' name = %q, %v; want the saved name", settings.Brand.Name, err)
 	}
 
 	// A second update says nothing about the timezone, which therefore stays.
@@ -805,8 +800,8 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	}
 	getJSON(t, s.root+"/api/v1/auth/organization", &public)
 
-	if got := public.Organization; got.Name != "Acme Inc" || got.SupportEmail != "support@acme.example.com" {
-		t.Errorf("the sign-in pages are told %+v, want the saved name and address", got)
+	if got := public.Organization; got.Name != "" || got.SupportEmail != "support@acme.example.com" {
+		t.Errorf("the sign-in pages are told %+v, want the address and no name", got)
 	}
 	if public.Organization.SupportPhone != "+996 555 999888" {
 		t.Errorf("support_phone = %q, want the number saved last", public.Organization.SupportPhone)

@@ -21,6 +21,8 @@ func TestAMRSaysHowSomeoneSignedIn(t *testing.T) {
 		{"two kinds without the account's own factor", []string{AMRHardwareKey, AMRUserPresence}, []string{AMRHardwareKey, AMRUserPresence}},
 		{"a code after another provider", []string{AMROneTimeCode, factor}, []string{AMROneTimeCode, AMRMultiFactor}},
 		{"another provider alone", nil, nil},
+		{"a social provider alone is no claim", []string{SocialMethod("vk")}, nil},
+		{"a social provider, then the account's own factor", []string{SocialMethod("vk"), AMROneTimeCode, factor}, []string{AMROneTimeCode, AMRMultiFactor}},
 		{"the marker alone is no claim", []string{factor}, nil},
 		{"two codes are still one", []string{AMROneTimeCode, AMROneTimeCode}, []string{AMROneTimeCode}},
 		{"something unknown is left out", []string{"face", AMRPassword}, []string{AMRPassword}},
@@ -96,6 +98,29 @@ func TestAPasskeyClaimsOnlyWhatItsFlagsSay(t *testing.T) {
 			claimed := AMR(WithSecondFactor(nil, got...))
 			if slices.Contains(claimed, "pin") || slices.Contains(claimed, "fpt") || !slices.Contains(claimed, AMRMultiFactor) {
 				t.Errorf("AMR = %v, want no pin or fpt, and mfa", claimed)
+			}
+		})
+	}
+}
+
+// A session remembers the social provider it signed in through, through a
+// hold for a second factor too, and says none for any other way in.
+func TestASessionSaysWhichSocialProviderSignedItIn(t *testing.T) {
+	tests := []struct {
+		name    string
+		methods []string
+		want    string
+	}{
+		{"VK ID", []string{SocialMethod("vk")}, "vk"},
+		{"Google, then a second factor", WithSecondFactor([]string{SocialMethod("google")}, AMROneTimeCode), "google"},
+		{"a password", []string{AMRPassword}, ""},
+		{"nothing", nil, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SocialProviderOf(tt.methods); got != tt.want {
+				t.Errorf("SocialProviderOf(%v) = %q, want %q", tt.methods, got, tt.want)
 			}
 		})
 	}

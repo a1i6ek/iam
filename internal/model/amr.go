@@ -1,6 +1,9 @@
 package model
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // How a person proved who they are, as an ID token's amr claim says it (RFC
 // 8176). A session keeps the methods its sign-in used; mfa is worked out from
@@ -20,6 +23,29 @@ const (
 // only the mailbox a password reset goes to, so otp alone cannot say a
 // second factor was passed.
 const MethodSecondFactor = "second_factor"
+
+// methodSocialPrefix marks, among a sign-in's methods, the social provider
+// it went through: "social:vk". Like MethodSecondFactor it is never an amr
+// value, and it rides through a sign-in held for a second factor with the
+// rest, so the session says which provider signed it in.
+const methodSocialPrefix = "social:"
+
+// SocialMethod is the method a sign-in through the provider with this slug
+// keeps (slugs never change).
+func SocialMethod(slug string) string {
+	return methodSocialPrefix + slug
+}
+
+// SocialProviderOf is the slug of the social provider a sign-in with these
+// methods went through, "" for none.
+func SocialProviderOf(methods []string) string {
+	for _, method := range methods {
+		if slug, ok := strings.CutPrefix(method, methodSocialPrefix); ok {
+			return slug
+		}
+	}
+	return ""
+}
 
 // amrKind is the kind of factor each method is: something known, something
 // held, or the person verified on the device that holds the key.

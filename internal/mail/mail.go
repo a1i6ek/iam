@@ -4,14 +4,18 @@
 package mail
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -48,6 +52,9 @@ type Settings struct {
 
 	FromAddress string
 	FromName    string
+
+	// Brand heads every message; none leaves it plain text.
+	Brand Brand
 }
 
 func (s Settings) Address() string {
@@ -110,7 +117,12 @@ func Deliver(ctx context.Context, settings Settings, msg Message) error {
 	// and the context cancels the waiting rather than the sending.
 	done := make(chan error, 1)
 	go func() {
-		done <- deliver(settings, from, to, compose(from, to, msg))
+		body, err := compose(from, to, settings.Brand, msg)
+		if err != nil {
+			done <- err
+			return
+		}
+		done <- deliver(settings, from, to, body)
 	}()
 
 	select {
@@ -195,8 +207,10 @@ func dial(settings Settings) (net.Conn, error) {
 
 // compose writes the message with the headers a mail client expects. The
 // subject is encoded, since it may carry an application's name in any script.
-func compose(from, to *mail.Address, msg Message) []byte {
-	var b strings.Builder
+// With a brand it is the text and, beside it, the same as a page headed by the
+// brand, for the clients that show one.
+func compose(from, to *mail.Address, brand Brand, msg Message) ([]byte, error) {
+	var b bytes.Buffer
 
 	headers := [][2]string{
 		{"From", from.String()},
@@ -204,15 +218,56 @@ func compose(from, to *mail.Address, msg Message) []byte {
 		{"Subject", mime.QEncoding.Encode("utf-8", msg.Subject)},
 		{"Date", time.Now().Format(time.RFC1123Z)},
 		{"MIME-Version", "1.0"},
-		{"Content-Type", `text/plain; charset="utf-8"`},
-		{"Content-Transfer-Encoding", "8bit"},
 	}
 	for _, header := range headers {
 		fmt.Fprintf(&b, "%s: %s\r\n", header[0], header[1])
 	}
 
-	b.WriteString("\r\n")
-	b.WriteString(strings.ReplaceAll(msg.Body, "\n", "\r\n"))
+	text := msg.Body
+	if brand.empty() {
+		fmt.Fprintf(&b, "Content-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
+		b.WriteString(crlf(text))
+		return b.Bytes(), nil
+	}
 
-	return []byte(b.String())
+	if brand.Name != "" {
+		text = strings.TrimRight(text, "\n") + "\n\n—\n" + brand.Name + "\n"
+	}
+	html, err := htmlOf(brand, msg)
+	if err != nil {
+		return nil, fmt.Errorf("mail: lay out the message: %w", err)
+	}
+
+	parts := multipart.NewWriter(&b)
+	fmt.Fprintf(&b, "Content-Type: multipart/alternative; boundary=%q\r\n\r\n", parts.Boundary())
+
+	for _, part := range []struct{ contentType, content string }{
+		{"text/plain", text},
+		{"text/html", html},
+	} {
+		w, err := parts.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {part.contentType + `; charset="utf-8"`},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		// Quoted-printable keeps every line of the page within SMTP's limit.
+		encoder := quotedprintable.NewWriter(w)
+		if _, err := encoder.Write([]byte(crlf(part.content))); err != nil {
+			return nil, err
+		}
+		if err := encoder.Close(); err != nil {
+			return nil, err
+		}
+	}
+	if err := parts.Close(); err != nil {
+		return nil, err
+	}
+
+	return b.Bytes(), nil
+}
+
+func crlf(text string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n")
 }

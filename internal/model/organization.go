@@ -18,7 +18,8 @@ type Organization struct {
 
 	Slug string `gorm:"size:64;not null;uniqueIndex" json:"slug"`
 
-	// LogoVersion names the uploaded app logo (OrganizationLogo), empty while
+	// Name and the logo head every email (mail.Brand): they are nothing else.
+	// LogoVersion names the uploaded logo (OrganizationLogo), empty while
 	// there is none.
 	LogoVersion string `gorm:"size:16;not null;default:''" json:"logo_version"`
 
@@ -33,6 +34,14 @@ type Organization struct {
 	// user who accepted them before then is asked again by the Agreements
 	// step.
 	AgreementsUpdatedAt *time.Time `json:"agreements_updated_at"`
+}
+
+// LogoPath is the logo's address by its version, "" while there is none.
+func (o Organization) LogoPath() string {
+	if o.LogoVersion == "" {
+		return ""
+	}
+	return OrganizationLogoPath + "?v=" + o.LogoVersion
 }
 
 // HasAgreements says there is something for the Agreements step to ask.

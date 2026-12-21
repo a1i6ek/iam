@@ -5,9 +5,9 @@
  * the server reads back.
  *
  * The header carries the company's logo (BrandLogo: the wordmark, and its "A" alone when the sidebar
- * is folded). Page titles and the rest show the organisation's name and logo, set in Settings.
+ * is folded), and every page title ends with the company's name. The organisation's name and logo,
+ * set in Settings, head its emails alone.
  */
-import { page } from '$app/state';
 import favicon from '#lib/assets/favicon.svg';
 
 export const BRAND = {
@@ -25,10 +25,9 @@ export const BRAND = {
 } as const;
 
 /** A page's <title>: its parts, most specific first, the empty ones left out, then the
-    organisation's name, which the panel's layout loads (BRAND.name before it has). */
+    company's name, as the other apps' tabs end. */
 export function pageTitle(...parts: (string | null | undefined)[]): string {
-	const organization = (page.data as { organization?: { name?: string } }).organization?.name;
-	return [...parts, organization || BRAND.name].filter(Boolean).join(' · ');
+	return [...parts, BRAND.company].filter(Boolean).join(' · ');
 }
 
 export const COOKIES = {

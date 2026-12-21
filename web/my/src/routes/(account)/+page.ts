@@ -15,9 +15,10 @@ async function orNull<T>(read: Promise<T>): Promise<T | null> {
 }
 
 export const load: PageLoad = async ({ fetch, url }) => {
-	const twoStep = await orNull(
-		asUser(() => account.twoStep(fetch), url).then((body) => body.two_step)
-	);
+	const [twoStep, connections] = await Promise.all([
+		orNull(asUser(() => account.twoStep(fetch), url).then((body) => body.two_step)),
+		orNull(asUser(() => account.connections(fetch), url).then((body) => body.connections))
+	]);
 
-	return { twoStep };
+	return { twoStep, connections: connections ?? [] };
 };
