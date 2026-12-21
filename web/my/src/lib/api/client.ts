@@ -48,9 +48,10 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 		// The session ended (signed out elsewhere, blocked, a password
 		// changed): wherever in the pages it is found out, the browser signs in
 		// again, which comes straight back while the issuer's session lives. A
-		// full navigation, so nothing of the account stays on screen. A load on
-		// the server has no window: see session.ts.
-		if (failure.code === 'signed_out' && typeof window !== 'undefined') {
+		// full navigation, so nothing of the account stays on screen. A load,
+		// which passes its own fetch, redirects there itself (session.ts), to
+		// the page it was loading: the window is still on the one it leaves.
+		if (failure.code === 'signed_out' && !options.fetch && typeof window !== 'undefined') {
 			const here = window.location.pathname + window.location.search;
 			window.location.assign(`/auth/login?next=${encodeURIComponent(here)}`);
 		}

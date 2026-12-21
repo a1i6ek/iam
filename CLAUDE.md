@@ -478,6 +478,10 @@ every new case.
   `TestDotEnvLocalIsReadBeforeDotEnvProd`).
 - **Postgres ends** statements past 15 s and idle transactions past 60 s; the
   runtime role has no DDL.
+- **SvelteKit writes `event.cookies` only onto what `resolve` answers.** The
+  API paths are answered in the hook, before it: `web/my`'s `toApi` sends a
+  renewed session back itself (`sessionSetCookie`), or the browser keeps
+  the replaced refresh token and the reuse check ends the family.
 - **Each app's address is built in** (`ORIGIN` at build time).
 - **The shell is zsh:** quote globs.
 - **TypeScript stays on 6** until SvelteKit supports 7.

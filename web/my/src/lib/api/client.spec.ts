@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, request } from './client';
 
@@ -67,6 +67,39 @@ describe('a failed call', () => {
 
 			expect(failure).toBeInstanceOf(ApiError);
 			expect(failure).toMatchObject(want);
+		});
+	}
+});
+
+describe('a session that has ended', () => {
+	const signedOut = JSON.stringify({ status: 401, code: 'signed_out', detail: 'Sign in again.' });
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	// A load redirects to the page it was loading (session.ts); the window is
+	// still on the one it leaves, and a second navigation would race the first.
+	const tests: { name: string; fromLoad: boolean; want: string[] }[] = [
+		{
+			name: 'signs in again from a page, coming back to it',
+			fromLoad: false,
+			want: ['/auth/login?next=%2Fsecurity%3Ftab%3D1']
+		},
+		{ name: 'leaves signing in to a load', fromLoad: true, want: [] }
+	];
+
+	for (const { name, fromLoad, want } of tests) {
+		it(name, async () => {
+			const assign = vi.fn();
+			vi.stubGlobal('window', { location: { pathname: '/security', search: '?tab=1', assign } });
+			vi.stubGlobal('fetch', answer(401, signedOut));
+
+			const failure = await request(
+				'/my/me',
+				fromLoad ? { fetch: answer(401, signedOut) } : {}
+			).catch((err: unknown) => err);
+
+			expect(failure).toMatchObject({ status: 401, code: 'signed_out' });
+			expect(assign.mock.calls.map(([to]) => to)).toEqual(want);
 		});
 	}
 });

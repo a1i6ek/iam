@@ -7,7 +7,9 @@ vi.mock('$app/env/private', () => ({
 }));
 
 const freshTokens = vi.fn();
-vi.mock('./session', () => ({ freshTokens }));
+const sessionCookie = vi.fn();
+const sessionSetCookie = vi.fn();
+vi.mock('./session', () => ({ freshTokens, sessionCookie, sessionSetCookie }));
 
 const { isApiPath, toApi } = await import('./api');
 
@@ -18,6 +20,7 @@ function event(path: string, init: RequestInit = {}): RequestEvent {
 	return {
 		request: new Request(url, init),
 		url,
+		cookies: {},
 		getClientAddress: () => '192.0.2.1'
 	} as unknown as RequestEvent;
 }
@@ -25,6 +28,8 @@ function event(path: string, init: RequestInit = {}): RequestEvent {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	freshTokens.mockReset();
+	sessionCookie.mockReset();
+	sessionSetCookie.mockReset();
 });
 
 describe('isApiPath', () => {
@@ -113,6 +118,58 @@ describe('toApi', () => {
 
 		const answer = await toApi(event('/api/v1/my/me'));
 		expect((await answer.json()).code).toBe('signed_out');
+	});
+
+	// SvelteKit writes cookies only onto what resolve answers, and these are
+	// answered before it: a renewed session must still reach the browser, or
+	// its next refresh presents a replaced token and ends the family.
+	describe('sends back the session as the call left it', () => {
+		const kept = 'iam_my_session=renewed; Path=/; HttpOnly';
+
+		const tests: { name: string; fetch: () => ReturnType<typeof vi.fn>; status: number }[] = [
+			{
+				name: 'on an answer',
+				fetch: () => vi.fn().mockResolvedValue(new Response('{}')),
+				status: 200
+			},
+			{
+				name: 'on a refusal that signs out',
+				fetch: () => vi.fn().mockResolvedValue(new Response('{}', { status: 401 })),
+				status: 401
+			},
+			{
+				name: 'on an API that cannot be reached',
+				fetch: () => vi.fn().mockRejectedValue(new TypeError('fetch failed')),
+				status: 502
+			}
+		];
+
+		for (const { name, fetch, status } of tests) {
+			it(name, async () => {
+				freshTokens.mockResolvedValue(session('a'));
+				sessionCookie.mockReturnValue('sealed-before');
+				sessionSetCookie.mockReturnValue(kept);
+				vi.stubGlobal('fetch', fetch());
+
+				const answer = await toApi(event('/api/v1/my/me'));
+				expect(answer.status).toBe(status);
+				expect(answer.headers.getSetCookie()).toEqual([kept]);
+				expect(sessionSetCookie).toHaveBeenCalledWith(
+					expect.anything(),
+					expect.any(URL),
+					'sealed-before'
+				);
+			});
+		}
+
+		it('and nothing when it is unchanged', async () => {
+			freshTokens.mockResolvedValue(session('a'));
+			sessionSetCookie.mockReturnValue(null);
+			vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+
+			const answer = await toApi(event('/api/v1/my/me'));
+			expect(answer.headers.getSetCookie()).toEqual([]);
+		});
 	});
 
 	it('reads public settings at the auth API, with nothing of the session', async () => {

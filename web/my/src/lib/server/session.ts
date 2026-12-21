@@ -49,6 +49,32 @@ export function clearTokens(cookies: Cookies, url: URL): void {
 	cookies.delete(session, options(secure, 0));
 }
 
+/** The session cookie as it stands, sealed: to tell later whether this request changed it. */
+export function sessionCookie(cookies: Cookies, url: URL): string | undefined {
+	return cookies.get(names(url).session);
+}
+
+/**
+ * The Set-Cookie that keeps what this request did to the session since it read `before`, or
+ * null when nothing changed. SvelteKit writes `cookies` only onto a response `resolve` made, and
+ * the API's paths are answered before it (hooks.server.ts): without this a renewed token is lost,
+ * the browser presents the refresh token it replaced, and the server, taking that for theft once
+ * the reuse grace is over, ends the whole family.
+ */
+export function sessionSetCookie(
+	cookies: Cookies,
+	url: URL,
+	before: string | undefined
+): string | null {
+	const { session, secure } = names(url);
+	const after = cookies.get(session);
+	if (after === before) return null;
+
+	return after
+		? cookies.serialize(session, after, options(secure, SESSION_SECONDS))
+		: cookies.serialize(session, '', options(secure, 0));
+}
+
 export function writePending(cookies: Cookies, url: URL, pending: Pending): void {
 	const { signIn, secure } = names(url);
 	cookies.set(signIn, seal(sessionKey(), signIn, pending), options(secure, SIGN_IN_SECONDS));

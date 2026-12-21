@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { API_URL, AUTH_API_URL } from '$app/env/private';
-import { freshTokens } from './session';
+import { freshTokens, sessionCookie, sessionSetCookie } from './session';
 
 /**
  * The paths the browser calls on this app's own origin, which this server passes on: the my API,
@@ -118,6 +118,19 @@ export async function toApi(event: RequestEvent): Promise<Response> {
 	if (!fromThisApp(request, url)) {
 		return problem(403, 'csrf_failed', 'This request did not come from this site.');
 	}
+
+	// Answered here, not by resolve, so SvelteKit writes no cookie onto it:
+	// a session renewed or ended on the way is sent back by hand.
+	const before = sessionCookie(event.cookies, url);
+	const answer = await toMyApi(event);
+	const kept = sessionSetCookie(event.cookies, url, before);
+	if (kept) answer.headers.append('set-cookie', kept);
+	return answer;
+}
+
+/** The my API, with the session's token: renewed when it is about to end, and once more if refused. */
+async function toMyApi(event: RequestEvent): Promise<Response> {
+	const { request } = event;
 
 	const tokens = await freshTokens(event);
 	if (!tokens) return problem(401, 'signed_out', 'Sign in again to continue.');
