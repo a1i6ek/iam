@@ -15,15 +15,16 @@
 
 	const rows = $derived<Row[]>(languages.map((language) => ({ ...language, id: language.code })));
 
-	const columns = $derived<Column[]>([
-		{ key: 'language', label: 'Language', min: '14rem', grow: true },
-		{ key: 'code', label: 'Code', min: '7rem' },
+	const columns = $derived<Column<Language>[]>([
+		{ key: 'language', label: 'Language', min: '14rem', grow: true, cell: languageCell },
+		{ key: 'code', label: 'Code', min: '7rem', cell: codeCell },
 		{
 			key: 'translated',
 			label: 'Translated',
-			min: '18rem'
+			min: '18rem',
+			cell: translatedCell
 		},
-		{ key: 'status', label: 'Status', min: '11rem' }
+		{ key: 'status', label: 'Status', min: '11rem', cell: statusCell }
 	]);
 
 	function appName(app: LocaleApp): string {
@@ -31,59 +32,51 @@
 	}
 </script>
 
-<DataTable {columns} {rows} {empty} onOpen={(row) => onOpen(row)} label={(row) => row.name}>
-	{#snippet row(language)}
-		<td>
-			<span class="names">
-				<strong lang={language.code}>{language.native_name}</strong>
-				<span class="english">{language.name}</span>
-			</span>
-		</td>
+{#snippet languageCell(language: Language)}
+	<span class="names">
+		<strong lang={language.code}>{language.native_name}</strong>
+		<span class="english">{language.name}</span>
+	</span>
+{/snippet}
 
-		<td><Code tone="quiet">{language.code}</Code></td>
+{#snippet codeCell(language: Language)}
+	<Code tone="quiet">{language.code}</Code>
+{/snippet}
 
-		<td>
-			<span class="bars">
-				{#each apps as app (app)}
-					{@const percent = language.coverage[app] ?? 0}
-					{@const missing = language.missing[app] ?? 0}
-					<Tooltip
-						label={missing > 0
-							? `${appName(app)} · ${missing} missing`
-							: `${appName(app)} · Complete`}
-					>
-						{#snippet children(trigger)}
-							<span class="bar" {...trigger()}>
-								<span class="track">
-									<span
-										class="fill"
-										class:whole={percent === 100}
-										style="
+{#snippet translatedCell(language: Language)}
+	<span class="bars">
+		{#each apps as app (app)}
+			{@const percent = language.coverage[app] ?? 0}
+			{@const missing = language.missing[app] ?? 0}
+			<Tooltip
+				label={missing > 0 ? `${appName(app)} · ${missing} missing` : `${appName(app)} · Complete`}
+			>
+				{#snippet children(trigger)}
+					<span class="bar" {...trigger()}>
+						<span class="track">
+							<span class="fill" class:whole={percent === 100} style:--filled="{percent}%"></span>
+						</span>
+						<span class="percent">{percent}%</span>
+					</span>
+				{/snippet}
+			</Tooltip>
+		{/each}
+	</span>
+{/snippet}
 
---filled: {percent}%"
-									></span>
-								</span>
-								<span class="percent">{percent}%</span>
-							</span>
-						{/snippet}
-					</Tooltip>
-				{/each}
-			</span>
-		</td>
+{#snippet statusCell(language: Language)}
+	<span class="status">
+		{#if language.is_default}
+			<Tag tone="info" strong>default</Tag>
+		{:else if language.is_enabled}
+			<Badge tone="success">offered</Badge>
+		{:else}
+			<Badge>off</Badge>
+		{/if}
+	</span>
+{/snippet}
 
-		<td>
-			<span class="status">
-				{#if language.is_default}
-					<Tag tone="info" strong>default</Tag>
-				{:else if language.is_enabled}
-					<Badge tone="success">offered</Badge>
-				{:else}
-					<Badge>off</Badge>
-				{/if}
-			</span>
-		</td>
-	{/snippet}
-</DataTable>
+<DataTable {columns} {rows} {empty} onOpen={(row) => onOpen(row)} label={(row) => row.name} />
 
 <style>
 	.names {

@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import { COOKIES } from '#lib/brand.js';
+	import { ADMIN_DEPENDENCY } from '#lib/constants.js';
+	import { rememberChoice } from '#lib/utils/cookies.js';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import { provideShell } from '#lib/state/shell.svelte.js';
@@ -11,6 +15,17 @@
 		untrack(() => data.sidebar),
 		untrack(() => data.closedGroups)
 	);
+
+	// The server writes times in the zone the browser last told it. A browser
+	// it has not heard from, or one moved to another zone, tells it once and
+	// has the page's times written again.
+	$effect(() => {
+		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		if (!zone || untrack(() => data.timeZone) === zone) return;
+
+		rememberChoice(COOKIES.timeZone, zone);
+		void invalidate(ADMIN_DEPENDENCY);
+	});
 </script>
 
 <div class="shell" class:mini={shell.collapsed}>

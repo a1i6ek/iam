@@ -1,18 +1,27 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Application, SocialKind, UserField, UserRecord } from '#lib/api/index.js';
-	import { Badge, Code, type Column, DataTable, Tag, Tooltip } from '#lib/components/ui/index.js';
-	import { markFor as providerMark } from '#lib/components/social/providers.js';
-	import FieldValue from './FieldValue.svelte';
+	import type { Application, UserRecord } from '#lib/api/index.js';
+	import {
+		Badge,
+		CellText,
+		Code,
+		type Column,
+		CopyButton,
+		DataTable,
+		firstFew,
+		shortId,
+		Tag,
+		Time,
+		Tooltip
+	} from '#lib/components/ui/index.js';
 	import { identifierOf } from '#lib/utils/format.js';
-	import { valueOf } from './fields';
+	import { nameOf } from './table';
 
 	type Props = {
 		empty?: string;
 		emptyHint?: string;
 		emptyAction?: Snippet;
 		users: UserRecord[];
-		fields: UserField[];
 		applications: Application[];
 		onOpen: (user: UserRecord) => void;
 		selected?: string[];
@@ -21,7 +30,6 @@
 
 	let {
 		users,
-		fields,
 		applications,
 		onOpen,
 		selected,
@@ -33,27 +41,115 @@
 
 	const appNames = $derived(new Map(applications.map((app) => [app.id, app.name])));
 
-	const columns = $derived<Column[]>([
-		{ key: 'id', label: 'ID', min: '10rem' },
-		{ key: 'status', label: 'Status', min: '7rem' },
-		...fields.map((field) => ({
-			key: field.name,
-			label: field.label || field.name,
-			min: field.type === 'email' ? '13rem' : field.type === 'bool' ? '8rem' : '9rem',
-			grow: field.type === 'email'
-		})),
-		{ key: 'roles', label: 'Roles', min: '10rem' },
-		{ key: 'signs_in_with', label: 'Signs in with', min: '9rem' }
-	]);
+	/* Only what tells people apart and says where they stand; every field,
+	   way in and session is in the user's details, a click away. */
+	const columns: Column<UserRecord>[] = [
+		{ key: 'user', label: 'User', min: '14rem', grow: true, cell: userCell },
+		{ key: 'email', label: 'Email', min: '14rem', cell: emailCell },
+		{ key: 'phone', label: 'Phone', min: '10rem', cell: phoneCell },
+		{ key: 'status', label: 'Status', min: '7rem', cell: statusCell },
+		{ key: 'roles', label: 'Roles', min: '10rem', hideBelow: '64rem', cell: rolesCell },
+		{
+			key: 'last_login_at',
+			label: 'Last sign-in',
+			min: '8rem',
+			hideBelow: '80rem',
+			cell: lastLoginAtCell
+		},
+		{ key: 'id', label: 'ID', min: '9rem', hideBelow: '80rem', cell: idCell }
+	];
 
-	function markFor(kind: SocialKind) {
-		return providerMark(kind);
-	}
-
-	function shortId(id: string): string {
-		return id.replace(/-/g, '').slice(0, 15);
+	function roleName(role: UserRecord['roles'][number]): string {
+		const app = role.application_id ? (appNames.get(role.application_id) ?? '?') : '';
+		return app ? `${app} / ${role.name}` : role.name;
 	}
 </script>
+
+{#snippet proved(proof: boolean, what: string)}
+	<Tooltip label={proof ? `${what} verified` : `${what} not verified`}>
+		{#snippet children(trigger)}
+			<i
+				{...trigger()}
+				class={['proof', proof ? 'ri-checkbox-circle-fill yes' : 'ri-error-warning-line no']}
+				role="img"
+				aria-label={proof ? 'Verified' : 'Not verified'}
+			></i>
+		{/snippet}
+	</Tooltip>
+{/snippet}
+
+{#snippet userCell(user: UserRecord)}
+	<CellText title={nameOf(user)} detail={user.username ? `@${user.username}` : undefined} />
+{/snippet}
+
+{#snippet emailCell(user: UserRecord)}
+	{#if user.email}
+		<span class="contact">
+			<span class="value" title={user.email}>{user.email}</span>
+			{@render proved(user.is_email_verified, 'Email')}
+		</span>
+	{:else}
+		<span class="none">None</span>
+	{/if}
+{/snippet}
+
+{#snippet phoneCell(user: UserRecord)}
+	{#if user.phone}
+		<span class="contact">
+			<span class="value number">{user.phone}</span>
+			{@render proved(user.is_phone_verified, 'Phone')}
+		</span>
+	{:else}
+		<span class="none">None</span>
+	{/if}
+{/snippet}
+
+{#snippet statusCell(user: UserRecord)}
+	{#if user.is_blocked}
+		<Tag tone="danger" dot>Blocked</Tag>
+	{:else if user.is_active}
+		<Tag tone="success" dot>Active</Tag>
+	{:else}
+		<Tag tone="neutral" dot>Inactive</Tag>
+	{/if}
+{/snippet}
+
+{#snippet rolesCell(user: UserRecord)}
+	{@const roles = firstFew(user.roles ?? [])}
+	{#if roles.shown.length > 0}
+		<span class="roles">
+			{#each roles.shown as role (role.id)}
+				<Badge>{roleName(role)}</Badge>
+			{/each}
+			{#if roles.more.length > 0}
+				<Tooltip label={roles.more.map(roleName).join(', ')}>
+					{#snippet children(trigger)}
+						<span class="more" {...trigger()}>+{roles.more.length}</span>
+					{/snippet}
+				</Tooltip>
+			{/if}
+		</span>
+	{:else}
+		<span class="none">None</span>
+	{/if}
+{/snippet}
+
+{#snippet lastLoginAtCell(user: UserRecord)}
+	{#if user.last_login_at}
+		<Time value={user.last_login_at} relative />
+	{:else}
+		<span class="none">Never</span>
+	{/if}
+{/snippet}
+
+{#snippet idCell(user: UserRecord)}
+	<!-- Copying the ID is not opening the user. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<span class="id" onclick={(event) => event.stopPropagation()}>
+		<Code tone="quiet" title={user.id}>{shortId(user.id)}</Code>
+		<CopyButton value={user.id} label={`${identifierOf(user)}'s ID`} />
+	</span>
+{/snippet}
 
 <DataTable
 	{columns}
@@ -62,117 +158,60 @@
 	{emptyHint}
 	{emptyAction}
 	{onOpen}
-	label={(user) => `Edit ${identifierOf(user)}`}
+	label={(user) => `Open ${identifierOf(user)}`}
 	{selected}
 	{onSelect}
->
-	{#snippet row(user)}
-		<td><Code title={user.id}>{shortId(user.id)}</Code></td>
-
-		<td>
-			{#if user.is_blocked}
-				<Tag tone="danger" dot>Blocked</Tag>
-			{:else if user.is_active}
-				<Tag tone="success" dot>Active</Tag>
-			{:else}
-				<Tag tone="neutral" dot>Inactive</Tag>
-			{/if}
-		</td>
-
-		{#each fields as field (field.name)}
-			<td><FieldValue type={field.type} value={valueOf(user, field)} /></td>
-		{/each}
-
-		<td>
-			<span class="roles">
-				{#each user.roles ?? [] as role (role.id)}
-					<Badge>
-						{#if role.application_id}
-							<span class="app">{appNames.get(role.application_id) ?? '?'}</span>
-						{/if}
-						{role.name}
-					</Badge>
-				{:else}
-					<span class="empty">N/A</span>
-				{/each}
-			</span>
-		</td>
-
-		<td>
-			<span class="ways">
-				{#each user.social_accounts ?? [] as account (account.id)}
-					{@const mark = markFor(account.kind)}
-					<Tooltip label="{account.provider} · {account.email || 'no address'}">
-						{#snippet children(trigger)}
-							<span class="way" {...trigger()}>
-								<i class={mark} aria-hidden="true"></i>
-							</span>
-						{/snippet}
-					</Tooltip>
-				{/each}
-
-				{#if user.has_password}
-					<Tooltip label="Signs in with a password">
-						{#snippet children(trigger)}
-							<span class="way" {...trigger()}
-								><i class="ri-key-2-line" aria-hidden="true"></i></span
-							>
-						{/snippet}
-					</Tooltip>
-				{/if}
-
-				{#if user.phone}
-					<Tooltip label="Signs in with a code sent to {user.phone}">
-						{#snippet children(trigger)}
-							<span class="way" {...trigger()}
-								><i class="ri-smartphone-line" aria-hidden="true"></i></span
-							>
-						{/snippet}
-					</Tooltip>
-				{/if}
-
-				{#if !user.has_password && !user.phone && (user.social_accounts ?? []).length === 0}
-					<span class="empty">N/A</span>
-				{/if}
-			</span>
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
-	.ways {
+	.contact {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
+		max-width: 18rem;
 	}
 
-	.way {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 26px;
-		height: 26px;
-		border: 1px solid var(--color-secondary-alt);
-		border-radius: var(--radius-lg);
-		color: var(--color-text-hint);
+	.value {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.number {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.proof {
+		flex: none;
+		font-size: var(--icon-md);
+		line-height: 1;
+	}
+
+	.yes {
+		color: var(--ds-icon-success);
+	}
+
+	.no {
+		color: var(--ds-icon-subtlest);
 	}
 
 	.roles {
 		display: inline-flex;
+		align-items: center;
 		gap: var(--space-1);
 	}
 
-	.app {
-		margin-right: var(--nudge-4);
-		opacity: 0.65;
+	.more {
+		color: var(--color-text-hint);
+		font-weight: var(--font-weight-semibold);
 	}
 
-	.app::after {
-		content: ' /';
-	}
-
-	.empty {
+	.none {
 		color: var(--color-text-disabled);
-		font-size: var(--font-size-md);
+	}
+
+	.id {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
 	}
 </style>

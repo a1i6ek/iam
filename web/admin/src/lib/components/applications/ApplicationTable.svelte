@@ -8,9 +8,9 @@
 		type Column,
 		CopyButton,
 		DataTable,
-		Tag
+		Tag,
+		Time
 	} from '#lib/components/ui/index.js';
-	import { formatDateTime, formatRelative } from '#lib/utils/format.js';
 	import ApplicationMark from './ApplicationMark.svelte';
 	import { BUILT_IN, profiles } from './applications';
 
@@ -34,14 +34,52 @@
 		emptyAction
 	}: Props = $props();
 
-	const columns: Column[] = [
-		{ key: 'name', label: 'Application', min: '16rem', grow: true },
-		{ key: 'type', label: 'Type', min: '10rem' },
-		{ key: 'client_id', label: 'Client ID', min: '15rem' },
-		{ key: 'last_used_at', label: 'Last used', min: '8rem' },
-		{ key: 'status', label: 'Status', min: '7rem' }
+	const columns: Column<Application>[] = [
+		{ key: 'name', label: 'Application', min: '16rem', grow: true, cell: nameCell },
+		{ key: 'type', label: 'Type', min: '10rem', cell: typeCell },
+		{ key: 'client_id', label: 'Client ID', min: '15rem', cell: clientIdCell },
+		{ key: 'last_used_at', label: 'Last used', min: '8rem', cell: lastUsedAtCell },
+		{ key: 'status', label: 'Status', min: '7rem', cell: statusCell }
 	];
 </script>
+
+{#snippet nameCell(application: Application)}
+	<span class="identity">
+		<ApplicationMark {application} />
+		<CellText title={application.name} detail={application.description || undefined}>
+			{#if BUILT_IN.has(application.client_id)}
+				<Badge>Built-in</Badge>
+			{/if}
+		</CellText>
+	</span>
+{/snippet}
+
+{#snippet typeCell(application: Application)}
+	<span class="type">{profiles[application.profile].label}</span>
+{/snippet}
+
+{#snippet clientIdCell(application: Application)}
+	<!-- Copying the ID is not opening the application. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<span class="client" onclick={(event) => event.stopPropagation()}>
+		<Code tone="quiet" truncate title={application.client_id}>{application.client_id}</Code>
+		<CopyButton value={application.client_id} label={`${application.name}'s client ID`} />
+	</span>
+{/snippet}
+
+{#snippet lastUsedAtCell(application: Application)}
+	{#if application.last_used_at}
+		<Time value={application.last_used_at} relative />
+	{:else}
+		<span class="never">Never</span>
+	{/if}
+{/snippet}
+
+{#snippet statusCell(application: Application)}
+	<Tag tone={application.is_enabled ? 'success' : 'neutral'} dot>
+		{application.is_enabled ? 'Enabled' : 'Disabled'}
+	</Tag>
+{/snippet}
 
 <DataTable
 	{columns}
@@ -54,49 +92,7 @@
 	canSelect={(application) => !BUILT_IN.has(application.client_id)}
 	{selected}
 	{onSelect}
->
-	{#snippet row(application)}
-		<td>
-			<span class="identity">
-				<ApplicationMark {application} />
-				<CellText title={application.name} detail={application.description || undefined}>
-					{#if BUILT_IN.has(application.client_id)}
-						<Badge>Built-in</Badge>
-					{/if}
-				</CellText>
-			</span>
-		</td>
-
-		<td>
-			<span class="type">{profiles[application.profile].label}</span>
-		</td>
-
-		<td>
-			<!-- Copying the ID is not opening the application. -->
-			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-			<span class="client" onclick={(event) => event.stopPropagation()}>
-				<Code tone="quiet" truncate title={application.client_id}>{application.client_id}</Code>
-				<CopyButton value={application.client_id} label={`${application.name}'s client ID`} />
-			</span>
-		</td>
-
-		<td>
-			{#if application.last_used_at}
-				<span class="when" title={formatDateTime(application.last_used_at)}>
-					{formatRelative(application.last_used_at)}
-				</span>
-			{:else}
-				<span class="never">Never</span>
-			{/if}
-		</td>
-
-		<td>
-			<Tag tone={application.is_enabled ? 'success' : 'neutral'} dot>
-				{application.is_enabled ? 'Enabled' : 'Disabled'}
-			</Tag>
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
 	.identity {
@@ -121,11 +117,6 @@
 		align-items: center;
 		gap: var(--space-1);
 		max-width: 15rem;
-	}
-
-	.when {
-		color: var(--color-text);
-		white-space: nowrap;
 	}
 
 	.never {

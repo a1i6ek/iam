@@ -5,7 +5,7 @@
 	import type { Column } from './table';
 
 	type Props = {
-		columns: Column[];
+		columns: Column<Row>[];
 		rows: Row[];
 		/** What the table says with no rows: that nothing exists yet, or that
 		    nothing matches what is searched for. */
@@ -14,7 +14,6 @@
 		emptyHint?: string;
 		/** The next step: make the first one, or clear the search. */
 		emptyAction?: Snippet;
-		row: Snippet<[Row]>;
 		onOpen?: (row: Row) => void;
 		label?: (row: Row) => string;
 		selected?: string[];
@@ -29,7 +28,6 @@
 		empty,
 		emptyHint,
 		emptyAction,
-		row,
 		onOpen,
 		label,
 		selected,
@@ -82,35 +80,9 @@
 		return () => observer.disconnect();
 	});
 
-	/* The cells come from the caller's snippet. Each is told its column's name,
-	   which the narrow layout shows beside the value, and every part keeps its
-	   table role, which a layout that is not a grid would otherwise drop. */
-	$effect(() => {
-		const labels = columns.map((column) => (column.hideLabel ? '' : (column.label ?? '')));
-		void rows.length;
-		if (!table) return;
-
-		table.setAttribute('role', 'table');
-		for (const group of table.querySelectorAll(':scope > thead, :scope > tbody')) {
-			group.setAttribute('role', 'rowgroup');
-		}
-		for (const line of table.querySelectorAll(':scope > * > tr')) {
-			line.setAttribute('role', 'row');
-		}
-		for (const head of table.querySelectorAll(':scope > thead th')) {
-			head.setAttribute('role', 'columnheader');
-		}
-		for (const line of table.querySelectorAll(':scope > tbody > tr')) {
-			let index = 0;
-			for (const cell of line.children) {
-				cell.setAttribute('role', 'cell');
-				if (cell.classList.contains('tick') || cell.classList.contains('pin')) continue;
-				(cell as HTMLElement).dataset.label = labels[index] ?? '';
-				index += 1;
-			}
-		}
-		measure();
-	});
+	function labelOf(column: Column<Row>): string {
+		return column.hideLabel ? '' : (column.label ?? '');
+	}
 </script>
 
 <div
@@ -121,12 +93,17 @@
 	class:more-after={moreAfter}
 >
 	<div class="scroller" bind:this={scroller} onscroll={measure}>
-		<table bind:this={table}>
+		<!-- Every part keeps its table role, which the narrow layout, not a grid,
+		     would otherwise drop. -->
+		<!-- svelte-ignore a11y_no_redundant_roles -->
+		<table bind:this={table} role="table">
 			{#if heading}
-				<thead>
-					<tr>
+				<!-- svelte-ignore a11y_no_redundant_roles -->
+				<thead role="rowgroup">
+					<!-- svelte-ignore a11y_no_redundant_roles -->
+					<tr role="row">
 						{#if selectable}
-							<th class="tick">
+							<th class="tick" role="columnheader">
 								<Checkbox checked={headerState} onChange={tickAll} label="Select every row" />
 							</th>
 						{/if}
@@ -134,9 +111,11 @@
 						{#each columns as column (column.key)}
 							<th
 								scope="col"
+								role="columnheader"
 								style:min-width={column.min}
 								class:end={column.align === 'end'}
 								class:grow={column.grow}
+								data-hide-below={column.hideBelow}
 							>
 								{#if column.hideLabel}
 									<span class="sr-only">{column.label}</span>
@@ -146,21 +125,24 @@
 							</th>
 						{/each}
 						{#if onOpen}
-							<th class="pin"><span class="sr-only">Open</span></th>
+							<th class="pin" role="columnheader"><span class="sr-only">Open</span></th>
 						{/if}
 					</tr>
 				</thead>
 			{/if}
 
-			<tbody>
+			<!-- svelte-ignore a11y_no_redundant_roles -->
+			<tbody role="rowgroup">
 				{#each rows as item (item.id)}
+					<!-- svelte-ignore a11y_no_redundant_roles -->
 					<tr
+						role="row"
 						class:clickable={onOpen !== undefined}
 						class:selected={ticked.has(item.id)}
 						onclick={() => onOpen?.(item)}
 					>
 						{#if selectable}
-							<td class="tick" onclick={(event) => event.stopPropagation()}>
+							<td class="tick" role="cell" onclick={(event) => event.stopPropagation()}>
 								<Checkbox
 									checked={ticked.has(item.id)}
 									onChange={(checked) => tick(item.id, checked)}
@@ -170,10 +152,19 @@
 							</td>
 						{/if}
 
-						{@render row(item)}
+						{#each columns as column (column.key)}
+							<td
+								role="cell"
+								class:end={column.align === 'end'}
+								data-label={labelOf(column)}
+								data-hide-below={column.hideBelow}
+							>
+								{@render column.cell(item)}
+							</td>
+						{/each}
 
 						{#if onOpen}
-							<td class="pin">
+							<td class="pin" role="cell">
 								<IconButton
 									icon="ri-arrow-right-s-line"
 									label={label?.(item) ?? 'Open'}
@@ -255,10 +246,8 @@
 		font-size: var(--font-size-md);
 	}
 
-	/* The cells of a row come from the caller's snippet and carry its scope,
-	   so every rule that reaches a td says so with :global, anchored here. */
 	th,
-	table :global(td) {
+	td {
 		padding: 0 var(--space-3);
 		text-align: left;
 		vertical-align: middle;
@@ -266,12 +255,12 @@
 	}
 
 	th:first-child,
-	table :global(td:first-child) {
+	td:first-child {
 		padding-left: var(--space-4);
 	}
 
 	th:last-child,
-	table :global(td:last-child) {
+	td:last-child {
 		padding-right: var(--space-4);
 	}
 
@@ -289,7 +278,7 @@
 	}
 
 	th.end,
-	table :global(td.end) {
+	td.end {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
 	}
@@ -301,7 +290,7 @@
 		--row-tint: transparent;
 	}
 
-	table :global(td) {
+	td {
 		height: 48px;
 		padding-top: var(--space-1);
 		padding-bottom: var(--space-1);
@@ -311,7 +300,7 @@
 		transition: background-color var(--speed-fast);
 	}
 
-	table :global(tbody tr:last-child td) {
+	tbody tr:last-child td {
 		border-bottom: none;
 	}
 
@@ -332,7 +321,7 @@
 	}
 
 	/* A selected row is marked at its edge too, not by its tint alone. */
-	tr.selected > :global(td:first-child) {
+	tr.selected > td:first-child {
 		box-shadow: inset var(--ds-border-width-selected) 0 0 var(--ds-border-selected);
 	}
 
@@ -434,6 +423,22 @@
 		font-size: var(--icon-lg);
 	}
 
+	/* ------------------------------------- columns that step aside */
+
+	@container data-table (max-width: 80rem) {
+		th[data-hide-below='80rem'],
+		td[data-hide-below='80rem'] {
+			display: none;
+		}
+	}
+
+	@container data-table (max-width: 64rem) {
+		th[data-hide-below='64rem'],
+		td[data-hide-below='64rem'] {
+			display: none;
+		}
+	}
+
 	/* -------------------------------------------------- narrow: cards */
 
 	@container data-table (max-width: 40rem) {
@@ -505,9 +510,9 @@
 			box-shadow: inset var(--ds-border-width-selected) 0 0 var(--ds-border-selected);
 		}
 
-		table :global(td),
-		table :global(td:first-child),
-		table :global(td:last-child) {
+		td,
+		td:first-child,
+		td:last-child {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
@@ -523,7 +528,7 @@
 			overflow-wrap: anywhere;
 		}
 
-		table :global(td)::before {
+		td::before {
 			flex: none;
 			max-width: 45%;
 			color: var(--ds-text-subtle);
@@ -533,11 +538,11 @@
 			content: attr(data-label);
 		}
 
-		table :global(td[data-label=''])::before {
+		td[data-label='']::before {
 			display: none;
 		}
 
-		table :global(td[data-label='']) {
+		td[data-label=''] {
 			justify-content: flex-start;
 		}
 
@@ -573,7 +578,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		table :global(td),
+		td,
 		.pin :global(.control) {
 			transition: none;
 		}

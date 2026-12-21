@@ -24,6 +24,8 @@ type SessionQuery struct {
 type ActiveSession struct {
 	model.UserSession
 	Email     string
+	Phone     string
+	Username  string
 	FirstName string
 	LastName  string
 }
@@ -31,7 +33,7 @@ type ActiveSession struct {
 func (s *Store) ActiveSessions(ctx context.Context, q SessionQuery, now time.Time) ([]ActiveSession, error) {
 	query := s.db.WithContext(ctx).
 		Table("user_sessions").
-		Select("user_sessions.*, users.email, users.first_name, users.last_name").
+		Select("user_sessions.*, users.email, users.phone, users.username, users.first_name, users.last_name").
 		Joins("JOIN users ON users.id = user_sessions.user_id").
 		Where("user_sessions.revoked_at IS NULL AND user_sessions.expires_at > ?", now)
 

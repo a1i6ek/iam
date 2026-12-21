@@ -33,16 +33,65 @@
 		emptyAction
 	}: Props = $props();
 
-	const columns: Column[] = [
-		{ key: 'name', label: 'API', min: '16rem', grow: true },
-		{ key: 'identifier', label: 'Identifier', min: '16rem' },
-		{ key: 'scopes', label: 'Scopes', min: '14rem' },
-		{ key: 'access', label: 'Access', min: '9rem' },
-		{ key: 'applications', label: 'Applications', min: '8rem', align: 'end' }
+	const columns: Column<API>[] = [
+		{ key: 'name', label: 'API', min: '16rem', grow: true, cell: nameCell },
+		{ key: 'identifier', label: 'Identifier', min: '16rem', cell: identifierCell },
+		{ key: 'scopes', label: 'Scopes', min: '14rem', cell: scopesCell },
+		{ key: 'access', label: 'Access', min: '9rem', cell: accessCell },
+		{
+			key: 'applications',
+			label: 'Applications',
+			min: '8rem',
+			align: 'end',
+			cell: applicationsCell
+		}
 	];
 
 	const SHOWN = 2;
 </script>
+
+{#snippet nameCell(api: API)}
+	<span class="identity">
+		<Thumb icon={apiIcon(api)} size="xs" />
+		<CellText title={api.name} detail={api.description || undefined}>
+			{#if api.system}
+				<Badge>Built-in</Badge>
+			{/if}
+		</CellText>
+	</span>
+{/snippet}
+
+{#snippet identifierCell(api: API)}
+	<!-- Copying the identifier is not opening the API. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<span class="identifier" onclick={(event) => event.stopPropagation()}>
+		<Code tone="quiet" truncate title={api.identifier}>{api.identifier}</Code>
+		<CopyButton value={api.identifier} label={`${api.name}'s identifier`} />
+	</span>
+{/snippet}
+
+{#snippet scopesCell(api: API)}
+	<span class="scopes">
+		{#each api.scopes.slice(0, SHOWN) as scope (scope.id)}
+			<Tag small mono>{scope.name}</Tag>
+		{:else}
+			<span class="muted">None</span>
+		{/each}
+		{#if api.scopes.length > SHOWN}
+			<span class="muted">+{api.scopes.length - SHOWN}</span>
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet accessCell(api: API)}
+	<Tag tone={api.enforce_roles ? 'success' : 'neutral'} dot>
+		{api.enforce_roles ? 'By roles' : 'By application'}
+	</Tag>
+{/snippet}
+
+{#snippet applicationsCell(api: API)}
+	<span class="count">{api.application_count}</span>
+{/snippet}
 
 <DataTable
 	{columns}
@@ -54,50 +103,7 @@
 	label={(api) => `Open ${api.name}`}
 	{selected}
 	{onSelect}
->
-	{#snippet row(api)}
-		<td>
-			<span class="identity">
-				<Thumb icon={apiIcon(api)} size="xs" />
-				<CellText title={api.name} detail={api.description || undefined}>
-					{#if api.system}
-						<Badge>Built-in</Badge>
-					{/if}
-				</CellText>
-			</span>
-		</td>
-
-		<td>
-			<!-- Copying the identifier is not opening the API. -->
-			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-			<span class="identifier" onclick={(event) => event.stopPropagation()}>
-				<Code tone="quiet" truncate title={api.identifier}>{api.identifier}</Code>
-				<CopyButton value={api.identifier} label={`${api.name}'s identifier`} />
-			</span>
-		</td>
-
-		<td>
-			<span class="scopes">
-				{#each api.scopes.slice(0, SHOWN) as scope (scope.id)}
-					<Tag small mono>{scope.name}</Tag>
-				{:else}
-					<span class="muted">None</span>
-				{/each}
-				{#if api.scopes.length > SHOWN}
-					<span class="muted">+{api.scopes.length - SHOWN}</span>
-				{/if}
-			</span>
-		</td>
-
-		<td>
-			<Tag tone={api.enforce_roles ? 'success' : 'neutral'} dot>
-				{api.enforce_roles ? 'By roles' : 'By application'}
-			</Tag>
-		</td>
-
-		<td class="end"><span class="count">{api.application_count}</span></td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
 	.identity {

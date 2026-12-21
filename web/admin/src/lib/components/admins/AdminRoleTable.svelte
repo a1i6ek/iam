@@ -2,7 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { AdminRole } from '#lib/api/index.js';
-	import { Badge, Code, DataTable, Tag, type Column } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		CellText,
+		Code,
+		DataTable,
+		shortId,
+		Tag,
+		type Column
+	} from '#lib/components/ui/index.js';
 
 	type Props = {
 		empty?: string;
@@ -24,24 +32,55 @@
 		emptyAction
 	}: Props = $props();
 
-	const columns: Column[] = [
-		{ key: 'id', label: 'ID', min: '10rem' },
-		{ key: 'name', label: 'Name', min: '10rem' },
-		{ key: 'description', label: 'Description', min: '14rem', grow: true },
-		{ key: 'permissions', label: 'Permissions', min: '16rem' },
-		{ key: 'admins', label: 'Administrators', min: '8rem' }
+	const columns: Column<AdminRole>[] = [
+		{ key: 'name', label: 'Role', min: '16rem', grow: true, cell: nameCell },
+		{ key: 'permissions', label: 'Permissions', min: '16rem', cell: permissionsCell },
+		{ key: 'admins', label: 'Administrators', min: '8rem', align: 'end', cell: adminsCell },
+		{ key: 'id', label: 'ID', min: '7rem', hideBelow: '80rem', cell: idCell }
 	];
 
 	const SHOWN = 3;
-
-	function shortId(id: string): string {
-		return id.replace(/-/g, '').slice(0, 15);
-	}
 
 	function holders(role: AdminRole): string {
 		return `${resolve('/(panel)/admins')}?role=${role.id}`;
 	}
 </script>
+
+{#snippet nameCell(role: AdminRole)}
+	<CellText title={role.name} detail={role.description || undefined} mono>
+		{#if role.is_builtin}
+			<Badge tone="success">built in</Badge>
+		{/if}
+	</CellText>
+{/snippet}
+
+{#snippet permissionsCell(role: AdminRole)}
+	<span class="badges">
+		{#if role.is_builtin}
+			<Badge tone="success">everything</Badge>
+		{:else}
+			{#each role.permissions.slice(0, SHOWN) as permission (permission)}
+				<Tag small mono>{permission}</Tag>
+			{:else}
+				<span class="empty">none</span>
+			{/each}
+			{#if role.permissions.length > SHOWN}
+				<span class="more">+{role.permissions.length - SHOWN} more</span>
+			{/if}
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet adminsCell(role: AdminRole)}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+	<a class="count" href={holders(role)} onclick={(event) => event.stopPropagation()}>
+		{role.admin_count}
+	</a>
+{/snippet}
+
+{#snippet idCell(role: AdminRole)}
+	<Code tone="quiet" title={role.id}>{shortId(role.id)}</Code>
+{/snippet}
 
 <DataTable
 	{columns}
@@ -53,68 +92,9 @@
 	label={(role) => `Open ${role.name}`}
 	{selected}
 	{onSelect}
->
-	{#snippet row(role)}
-		<td><Code title={role.id}>{shortId(role.id)}</Code></td>
-
-		<td>
-			<span class="name">{role.name}</span>
-			{#if role.is_builtin}
-				<Badge tone="success">built in</Badge>
-			{/if}
-		</td>
-
-		<td>
-			{#if role.description}
-				<span class="text">{role.description}</span>
-			{:else}
-				<span class="empty">N/A</span>
-			{/if}
-		</td>
-
-		<td>
-			<span class="badges">
-				{#if role.is_builtin}
-					<Badge tone="success">everything</Badge>
-				{:else}
-					{#each role.permissions.slice(0, SHOWN) as permission (permission)}
-						<Tag small mono>{permission}</Tag>
-					{:else}
-						<span class="empty">none</span>
-					{/each}
-					{#if role.permissions.length > SHOWN}
-						<span class="more">+{role.permissions.length - SHOWN} more</span>
-					{/if}
-				{/if}
-			</span>
-		</td>
-
-		<td>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a class="count" href={holders(role)} onclick={(event) => event.stopPropagation()}>
-				{role.admin_count}
-			</a>
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
-	.name {
-		margin-right: var(--space-1);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.text {
-		display: inline-block;
-		max-width: 22rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		vertical-align: middle;
-		white-space: nowrap;
-	}
-
 	.badges {
 		display: inline-flex;
 		align-items: center;

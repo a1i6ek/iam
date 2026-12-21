@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { UserSessionRecord } from '#lib/api/index.js';
-	import { Button, DataTable, type Column } from '#lib/components/ui/index.js';
-	import { describeUserAgent, formatDateTime, formatRelative } from '#lib/utils/format.js';
+	import { Button, CellText, DataTable, Time, type Column } from '#lib/components/ui/index.js';
+	import { describeUserAgent } from '#lib/utils/format.js';
 
 	type Props = {
 		emptyHint?: string;
@@ -19,87 +19,99 @@
 	let { sessions, empty, onEnd, onSignOutUser, onUser, ending, emptyHint, emptyAction }: Props =
 		$props();
 
-	const actionsWidth = $derived(onSignOutUser ? '16rem' : '7rem');
-
-	const columns: Column[] = $derived([
-		...(onUser ? [{ key: 'user', label: 'User', min: '16rem', grow: true }] : []),
-		{ key: 'device', label: 'Device', min: '12rem', grow: !onUser },
-		{ key: 'ip', label: 'IP address', min: '8rem' },
-		{ key: 'signed_in', label: 'Signed in', min: '9rem' },
-		{ key: 'expires', label: 'Expires', min: '11rem' },
+	const columns = $derived<Column<UserSessionRecord>[]>([
+		...(onUser ? [{ key: 'user', label: 'User', min: '16rem', grow: true, cell: userCell }] : []),
+		{ key: 'device', label: 'Device', min: '13rem', grow: !onUser, cell: deviceCell },
+		{ key: 'signed_in', label: 'Signed in', min: '8rem', cell: signedInCell },
+		{ key: 'expires', label: 'Expires', min: '11rem', hideBelow: '64rem', cell: expiresCell },
 		...(onEnd
 			? [
 					{
 						key: 'actions',
 						label: 'Actions',
 						hideLabel: true,
-						min: actionsWidth,
-						align: 'end' as const
+						min: onSignOutUser ? '16rem' : '7rem',
+						align: 'end' as const,
+						cell: actionsCell
 					}
 				]
 			: [])
 	]);
+
+	/** A phone or a tablet, by what its browser says it runs on. */
+	function isMobile(agent: string): boolean {
+		return /iPhone|iPad|Android|Mobile/.test(agent);
+	}
 </script>
 
-<DataTable {columns} rows={sessions} {empty} {emptyHint} {emptyAction}>
-	{#snippet row(session)}
-		{#if onUser}
-			<td>
-				<button
-					type="button"
-					class="user"
-					title={`Only ${session.user.email}`}
-					onclick={() => onUser(session)}
-				>
-					<span class="email">{session.user.email}</span>
-					{#if session.user.name}<span class="name">{session.user.name}</span>{/if}
-				</button>
-			</td>
+{#snippet userCell(session: UserSessionRecord)}
+	<button
+		type="button"
+		class="user"
+		title={`Only ${session.user.identifier}'s sessions`}
+		onclick={() => onUser?.(session)}
+	>
+		<CellText
+			title={session.user.name || session.user.identifier}
+			detail={session.user.name ? session.user.identifier : undefined}
+		/>
+	</button>
+{/snippet}
+
+{#snippet deviceCell(session: UserSessionRecord)}
+	<span class="device">
+		<span class="icon">
+			<i
+				class={isMobile(session.user_agent) ? 'ri-smartphone-line' : 'ri-computer-line'}
+				aria-hidden="true"
+			></i>
+		</span>
+		<CellText
+			title={describeUserAgent(session.user_agent)}
+			detail={session.ip || 'Unknown address'}
+		/>
+	</span>
+{/snippet}
+
+{#snippet signedInCell(session: UserSessionRecord)}
+	<Time value={session.signed_in_at} relative />
+{/snippet}
+
+{#snippet expiresCell(session: UserSessionRecord)}
+	<span class="quiet"><Time value={session.expires_at} /></span>
+{/snippet}
+
+{#snippet actionsCell(session: UserSessionRecord)}
+	<span class="actions">
+		<Button
+			variant="subtle"
+			title="Sign this session out"
+			loading={ending === session.id}
+			onclick={() => onEnd?.(session)}
+		>
+			Sign out
+		</Button>
+		{#if onSignOutUser}
+			<Button
+				variant="subtle"
+				colorPalette="danger"
+				title={`End every session ${session.user.identifier} has and revoke their applications' tokens`}
+				onclick={() => onSignOutUser(session)}
+			>
+				<i class="ri-logout-box-r-line" aria-hidden="true"></i>
+				Sign out everywhere
+			</Button>
 		{/if}
+	</span>
+{/snippet}
 
-		<td>{describeUserAgent(session.user_agent)}</td>
-
-		<td><span class="mono">{session.ip || 'unknown'}</span></td>
-
-		<td>
-			<time datetime={session.signed_in_at} title={formatDateTime(session.signed_in_at)}>
-				{formatRelative(session.signed_in_at)}
-			</time>
-		</td>
-
-		<td><span class="mono">{formatDateTime(session.expires_at)}</span></td>
-
-		{#if onEnd}
-			<td class="actions">
-				<Button
-					variant="subtle"
-					title="Sign this session out"
-					loading={ending === session.id}
-					onclick={() => onEnd(session)}
-				>
-					Sign out
-				</Button>
-				{#if onSignOutUser}
-					<Button
-						variant="subtle"
-						colorPalette="danger"
-						title={`End every session ${session.user.email} has and revoke their applications' tokens`}
-						onclick={() => onSignOutUser(session)}
-					>
-						<i class="ri-logout-box-r-line" aria-hidden="true"></i>
-						Sign out everywhere
-					</Button>
-				{/if}
-			</td>
-		{/if}
-	{/snippet}
-</DataTable>
+<DataTable {columns} rows={sessions} {empty} {emptyHint} {emptyAction} />
 
 <style>
 	.user {
-		display: inline-flex;
-		flex-direction: column;
-		align-items: flex-start;
+		display: flex;
+		width: 100%;
+		min-width: 0;
 		padding: 0;
 		border: none;
 		background: none;
@@ -109,26 +121,47 @@
 		cursor: pointer;
 	}
 
-	.user:hover .email {
+	.user:hover :global(.title) {
 		text-decoration: underline;
 	}
 
-	.name {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
+	.user:focus-visible {
+		border-radius: var(--radius-sm);
+		outline: var(--ds-border-width-focused) solid var(--ds-border-focused);
+		outline-offset: var(--nudge-2);
 	}
 
-	.mono {
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
+	.device {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-width: 0;
+	}
+
+	.device > :global(.cell-text) {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.icon {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--radius-control-sm);
+		background: var(--color-field);
+		color: var(--color-text-hint);
+		font-size: var(--icon-md);
+	}
+
+	.quiet {
+		color: var(--color-text-hint);
 	}
 
 	.actions {
-		text-align: right;
-		white-space: nowrap;
-	}
-
-	.actions :global(button + button) {
-		margin-left: var(--space-1);
+		display: inline-flex;
+		gap: var(--space-1);
+		justify-content: flex-end;
 	}
 </style>

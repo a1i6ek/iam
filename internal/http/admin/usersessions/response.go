@@ -4,13 +4,18 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a1i6ek/iam/internal/model"
 	"github.com/a1i6ek/iam/internal/store"
 )
 
 type sessionUser struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
-	Name  string `json:"name"`
+	// Identifier names the account as the rest of the panel does: its
+	// address, else its number, else its @username, so one with no address
+	// is never blank.
+	Identifier string `json:"identifier"`
+	Name       string `json:"name"`
 }
 
 // sessionResponse is one session as the panel lists it.
@@ -35,7 +40,13 @@ func newSessionResponse(session store.ActiveSession) sessionResponse {
 		User: sessionUser{
 			ID:    session.UserID.String(),
 			Email: session.Email,
-			Name:  strings.TrimSpace(session.FirstName + " " + session.LastName),
+			Identifier: model.User{
+				Base:     model.Base{ID: session.UserID},
+				Email:    session.Email,
+				Phone:    session.Phone,
+				Username: session.Username,
+			}.Identifier(),
+			Name: strings.TrimSpace(session.FirstName + " " + session.LastName),
 		},
 		IP:         session.IP,
 		UserAgent:  session.UserAgent,

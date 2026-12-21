@@ -73,7 +73,7 @@
 		onSuccess: (result, user) => {
 			asking = false;
 			notify.success(
-				`${user.email} is signed out everywhere`,
+				`${user.identifier} is signed out everywhere`,
 				`${countOf(result.sessions, 'session')} ended, ${countOf(result.tokens, 'application token')} revoked.`
 			);
 			return queryClient.invalidateQueries({ queryKey: keys.sessions.all });
@@ -115,9 +115,9 @@
 	{#if data.user}
 		<FilterChip
 			title="Show everyone's sessions"
-			onclear={() => setSearchParams({ user: '', email: '' })}
+			onclear={() => setSearchParams({ user: '', who: '' })}
 		>
-			{`Only ${data.email || data.user}`}
+			{`Only ${data.who || data.user}`}
 		</FilterChip>
 	{/if}
 </Toolbar>
@@ -132,7 +132,7 @@
 			}
 		: undefined}
 	onUser={(session) =>
-		setSearchParams({ user: session.user.id, email: session.user.email, search: '' })}
+		setSearchParams({ user: session.user.id, who: session.user.identifier, search: '' })}
 	ending={end.isPending ? end.variables?.id : undefined}
 	empty={narrowed ? 'No session belongs to an address starting like that.' : 'Nobody is signed in.'}
 	emptyHint={narrowed
@@ -141,7 +141,7 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', user: '', email: '' })}>
+			<Button variant="subtle" onclick={() => setSearchParams({ search: '', user: '', who: '' })}>
 				Clear search and filters
 			</Button>
 		{/if}
@@ -158,7 +158,7 @@
 
 <ConfirmDialog
 	bind:open={asking}
-	title={`Sign ${confirming?.email ?? 'this user'} out everywhere?`}
+	title={`Sign ${confirming?.identifier ?? 'this user'} out everywhere?`}
 	description="Every browser they are signed in on is signed out, and every token their applications hold is revoked. They can sign in again."
 	tone="warning"
 	confirmLabel="Sign out everywhere"
