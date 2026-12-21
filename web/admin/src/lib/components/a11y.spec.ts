@@ -412,8 +412,8 @@ describe('the panel is usable without seeing it', () => {
 
 	it('a button', () => expectAccessible(Button, { children: text('Save') }));
 
-	it("an administrator's avatar, initials standing in for a picture", () =>
-		expectAccessible(Avatar, { name: 'Ada Lovelace' }));
+	it("an administrator's avatar, the default standing in for a picture", () =>
+		expectAccessible(Avatar, {}));
 
 	it('a token lifetime, a preset', () =>
 		expectAccessible(LifetimeField, { label: 'Access token', minutes: '10', maxMinutes: 60 }));

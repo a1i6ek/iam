@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onImageError } from '#lib/utils/image.js';
-	import { initials } from '#lib/utils/format.js';
 
 	type Props = {
 		user: { first_name: string; last_name: string; email: string; avatar?: string };
@@ -9,7 +8,7 @@
 
 	let { user, size = 'md' }: Props = $props();
 
-	// The picture that could not be shown, so its initials stand in for it.
+	// The picture that could not be shown, so the default stands in for it.
 	let failed = $state('');
 
 	const picture = $derived(
@@ -19,12 +18,17 @@
 	);
 </script>
 
-<!-- The person's picture where they have one, else their initials. -->
-<span class={['avatar', size]} aria-hidden="true">
+<!-- The person's picture where they have one, else the default every large
+     site shows: a head and shoulders in grey, the same for everyone, so no
+     colour or letter seems to say something about them. -->
+<span class={['avatar', size]} class:unset={!picture} aria-hidden="true">
 	{#if picture}
 		<img src={picture} alt="" {@attach onImageError(() => (failed = user.avatar ?? ''))} />
 	{:else}
-		{initials(user)}
+		<svg viewBox="0 0 40 40" fill="currentcolor">
+			<circle cx="20" cy="15" r="7.5" />
+			<path d="M5 40c0-8.3 6.7-14 15-14s15 5.7 15 14z" />
+		</svg>
 	{/if}
 </span>
 
@@ -35,12 +39,15 @@
 		flex-shrink: 0;
 		overflow: hidden;
 		border-radius: 50%;
-		background: var(--color-accent);
-		color: var(--color-accent-text);
-		font-weight: var(--font-weight-semibold);
 	}
 
-	img {
+	.unset {
+		background: var(--vk-avatar-fill);
+		color: var(--vk-avatar-figure);
+	}
+
+	img,
+	svg {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -49,18 +56,15 @@
 	.md {
 		width: 32px;
 		height: 32px;
-		font-size: var(--font-size-sm);
 	}
 
 	.lg {
 		width: 48px;
 		height: 48px;
-		font-size: var(--font-size-lg);
 	}
 
 	.xl {
 		width: 56px;
 		height: 56px;
-		font-size: var(--font-size-xl);
 	}
 </style>

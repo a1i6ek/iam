@@ -116,9 +116,9 @@
 </script>
 
 <!-- The profile's avatar, which opens what can be done with it: upload a
-     picture (any the browser opens, sent as a square JPEG) or remove it. A
-     camera button on its corner, and a veil over it when pointed at, say
-     it can be changed. -->
+     picture (any the browser opens, sent as a square JPEG) or remove it. The
+     camera on its corner says it can be changed; pointed at, the picture
+     darkens a little. Uploading, a deeper veil holds the spinner. -->
 <div class="editor">
 	<Menu {items} label={t('profile.avatar_label')} {busy} align="start" bare>
 		{#snippet button()}
@@ -127,8 +127,6 @@
 				<span class="veil" aria-hidden="true">
 					{#if busy}
 						<Spinner />
-					{:else}
-						<i class="ri-camera-fill"></i>
 					{/if}
 				</span>
 				<span class="edit" aria-hidden="true"><i class="ri-camera-fill"></i></span>
@@ -158,25 +156,26 @@
 		border-radius: var(--radius-round);
 	}
 
-	/* Over the picture when it is pointed at, open or busy: a dark veil
-	   with a camera, as VK's own profile has. */
 	.veil {
 		position: absolute;
 		inset: 0;
-		display: grid;
+		display: none;
 		place-items: center;
 		border-radius: var(--radius-round);
-		background: var(--color-overlay);
+		background: var(--vk-avatar-veil);
 		color: var(--vk-on-accent);
 		font-size: var(--icon-lg);
-		opacity: 0;
-		transition: opacity var(--speed);
 	}
 
 	.editor :global(.trigger:hover .veil),
-	.editor :global(.menu[data-open] .veil),
+	.editor :global(.trigger:focus-visible .veil),
+	.editor :global(.menu[data-open] .veil) {
+		display: grid;
+	}
+
 	.picture[data-busy] .veil {
-		opacity: 1;
+		display: grid;
+		background: var(--vk-avatar-veil-busy);
 	}
 
 	/* The small round button on its corner, on the card's surface. */
@@ -189,10 +188,15 @@
 		height: var(--field-icon-sm);
 		border: var(--nudge-2) solid var(--color-surface);
 		border-radius: var(--radius-round);
-		background: var(--color-primary);
+		background: var(--vk-accent);
 		color: var(--color-primary-text);
 		font-size: var(--font-size-xs);
 		box-sizing: content-box;
+	}
+
+	.editor :global(.trigger:hover .edit),
+	.editor :global(.menu[data-open] .edit) {
+		background: var(--vk-accent-hover);
 	}
 
 	.file {

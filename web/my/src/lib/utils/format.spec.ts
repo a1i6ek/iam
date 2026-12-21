@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { translator } from '#lib/i18n/index.js';
 import { base } from '#lib/i18n/messages.js';
-import { describeDevice, displayName, formatDate, initials, timeAgo } from './format';
+import { describeDevice, displayName, formatDate, timeAgo } from './format';
 
 const english = translator(
 	() => base,
@@ -56,14 +56,6 @@ describe('formatDate', () => {
 	it("names the day in the organisation's zone", () => {
 		expect(formatDate('2026-09-15T20:00:00Z', english, 'UTC')).toBe('Sep 15, 2026');
 		expect(formatDate('2026-09-15T20:00:00Z', english, 'Asia/Bishkek')).toBe('Sep 16, 2026');
-	});
-});
-
-describe('initials', () => {
-	it('uses the name, or the email', () => {
-		expect(initials({ first_name: 'Ada', last_name: 'Lovelace', email: 'a@x' })).toBe('AL');
-		expect(initials({ first_name: '', last_name: '', email: 'grace@x' })).toBe('G');
-		expect(initials({ first_name: '', last_name: '', email: '', username: 'lin' })).toBe('L');
 	});
 });
 

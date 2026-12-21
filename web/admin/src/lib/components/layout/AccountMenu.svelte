@@ -39,11 +39,11 @@
 
 <DropdownMenu label="Account: {name}" shape="avatar" width="16rem">
 	{#snippet trigger()}
-		<Avatar {name} src={admin.avatar_url} size="xs" />
+		<Avatar src={admin.avatar_url} size="xs" />
 	{/snippet}
 
 	<header>
-		<Avatar {name} src={admin.avatar_url} />
+		<Avatar src={admin.avatar_url} />
 		<div class="who">
 			<strong title={name}>{name}</strong>
 			{#if admin.email !== name}<span title={admin.email}>{admin.email}</span>{/if}
