@@ -140,10 +140,12 @@ func (h *Handler) SocialCallback(c *gin.Context) {
 	binding := session.SignInState(c)
 	session.ClearSignInState(c, h.secure)
 
-	code, state := c.Query("code"), c.Query("state")
+	callback := c.Request.URL.Query()
 	if c.Request.Method == http.MethodPost {
-		code, state = c.PostForm("code"), c.PostForm("state")
+		_ = c.Request.ParseForm()
+		callback = c.Request.PostForm
 	}
+	code, state := callback.Get("code"), callback.Get("state")
 
 	if refused := c.Query("error"); refused != "" {
 		h.log.Info("a social provider refused a sign-in",
@@ -154,7 +156,7 @@ func (h *Handler) SocialCallback(c *gin.Context) {
 		return
 	}
 
-	result, err := h.federation.CompleteSocial(ctx, c.Param("slug"), code, state, binding, client(c))
+	result, err := h.federation.CompleteSocial(ctx, c.Param("slug"), code, state, binding, callback, client(c))
 	if err != nil {
 		h.socialFailed(c, err, "completing a social sign-in failed")
 		return

@@ -50,3 +50,4 @@ Each record has four parts:
 | [0035 The project is named IAM](0035-the-project-is-named-iam.md)                                              | Accepted                                                                   |
 | [0036 Keeping people signed in until they sign out](0036-keeping-people-signed-in.md)                          | Accepted; its switches superseded by 0037                                  |
 | [0037 Staying signed in is how the server works](0037-always-signed-in.md)                                     | Accepted                                                                   |
+| [0038 VK sign-in uses VK ID's OAuth 2.1](0038-vk-id-oauth-2-1.md)                                              | Accepted                                                                   |

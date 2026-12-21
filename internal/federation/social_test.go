@@ -289,13 +289,13 @@ func TestReadIdentityTrustsOnlyWhatTheProviderProved(t *testing.T) {
 			want:   socialIdentity{Subject: "5", FirstName: "Ada"},
 		},
 		{
-			name: "VK, an address in the token answer it never says it proved",
+			name: "VK ID, an address and a number it never says it proved",
 			kind: model.SocialVK,
-			claims: map[string]any{"response": []any{map[string]any{
-				"id": json.Number("9007199254740993"), "first_name": "Ada", "last_name": "Lovelace",
-			}}},
-			tokenAnswer: map[string]any{"email": "ada@example.com"},
-			want:        socialIdentity{Subject: "9007199254740993", Email: "ada@example.com", FirstName: "Ada", LastName: "Lovelace"},
+			claims: map[string]any{"user": map[string]any{
+				"user_id": json.Number("9007199254740993"), "first_name": "Ada", "last_name": "Lovelace",
+				"email": "ada@example.com", "phone": "79991234567",
+			}},
+			want: socialIdentity{Subject: "9007199254740993", Email: "ada@example.com", Phone: "+79991234567", FirstName: "Ada", LastName: "Lovelace"},
 		},
 		{
 			name: "any OIDC provider, a number it says is unproved",

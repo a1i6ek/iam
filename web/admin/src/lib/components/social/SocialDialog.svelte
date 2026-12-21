@@ -64,6 +64,8 @@
 	const spec = $derived(kinds.find((one) => one.kind === kind));
 
 	const signs = $derived(spec?.signed_secret ?? false);
+	/** VK ID trades its code without a secret: there is none to ask for. */
+	const secretless = $derived(spec?.public_exchange ?? false);
 	const custom = $derived(spec?.custom ?? false);
 	const takesAppTokens = $derived(spec?.app_tokens ?? false);
 
@@ -74,7 +76,7 @@
 				? (privateKey.trim() !== '' || (provider?.has_private_key ?? false)) &&
 					teamID.trim() !== '' &&
 					keyID.trim() !== ''
-				: clientSecret.trim() !== '' || (provider?.has_client_secret ?? false)) &&
+				: secretless || clientSecret.trim() !== '' || (provider?.has_client_secret ?? false)) &&
 			(!custom || (authorizeURL.trim() !== '' && tokenURL.trim() !== ''))
 	);
 
@@ -279,7 +281,7 @@
 				multiline
 				hint="The .p8 file from the developer account."
 			/>
-		{:else}
+		{:else if !secretless}
 			<SecretField
 				label="Client secret"
 				providerId={provider?.id}

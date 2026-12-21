@@ -41,28 +41,54 @@ type socialToken struct {
 	Raw         map[string]any
 }
 
-func (s *Service) exchangeSocialCode(ctx context.Context, provider *model.SocialProvider, code, verifier string) (*socialToken, error) {
-	_, tokenURL, _ := provider.Endpoints()
+// socialExchange is what a code is traded with: the code, the sign-in's
+// PKCE verifier and state, and the provider's redirect.
+type socialExchange struct {
+	code     string
+	verifier string
+	state    string
+	callback url.Values
+}
 
-	secret, err := s.socialClientSecret(provider)
-	if err != nil {
-		return nil, err
-	}
+func (s *Service) exchangeSocialCode(ctx context.Context, provider *model.SocialProvider, exchange socialExchange) (*socialToken, error) {
+	_, tokenURL, _ := provider.Endpoints()
+	spec := provider.Spec()
 
 	form := url.Values{
 		"grant_type":   {model.GrantAuthorizationCode},
-		"code":         {code},
+		"code":         {exchange.code},
 		"redirect_uri": {provider.CallbackURL(s.issuer)},
 		"client_id":    {provider.ClientID},
 	}
-	if verifier != "" {
-		form.Set("code_verifier", verifier)
+	if exchange.verifier != "" {
+		form.Set("code_verifier", exchange.verifier)
+	}
+	if spec.ExchangeState {
+		form.Set("state", exchange.state)
+	}
+	for _, name := range spec.CallbackParams {
+		value := exchange.callback.Get(name)
+		if value == "" {
+			s.log.Error("a social provider's redirect lacked what its token endpoint needs",
+				"provider", provider.Slug, "parameter", name)
+			return nil, authreq.ErrSocialUpstream
+		}
+		form.Set(name, value)
+	}
+
+	// A provider that takes no secret is sent none: PKCE binds the code.
+	var secret string
+	if !spec.PublicExchange {
+		var err error
+		if secret, err = s.socialClientSecret(provider); err != nil {
+			return nil, err
+		}
 	}
 
 	// Only ever one way at a time: a server that is sent both may refuse them
 	// both (RFC 6749 section 2.3).
-	basic := provider.TokenAuthMethod() == model.SocialTokenAuthBasic
-	if !basic {
+	basic := !spec.PublicExchange && provider.TokenAuthMethod() == model.SocialTokenAuthBasic
+	if !basic && !spec.PublicExchange {
 		form.Set("client_secret", secret)
 	}
 
@@ -235,6 +261,9 @@ func readIdentity(spec model.SocialSpec, claims, tokenAnswer map[string]any) *so
 	if spec.Claims.HasPicture == "" || claimString(claims, spec.Claims.HasPicture) == "1" {
 		identity.Picture = providerPicture(claimString(claims, spec.Claims.Picture))
 	}
+	if spec.PictureStandIn != "" && strings.Contains(identity.Picture, spec.PictureStandIn) {
+		identity.Picture = ""
+	}
 
 	return identity
 }
@@ -382,16 +411,18 @@ func (s *Service) fetchSocialProfile(ctx context.Context, provider *model.Social
 		values.Set(spec.UserInfoTokenParam, token.AccessToken)
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, authreq.WithQuery(userInfoURL, values), nil)
+	request, err := profileRequest(ctx, spec, provider.ClientID, userInfoURL, values)
 	if err != nil {
 		return nil, err
 	}
 
-	scheme := spec.UserInfoScheme
-	if scheme == "" {
-		scheme = "Bearer"
+	if !spec.UserInfoPost {
+		scheme := spec.UserInfoScheme
+		if scheme == "" {
+			scheme = "Bearer"
+		}
+		request.Header.Set("Authorization", scheme+" "+token.AccessToken)
 	}
-	request.Header.Set("Authorization", scheme+" "+token.AccessToken)
 	request.Header.Set("Accept", "application/json")
 
 	body, err := s.callProvider(request, provider, "profile")
@@ -406,6 +437,24 @@ func (s *Service) fetchSocialProfile(ctx context.Context, provider *model.Social
 	}
 
 	return claims, nil
+}
+
+// profileRequest asks for the person's profile: a GET with the values in
+// the query, or, for a provider that wants it posted, a form with the client
+// id in the query, so the token never sits in an address.
+func profileRequest(ctx context.Context, spec model.SocialSpec, clientID, userInfoURL string, values url.Values) (*http.Request, error) {
+	if !spec.UserInfoPost {
+		return http.NewRequestWithContext(ctx, http.MethodGet, authreq.WithQuery(userInfoURL, values), nil)
+	}
+
+	address := authreq.WithQuery(userInfoURL, url.Values{"client_id": {clientID}})
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(values.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	return request, nil
 }
 
 // decodeClaims keeps numbers as json.Number: as float64, ids above 2^53 round

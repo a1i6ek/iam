@@ -860,6 +860,8 @@ export type SocialSpec = {
 	docs: string;
 	kind: SocialKind;
 	label: string;
+	/** The code is traded without a client secret, PKCE alone binding it (VK ID). */
+	public_exchange: boolean;
 	scopes: string[];
 	signed_secret: boolean;
 	token_auth: SocialTokenAuth;

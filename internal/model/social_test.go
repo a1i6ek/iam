@@ -38,6 +38,14 @@ func TestSocialProviderValidate(t *testing.T) {
 	}{
 		{name: "a provider with a built-in kind", provider: google()},
 		{name: "apple, which signs its secret", provider: apple()},
+		{
+			name: "VK ID, which trades its code without a secret",
+			provider: func() SocialProvider {
+				p := DefaultSocialProvider(SocialVK)
+				p.ClientID = "54321"
+				return p
+			}(),
+		},
 		{name: "a provider whose endpoints are its own", provider: custom()},
 		{
 			name: "google with its apps' client ids",
