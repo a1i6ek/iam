@@ -91,15 +91,15 @@ func TestReadIdentityTakesThePicture(t *testing.T) {
 		{name: "a picture that is not an address", spec: google, claims: map[string]any{"sub": "1", "picture": "javascript:alert(1)"}},
 		{name: "an address with a password", spec: google, claims: map[string]any{"sub": "1", "picture": "https://me:pw@lh3.example/a"}},
 		{
-			name:   "VK's photo",
+			name:   "VK ID's avatar",
 			spec:   vk,
-			claims: map[string]any{"response": []any{map[string]any{"id": 1.0, "photo_200": "https://sun.example/p.jpg", "has_photo": 1.0}}},
+			claims: map[string]any{"user": map[string]any{"user_id": "1", "avatar": "https://sun.example/p.jpg"}},
 			want:   "https://sun.example/p.jpg",
 		},
 		{
-			name:   "VK's stand-in for no photo",
+			name:   "VK ID's stand-in for no photo",
 			spec:   vk,
-			claims: map[string]any{"response": []any{map[string]any{"id": 1.0, "photo_200": "https://vk.example/camera_200.png", "has_photo": 0.0}}},
+			claims: map[string]any{"user": map[string]any{"user_id": "1", "avatar": "https://vk.example/images/camera_200.png"}},
 		},
 	}
 

@@ -52,5 +52,7 @@ export function missingFrom(provider: SocialProvider, spec: SocialSpec | undefin
 		return '';
 	}
 
+	if (spec?.public_exchange) return '';
+
 	return provider.has_client_secret ? '' : 'no client secret';
 }

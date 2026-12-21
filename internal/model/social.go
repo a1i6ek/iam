@@ -217,6 +217,30 @@ type SocialSpec struct {
 
 	PKCE bool `json:"-"`
 
+	// CallbackParams are what the provider's redirect carries beyond the code
+	// and state that its token endpoint wants back with the code: VK ID's
+	// device_id. A redirect without one of them is refused.
+	CallbackParams []string `json:"-"`
+
+	// ExchangeState sends the sign-in's state with the code, where the token
+	// endpoint asks for it (VK ID).
+	ExchangeState bool `json:"-"`
+
+	// PublicExchange trades the code without a client secret: PKCE alone
+	// binds it to this sign-in, as the provider's own SDK does (VK ID). The
+	// panel then asks for no secret.
+	PublicExchange bool `json:"public_exchange"`
+
+	// UserInfoPost posts the profile request as a form, the access token in
+	// UserInfoTokenParam and the client id in the query, rather than sending
+	// a GET with an Authorization header (VK ID).
+	UserInfoPost bool `json:"-"`
+
+	// PictureStandIn marks the picture a provider sends for someone with
+	// none, where it does not say so otherwise: an address containing it is
+	// not taken.
+	PictureStandIn string `json:"-"`
+
 	// SignedSecret says the client secret is a JWT this server signs with a
 	// registered key, rather than a secret the provider gave out (Apple).
 	SignedSecret bool `json:"signed_secret"`
@@ -301,27 +325,35 @@ var SocialSpecs = []SocialSpec{
 		Docs:      "https://oauth.yandex.ru/client/new",
 	},
 	{
-		Kind:         SocialVK,
-		Label:        "VK ID",
-		AuthorizeURL: "https://oauth.vk.com/authorize",
-		TokenURL:     "https://oauth.vk.com/access_token",
-		UserInfoURL:  "https://api.vk.com/method/users.get",
-		Scopes:       []string{"email"},
+		Kind:  SocialVK,
+		Label: "VK ID",
+		// VK ID's OAuth 2.1, which replaced the VK API's own OAuth: PKCE is
+		// required, the code is traded with the device_id its redirect
+		// carries and no secret, and the profile is posted for. Its user_id is
+		// the VK account's id the old flow read, so links made before carry on.
+		AuthorizeURL: "https://id.vk.ru/authorize",
+		TokenURL:     "https://id.vk.ru/oauth2/auth",
+		UserInfoURL:  "https://id.vk.ru/oauth2/user_info",
+		Scopes:       []string{"vkid.personal_info", ScopeEmail, ScopePhone},
 		Claims: SocialClaims{
-			Subject:    "response.0.id",
-			FirstName:  "response.0.first_name",
-			LastName:   "response.0.last_name",
-			Picture:    "response.0.photo_200",
-			HasPicture: "response.0.has_photo",
+			Subject:   "user.user_id",
+			Email:     "user.email",
+			Phone:     "user.phone",
+			FirstName: "user.first_name",
+			LastName:  "user.last_name",
+			Picture:   "user.avatar",
 		},
-		UserInfoParams:       map[string]string{"v": "5.131", "fields": "photo_200,has_photo"},
-		UserInfoTokenParam:   "access_token",
-		EmailInTokenResponse: true,
-		AuthorizeParams:      map[string]string{"v": "5.131"},
-		// VK gives no proof the address was confirmed: its accounts are made
-		// without it, and never linked by it.
-		TokenAuth: SocialTokenAuthPost,
-		Docs:      "https://vk.com/editapp?act=create",
+		// VK ID says of neither the address nor the number that it was
+		// proved: neither goes on a new account or links one.
+		PictureStandIn:     "/images/camera_",
+		UserInfoPost:       true,
+		UserInfoTokenParam: "access_token",
+		CallbackParams:     []string{"device_id"},
+		ExchangeState:      true,
+		PublicExchange:     true,
+		PKCE:               true,
+		TokenAuth:          SocialTokenAuthPost,
+		Docs:               "https://id.vk.ru/about/business/go",
 	},
 	{
 		Kind:  SocialTelegram,
@@ -501,7 +533,7 @@ func (p SocialProvider) Validate() error {
 		case len(p.PrivateKey) == 0:
 			return fmt.Errorf("private_key is required for %s: the .p8 file from the developer account", spec.Label)
 		}
-	} else if len(p.ClientSecret) == 0 {
+	} else if len(p.ClientSecret) == 0 && !spec.PublicExchange {
 		return fmt.Errorf("client_secret is required")
 	}
 

@@ -126,7 +126,10 @@ type SocialResult struct {
 	Provider string
 }
 
-func (s *Service) CompleteSocial(ctx context.Context, slug, code, state, binding string, client authreq.Client) (*SocialResult, error) {
+// CompleteSocial finishes a social sign-in from what the provider's redirect
+// carried: the code and state, and in callback whatever else its token
+// endpoint wants back (SocialSpec.CallbackParams).
+func (s *Service) CompleteSocial(ctx context.Context, slug, code, state, binding string, callback url.Values, client authreq.Client) (*SocialResult, error) {
 	provider, err := s.socialProvider(ctx, slug)
 	if err != nil {
 		return nil, err
@@ -155,7 +158,12 @@ func (s *Service) CompleteSocial(ctx context.Context, slug, code, state, binding
 		return nil, authreq.ErrSocialExpired
 	}
 
-	token, err := s.exchangeSocialCode(ctx, provider, code, login.Verifier)
+	token, err := s.exchangeSocialCode(ctx, provider, socialExchange{
+		code:     code,
+		verifier: login.Verifier,
+		state:    state,
+		callback: callback,
+	})
 	if err != nil {
 		return nil, err
 	}

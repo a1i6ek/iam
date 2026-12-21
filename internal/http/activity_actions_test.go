@@ -32,6 +32,11 @@ func TestEveryRecordedActionHasASentence(t *testing.T) {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
+		// The social specs name where a provider's answer holds each claim,
+		// VK ID's "user.email" among them: paths, not actions.
+		if filepath.ToSlash(path) == "../model/social.go" {
+			return nil
+		}
 		for _, match := range action.FindAllStringSubmatch(read(t, path), -1) {
 			permission := strings.HasSuffix(match[1], ".read") || strings.HasSuffix(match[1], ".write")
 			if !permission && !known[match[1]] && !slices.Contains(missing, match[1]) {
