@@ -235,6 +235,6 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-1) var(--space-3);
-		font-size: var(--font-size-md);
+		font: var(--font-body);
 	}
 </style>

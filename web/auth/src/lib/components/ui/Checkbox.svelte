@@ -32,7 +32,6 @@
 	   stays level with the first. */
 	label[data-part='root'] {
 		align-items: flex-start;
-		line-height: 1.5;
 	}
 
 	label > [data-part='control'] {

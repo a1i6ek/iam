@@ -445,7 +445,11 @@ every new case.
   sign-in pages) and `--font-body-lg`, `--font-body`,
   `--font-body-sm` (regular), built from the `--font-size-*`,
   `--font-weight-*` and `--line-height-*` tokens; Stylelint refuses a raw
-  size or weight. Icons are Remix Icon 4.8.0 classes (`icons.spec.ts`).
+  size or weight. On the sign-in pages and the account, text takes a role,
+  never a `--font-size-*` or line height of its own: a size alone stays at
+  touch size where the compact density takes the roles a step down. A card's
+  title is `--font-heading-md`, a remark under the text `--font-body-sm`.
+  Icons are Remix Icon 4.8.0 classes (`icons.spec.ts`).
 - **SvelteKit 3:** `#lib/...` imports naming the file, no `svelte.config.js`,
   `resolve()` route ids written inline in `href` (the lint rule cannot see
   through a helper), `refreshAll()`, data fetched in `load`, no browser

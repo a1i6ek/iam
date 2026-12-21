@@ -52,8 +52,8 @@
 	}
 
 	code {
+		font: var(--font-body);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		letter-spacing: 0.04em;
 	}
 

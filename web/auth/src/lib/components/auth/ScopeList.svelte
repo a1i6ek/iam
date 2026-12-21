@@ -91,7 +91,6 @@
 
 	.none {
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-		font-weight: var(--font-weight-regular);
+		font: var(--font-body-sm);
 	}
 </style>

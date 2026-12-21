@@ -57,7 +57,7 @@
 		align-items: center;
 		gap: var(--space-3);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
+		font: var(--font-body-sm);
 	}
 
 	.divider::before,
