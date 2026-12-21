@@ -367,6 +367,9 @@ every new case.
   (`requirePermission`, the typed client in `lib/api/admin.ts`), query
   options in `lib/query/`, components in `lib/components/<feature>/`, and an
   entry in the sidebar's `sections.ts`. List filters live in the address.
+  A list is a `DataTable` whose columns each name their `cell` snippet (it
+  draws the `<td>`, on the server too); a time on a page is `ui/Time`, in
+  the reader's zone (the `time-zone` cookie), so a reload never redraws it.
 - **A panel form:** posts to an action in `src/routes/actions/<subject>/`
   with `use:enhance` and `submit()`, or calls the typed client for one-click
   changes.

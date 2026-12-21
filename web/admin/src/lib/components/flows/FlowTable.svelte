@@ -14,14 +14,59 @@
 
 	let { flows, onOpen, empty, emptyHint, emptyAction }: Props = $props();
 
-	const columns: Column[] = [
-		{ key: 'flow', label: 'Flow', min: '14rem' },
-		{ key: 'methods', label: 'Sign in with', min: '16rem', grow: true },
-		{ key: 'signups', label: 'Sign-ups', min: '7rem' },
-		{ key: 'applications', label: 'Applications', min: '8rem' },
-		{ key: 'status', label: 'Status', min: '7rem' }
+	const columns: Column<LoginFlow>[] = [
+		{ key: 'flow', label: 'Flow', min: '14rem', cell: flowCell },
+		{ key: 'methods', label: 'Sign in with', min: '16rem', grow: true, cell: methodsCell },
+		{ key: 'signups', label: 'Sign-ups', min: '7rem', cell: signupsCell },
+		{ key: 'applications', label: 'Applications', min: '8rem', cell: applicationsCell },
+		{ key: 'status', label: 'Status', min: '7rem', cell: statusCell }
 	];
 </script>
+
+{#snippet flowCell(flow: LoginFlow)}
+	<span class="names">
+		<strong>{flow.name}</strong>
+		<span class="slug">{flow.slug}</span>
+	</span>
+{/snippet}
+
+{#snippet methodsCell(flow: LoginFlow)}
+	<span class="methods">
+		{#if !flow.allow_sign_in}
+			<Badge tone="warning">Signing in closed</Badge>
+		{:else}
+			{#each methodsOf(flow.steps) as method (method)}
+				<Tag small>{method}</Tag>
+			{/each}
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet signupsCell(flow: LoginFlow)}
+	<span class:empty={!flow.allow_registration}>
+		{flow.allow_registration ? 'Open' : 'Closed'}
+	</span>
+{/snippet}
+
+{#snippet applicationsCell(flow: LoginFlow)}
+	{#if flow.applications > 0}
+		{flow.applications}
+	{:else if flow.is_default}
+		<span class="empty">everything else</span>
+	{:else}
+		<span class="empty">none</span>
+	{/if}
+{/snippet}
+
+{#snippet statusCell(flow: LoginFlow)}
+	{#if flow.is_default}
+		<Tag tone="info" strong>Default</Tag>
+	{:else if flow.is_enabled}
+		<Badge tone="success">On</Badge>
+	{:else}
+		<Badge>Off</Badge>
+	{/if}
+{/snippet}
 
 <DataTable
 	{columns}
@@ -31,54 +76,7 @@
 	{emptyAction}
 	{onOpen}
 	label={(flow) => `Open ${flow.name}`}
->
-	{#snippet row(flow)}
-		<td>
-			<span class="names">
-				<strong>{flow.name}</strong>
-				<span class="slug">{flow.slug}</span>
-			</span>
-		</td>
-
-		<td>
-			<span class="methods">
-				{#if !flow.allow_sign_in}
-					<Badge tone="warning">Signing in closed</Badge>
-				{:else}
-					{#each methodsOf(flow.steps) as method (method)}
-						<Tag small>{method}</Tag>
-					{/each}
-				{/if}
-			</span>
-		</td>
-
-		<td>
-			<span class:empty={!flow.allow_registration}>
-				{flow.allow_registration ? 'Open' : 'Closed'}
-			</span>
-		</td>
-
-		<td>
-			{#if flow.applications > 0}
-				{flow.applications}
-			{:else if flow.is_default}
-				<span class="empty">everything else</span>
-			{:else}
-				<span class="empty">none</span>
-			{/if}
-		</td>
-
-		<td>
-			{#if flow.is_default}
-				<Tag tone="info" strong>Default</Tag>
-			{:else if flow.is_enabled}
-				<Badge tone="success">On</Badge>
-			{:else}
-				<Badge>Off</Badge>
-			{/if}
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
 	.names {

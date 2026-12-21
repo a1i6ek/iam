@@ -207,7 +207,6 @@
 
 <UserTable
 	users={rows}
-	fields={fields.data}
 	applications={applications.data}
 	onOpen={openUser}
 	selected={canWrite ? chosen : undefined}

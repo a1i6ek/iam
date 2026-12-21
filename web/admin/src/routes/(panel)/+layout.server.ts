@@ -3,6 +3,7 @@ import { COOKIES } from '#lib/brand.js';
 import { ADMIN_DEPENDENCY } from '#lib/constants.js';
 import { fromApi } from '#lib/api/load.js';
 import { readChoice } from '#lib/utils/cookies.js';
+import { isTimeZone } from '#lib/utils/format.js';
 import { isSidebarState, parseClosedGroups, type SidebarState } from '#lib/state/sidebar.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -15,5 +16,10 @@ export const load: LayoutServerLoad = async ({ cookies, depends, fetch, url }) =
 	const sidebar: SidebarState = isSidebarState(saved) ? saved : 'wide';
 	const closedGroups = parseClosedGroups(readChoice(cookies, COOKIES.branches, url));
 
-	return { admin, organization, issuer, sidebar, closedGroups };
+	// Times are written in the reader's zone, which the browser keeps in a
+	// cookie; until it has, in UTC, the same on the server and in the browser.
+	const zone = readChoice(cookies, COOKIES.timeZone, url);
+	const timeZone = isTimeZone(zone) ? zone : 'UTC';
+
+	return { admin, organization, issuer, sidebar, closedGroups, timeZone };
 };

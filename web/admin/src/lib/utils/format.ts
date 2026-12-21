@@ -1,20 +1,57 @@
-export function formatDateTime(value: string): string {
-	const date = new Date(value);
+/* Dates are formatted in one fixed English form and in the reader's time
+   zone when it is known (Time, from the page's data), so the server and
+   the browser write the same text and a reloaded page never redraws it. */
+const LOCALE = 'en-GB';
 
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(options: Intl.DateTimeFormatOptions, timeZone?: string): Intl.DateTimeFormat {
+	const key = JSON.stringify([options, timeZone ?? '']);
+	let format = dateTimeFormats.get(key);
+	if (!format) {
+		format = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone });
+		dateTimeFormats.set(key, format);
+	}
+	return format;
 }
 
-export function formatDate(value: string): string {
+/** Whether a time zone is one this runtime knows, so it can be trusted from a cookie. */
+export function isTimeZone(value: string | undefined): value is string {
+	if (!value) return false;
+	try {
+		new Intl.DateTimeFormat(LOCALE, { timeZone: value });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** 21 Dec 2026, 14:38 */
+export function formatDateTime(value: string, timeZone?: string): string {
 	const date = new Date(value);
 
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+	return Number.isNaN(date.getTime())
+		? value
+		: formatter(
+				{ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' },
+				timeZone
+			).format(date);
+}
+
+/** 21 Dec 2026 */
+export function formatDate(value: string, timeZone?: string): string {
+	const date = new Date(value);
+
+	return Number.isNaN(date.getTime())
+		? value
+		: formatter({ day: 'numeric', month: 'short', year: 'numeric' }, timeZone).format(date);
 }
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function formatRelative(value: string, now: Date = new Date()): string {
+export function formatRelative(value: string, now: Date = new Date(), timeZone?: string): string {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
 
@@ -22,32 +59,32 @@ export function formatRelative(value: string, now: Date = new Date()): string {
 
 	if (elapsed < MINUTE) return 'just now';
 	if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
-	if (elapsed < DAY && sameDay(date, now)) return `${Math.floor(elapsed / HOUR)} h ago`;
 
-	const days = calendarDaysBetween(date, now);
+	const days = calendarDaysBetween(date, now, timeZone);
+	if (elapsed < DAY && days === 0) return `${Math.floor(elapsed / HOUR)} h ago`;
 	if (days === 1) return 'yesterday';
 	if (days < 7) return `${days} days ago`;
 
-	return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+	return formatter({ day: 'numeric', month: 'short' }, timeZone).format(date);
 }
 
-export function formatDayHeading(value: string, now: Date = new Date()): string {
+export function formatDayHeading(value: string, now: Date = new Date(), timeZone?: string): string {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
 
-	const days = calendarDaysBetween(date, now);
+	const days = calendarDaysBetween(date, now, timeZone);
 	if (days === 0) return 'Today';
 	if (days === 1) return 'Yesterday';
 
-	return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+	return formatter({ weekday: 'long', day: 'numeric', month: 'short' }, timeZone).format(date);
 }
 
-export function formatTime(value: string): string {
+export function formatTime(value: string, timeZone?: string): string {
 	const date = new Date(value);
 
 	return Number.isNaN(date.getTime())
 		? value
-		: date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+		: formatter({ hour: '2-digit', minute: '2-digit' }, timeZone).format(date);
 }
 
 export function formatShortDay(day: string): string {
@@ -56,7 +93,7 @@ export function formatShortDay(day: string): string {
 
 	return Number.isNaN(parsed.getTime())
 		? day
-		: parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+		: formatter({ day: 'numeric', month: 'short' }).format(parsed);
 }
 
 export function describeUserAgent(agent: string): string {
@@ -84,15 +121,20 @@ export function describeUserAgent(agent: string): string {
 	return system ? `${browser} on ${system}` : String(browser);
 }
 
-function sameDay(a: Date, b: Date): boolean {
-	return calendarDaysBetween(a, b) === 0;
+/** The calendar days from one moment to another, as a wall calendar in the zone counts them. */
+function calendarDaysBetween(from: Date, to: Date, timeZone?: string): number {
+	return dayNumber(to, timeZone) - dayNumber(from, timeZone);
 }
 
-function calendarDaysBetween(from: Date, to: Date): number {
-	const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-	const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+function dayNumber(date: Date, timeZone?: string): number {
+	const parts = formatter({ year: 'numeric', month: 'numeric', day: 'numeric' }, timeZone)
+		.formatToParts(date)
+		.reduce<Record<string, number>>(
+			(all, part) => ({ ...all, [part.type]: Number(part.value) }),
+			{}
+		);
 
-	return Math.round((end.getTime() - start.getTime()) / DAY);
+	return Math.round(Date.UTC(parts.year, parts.month - 1, parts.day) / DAY);
 }
 
 export function initials(name: string): string {

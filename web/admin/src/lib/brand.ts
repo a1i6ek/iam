@@ -42,7 +42,10 @@ export const COOKIES = {
 
 	sidebar: `${BRAND.slug}-sidebar`,
 
-	branches: `${BRAND.slug}-sidebar-closed`
+	branches: `${BRAND.slug}-sidebar-closed`,
+
+	/** The browser's time zone, so the server writes times as the reader reads them. */
+	timeZone: `${BRAND.slug}-time-zone`
 } as const;
 
 /** The admin API's identifier, the resource a machine client names to call it: as the server's

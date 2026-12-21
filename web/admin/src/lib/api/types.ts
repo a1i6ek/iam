@@ -990,6 +990,8 @@ export type UserSessionRecord = {
 	user: {
 		email: string;
 		id: string;
+		/** Its address, else its number, else its @username: never blank. */
+		identifier: string;
 		name: string;
 	};
 	user_agent: string;

@@ -18,17 +18,58 @@
 	let { providers, kinds, onOpen, empty, selected, onSelect, emptyHint, emptyAction }: Props =
 		$props();
 
-	const columns: Column[] = [
-		{ key: 'provider', label: 'Provider', min: '13rem', grow: true },
-		{ key: 'client_id', label: 'Client ID', min: '16rem' },
-		{ key: 'accounts', label: 'Accounts', min: '8rem' },
-		{ key: 'status', label: 'Status', min: '11rem' }
+	const columns: Column<SocialProvider>[] = [
+		{ key: 'provider', label: 'Provider', min: '13rem', grow: true, cell: providerCell },
+		{ key: 'client_id', label: 'Client ID', min: '16rem', cell: clientIdCell },
+		{ key: 'accounts', label: 'Accounts', min: '8rem', cell: accountsCell },
+		{ key: 'status', label: 'Status', min: '11rem', cell: statusCell }
 	];
 
 	function kindOf(provider: SocialProvider): SocialSpec | undefined {
 		return kinds.find((kind) => kind.kind === provider.kind);
 	}
 </script>
+
+{#snippet providerCell(provider: SocialProvider)}
+	{@const mark = markFor(provider.kind)}
+	<span class="provider">
+		<span class="mark"><i class={mark} style:font-size="17px" aria-hidden="true"></i></span>
+		<span class="names">
+			<strong>{provider.name}</strong>
+			<span class="slug">{provider.slug}</span>
+		</span>
+	</span>
+{/snippet}
+
+{#snippet clientIdCell(provider: SocialProvider)}
+	<Code tone="quiet" truncate title={provider.client_id}>{provider.client_id}</Code>
+{/snippet}
+
+{#snippet accountsCell(provider: SocialProvider)}
+	{#if provider.identities > 0}
+		<span class="text">{provider.identities.toLocaleString()}</span>
+	{:else}
+		<span class="empty">N/A</span>
+	{/if}
+{/snippet}
+
+{#snippet statusCell(provider: SocialProvider)}
+	<span class="status">
+		{#if missingFrom(provider, kindOf(provider))}
+			<Tag tone="warning" strong>{missingFrom(provider, kindOf(provider))}</Tag>
+		{:else if provider.is_enabled}
+			<Badge tone="success">offered</Badge>
+		{:else}
+			<Badge>off</Badge>
+		{/if}
+
+		{#if !kindOf(provider)?.custom}
+			<span class="host">{hostOf(kindOf(provider)?.authorize_url ?? '')}</span>
+		{:else}
+			<span class="host">{hostOf(provider.authorize_url)}</span>
+		{/if}
+	</span>
+{/snippet}
 
 <DataTable
 	{columns}
@@ -40,48 +81,7 @@
 	label={(provider) => `Edit ${provider.name}`}
 	{selected}
 	{onSelect}
->
-	{#snippet row(provider)}
-		{@const mark = markFor(provider.kind)}
-		<td>
-			<span class="provider">
-				<span class="mark"><i class={mark} style:font-size="17px" aria-hidden="true"></i></span>
-				<span class="names">
-					<strong>{provider.name}</strong>
-					<span class="slug">{provider.slug}</span>
-				</span>
-			</span>
-		</td>
-
-		<td><Code tone="quiet" truncate title={provider.client_id}>{provider.client_id}</Code></td>
-
-		<td>
-			{#if provider.identities > 0}
-				<span class="text">{provider.identities.toLocaleString()}</span>
-			{:else}
-				<span class="empty">N/A</span>
-			{/if}
-		</td>
-
-		<td>
-			<span class="status">
-				{#if missingFrom(provider, kindOf(provider))}
-					<Tag tone="warning" strong>{missingFrom(provider, kindOf(provider))}</Tag>
-				{:else if provider.is_enabled}
-					<Badge tone="success">offered</Badge>
-				{:else}
-					<Badge>off</Badge>
-				{/if}
-
-				{#if !kindOf(provider)?.custom}
-					<span class="host">{hostOf(kindOf(provider)?.authorize_url ?? '')}</span>
-				{:else}
-					<span class="host">{hostOf(provider.authorize_url)}</span>
-				{/if}
-			</span>
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
 	.provider {

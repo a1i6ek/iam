@@ -8,9 +8,9 @@ export const load: PageLoad = async ({ fetch, parent, url }) => {
 
 	const search = url.searchParams.get('search')?.trim() ?? '';
 	const user = url.searchParams.get('user') ?? '';
-	const email = url.searchParams.get('email') ?? '';
+	const who = url.searchParams.get('who') ?? '';
 
 	const page = await fromApi(sessionsApi.list({ search, user, limit: SESSIONS_PAGE_SIZE }, fetch));
 
-	return { page, search, user, email };
+	return { page, search, user, who };
 };

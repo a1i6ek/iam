@@ -36,12 +36,14 @@
 		return `${app?.name ?? '?'} / ${included.name}`;
 	}
 
-	const columns = $derived<Column[]>([
-		{ key: 'name', label: 'Role', min: '12rem' },
-		...(showApplication ? [{ key: 'application', label: 'Application', min: '10rem' }] : []),
-		{ key: 'description', label: 'Description', min: '16rem', grow: true },
-		{ key: 'includes', label: 'Includes', min: '12rem' },
-		{ key: 'users', label: 'Users', min: '6rem', align: 'end' }
+	const columns = $derived<Column<Role>[]>([
+		{ key: 'name', label: 'Role', min: '12rem', cell: nameCell },
+		...(showApplication
+			? [{ key: 'application', label: 'Application', min: '10rem', cell: applicationCell }]
+			: []),
+		{ key: 'description', label: 'Description', min: '16rem', grow: true, cell: descriptionCell },
+		{ key: 'includes', label: 'Includes', min: '12rem', cell: includesCell },
+		{ key: 'users', label: 'Users', min: '6rem', align: 'end', cell: usersCell }
 	]);
 
 	function appName(role: Role): string {
@@ -55,6 +57,48 @@
 	}
 </script>
 
+{#snippet nameCell(role: Role)}
+	<span class="name">{role.name}</span>
+	{#if role.is_default}
+		<Badge tone="success">default</Badge>
+	{/if}
+{/snippet}
+
+{#snippet applicationCell(role: Role)}
+	<span class="app">
+		<i class="ri-shield-user-line" style:font-size="15px" aria-hidden="true"></i>
+		{appName(role)}
+	</span>
+{/snippet}
+
+{#snippet descriptionCell(role: Role)}
+	{#if role.description}
+		<span class="text">{role.description}</span>
+	{:else}
+		<span class="empty">—</span>
+	{/if}
+{/snippet}
+
+{#snippet includesCell(role: Role)}
+	<span class="badges">
+		{#each role.inherited_roles.slice(0, SHOWN) as inherited (inherited.id)}
+			<Badge verbatim>{label(inherited, role)}</Badge>
+		{:else}
+			<span class="empty">—</span>
+		{/each}
+		{#if role.inherited_roles.length > SHOWN}
+			<span class="more">+{role.inherited_roles.length - SHOWN} more</span>
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet usersCell(role: Role)}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+	<a class="count" href={holders(role)} onclick={(event) => event.stopPropagation()}>
+		{role.user_count}
+	</a>
+{/snippet}
+
 <DataTable
 	{columns}
 	rows={roles}
@@ -65,53 +109,7 @@
 	label={(role) => `Edit ${role.name}`}
 	{selected}
 	{onSelect}
->
-	{#snippet row(role)}
-		<td>
-			<span class="name">{role.name}</span>
-			{#if role.is_default}
-				<Badge tone="success">default</Badge>
-			{/if}
-		</td>
-
-		{#if showApplication}
-			<td>
-				<span class="app">
-					<i class="ri-shield-user-line" style:font-size="15px" aria-hidden="true"></i>
-					{appName(role)}
-				</span>
-			</td>
-		{/if}
-
-		<td>
-			{#if role.description}
-				<span class="text">{role.description}</span>
-			{:else}
-				<span class="empty">—</span>
-			{/if}
-		</td>
-
-		<td>
-			<span class="badges">
-				{#each role.inherited_roles.slice(0, SHOWN) as inherited (inherited.id)}
-					<Badge verbatim>{label(inherited, role)}</Badge>
-				{:else}
-					<span class="empty">—</span>
-				{/each}
-				{#if role.inherited_roles.length > SHOWN}
-					<span class="more">+{role.inherited_roles.length - SHOWN} more</span>
-				{/if}
-			</span>
-		</td>
-
-		<td class="end">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a class="count" href={holders(role)} onclick={(event) => event.stopPropagation()}>
-				{role.user_count}
-			</a>
-		</td>
-	{/snippet}
-</DataTable>
+/>
 
 <style>
 	.app {

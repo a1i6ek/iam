@@ -7,7 +7,8 @@ import {
 	identifierOf,
 	formatDateTime,
 	formatDayHeading,
-	formatRelative
+	formatRelative,
+	isTimeZone
 } from './format';
 
 describe('formatDateTime', () => {
@@ -25,6 +26,26 @@ describe('formatDateTime', () => {
 	it('has something to show for nothing', () => {
 		expect(formatDateTime('')).toBe('');
 	});
+
+	it.each([
+		['UTC', '21 Dec 2026, 08:38'],
+		['Asia/Bishkek', '21 Dec 2026, 14:38'],
+		['America/New_York', '21 Dec 2026, 03:38']
+	])('writes the same text anywhere for a reader in %s', (zone, shown) => {
+		expect(formatDateTime('2026-12-21T08:38:00Z', zone)).toBe(shown);
+	});
+});
+
+describe('isTimeZone', () => {
+	it.each([
+		['Asia/Bishkek', true],
+		['UTC', true],
+		['Mars/Olympus', false],
+		['', false],
+		[undefined, false]
+	])('takes %j as a zone: %s', (zone, known) => {
+		expect(isTimeZone(zone)).toBe(known);
+	});
 });
 
 describe('formatRelative', () => {
@@ -35,6 +56,14 @@ describe('formatRelative', () => {
 		expect(formatRelative(ago(20_000), now)).toBe('just now');
 		expect(formatRelative(ago(5 * 60_000), now)).toBe('5 min ago');
 		expect(formatRelative(ago(3 * 3_600_000), now)).toBe('3 h ago');
+	});
+
+	it.each([
+		['UTC', '1 h ago'],
+		['Asia/Bishkek', 'yesterday']
+	])('counts days as a reader in %s does', (zone, shown) => {
+		const evening = new Date('2026-12-21T19:00:00Z');
+		expect(formatRelative('2026-12-21T17:30:00Z', evening, zone)).toBe(shown);
 	});
 
 	it('counts calendar days after that', () => {
