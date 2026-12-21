@@ -2,7 +2,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { updated } from '$app/state';
 	import { BRAND } from '#lib/brand.js';
-	import { PageProgress } from '#lib/components/layout/index.js';
+	import { NavigationProgress } from '#lib/components/layout/index.js';
 	import { Toaster } from '#lib/components/ui/index.js';
 	import { provideTranslator, translator } from '#lib/i18n/index.js';
 	import 'remixicon/fonts/remixicon.css';
@@ -40,7 +40,7 @@
 	<link rel="preload" href={latinText} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
-<PageProgress />
+<NavigationProgress />
 
 {@render children()}
 
