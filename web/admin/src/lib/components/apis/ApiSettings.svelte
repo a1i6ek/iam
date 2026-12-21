@@ -8,6 +8,7 @@
 		FieldGrid,
 		FormSection,
 		Input,
+		LifetimeField,
 		Note,
 		Select,
 		SwitchField,
@@ -130,15 +131,12 @@
 					readOnly={!editable}
 				/>
 
-				<Input
+				<LifetimeField
 					label="Access token lifetime"
-					bind:value={lifetimeMinutes}
-					type="number"
-					min="1"
-					max="60"
-					suffix="minutes"
-					placeholder="Application's"
-					hint="Empty uses each application's lifetime."
+					bind:minutes={lifetimeMinutes}
+					maxMinutes={60}
+					inherited="Each application's"
+					readOnly={!editable}
 				/>
 			</FieldGrid>
 

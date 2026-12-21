@@ -41,7 +41,6 @@
 	);
 
 	const preview = $derived(/^https?:\/\/\S+$/.test(avatarUrl.trim()) ? avatarUrl.trim() : '');
-	const shownName = $derived(`${firstName} ${lastName}`.trim() || email);
 
 	const saveProfile = submit<unknown>({
 		input: () => [
@@ -110,7 +109,7 @@
 			/>
 			<div class="avatar">
 				<span class="picture">
-					<Avatar name={shownName} src={preview} size="md" />
+					<Avatar src={preview} size="md" />
 				</span>
 				<Input
 					label="Avatar URL"
@@ -119,7 +118,7 @@
 					type="url"
 					maxlength={512}
 					placeholder="https://example.com/me.png"
-					hint="A picture of you for the header and menus. Empty, your initials stand in."
+					hint="A picture of you for the header and menus. Empty, a default picture stands in."
 				/>
 			</div>
 			{#if emailChanged}

@@ -431,7 +431,9 @@ every new case.
   theme a light/dark toggle); its pages are reached from the menu and the
   search, with no navigation in the page. A theme change spreads from its
   button, as vkui.io's (`switchTheme`, a view transition). The account has the organisation's
-  footer (`SiteFooter`); neither has a progress bar; a whole code is sent once its last
+  footer (`SiteFooter`), and a thin bar along the top while a page that
+  takes a moment loads (`PageProgress`, after 150 ms); the sign-in pages
+  have none. A whole code is sent once its last
   digit is in (`code_length`). Every icon is Remix Icon, the spinner too.
   The admin panel ships Google Sans and Google Sans Code (`fonts.css`,
   checked by `fonts.spec.ts`); the sign-in pages and the account ship Inter
@@ -443,7 +445,11 @@ every new case.
   sign-in pages) and `--font-body-lg`, `--font-body`,
   `--font-body-sm` (regular), built from the `--font-size-*`,
   `--font-weight-*` and `--line-height-*` tokens; Stylelint refuses a raw
-  size or weight. Icons are Remix Icon 4.8.0 classes (`icons.spec.ts`).
+  size or weight. On the sign-in pages and the account, text takes a role,
+  never a `--font-size-*` or line height of its own: a size alone stays at
+  touch size where the compact density takes the roles a step down. A card's
+  title is `--font-heading-md`, a remark under the text `--font-body-sm`.
+  Icons are Remix Icon 4.8.0 classes (`icons.spec.ts`).
 - **SvelteKit 3:** `#lib/...` imports naming the file, no `svelte.config.js`,
   `resolve()` route ids written inline in `href` (the lint rule cannot see
   through a helper), `refreshAll()`, data fetched in `load`, no browser
@@ -478,6 +484,10 @@ every new case.
   `TestDotEnvLocalIsReadBeforeDotEnvProd`).
 - **Postgres ends** statements past 15 s and idle transactions past 60 s; the
   runtime role has no DDL.
+- **SvelteKit writes `event.cookies` only onto what `resolve` answers.** The
+  API paths are answered in the hook, before it: `web/my`'s `toApi` sends a
+  renewed session back itself (`sessionSetCookie`), or the browser keeps
+  the replaced refresh token and the reuse check ends the family.
 - **Each app's address is built in** (`ORIGIN` at build time).
 - **The shell is zsh:** quote globs.
 - **TypeScript stays on 6** until SvelteKit supports 7.

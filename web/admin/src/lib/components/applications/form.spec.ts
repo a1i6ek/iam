@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { androidApps, androidLines, blank, scopes } from './applications';
 import { ApplicationForm, unusedChoices } from './form.svelte';
+import { lifetimeChoices, lifetimeMinutes } from '#lib/utils/lifetime.js';
 
 function filled(profile: Parameters<typeof blank>[0] = 'web'): ApplicationForm {
 	const form = new ApplicationForm();
@@ -11,7 +12,7 @@ function filled(profile: Parameters<typeof blank>[0] = 'web'): ApplicationForm {
 describe('ApplicationForm', () => {
 	it('edits lifetimes in minutes and days and sends seconds', () => {
 		const form = filled();
-		expect([form.accessMinutes, form.idMinutes, form.refreshIdleDays]).toEqual(['60', '60', '180']);
+		expect([form.accessMinutes, form.idMinutes, form.refreshIdleDays]).toEqual(['10', '60', '180']);
 
 		form.accessMinutes = '15';
 		form.refreshIdleDays = '30';
@@ -20,6 +21,43 @@ describe('ApplicationForm', () => {
 			access_token_lifetime: 15 * 60,
 			id_token_lifetime: 60 * 60,
 			refresh_token_idle_lifetime: 30 * 24 * 60 * 60
+		});
+	});
+
+	describe('the access token lifetime presets', () => {
+		const tests: { name: string; preset: string; want: number }[] = [
+			{ name: '5 min', preset: '5', want: 5 * 60 },
+			{ name: '10 min', preset: '10', want: 10 * 60 },
+			{ name: '30 min', preset: '30', want: 30 * 60 },
+			{ name: '1 hour', preset: '60', want: 60 * 60 },
+			{ name: 'custom, as typed', preset: 'custom', want: 45 * 60 }
+		];
+
+		for (const { name, preset, want } of tests) {
+			it(`saves ${name} in seconds`, () => {
+				const form = filled();
+				form.accessMinutes = lifetimeMinutes(preset, '45');
+				expect(form.toInput().access_token_lifetime).toBe(want);
+			});
+		}
+
+		it('starts a new app at 10 minutes, the default', () =>
+			expect(filled().toInput().access_token_lifetime).toBe(10 * 60));
+	});
+
+	describe('a machine app', () => {
+		it('is offered nothing past 15 minutes', () => {
+			const form = filled('machine');
+			const minutes = lifetimeChoices(form.maxAccessMinutes)
+				.map((choice) => Number(choice.value))
+				.filter((value) => !Number.isNaN(value));
+			expect(minutes).toEqual([5, 10]);
+		});
+
+		it.each(['5', '10', '15', '30', '60', '90'])('saves %s minutes as 15 at most', (typed) => {
+			const form = filled('machine');
+			form.accessMinutes = typed;
+			expect(form.toInput().access_token_lifetime).toBeLessThanOrEqual(15 * 60);
 		});
 	});
 

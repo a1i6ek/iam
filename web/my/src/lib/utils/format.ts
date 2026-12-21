@@ -81,8 +81,3 @@ export function displayName(user: Person): string {
 		identifierOf(user)
 	);
 }
-
-export function initials(user: Person): string {
-	const letters = `${user.first_name.charAt(0)}${user.last_name.charAt(0)}`.trim();
-	return (letters || user.username?.charAt(0) || user.email.charAt(0) || '#').toUpperCase();
-}

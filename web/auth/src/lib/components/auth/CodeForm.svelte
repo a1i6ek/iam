@@ -187,7 +187,7 @@
 
 <style>
 	.again {
-		font-size: var(--font-size-md);
+		font: var(--font-body);
 		text-align: center;
 	}
 </style>

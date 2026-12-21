@@ -75,7 +75,7 @@
 	}
 
 	h2 {
-		font: var(--font-heading-lg);
+		font: var(--font-heading-md);
 		margin: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;

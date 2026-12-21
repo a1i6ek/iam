@@ -68,6 +68,14 @@
 	--vk-link-pressed: #185ab0;
 	--vk-focus: #2475d6;
 	--vk-overlay: #2c2d2e80;
+
+	/* A picture not yet set: a white figure on a soft grey, as the large
+	   sites draw theirs; the veil a picture darkens under when pointed at,
+	   deeper while it uploads. */
+	--vk-avatar-fill: #c4cad3;
+	--vk-avatar-figure: #fff;
+	--vk-avatar-veil: #0000002e;
+	--vk-avatar-veil-busy: #0000008c;
 	--vk-modal-backdrop: #2c2d2e80;
 	--vk-shadow-raised: 0 0 2px #00000008, 0 2px 2px #0000000f;
 	--vk-shadow-raised-up: 0 0 2px #00000008, 0 -2px 2px #0000000f;
@@ -148,6 +156,8 @@
 	--vk-link-pressed: #7cb7f7;
 	--vk-focus: #529ef4;
 	--vk-overlay: #2c2d2e80;
+	--vk-avatar-fill: #3a3b3e;
+	--vk-avatar-figure: #6c6f74;
 	--vk-modal-backdrop: #000000b8;
 	--vk-shadow-raised: 0 0 2px #0000001a, 0 2px 2px #00000033;
 	--vk-shadow-raised-up: 0 0 2px #0000001a, 0 -2px 2px #00000033;
@@ -225,6 +235,8 @@
 		--vk-link-pressed: #7cb7f7;
 		--vk-focus: #529ef4;
 		--vk-overlay: #2c2d2e80;
+		--vk-avatar-fill: #3a3b3e;
+		--vk-avatar-figure: #6c6f74;
 		--vk-modal-backdrop: #000000b8;
 		--vk-shadow-raised: 0 0 2px #0000001a, 0 2px 2px #00000033;
 		--vk-shadow-raised-up: 0 0 2px #0000001a, 0 -2px 2px #00000033;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { onImageError } from '#lib/utils/image.js';
 	import type { IconName } from './icon';
 
@@ -10,6 +11,8 @@
 		shape?: 'square' | 'circle';
 		tone?: 'neutral' | 'accent';
 		bare?: boolean;
+		/** What stands in for a missing picture, before the icon or the text. */
+		fallback?: Snippet;
 	};
 
 	let {
@@ -19,7 +22,8 @@
 		size = 'sm',
 		shape = 'square',
 		tone = 'neutral',
-		bare = false
+		bare = false,
+		fallback
 	}: Props = $props();
 
 	let failed = $state('');
@@ -37,6 +41,8 @@
 >
 	{#if picture}
 		<img src={picture} alt="" {@attach onImageError(() => (failed = picture))} />
+	{:else if fallback}
+		{@render fallback()}
 	{:else if icon}
 		<i class={icon} style:font-size="{glyph[size]}px" aria-hidden="true"></i>
 	{:else if text}

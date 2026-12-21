@@ -9,7 +9,7 @@
 		children: Snippet;
 	};
 
-	let { boxed = false, align = 'start', size = 'sm', children }: Props = $props();
+	let { boxed = false, align = 'start', size = 'md', children }: Props = $props();
 </script>
 
 <p class={['note', align, size, { boxed }]}>{@render children()}</p>
@@ -18,15 +18,14 @@
 	.note {
 		margin: 0;
 		color: var(--color-text-hint);
-		line-height: 1.5;
 	}
 
 	.sm {
-		font-size: var(--font-size-md);
+		font: var(--font-body-sm);
 	}
 
 	.md {
-		font-size: var(--font-size-md);
+		font: var(--font-body);
 	}
 
 	.center {

@@ -67,8 +67,7 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-lg);
-		line-height: var(--line-height-body);
+		font: var(--font-body);
 	}
 
 	h1 {

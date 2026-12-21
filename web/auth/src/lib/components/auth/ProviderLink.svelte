@@ -38,8 +38,7 @@
 		border-radius: var(--radius-control);
 		background: transparent;
 		color: var(--color-text);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-medium);
+		font: var(--font-button-lg);
 		text-decoration: none;
 		transition: background-color var(--speed);
 	}

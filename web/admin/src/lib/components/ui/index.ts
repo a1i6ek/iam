@@ -11,6 +11,7 @@ export { default as SaveBar } from './SaveBar.svelte';
 export { default as SearchInput } from './SearchInput.svelte';
 export { default as PasswordInput } from './PasswordInput.svelte';
 export { default as Select } from './Select.svelte';
+export { default as LifetimeField } from './LifetimeField.svelte';
 export { default as DatePicker } from './DatePicker.svelte';
 export { todayIso } from './date';
 export type { SelectOption } from './select';

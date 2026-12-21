@@ -60,7 +60,7 @@
 
 	.details > span {
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
+		font: var(--font-body-sm);
 		overflow-wrap: anywhere;
 	}
 

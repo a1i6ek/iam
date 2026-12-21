@@ -125,6 +125,12 @@
 	--color-primary-text: var(--color-brand-text);
 	--color-secondary: var(--ds-background-neutral);
 	--color-secondary-alt: var(--ds-background-neutral-hovered);
+
+	/* A picture not yet set: a near-white figure on a soft grey, as the large
+	   sites draw theirs; dark, a lighter figure on a deeper grey. */
+	--avatar-fill: #c4c7cc;
+	--avatar-figure: #fff;
+
 	--color-accent: var(--color-brand);
 	--color-accent-text: var(--color-brand-text);
 	--color-text: var(--ds-text);
@@ -250,6 +256,8 @@
 
 :root[data-theme='dark'] {
 	--logo-mark: #529ef4;
+	--avatar-fill: var(--ds-background-accent-gray-subtlest);
+	--avatar-figure: var(--ds-background-accent-gray-subtle);
 	--ds-surface: #0f0f0f;
 	--ds-surface-hovered: #171718;
 	--ds-surface-pressed: #1f1f21;
@@ -287,6 +295,8 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		--logo-mark: #529ef4;
+		--avatar-fill: var(--ds-background-accent-gray-subtlest);
+		--avatar-figure: var(--ds-background-accent-gray-subtle);
 		--ds-surface: #0f0f0f;
 		--ds-surface-hovered: #171718;
 		--ds-surface-pressed: #1f1f21;

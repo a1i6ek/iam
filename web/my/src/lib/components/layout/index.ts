@@ -4,3 +4,4 @@ export { default as ErrorCard } from './ErrorCard.svelte';
 export { default as SiteFooter } from './SiteFooter.svelte';
 export { default as LanguageMenu } from './LanguageMenu.svelte';
 export { default as ThemeToggle } from './ThemeToggle.svelte';
+export { default as PageProgress } from './PageProgress.svelte';
