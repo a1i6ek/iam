@@ -156,9 +156,11 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "changed"})
 }
 
-// DeleteMe removes the signed-in user's account for good, given their current
-// password, from the account app or an application's my.write token (an app
-// store asks that an app which signs people up can close the account too).
+// DeleteMe asks for the signed-in user's account to be deleted in a week,
+// given the password where it has one, from the account app or an
+// application's my.write token (an app store asks that an app which signs
+// people up can close the account too). It answers with the account, which
+// says when.
 func (h *Handler) DeleteMe(c *gin.Context) {
 	var req deleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -170,12 +172,24 @@ func (h *Handler) DeleteMe(c *gin.Context) {
 		return
 	}
 
-	if err := h.signin.DeleteAccount(c.Request.Context(), signedin.Session(c), req.CurrentPassword, signedin.Client(c)); err != nil {
-		signedin.Fail(c, h.log, err, "deleting an account failed")
+	session := signedin.Session(c)
+	if err := h.signin.DeleteAccount(c.Request.Context(), session, req.CurrentPassword, signedin.Client(c)); err != nil {
+		signedin.Fail(c, h.log, err, "asking for an account's deletion failed")
 		return
 	}
 
-	c.Status(http.StatusNoContent)
+	h.answerUser(c, session.User)
+}
+
+// KeepMe cancels the deletion the signed-in user asked for.
+func (h *Handler) KeepMe(c *gin.Context) {
+	session := signedin.Session(c)
+	if err := h.signin.KeepAccount(c.Request.Context(), session, signedin.Client(c)); err != nil {
+		signedin.Fail(c, h.log, err, "keeping an account failed")
+		return
+	}
+
+	h.answerUser(c, session.User)
 }
 
 // ChangeEmail starts moving the signed-in user to another address, given their
@@ -235,6 +249,17 @@ func (h *Handler) EndOtherSessions(c *gin.Context) {
 	}
 
 	c.Status(http.StatusNoContent)
+}
+
+// Connections lists the accounts elsewhere the user signs in with.
+func (h *Handler) Connections(c *gin.Context) {
+	connections, err := h.signin.ProviderConnections(c.Request.Context(), signedin.Session(c))
+	if err != nil {
+		signedin.Fail(c, h.log, err, "listing the providers a user signs in with failed")
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"connections": connections})
 }
 
 // Applications lists the applications that can still act for the user.

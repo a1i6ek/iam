@@ -257,7 +257,10 @@ func (s *Service) startSocialSession(
 	request string,
 	client authreq.Client,
 ) (*signin.SignInResult, error) {
-	result, err := s.signin.StartSession(ctx, user, flow, request, nil, client, "user.login")
+	// The provider is kept among the session's methods, never in its amr:
+	// what it proved is its own to say.
+	methods := []string{model.SocialMethod(provider.Slug)}
+	result, err := s.signin.StartSession(ctx, user, flow, request, methods, client, "user.login")
 	if err != nil {
 		return nil, err
 	}

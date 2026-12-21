@@ -34,7 +34,19 @@ const ENTRIES: Entry[] = [
 		page: '',
 		section: 'details',
 		icon: 'ri-information-line',
-		words: ['profile.account_id', 'profile.member_since', 'profile.last_sign_in']
+		words: [
+			'profile.account_id',
+			'profile.member_since',
+			'profile.last_sign_in',
+			'profile.signs_in_with'
+		]
+	},
+	{
+		title: 'deletion.title',
+		page: '',
+		section: 'delete-account',
+		icon: 'ri-delete-bin-line',
+		words: ['deletion.keep']
 	},
 	{
 		title: 'security.password_title',

@@ -33,12 +33,8 @@ export function changed(input: OrganizationSettings, saved: Organization): boole
 }
 
 /** The details the sign-in pages show only once they are filled in. */
-export function publicDetails(
-	input: OrganizationSettings,
-	saved: Organization
-): { label: string; filled: boolean }[] {
+export function publicDetails(input: OrganizationSettings): { label: string; filled: boolean }[] {
 	return [
-		{ label: 'Logo', filled: saved.logo_version !== '' },
 		{ label: 'Support email', filled: input.support_email !== '' },
 		{ label: 'Support number', filled: input.support_phone !== '' },
 		{ label: 'Terms', filled: input.terms_url !== '' },

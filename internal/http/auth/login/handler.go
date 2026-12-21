@@ -89,8 +89,8 @@ func (h *Handler) Organization(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"organization": organization})
 }
 
-// OrganizationLogo sends the organisation's app logo to anyone: the sign-in
-// pages show it before anybody signs in.
+// OrganizationLogo sends the organisation's logo to anyone: the emails show
+// it, from wherever they are read.
 func (h *Handler) OrganizationLogo(c *gin.Context) {
 	logo, err := h.authreq.OrganizationLogo(c.Request.Context())
 	if errors.Is(err, store.ErrNotFound) {

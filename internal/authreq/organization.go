@@ -6,13 +6,11 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// PublicOrganization is what the sign-in pages show about the organisation. It
-// is built by hand because anyone can read it.
+// PublicOrganization is what the sign-in pages show about the organisation:
+// where to ask for help, its agreements and its zone. Its name and logo are
+// the emails' alone (mail.Brand). It is built by hand because anyone can
+// read it.
 type PublicOrganization struct {
-	Name string `json:"name"`
-	// LogoURL is the app logo, on the sign-in pages' own origin; empty while
-	// there is none.
-	LogoURL      string `json:"logo_url"`
 	SupportEmail string `json:"support_email"`
 	SupportPhone string `json:"support_phone"`
 	TermsURL     string `json:"terms_url"`
@@ -23,8 +21,6 @@ type PublicOrganization struct {
 
 func publicOrganization(organization *model.Organization) PublicOrganization {
 	return PublicOrganization{
-		Name:         organization.Name,
-		LogoURL:      logoURL(organization),
 		SupportEmail: organization.SupportEmail,
 		SupportPhone: organization.SupportPhone,
 		TermsURL:     organization.TermsURL,
@@ -33,19 +29,7 @@ func publicOrganization(organization *model.Organization) PublicOrganization {
 	}
 }
 
-// PathOrganizationLogo serves the organisation's app logo to anyone: the
-// sign-in pages show it before anybody signs in.
-const PathOrganizationLogo = "/api/v1/auth/organization/logo"
-
-func logoURL(organization *model.Organization) string {
-	if organization.LogoVersion == "" {
-		return ""
-	}
-
-	return PathOrganizationLogo + "?v=" + organization.LogoVersion
-}
-
-// OrganizationLogo is the app logo, or store.ErrNotFound.
+// OrganizationLogo is the emails' logo, or store.ErrNotFound.
 func (s *Service) OrganizationLogo(ctx context.Context) (*model.OrganizationLogo, error) {
 	return s.store.OrganizationLogo(ctx)
 }

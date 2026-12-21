@@ -22,6 +22,10 @@
     "registered_again": {
       "subject": "Someone tried to register with your address",
       "body": "Someone tried to create a new account for {app} with {email}, from the address {ip}. This address already has an account, so no new one was made and nothing about yours changed.\n\nIf it was you, sign in with your password instead, or choose \"Forgot password\" on the sign-in page to set a new one. If it was not you, you can ignore this message.\n"
+    },
+    "deletion_requested": {
+      "subject": "Your account will be deleted",
+      "body": "Deleting the account {email} was asked for, from the address {ip}. It will be deleted for good on {date}, with everything it holds.\n\nUntil then it works as before. To keep it, sign in and press Keep my account on your profile page. If you did not ask for this, keep it and change your password.\n"
     }
   }
 }

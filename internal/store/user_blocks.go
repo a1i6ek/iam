@@ -38,26 +38,9 @@ func (s *Store) SetUserBlocked(ctx context.Context, user uuid.UUID, blocked bool
 	var ended endedSessions
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		result := tx.Model(&model.User{}).
-			Where("id = ? AND is_blocked <> ?", user, blocked).
-			Update("is_blocked", blocked)
-		if result.Error != nil || result.RowsAffected == 0 {
-			return result.Error
-		}
-		change.Changed = true
-
 		var err error
-		if ended, change.Tokens, err = signOutUserIn(tx, user, at); err != nil {
-			return err
-		}
-		change.Sessions = int64(len(ended.sessions))
-
-		for _, statement := range unfinishedStatements {
-			if err := tx.Exec(statement, map[string]any{"at": at, "user": user}).Error; err != nil {
-				return err
-			}
-		}
-		return nil
+		change, ended, err = setBlockedIn(tx, user, blocked, at)
+		return err
 	})
 	if err != nil {
 		return UserBlockChange{}, translate(err)
@@ -66,4 +49,64 @@ func (s *Store) SetUserBlocked(ctx context.Context, user uuid.UUID, blocked bool
 	s.sessionsEnded(ctx, ended)
 
 	return change, nil
+}
+
+// MarkUserDeleted is an administrator's deletion: the account is blocked, as
+// SetUserBlocked blocks it, and deleted once deleteAfter has passed (by the
+// sweep, DeleteDueUsers), both in one transaction. A date already set holds.
+// Restoring it (KeepUser) leaves the block for an administrator to lift. It
+// reports ErrNotFound for no such user.
+func (s *Store) MarkUserDeleted(ctx context.Context, user uuid.UUID, deleteAfter, at time.Time) (UserBlockChange, error) {
+	var change UserBlockChange
+	var ended endedSessions
+
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		marked := tx.Model(&model.User{}).Where("id = ?", user).
+			Update("delete_after", gorm.Expr("COALESCE(delete_after, ?)", deleteAfter))
+		if marked.Error != nil {
+			return marked.Error
+		}
+		if marked.RowsAffected == 0 {
+			return ErrNotFound
+		}
+
+		var err error
+		change, ended, err = setBlockedIn(tx, user, true, at)
+		return err
+	})
+	if err != nil {
+		return UserBlockChange{}, translate(err)
+	}
+
+	s.sessionsEnded(ctx, ended)
+
+	return change, nil
+}
+
+// setBlockedIn writes the block within tx, and ends all the user has when it
+// changes.
+func setBlockedIn(tx *gorm.DB, user uuid.UUID, blocked bool, at time.Time) (UserBlockChange, endedSessions, error) {
+	var change UserBlockChange
+
+	result := tx.Model(&model.User{}).
+		Where("id = ? AND is_blocked <> ?", user, blocked).
+		Update("is_blocked", blocked)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return change, endedSessions{}, result.Error
+	}
+	change.Changed = true
+
+	ended, tokens, err := signOutUserIn(tx, user, at)
+	if err != nil {
+		return change, endedSessions{}, err
+	}
+	change.Tokens = tokens
+	change.Sessions = int64(len(ended.sessions))
+
+	for _, statement := range unfinishedStatements {
+		if err := tx.Exec(statement, map[string]any{"at": at, "user": user}).Error; err != nil {
+			return change, endedSessions{}, err
+		}
+	}
+	return change, ended, nil
 }

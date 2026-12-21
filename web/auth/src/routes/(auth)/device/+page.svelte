@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BRAND } from '#lib/brand.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ApiError, account } from '#lib/api/index.js';
@@ -105,7 +106,7 @@
 		<ScopeList scopes={data.device.scopes} user={data.user} />
 
 		{#if askTerms}
-			<p>{t('device.agreements', { org: data.organization?.name ?? '' })}</p>
+			<p>{t('device.agreements', { org: BRAND.company })}</p>
 			<LegalLinkList links={terms} />
 		{/if}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Organization, PublicLanguage } from '#lib/api/index.js';
+	import { BRAND } from '#lib/brand.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { legalLinks, supportLinks } from '#lib/utils/legal.js';
 	import LanguagePicker from './LanguagePicker.svelte';
@@ -41,48 +42,45 @@
 	const choosesLanguage = $derived(languages.length > 1);
 </script>
 
-<!-- One quiet line at the foot of the page: the organisation, how to reach
-     it and its terms at the start, the language at the end; on a phone,
+<!-- One quiet line at the foot of the page: the company, how to reach
+     the organisation and its terms at the start, the language at the end; on a phone,
      stacked and centred. -->
-{#if choosesLanguage || organization?.name || legal.length > 0 || support.length > 0}
-	<footer>
-		<div
-			class="inner"
-			data-wide={wide || undefined}
-			data-narrow={narrow || undefined}
-			data-column={column || undefined}
-		>
-			<div class="about">
-				{#if organization?.name}
-					<span>© {year} {organization.name}</span>
-				{/if}
 
-				{#if support.length > 0}
-					<span class="support">
-						<span>{help ?? t('shell.help')}</span>
-						{#each support as link (link.href)}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a href={link.href}>{link.label}</a>
-						{/each}
-					</span>
-				{/if}
+<footer>
+	<div
+		class="inner"
+		data-wide={wide || undefined}
+		data-narrow={narrow || undefined}
+		data-column={column || undefined}
+	>
+		<div class="about">
+			<span>© {year} {BRAND.company}</span>
 
-				{#if legal.length > 0}
-					<nav aria-label={t('legal.label')}>
-						{#each legal as link (link.key)}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.key)}</a>
-						{/each}
-					</nav>
-				{/if}
-			</div>
+			{#if support.length > 0}
+				<span class="support">
+					<span>{help ?? t('shell.help')}</span>
+					{#each support as link (link.href)}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href={link.href}>{link.label}</a>
+					{/each}
+				</span>
+			{/if}
 
-			{#if choosesLanguage}
-				<LanguagePicker {languages} current={language} />
+			{#if legal.length > 0}
+				<nav aria-label={t('legal.label')}>
+					{#each legal as link (link.key)}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.key)}</a>
+					{/each}
+				</nav>
 			{/if}
 		</div>
-	</footer>
-{/if}
+
+		{#if choosesLanguage}
+			<LanguagePicker {languages} current={language} />
+		{/if}
+	</div>
+</footer>
 
 <style>
 	footer {

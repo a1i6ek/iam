@@ -44,12 +44,13 @@ describe('the organization form', () => {
 
 	it('counts the public details filled in', () => {
 		const filled = (organization: Organization) =>
-			publicDetails(settingsOf(organization), organization)
+			publicDetails(settingsOf(organization))
 				.filter((it) => it.filled)
 				.map((it) => it.label);
 
 		expect(filled(saved)).toEqual(['Support email']);
-		expect(filled({ ...saved, logo_version: 'a1' })).toEqual(['Logo', 'Support email']);
+		// The logo heads the emails, never the sign-in pages.
+		expect(filled({ ...saved, logo_version: 'a1' })).toEqual(['Support email']);
 	});
 
 	it.each([

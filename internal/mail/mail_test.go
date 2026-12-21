@@ -1,7 +1,9 @@
 package mail
 
 import (
+	"io"
 	"mime"
+	"mime/multipart"
 	"net/mail"
 	"strings"
 	"testing"
@@ -17,11 +19,15 @@ func TestCompose(t *testing.T) {
 	from := &mail.Address{Name: "Acme", Address: "no-reply@acme.example"}
 	to := &mail.Address{Address: "ada@example.com"}
 
-	composed := string(compose(from, to, Message{
+	raw, err := compose(from, to, Brand{}, Message{
 		To:      to.Address,
 		Subject: "Сброс пароля",
 		Body:    "Line one\nLine two\n",
-	}))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	composed := string(raw)
 
 	headers, body, split := strings.Cut(composed, "\r\n\r\n")
 	if !split {
@@ -57,6 +63,69 @@ func TestCompose(t *testing.T) {
 	for _, line := range strings.SplitAfter(body, "\n") {
 		if line != "" && !strings.HasSuffix(line, "\r\n") {
 			t.Errorf("a body line does not end CRLF: %q", line)
+		}
+	}
+}
+
+// A branded message is the text, signed with the organisation's name, and
+// the same as a page headed by its name and logo: a code alone set to copy, a
+// link alone a button, and nothing the text holds read as markup.
+func TestComposeWithTheOrganisationsBrand(t *testing.T) {
+	from := &mail.Address{Name: "Acme", Address: "no-reply@acme.example"}
+	to := &mail.Address{Address: "ada@example.com"}
+	brand := Brand{Name: "Acme <Shop>", LogoURL: "https://id.acme.example/api/v1/auth/organization/logo?v=abc"}
+
+	raw, err := compose(from, to, brand, Message{
+		Subject: "Your code",
+		Body:    "Your code for <b>Shop</b> is:\n\n123456\n\nOr open:\nhttps://id.acme.example/verify?token=x&y=1\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	message, err := mail.ReadMessage(strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mediaType, params, err := mime.ParseMediaType(message.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/alternative" {
+		t.Fatalf("Content-Type = %q, %v; want multipart/alternative", mediaType, err)
+	}
+
+	parts := map[string]string{}
+	reader := multipart.NewReader(message.Body, params["boundary"])
+	for {
+		part, err := reader.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(part) // NextPart decodes quoted-printable.
+		if err != nil {
+			t.Fatal(err)
+		}
+		kind, _, _ := mime.ParseMediaType(part.Header.Get("Content-Type"))
+		parts[kind] = string(content)
+	}
+
+	text, page := parts["text/plain"], parts["text/html"]
+	tests := []struct {
+		name, in, want string
+		present        bool
+	}{
+		{"the text keeps the code", text, "123456", true},
+		{"the text is signed with the name", text, "—\r\nAcme <Shop>", true},
+		{"the page shows the logo", page, `<img src="https://id.acme.example/api/v1/auth/organization/logo?v=abc"`, true},
+		{"the page names the organisation, escaped", page, "Acme &lt;Shop&gt;", true},
+		{"the page sets the code alone", page, ">123456</span>", true},
+		{"the page links the link", page, `<a href="https://id.acme.example/verify?token=x&amp;y=1"`, true},
+		{"the text is never markup", page, "<b>Shop</b>", false},
+	}
+	for _, tt := range tests {
+		if strings.Contains(tt.in, tt.want) != tt.present {
+			t.Errorf("%s: contains %q = %v, want %v", tt.name, tt.want, !tt.present, tt.present)
 		}
 	}
 }

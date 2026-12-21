@@ -19,6 +19,7 @@
 		PhoneField,
 		SwitchField,
 		Tabs,
+		Time,
 		notify
 	} from '#lib/components/ui/index.js';
 	import { MIN_USER_PASSWORD } from '#lib/constants.js';
@@ -29,6 +30,7 @@
 	import { additional } from './fields';
 	import { UserForm } from './form.svelte';
 	import UserBlock from './UserBlock.svelte';
+	import UserDeletion from './UserDeletion.svelte';
 	import UserExtraFields from './UserExtraFields.svelte';
 	import UserProviders from './UserProviders.svelte';
 	import UserSessions from './UserSessions.svelte';
@@ -144,6 +146,15 @@
 	action={current ? '/actions/users?/update' : '/actions/users?/create'}
 	onsubmit={save}
 >
+	{#if current?.delete_after}
+		<div class="intro">
+			<Alert tone="warning">
+				This account is deleted for good on <Time value={current.delete_after} />. Restore it under
+				Deletion to keep it.
+			</Alert>
+		</div>
+	{/if}
+
 	{#if !editing || created}
 		<div class="intro">
 			{#if created}
@@ -258,6 +269,12 @@
 							user={current}
 							{editable}
 							onchanged={(blocked) => current && (current = { ...current, is_blocked: blocked })}
+						/>
+						<UserDeletion
+							user={current}
+							{editable}
+							onchanged={(deletion) => current && (current = { ...current, ...deletion })}
+							ondeleted={() => (open = false)}
 						/>
 					{/if}
 

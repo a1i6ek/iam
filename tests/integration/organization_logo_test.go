@@ -2,14 +2,16 @@ package integration
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
-	"encoding/json"
 	"image"
 	"image/png"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/a1i6ek/iam/internal/mail"
 )
 
 func pngBytes(t *testing.T, width, height int) []byte {
@@ -67,11 +69,11 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Fatal("after uploading the logo there is no version")
 	}
 
-	// The header reads the version from the session's own answer.
+	// It heads the emails alone: the panel's session says nothing of it.
 	var me organizationBody
 	super.must(http.StatusOK, http.MethodGet, "/me", nil, &me)
-	if me.Organization.LogoVersion != version {
-		t.Errorf("/me logo version = %q, want %q", me.Organization.LogoVersion, version)
+	if me.Organization.LogoVersion != "" {
+		t.Errorf("/me logo version = %q, want none", me.Organization.LogoVersion)
 	}
 
 	// The panel loads it behind its session, kept by its version.
@@ -94,21 +96,23 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("the panel's logo without a session = %d, want 401", res.StatusCode)
 	}
 
-	// The sign-in pages load it from the public API, which names it.
-	var public struct {
-		Organization struct {
-			LogoURL string `json:"logo_url"`
-		} `json:"organization"`
+	// Every email links it at the issuer, by its version; the sign-in pages
+	// are not told of it.
+	settings, err := mail.FromStore(s.store, nil, s.cfg.SignInURL)(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
-	res, body = fetch(t, http.DefaultClient, s.root+"/api/v1/auth/organization")
-	if err := json.Unmarshal(body, &public); err != nil || res.StatusCode != http.StatusOK {
-		t.Fatalf("public organization = %d %s", res.StatusCode, body)
-	}
-	if want := "/api/v1/auth/organization/logo?v=" + version; public.Organization.LogoURL != want {
-		t.Errorf("public logo = %q, want %q", public.Organization.LogoURL, want)
+	logoPath := "/api/v1/auth/organization/logo?v=" + version
+	if want := strings.TrimRight(s.cfg.SignInURL, "/") + logoPath; settings.Brand.LogoURL != want {
+		t.Errorf("the emails' logo = %q, want %q", settings.Brand.LogoURL, want)
 	}
 
-	res, body = fetch(t, http.DefaultClient, s.root+public.Organization.LogoURL)
+	res, body = fetch(t, http.DefaultClient, s.root+"/api/v1/auth/organization")
+	if res.StatusCode != http.StatusOK || strings.Contains(string(body), "logo") {
+		t.Errorf("public organization = %d %s, want no logo", res.StatusCode, body)
+	}
+
+	res, body = fetch(t, http.DefaultClient, s.root+logoPath)
 	if res.StatusCode != http.StatusOK || !bytes.Equal(body, logo) || !strings.HasPrefix(res.Header.Get("Cache-Control"), "public,") {
 		t.Errorf("the public logo = %d, %d bytes, %q; want 200, the upload, public", res.StatusCode, len(body), res.Header.Get("Cache-Control"))
 	}

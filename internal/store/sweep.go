@@ -52,6 +52,13 @@ func (s *Store) Sweep(ctx context.Context, now, auditBefore time.Time) (int64, e
 		}
 	}
 
+	// Accounts whose people asked to delete them, once their week is over.
+	n, err := s.DeleteDueUsers(ctx, now)
+	removed += n
+	if err != nil {
+		return removed, err
+	}
+
 	// KeepSwept clears these every grace; this is for a server that sweeps
 	// only through here.
 	if _, err := s.ForgetRefreshSuccessors(ctx, now); err != nil {

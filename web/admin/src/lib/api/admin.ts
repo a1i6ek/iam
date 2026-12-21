@@ -61,7 +61,6 @@ import type {
 	FieldRules,
 	AdminSecurity,
 	Organization,
-	OrganizationBrand,
 	OrganizationInput,
 	OTPResponse,
 	OTPSettingsInput,
@@ -81,6 +80,7 @@ import type {
 	UserField,
 	UserInput,
 	UserPage,
+	UserDeletion,
 	UserRecord
 } from './types';
 
@@ -140,11 +140,7 @@ export const adminApi = {
 
 	logout: () => api.post<{ status: string }>('/admin/auth/logout'),
 
-	me: (fetcher?: Fetch) =>
-		api.get<{ admin: Admin; organization: OrganizationBrand; issuer: string }>(
-			'/admin/me',
-			fetcher
-		),
+	me: (fetcher?: Fetch) => api.get<{ admin: Admin; issuer: string }>('/admin/me', fetcher),
 
 	profileSessions: (fetcher?: Fetch) =>
 		api.get<{ sessions: AdminSession[] | null }>('/admin/sessions', fetcher),
@@ -199,6 +195,11 @@ export const usersApi = {
 		api.patch<{ user: UserRecord }>(`/admin/users/${id}`, input),
 
 	remove: (id: string) => api.delete<void>(`/admin/users/${id}`),
+
+	/** Blocks the user and deletes them in a week, unless restored first. */
+	markDeleted: (id: string) => api.put<UserDeletion>(`/admin/users/${id}/deletion`),
+
+	restore: (id: string) => api.delete<UserDeletion>(`/admin/users/${id}/deletion`),
 
 	block: (id: string) => api.put<void>(`/admin/users/${id}/block`),
 

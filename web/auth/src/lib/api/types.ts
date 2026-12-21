@@ -15,10 +15,9 @@ export type Application = {
 	website_url: string;
 };
 
+/** Where to ask for help, the agreements and the zone. The organisation's name and logo head its
+    emails alone; the pages carry the company's (BRAND.company). */
 export type Organization = {
-	/** The app logo, on this app's own origin; "" while there is none. */
-	logo_url: string;
-	name: string;
 	privacy_url: string;
 	support_email: string;
 	support_phone: string;

@@ -66,11 +66,16 @@
 		{#each sessions as session (session.id)}
 			<ItemRow
 				icon="ri-computer-line"
-				detail={t('security.session_line', {
-					ip: session.ip || t('security.unknown_address'),
-					when: timeAgo(session.last_used_at, t),
-					signed_in: timeAgo(session.signed_in_at, t)
-				})}
+				detail={[
+					t('security.session_line', {
+						ip: session.ip || t('security.unknown_address'),
+						when: timeAgo(session.last_used_at, t),
+						signed_in: timeAgo(session.signed_in_at, t)
+					}),
+					session.provider && t('security.session_via', { provider: session.provider.name })
+				]
+					.filter(Boolean)
+					.join(' · ')}
 			>
 				{#snippet title()}
 					{describeDevice(session.user_agent, t)}

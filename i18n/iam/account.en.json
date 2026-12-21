@@ -28,6 +28,8 @@
     "details_title": "Account details",
     "member_since": "Member since",
     "last_sign_in": "Last sign-in",
+    "signs_in_with": "Signs in with",
+    "provider_used": "last used {when}",
     "account_id": "Account ID",
     "name": "Name",
     "no_name": "No name yet",
@@ -62,6 +64,7 @@
     "this_device": "This device",
     "no_other_sessions": "You’re not signed in anywhere else.",
     "session_line": "{ip} · active {when} · signed in {signed_in}",
+    "session_via": "via {provider}",
     "unknown_address": "Unknown address",
     "session_ended": "Signed out of that device",
     "end_others": "Sign out of all other devices",
@@ -133,5 +136,16 @@
     "empty": "Nothing found",
     "open": "Search",
     "close": "Close search"
+  },
+  "deletion": {
+    "title": "Delete account",
+    "intro": "Your account and everything in it are deleted a week after you ask. Until then it works as before, and you can keep it.",
+    "delete": "Delete account",
+    "confirm_title": "Delete your account?",
+    "confirm_body": "It will be deleted for good in 7 days, with your profile, sign-in methods and devices. Until then you can sign in and keep it.",
+    "scheduled": "Your account will be deleted on {date}. Until then it works as before.",
+    "keep": "Keep my account",
+    "requested": "Your account will be deleted in 7 days.",
+    "kept": "Your account will not be deleted."
   }
 }

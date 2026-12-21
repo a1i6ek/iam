@@ -115,15 +115,18 @@
 	const removeSelected = createMutation(() => ({
 		mutationFn: async (ids: string[]) => {
 			for (const id of ids) {
-				await usersApi.remove(id);
+				await usersApi.markDeleted(id);
 			}
 		},
 		onSuccess: (_result: void, ids: string[]) => {
-			notify.success(`${countOf(ids.length, 'user')} deleted`);
+			notify.success(
+				`${countOf(ids.length, 'user')} marked deleted`,
+				'They are deleted for good in 7 days, unless restored first.'
+			);
 			reset();
 			return Promise.all([
 				queryClient.invalidateQueries({ queryKey: keys.users.all }),
-				queryClient.invalidateQueries({ queryKey: keys.roles.all })
+				queryClient.invalidateQueries({ queryKey: keys.sessions.all })
 			]);
 		},
 		onError: (err: unknown) => {
@@ -263,7 +266,7 @@
 		'user'
 	)}
 	title={`Delete ${chosen.length} ${chosen.length === 1 ? 'user' : 'users'}?`}
-	description="They are deleted for good, with the sessions they have open and the roles they hold. This cannot be undone."
+	description="They are blocked and signed out everywhere at once, and deleted for good in 7 days, with the roles they hold. Until then each can be restored from their details."
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
 	onConfirm={() => {

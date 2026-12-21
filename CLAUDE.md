@@ -289,6 +289,16 @@ every new case.
   in one transaction, so nothing begun around a block survives it.
   `account_blocked` is said only after a proof (`authreq.CannotSignIn`);
   a wrong password still answers `invalid_credentials`.
+- **Deleting an account waits a week** (`model.AccountDeletionWait`):
+  `DELETE /api/v1/my/me` takes the password where the account has one,
+  sets `delete_after` (written only by `ScheduleUserDeletion`, which keeps
+  the first date, and `KeepUser`; `SaveUser` omits it) and mails the
+  address. The account works until then and `DELETE /me/deletion` keeps
+  it; the sweep deletes it after (`DeleteDueUsers`, re-checked under a row
+  lock), as `DeleteUser`. An administrator marks a user deleted
+  (`PUT /users/:id/deletion`, `MarkUserDeleted`: blocked and scheduled in
+  one transaction) and restores one (`DELETE …/deletion`), which leaves the
+  block to lift; `DELETE /users/:id` still deletes at once.
 - **Ending a session, family, grant or user** writes `token_revocations` in
   the same transaction; `verifyAccessToken` checks it, never a cache.
   Back-channel notices are queued in that transaction too (ADR 0008).
@@ -380,9 +390,12 @@ every new case.
   `i18n/iam/*.json`); the panel is English in the markup, showing the API's
   sentence for errors. Sentences have no plural forms: write them to read
   right with any number (`Осталось попыток: {count}`). A page's title is its short
-  name and the organisation's, nothing more (`PageTitle`: «Вход · Avtotet»).
-- **Names:** people see the organisation's name, set in the admin panel
-  (Settings), never a product name. The one exception is the company's
+  name and the company's (`BRAND.company`), nothing more (`PageTitle`: «Вход · Avtotet»).
+- **Names:** the organisation's name and logo, set in the admin panel
+  (Settings, Email branding), head its emails alone (`mail.Brand`: a
+  `multipart/alternative` message, the logo linked at
+  `model.OrganizationLogoPath` by its version, never attached); the pages
+  name the company (`BRAND.company`), never a product name. The company's
   logo: each app's `BrandLogo`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
   and `GateShell`; the admin header is the menu button and the logo
@@ -433,8 +446,8 @@ every new case.
   account menu, signing out asked again in a `ui/ModalPage`, the language and the account each a `ui/Menu`, VKUI's ActionSheet as a menu, the
   theme a light/dark toggle); its pages are reached from the menu and the
   search, with no navigation in the page. A theme change spreads from its
-  button, as vkui.io's (`switchTheme`, a view transition). The account has the organisation's
-  footer (`SiteFooter`), and the admin panel's 2px bar along the top on
+  button, as vkui.io's (`switchTheme`, a view transition). The account has the
+  footer (`SiteFooter`: the company, the organisation's support and terms), and the admin panel's 2px bar along the top on
   every page change (`NavigationProgress`, a copy of the panel's); the
   sign-in pages have none. A whole code is sent once its last
   digit is in (`code_length`). Every icon is Remix Icon, the spinner too.

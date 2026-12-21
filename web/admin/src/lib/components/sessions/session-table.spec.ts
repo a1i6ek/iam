@@ -21,6 +21,7 @@ function session(user: UserSessionRecord['user']): UserSessionRecord {
 		user_agent: '',
 		signed_in_at: '2026-12-01T09:00:00Z',
 		expires_at: '2026-12-31T09:00:00Z',
+		provider: null,
 		user
 	};
 }

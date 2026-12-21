@@ -3,6 +3,7 @@ package users
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -174,4 +175,13 @@ func sortKey(role mappedRole) string {
 	}
 
 	return "1\x00" + strings.ToLower(role.Application.Name) + "\x00" + role.Name
+}
+
+// deletionResponse is where a user's deletion stands after an administrator
+// marked or restored it.
+type deletionResponse struct {
+	// DeleteAfter is when the sweep deletes the account; nil once restored.
+	DeleteAfter *time.Time `json:"delete_after"`
+	// IsBlocked stays true after a restore, until the block is lifted.
+	IsBlocked bool `json:"is_blocked"`
 }

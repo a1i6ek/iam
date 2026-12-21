@@ -20,10 +20,11 @@ import (
 )
 
 type Handler struct {
-	store  *store.Store
-	sealer *jose.Sealer
-	audit  audit.Recorder
-	log    *slog.Logger
+	store     *store.Store
+	sealer    *jose.Sealer
+	audit     audit.Recorder
+	log       *slog.Logger
+	signInURL string
 }
 
 // Deps are what the handler is built from.
@@ -32,10 +33,12 @@ type Deps struct {
 	Sealer *jose.Sealer
 	Audit  audit.Recorder
 	Log    *slog.Logger
+	// SignInURL is where the emails' logo is served from.
+	SignInURL string
 }
 
 func New(deps Deps) *Handler {
-	return &Handler{store: deps.Store, sealer: deps.Sealer, audit: deps.Audit, log: deps.Log}
+	return &Handler{store: deps.Store, sealer: deps.Sealer, audit: deps.Audit, log: deps.Log, signInURL: deps.SignInURL}
 }
 
 // Get returns the mail settings.
@@ -104,8 +107,17 @@ func (h *Handler) Test(c *gin.Context) {
 		return
 	}
 
+	// As every email is: headed by the organisation's name and logo, and
+	// from it unless the form names a sender.
+	sender := brand.Name
+	if organization, err := h.store.Organization(c.Request.Context()); err == nil {
+		settings.Brand = mail.BrandOf(organization, h.signInURL)
+		if organization.Name != "" {
+			sender = organization.Name
+		}
+	}
 	if settings.FromName == "" {
-		settings.FromName = h.sender(c)
+		settings.FromName = sender
 	}
 
 	to := req.To
@@ -116,7 +128,7 @@ func (h *Handler) Test(c *gin.Context) {
 
 	err = mail.Deliver(c.Request.Context(), settings, mail.Message{
 		To:      to,
-		Subject: h.sender(c) + ": a test message",
+		Subject: sender + ": a test message",
 		Body:    testBody,
 	})
 	if err != nil {
@@ -137,15 +149,6 @@ func (h *Handler) Test(c *gin.Context) {
 	})
 
 	c.JSON(http.StatusOK, gin.H{"sent": true, "to": to})
-}
-
-// sender is who the test is from: the organisation, by the name set in
-// Settings.
-func (h *Handler) sender(c *gin.Context) string {
-	if organization, err := h.store.Organization(c.Request.Context()); err == nil && organization.Name != "" {
-		return organization.Name
-	}
-	return brand.Name
 }
 
 const testBody = "This is a test message from your sign-in service.\n\n" +

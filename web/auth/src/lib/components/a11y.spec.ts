@@ -95,7 +95,6 @@ describe('the sign-in pages are usable without seeing them', () => {
 	it('the help button under the sign-in box', () =>
 		expectAccessible(SupportHelp, {
 			organization: {
-				name: 'Avtotet',
 				support_email: 'support@example.com',
 				support_phone: '+996 555 555 555'
 			} as never
@@ -110,7 +109,6 @@ describe('the sign-in pages are usable without seeing them', () => {
 				onback: nothing,
 				consent: 'Continue',
 				organization: {
-					name: 'Avtotet',
 					terms_url: 'https://example.com/terms',
 					privacy_url: 'https://example.com/privacy'
 				} as never

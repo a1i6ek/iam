@@ -333,6 +333,58 @@ func (h *Handler) setBlocked(c *gin.Context, blocked bool, action string) {
 	c.Status(http.StatusNoContent)
 }
 
+// MarkDeleted deletes a user in a week (model.AccountDeletionWait): blocked
+// at once, signed out everywhere, and deleted by the sweep unless restored
+// first. Marking again keeps the first date.
+func (h *Handler) MarkDeleted(c *gin.Context) {
+	user, ok := h.find(c)
+	if !ok {
+		return
+	}
+
+	now := time.Now()
+	change, err := h.store.MarkUserDeleted(c.Request.Context(), user.ID, now.Add(model.AccountDeletionWait), now)
+	if err != nil {
+		respond.Failure(c, h.log, err, "marking a user deleted failed")
+		return
+	}
+
+	marked, err := h.store.User(c.Request.Context(), user.ID)
+	if err != nil {
+		respond.Failure(c, h.log, err, "reading a user marked deleted failed")
+		return
+	}
+
+	h.audit.RecordWith(c, "user.marked_deleted", targetType, user.ID.String(), map[string]any{
+		"email": user.Identifier(), "delete_after": marked.DeleteAfter,
+		"sessions": change.Sessions, "tokens": change.Tokens,
+	})
+
+	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: marked.DeleteAfter, IsBlocked: marked.IsBlocked})
+}
+
+// Restore cancels a user's deletion, whoever asked for it. A block stays for
+// an administrator to lift: it may have been there before.
+func (h *Handler) Restore(c *gin.Context) {
+	user, ok := h.find(c)
+	if !ok {
+		return
+	}
+
+	restored, err := h.store.KeepUser(c.Request.Context(), user)
+	if err != nil {
+		respond.Failure(c, h.log, err, "restoring a user failed")
+		return
+	}
+	if restored {
+		h.audit.RecordWith(c, "user.restored", targetType, user.ID.String(), map[string]any{
+			"email": user.Identifier(),
+		})
+	}
+
+	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: nil, IsBlocked: user.IsBlocked})
+}
+
 // Roles returns the roles a user holds as a token would carry them: global
 // roles and each application's, direct and inherited. `client_id` narrows to
 // one application; applications the administrator cannot see are left out.

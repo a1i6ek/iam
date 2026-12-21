@@ -50,7 +50,7 @@ func TestASessionAlwaysNamesItsUser(t *testing.T) {
 			if test.session.UserID == uuid.Nil {
 				test.session.UserID = id
 			}
-			got := newSessionResponse(test.session).User.Identifier
+			got := newSessionResponse(test.session, nil).User.Identifier
 			if got != test.expected {
 				t.Fatalf("identifier = %q, want %q", got, test.expected)
 			}

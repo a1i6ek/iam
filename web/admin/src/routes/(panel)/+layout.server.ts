@@ -10,7 +10,7 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = async ({ cookies, depends, fetch, url }) => {
 	depends(ADMIN_DEPENDENCY);
 
-	const { admin, organization, issuer } = await fromApi(adminApi.me(fetch));
+	const { admin, issuer } = await fromApi(adminApi.me(fetch));
 
 	const saved = readChoice(cookies, COOKIES.sidebar, url);
 	const sidebar: SidebarState = isSidebarState(saved) ? saved : 'wide';
@@ -21,5 +21,5 @@ export const load: LayoutServerLoad = async ({ cookies, depends, fetch, url }) =
 	const zone = readChoice(cookies, COOKIES.timeZone, url);
 	const timeZone = isTimeZone(zone) ? zone : 'UTC';
 
-	return { admin, organization, issuer, sidebar, closedGroups, timeZone };
+	return { admin, issuer, sidebar, closedGroups, timeZone };
 };

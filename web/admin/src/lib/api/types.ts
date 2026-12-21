@@ -548,6 +548,14 @@ export type SocialAccount = {
 	slug: string;
 };
 
+/** Where a user's deletion stands after it was marked or restored. */
+export type UserDeletion = {
+	/** When the sweep deletes the account; null once restored. */
+	delete_after: string | null;
+	/** Marking blocks the account; restoring leaves the block to lift. */
+	is_blocked: boolean;
+};
+
 export type UserRecord = {
 	/** When they last accepted the organization's terms, on the Agreements step. */
 	agreements_accepted_at: string | null;
@@ -555,6 +563,8 @@ export type UserRecord = {
 	data: {
 		[key: string]: unknown;
 	} | null;
+	/** When the account is deleted, as its person asked; null for one that is kept. */
+	delete_after: string | null;
 	email: string;
 	first_name: string;
 	has_password: boolean;
@@ -821,12 +831,6 @@ export type Organization = {
 	timezone: string;
 };
 
-export type OrganizationBrand = {
-	/** The uploaded app logo's version, empty while there is none: `organizationApi.logoUrl`. */
-	logo_version: string;
-	name: string;
-};
-
 /** What the settings form edits: the logo is uploaded on its own. */
 export type OrganizationSettings = {
 	name: string;
@@ -984,10 +988,18 @@ export type LoginFlowInput = {
 	verify_email_on_register?: boolean;
 };
 
+/** A social provider a session signed in through; one deleted since has its slug and no kind. */
+export type SessionProvider = {
+	kind: SocialKind | '';
+	name: string;
+};
+
 export type UserSessionRecord = {
 	expires_at: string;
 	id: string;
 	ip: string;
+	/** The social provider it signed in through; null for any other way in. */
+	provider: SessionProvider | null;
 	signed_in_at: string;
 	user: {
 		email: string;

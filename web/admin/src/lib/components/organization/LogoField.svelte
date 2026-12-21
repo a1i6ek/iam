@@ -40,7 +40,7 @@
 		try {
 			const result = await organizationApi.uploadLogo(chosen);
 			onsaved(result.organization);
-			notify.success('Logo saved', 'The header and the sign-in pages show it now.');
+			notify.success('Logo saved', 'Emails sent from now on show it.');
 		} catch (err) {
 			notify.error(err, 'Could not save the logo');
 		} finally {
@@ -53,7 +53,7 @@
 		try {
 			const result = await organizationApi.removeLogo();
 			onsaved(result.organization);
-			notify.success('Logo removed', 'The panel shows its own in its place.');
+			notify.success('Logo removed', 'Emails show the name alone.');
 		} catch (err) {
 			notify.error(err, 'Could not remove the logo');
 		} finally {
@@ -79,11 +79,12 @@
 
 	<div class="text">
 		<span class="label" id="{id}-label">
-			App logo
-			{#if !version}<span class="default">Default</span>{/if}
+			Email logo
+			{#if !version}<span class="default">None</span>{/if}
 		</span>
 		<span class="hint">
-			A square logo for the header and the sign-in pages. PNG or JPEG, up to 512 KB.
+			A square logo, beside the name at the top of every email. PNG or JPEG, up to 512 KB; emails
+			show it at 40 pixels, so a small file is best.
 		</span>
 
 		{#if editable}
@@ -93,7 +94,7 @@
 					bind:this={file}
 					type="file"
 					accept={ORGANIZATION_LOGO.accept}
-					aria-label="Choose an app logo"
+					aria-label="Choose an email logo"
 					hidden
 					onchange={upload}
 				/>
