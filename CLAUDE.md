@@ -431,9 +431,9 @@ every new case.
   theme a light/dark toggle); its pages are reached from the menu and the
   search, with no navigation in the page. A theme change spreads from its
   button, as vkui.io's (`switchTheme`, a view transition). The account has the organisation's
-  footer (`SiteFooter`), and a thin bar along the top while a page that
-  takes a moment loads (`PageProgress`, after 150 ms); the sign-in pages
-  have none. A whole code is sent once its last
+  footer (`SiteFooter`), and the admin panel's 2px bar along the top on
+  every page change (`NavigationProgress`, a copy of the panel's); the
+  sign-in pages have none. A whole code is sent once its last
   digit is in (`code_length`). Every icon is Remix Icon, the spinner too.
   The admin panel ships Google Sans and Google Sans Code (`fonts.css`,
   checked by `fonts.spec.ts`); the sign-in pages and the account ship Inter
