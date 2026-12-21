@@ -4,7 +4,8 @@
     "logo": "{name} logo",
     "help": "Need help?",
     "account": "Account",
-    "home": "{name}: home"
+    "home": "{name}: home",
+    "loading": "Loading"
   },
   "legal": {
     "terms": "Terms of service",
