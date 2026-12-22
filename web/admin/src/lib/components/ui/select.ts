@@ -7,8 +7,6 @@ export type SelectOption<Value extends string = string> = {
 	label?: string;
 	description?: string;
 	icon?: IconName;
-	/** A country's code: its flag where the icon goes. */
-	flag?: string;
 	disabled?: boolean;
 };
 

@@ -16,12 +16,20 @@ export type Country = {
 	name: string;
 	/** The country calling code with its +, such as +996. */
 	dial: string;
+	flag: string;
 };
 
 const KNOWN = new Set<string>(getCountries());
 
 function isCountry(code: string): code is CountryCode {
 	return KNOWN.has(code);
+}
+
+/** A region's flag, drawn from its two regional indicator letters. */
+export function flagOf(code: string): string {
+	return [...code.toUpperCase()]
+		.map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65))
+		.join('');
 }
 
 /**
@@ -36,7 +44,8 @@ export function countryList(only: readonly string[] = []): Country[] {
 	const list = codes.map((code) => ({
 		code,
 		name: names.of(code) ?? code,
-		dial: `+${getCountryCallingCode(code)}`
+		dial: `+${getCountryCallingCode(code)}`,
+		flag: flagOf(code)
 	}));
 
 	return only.length > 0 ? list : list.sort((a, b) => a.name.localeCompare(b.name, 'en'));

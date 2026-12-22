@@ -31,7 +31,6 @@
 
 	<ModalPage bind:open title={t('support.title')} closeLabel={t('support.close')}>
 		<div class="card">
-			<span class="badge" aria-hidden="true"><i class="ri-customer-service-2-line"></i></span>
 			<p class="body">{t('support.body')}</p>
 			<ul>
 				{#if phone}
@@ -82,18 +81,6 @@
 		flex-direction: column;
 		align-items: center;
 		text-align: center;
-	}
-
-	.badge {
-		display: grid;
-		place-items: center;
-		width: 56px;
-		height: 56px;
-		margin-bottom: var(--space-3);
-		border-radius: 50%;
-		background: var(--vk-field);
-		color: var(--vk-stroke-accent);
-		font-size: var(--field-icon);
 	}
 
 	.body {

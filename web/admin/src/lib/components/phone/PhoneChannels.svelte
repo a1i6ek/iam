@@ -126,8 +126,7 @@
 			: allCountries
 		).map((country) => ({
 			value: country.code,
-			label: `${country.name} (${country.dial})`,
-			flag: country.code
+			label: `${country.flag}  ${country.name} (${country.dial})`
 		}))
 	);
 

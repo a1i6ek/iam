@@ -18,7 +18,6 @@ export type { SelectOption } from './select';
 export { default as Switch } from './Switch.svelte';
 export { default as SwitchField } from './SwitchField.svelte';
 export { default as Textarea } from './Textarea.svelte';
-export { default as Flag } from './Flag.svelte';
 export { default as Checkbox } from './Checkbox.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
 export { default as FilterChip } from './FilterChip.svelte';

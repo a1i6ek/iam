@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Flag from './Flag.svelte';
 	import { tick } from 'svelte';
 	import {
 		countryList,
@@ -171,7 +170,7 @@
 				disabled={disabled || single}
 				onclick={() => (open ? close(true) : show())}
 			>
-				{#if chosen}<Flag code={chosen.code} />{/if}
+				<span class="flag" aria-hidden="true">{chosen?.flag}</span>
 				<span class="dial">{chosen?.dial}</span>
 				{#if !single}<i class="ri-arrow-down-s-line" aria-hidden="true"></i>{/if}
 			</button>
@@ -226,7 +225,7 @@
 							onclick={() => choose(option)}
 							onkeydown={() => {}}
 						>
-							<Flag code={option.code} />
+							<span class="flag" aria-hidden="true">{option.flag}</span>
 							<span class="name">{option.name}</span>
 							<span class="code">{option.dial}</span>
 							{#if option.code === country}<i class="ri-check-line" aria-hidden="true"></i>{/if}
@@ -314,6 +313,11 @@
 
 	.country i {
 		color: var(--color-text-hint);
+	}
+
+	.flag {
+		font-size: var(--font-size-lg);
+		line-height: 1;
 	}
 
 	/* The number inside the shared box: no border or ring of its own. */

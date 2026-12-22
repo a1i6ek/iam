@@ -18,7 +18,6 @@ import DeviceOrigin from './auth/DeviceOrigin.svelte';
 import LegalLinkList from './auth/LegalLinkList.svelte';
 import PhoneCodeForm from './auth/PhoneCodeForm.svelte';
 import IdentifierField from './ui/IdentifierField.svelte';
-import Flag from './ui/Flag.svelte';
 import PasskeyAdd from './factors/PasskeyAdd.svelte';
 import RecoveryCodeSheet from './factors/RecoveryCodeSheet.svelte';
 import ScopeList from './auth/ScopeList.svelte';
@@ -172,11 +171,6 @@ describe('the sign-in pages are usable without seeing them', () => {
 			value: 'ada@example.com',
 			accepts: 'either'
 		}));
-
-	it('a country flag, and a code with none', async () => {
-		await expectAccessible(Flag, { code: 'KG' });
-		await expectAccessible(Flag, { code: 'XX' });
-	});
 
 	it('a phone number field with every country', () =>
 		expectAccessible(IdentifierField, { label: 'Phone number', value: '+996555123456' }));

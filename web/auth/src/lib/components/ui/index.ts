@@ -2,7 +2,6 @@ export { default as Alert } from './Alert.svelte';
 export { default as Button } from './Button.svelte';
 export type { ColorPalette, ControlProps, Size, Variant } from './control';
 export { default as Checkbox } from './Checkbox.svelte';
-export { default as Flag } from './Flag.svelte';
 export { default as FieldRow } from './FieldRow.svelte';
 export { default as Form } from './Form.svelte';
 export type { IconName } from './icon';

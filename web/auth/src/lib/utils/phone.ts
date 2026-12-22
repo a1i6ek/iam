@@ -7,6 +7,7 @@ import {
 	type CountryCode
 } from 'libphonenumber-js';
 import examples from 'libphonenumber-js/mobile/examples';
+import { COUNTRY_NAMES } from './country-names';
 
 export type { CountryCode };
 
@@ -16,6 +17,7 @@ export type Country = {
 	name: string;
 	/** The country calling code with its +, such as +996. */
 	dial: string;
+	flag: string;
 };
 
 const KNOWN = new Set<string>(getCountries());
@@ -24,14 +26,12 @@ function isCountry(code: string): code is CountryCode {
 	return KNOWN.has(code);
 }
 
-/**
- * Names the browser's data gets wrong for a language: in Russian, CLDR still
- * says «Киргизия», where the country's own name is «Кыргызстан».
- */
-const NAMES: Record<string, Partial<Record<CountryCode, string>>> = {
-	ru: { KG: 'Кыргызстан' },
-	ky: { KG: 'Кыргызстан' }
-};
+/** A region's flag, drawn from its two regional indicator letters. */
+export function flagOf(code: string): string {
+	return [...code.toUpperCase()]
+		.map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65))
+		.join('');
+}
 
 /**
  * The countries a number may be from: `only`, in its order, where the panel
@@ -48,8 +48,9 @@ export function countryList(language: string, only: readonly string[] = []): Cou
 	const codes = only.length > 0 ? only.filter(isCountry) : getCountries();
 	const list = codes.map((code) => ({
 		code,
-		name: NAMES[language]?.[code] ?? names?.of(code) ?? code,
-		dial: `+${getCountryCallingCode(code)}`
+		name: COUNTRY_NAMES[language]?.[code] ?? names?.of(code) ?? code,
+		dial: `+${getCountryCallingCode(code)}`,
+		flag: flagOf(code)
 	}));
 
 	return only.length > 0 ? list : list.sort((a, b) => a.name.localeCompare(b.name, language));

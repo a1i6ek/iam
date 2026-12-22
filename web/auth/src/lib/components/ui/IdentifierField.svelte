@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
-	import Flag from '#lib/components/ui/Flag.svelte';
 	import { focusOnShow } from '#lib/utils/focus.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { useTranslator } from '#lib/i18n/index.js';
@@ -233,7 +232,7 @@
 					disabled={disabled || single}
 					onclick={() => (open ? close(true) : show())}
 				>
-					{#if chosen}<Flag code={chosen.code} />{/if}
+					<span class="flag" aria-hidden="true">{chosen?.flag}</span>
 					<span class="dial">{chosen?.dial}</span>
 					{#if !single}<i class="ri-arrow-down-s-line" aria-hidden="true"></i>{/if}
 				</button>
@@ -294,7 +293,7 @@
 							onclick={() => choose(option)}
 							onkeydown={() => {}}
 						>
-							<Flag code={option.code} />
+							<span class="flag" aria-hidden="true">{option.flag}</span>
 							<span class="name">{option.name}</span>
 							<span class="code">{option.dial}</span>
 							{#if option.code === country}<i class="ri-check-line tick" aria-hidden="true"
@@ -376,6 +375,11 @@
 
 	.country i {
 		color: var(--color-text-hint);
+	}
+
+	.flag {
+		font-size: var(--font-size-lg);
+		line-height: 1;
 	}
 
 	/* The text inside the shared box: no border or ring of its own. */

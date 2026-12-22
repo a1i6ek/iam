@@ -453,8 +453,7 @@ every new case.
   digit is in (`code_length`). A step's first field takes `autofocus`
   (`focusOnShow`: the caret goes in as the step shows, and back after the
   form was sent; never the browser's attribute). Every icon is Remix Icon,
-  the spinner too; a country's flag is `ui/Flag`, flag-icons' SVG files
-  (never an emoji, which some systems draw as two letters).
+  the spinner too.
   The admin panel ships Google Sans and Google Sans Code (`fonts.css`,
   checked by `fonts.spec.ts`); the sign-in pages and the account ship Inter
   (400/500/600, Latin and Cyrillic, `fonts.css`, its Regular preloaded,

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { countryList, exampleOf, readStored, readTyped, startingCountry } from './phone';
+import { getCountries } from 'libphonenumber-js';
+import { describe, expect, it, vi } from 'vitest';
+import { COUNTRY_NAMES, OVERRIDES } from './country-names';
+import { countryList, exampleOf, flagOf, readStored, readTyped, startingCountry } from './phone';
 
 describe('readTyped', () => {
 	it.each([
@@ -33,7 +35,7 @@ describe('countryList', () => {
 		const list = countryList('en');
 		const kyrgyzstan = list.find((country) => country.code === 'KG');
 		expect(list.length).toBeGreaterThan(200);
-		expect(kyrgyzstan).toMatchObject({ name: 'Kyrgyzstan', dial: '+996' });
+		expect(kyrgyzstan).toMatchObject({ name: 'Kyrgyzstan', dial: '+996', flag: flagOf('KG') });
 	});
 
 	it('names Kyrgyzstan by its own name in every shipped language', () => {
@@ -44,6 +46,34 @@ describe('countryList', () => {
 		]) {
 			expect(countryList(language, ['KG'])[0]?.name).toBe(name);
 		}
+	});
+
+	it.each(['en', 'ru', 'ky'])(
+		'names every country in %s without the browser, as CLDR does but for the overrides',
+		(language) => {
+			// Node carries all of CLDR. Should this fail after an update, regenerate
+			// country-names.ts from Intl.DisplayNames, keeping OVERRIDES.
+			const cldr = new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
+			for (const code of getCountries()) {
+				expect(COUNTRY_NAMES[language]?.[code], code).toBe(
+					OVERRIDES[language]?.[code] ?? cldr.of(code)
+				);
+			}
+		}
+	);
+
+	it('names countries in Kyrgyz where the browser has no Kyrgyz', () => {
+		const DisplayNames = Intl.DisplayNames;
+		// As Chrome: asked for Kyrgyz, it answers in English.
+		const english = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function (_, options) {
+			return new DisplayNames(['en'], options);
+		});
+		expect(new Intl.DisplayNames(['ky'], { type: 'region' }).of('US')).toBe('United States');
+		expect(countryList('ky', ['KZ', 'US']).map((country) => country.name)).toEqual([
+			'Казакстан',
+			'Кошмо Штаттар'
+		]);
+		english.mockRestore();
 	});
 });
 
