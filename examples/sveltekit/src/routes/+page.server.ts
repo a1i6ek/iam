@@ -1,5 +1,5 @@
 import * as client from 'openid-client';
-import { api, ApiError } from '#lib/server/api.js';
+import { ApiError, PERMISSIONS, whoAmI } from '#lib/server/api.js';
 import { oidc } from '#lib/server/oidc.js';
 import type { PageServerLoad } from './$types';
 
@@ -12,9 +12,24 @@ export const load: PageServerLoad = async ({ locals }) => {
 		client.fetchUserInfo(await oidc(), session.accessToken, session.user.sub).catch((e: Error) => ({
 			error: e.message
 		})),
-		api<unknown>(session.accessToken, '/api/me').catch((e: Error) => ({
+		whoAmI(session.accessToken).catch((e: Error) => ({
 			error: e instanceof ApiError ? `${e.status}: ${e.message}` : e.message
 		}))
 	]);
-	return { signedIn: true as const, idToken: session.user, userinfo, seenByApi };
+	// The permissions come from the API's view of the token, which is what it
+	// checks; the page only shows them.
+	const caller = 'token' in seenByApi ? seenByApi.token : undefined;
+	const permissions = PERMISSIONS.map(([scope, what]) => ({
+		scope,
+		what,
+		held: caller?.scopes.includes(scope) ?? false
+	}));
+	return {
+		signedIn: true as const,
+		idToken: session.user,
+		userinfo,
+		seenByApi,
+		roles: caller?.roles ?? [],
+		permissions
+	};
 };

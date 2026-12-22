@@ -42,7 +42,11 @@ wins over it.
     JDK client asks to upgrade to HTTP/2 (`h2c`), which a Node server in front
     of IAM (as in development) never answers, and the call hangs.
 - [`SecurityConfig.java`](src/main/java/com/example/iamapi/SecurityConfig.java):
-  the scope each route needs, stateless, bearer tokens only, CORS.
+  the permission (scope) each route needs, stateless, bearer tokens only, CORS.
+- [`NotesController.java`](src/main/java/com/example/iamapi/NotesController.java):
+  deleting a note checks the data too: its author may, anyone else only with
+  `notes.manage`. [`Scopes.java`](src/main/java/com/example/iamapi/Scopes.java)
+  reads a token's scopes and roles.
 - [`AccountController.java`](src/main/java/com/example/iamapi/AccountController.java):
   `/api/me` (the token and IAM's userinfo) and the account calls, passed on to
   the My API with the exchanged token.

@@ -78,12 +78,26 @@ func newHandler(cfg Config, provider *oidc.Provider, client *http.Client) http.H
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.Handle("GET /api/me", auth.Require("", http.HandlerFunc(account.Me)))
-	mux.Handle("GET /api/notes", auth.Require("notes.read", http.HandlerFunc(notes.List)))
+
+	// Notes, each route needing its permission; deleting checks the owner too.
+	mux.Handle("GET /api/notes", auth.Require("notes.read", http.HandlerFunc(notes.Mine)))
 	mux.Handle("POST /api/notes", auth.Require("notes.write", http.HandlerFunc(notes.Add)))
-	mux.Handle("GET /api/account", auth.Require("my.read", account.Pass(http.MethodGet, "/me")))
-	mux.Handle("PATCH /api/account", auth.Require("my.write", account.Pass(http.MethodPatch, "/me")))
-	mux.Handle("GET /api/account/sessions", auth.Require("my.read", account.Pass(http.MethodGet, "/sessions")))
-	mux.Handle("DELETE /api/account/sessions/{id}", auth.Require("my.write", account.PassSession()))
+	mux.Handle("DELETE /api/notes/{id}", auth.Require("notes.write", http.HandlerFunc(notes.Delete)))
+	mux.Handle("GET /api/admin/notes", auth.Require("notes.manage", http.HandlerFunc(notes.All)))
+
+	// The person's IAM account, through IAM's My API.
+	read := func(path string) http.Handler { return auth.Require("my.read", account.Pass(http.MethodGet, path)) }
+	write := func(method, path string) http.Handler { return auth.Require("my.write", account.Pass(method, path)) }
+	mux.Handle("GET /api/account", read("/me"))
+	mux.Handle("PATCH /api/account", write(http.MethodPatch, "/me"))
+	mux.Handle("POST /api/account/password", write(http.MethodPost, "/password"))
+	mux.Handle("DELETE /api/account", write(http.MethodDelete, "/me"))
+	mux.Handle("DELETE /api/account/deletion", write(http.MethodDelete, "/me/deletion"))
+	mux.Handle("GET /api/account/connections", read("/connections"))
+	mux.Handle("GET /api/account/sessions", auth.Require("my.read", http.HandlerFunc(account.Sessions)))
+	mux.Handle("DELETE /api/account/sessions/{id}", write(http.MethodDelete, "/sessions/{id}"))
+	mux.Handle("GET /api/account/applications", read("/connected-applications"))
+	mux.Handle("DELETE /api/account/applications/{client_id}", write(http.MethodDelete, "/connected-applications/{client_id}"))
 
 	// Browser apps calling from another origin send the token in a header,
 	// never a cookie: no credentials are allowed.

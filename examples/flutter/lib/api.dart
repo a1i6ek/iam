@@ -14,8 +14,11 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Calls the protected API with the person's access token. A 401 is tried
-/// once more with a refreshed token: the token may have been revoked early.
+/// Calls the app's own API (go-api or spring-boot-api) with the person's
+/// access token. The app never calls IAM's My API itself: the API does, for
+/// the person (token exchange), so the account screens call /api/account….
+/// A 401 is tried once more with a refreshed token: the token may have been
+/// revoked early.
 class Api {
   Api(this.auth, {http.Client? client}) : _client = client ?? http.Client();
 
@@ -25,7 +28,7 @@ class Api {
   Future<dynamic> get(String path) => _send('GET', path);
   Future<dynamic> post(String path, Object body) => _send('POST', path, body);
   Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body);
-  Future<dynamic> delete(String path) => _send('DELETE', path);
+  Future<dynamic> delete(String path, [Object? body]) => _send('DELETE', path, body);
 
   Future<dynamic> _send(String method, String path, [Object? body, bool retried = false]) async {
     final token = await auth.accessToken(force: retried);

@@ -14,8 +14,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 /**
- * Which route needs which scope. A token's scope claim becomes SCOPE_…
- * authorities (Spring's default JwtAuthenticationConverter).
+ * Which route needs which permission. A permission is a scope on the token,
+ * which Spring turns into a SCOPE_… authority. Where the API enforces roles
+ * in IAM, a scope is granted only when one of the person's roles grants it,
+ * so checking the scope is checking the role.
  */
 @Configuration
 public class SecurityConfig {
@@ -24,8 +26,12 @@ public class SecurityConfig {
 	SecurityFilterChain api(HttpSecurity http) throws Exception {
 		http.authorizeHttpRequests(routes -> routes
 				.requestMatchers("/actuator/health", "/api/health").permitAll()
+				// Notes, each route needing its permission; deleting checks the owner too.
 				.requestMatchers(HttpMethod.GET, "/api/notes").hasAuthority("SCOPE_notes.read")
 				.requestMatchers(HttpMethod.POST, "/api/notes").hasAuthority("SCOPE_notes.write")
+				.requestMatchers(HttpMethod.DELETE, "/api/notes/*").hasAuthority("SCOPE_notes.write")
+				.requestMatchers("/api/admin/**").hasAuthority("SCOPE_notes.manage")
+				// The person's IAM account, through IAM's My API.
 				.requestMatchers(HttpMethod.GET, "/api/account/**").hasAuthority("SCOPE_my.read")
 				.requestMatchers("/api/account/**").hasAuthority("SCOPE_my.write")
 				.anyRequest().authenticated())

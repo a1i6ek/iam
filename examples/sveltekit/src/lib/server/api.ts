@@ -36,3 +36,19 @@ export async function api<T>(
 	if (!response.ok) throw new ApiError(response.status, body);
 	return body as T;
 }
+
+/** Who the API sees: the access token's subject, permissions (scopes) and roles. */
+export type Caller = { sub: string; client_id: string; scopes: string[]; roles: string[] };
+
+/** GET /api/me: the caller, and IAM's userinfo for them. */
+export const whoAmI = (accessToken: string | undefined) =>
+	api<{ token: Caller; userinfo?: Record<string, unknown> }>(accessToken, '/api/me');
+
+/** The permissions the examples' API knows, in words. */
+export const PERMISSIONS = [
+	['notes.read', 'See your notes'],
+	['notes.write', 'Add and delete your notes'],
+	['notes.manage', "See and delete everyone's notes"],
+	['my.read', 'See your account'],
+	['my.write', 'Change your account']
+] as const;

@@ -27,9 +27,6 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // The scheme of the redirect URI registered in IAM
-        // (com.example.iamexamples:/callback): AppAuth catches it.
-        manifestPlaceholders["appAuthRedirectScheme"] = "com.example.iamexamples"
     }
 
     buildTypes {

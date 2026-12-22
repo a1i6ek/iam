@@ -261,7 +261,9 @@ listener (`IAM_MY_ADDR`) from the app's own server, with the access token as
 | `GET /me`                               | `my.read`    | the profile                                                                                                |
 | `PATCH /me`                             | `my.write`   | the name                                                                                                   |
 | `POST /password`                        | `my.write`   | a new password, given the current one; ends every session and token of the account, the app's own included |
-| `DELETE /me`                            | `my.write`   | deletes the account, given `current_password`                                                              |
+| `DELETE /me`                            | `my.write`   | deletes the account a week later, given `current_password` where it has one; answers the profile           |
+| `DELETE /me/deletion`                   | `my.write`   | keeps an account asked to be deleted                                                                       |
+| `GET /connections`                      | `my.read`    | the social providers the person signs in with                                                              |
 | `GET /sessions`, `DELETE /sessions/:id` | read / write | the person's browser sessions                                                                              |
 | `GET`/`DELETE /connected-applications…` | read / write | applications holding a refresh token for them                                                              |
 
