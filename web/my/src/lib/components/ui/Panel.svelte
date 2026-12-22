@@ -74,12 +74,12 @@
 		min-width: 0;
 	}
 
+	/* A long title, in any language, wraps: never cut short. */
 	h2 {
 		font: var(--font-heading-md);
 		margin: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
 	}
 
 	.heading p {

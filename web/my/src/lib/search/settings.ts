@@ -19,7 +19,7 @@ const ENTRIES: Entry[] = [
 		title: 'profile.personal_title',
 		page: '',
 		section: 'personal',
-		icon: 'ri-user-line',
+		icon: 'ri-user-3-line',
 		words: ['profile.name', 'field.first_name', 'field.last_name', 'profile.username']
 	},
 	{
@@ -72,7 +72,7 @@ const ENTRIES: Entry[] = [
 	{
 		title: 'apps.title',
 		page: 'applications',
-		icon: 'ri-apps-line',
+		icon: 'ri-apps-2-line',
 		words: []
 	}
 ];

@@ -32,19 +32,19 @@
 	const items = $derived<MenuItem[]>([
 		{
 			label: t('account.profile'),
-			icon: 'ri-user-line',
+			icon: 'ri-user-3-line',
 			href: resolve(''),
 			current: page.url.pathname === resolve('')
 		},
 		{
 			label: t('account.security'),
-			icon: 'ri-shield-keyhole-line',
+			icon: 'ri-shield-check-line',
 			href: resolve('security'),
 			current: page.url.pathname === resolve('security')
 		},
 		{
 			label: t('account.applications'),
-			icon: 'ri-apps-line',
+			icon: 'ri-apps-2-line',
 			href: resolve('applications'),
 			current: page.url.pathname === resolve('applications')
 		},
@@ -59,25 +59,29 @@
 	]);
 </script>
 
-<!-- Behind the avatar: who is signed in, in two short lines, then the
-     account's three pages and signing out, which asks first. -->
-<Menu {items} label={t('account.menu')} busy={signingOut} round>
-	{#snippet button()}
-		<Avatar {user} />
-	{/snippet}
-
-	{#snippet header()}
-		<div class="who">
+<!-- Behind the avatar and its arrow, which turns while the menu is open:
+     who is signed in, then the account's three pages and signing out,
+     which asks first. -->
+<div class="account">
+	<Menu {items} label={t('account.menu')} busy={signingOut}>
+		{#snippet button()}
 			<Avatar {user} />
-			<div class="lines">
-				<span class="name" title={name}>{name}</span>
-				{#if identifier && identifier !== name}<span class="identifier" title={identifier}
-						>{identifier}</span
-					>{/if}
+			<i class="ri-arrow-down-s-line arrow" aria-hidden="true"></i>
+		{/snippet}
+
+		{#snippet header()}
+			<div class="who">
+				<Avatar {user} size="lg" />
+				<div class="lines">
+					<span class="name" title={name}>{name}</span>
+					{#if identifier && identifier !== name}<span class="identifier" title={identifier}
+							>{identifier}</span
+						>{/if}
+				</div>
 			</div>
-		</div>
-	{/snippet}
-</Menu>
+		{/snippet}
+	</Menu>
+</div>
 
 <ModalPage
 	bind:open={confirming}
@@ -108,10 +112,35 @@
 		gap: var(--space-2);
 	}
 
+	/* The avatar and the arrow in one rounded button, the arrow in the
+	   header's quiet grey. */
+	.account :global(.trigger) {
+		height: auto;
+		padding: var(--nudge-2) var(--space-1) var(--nudge-2) var(--nudge-2);
+		border-radius: var(--radius-round);
+	}
+
+	.arrow {
+		display: flex;
+		color: var(--vk-icon-secondary);
+		font-size: var(--icon-lg);
+		transition: rotate var(--speed);
+	}
+
+	.account :global(.menu[data-open] .arrow) {
+		rotate: 180deg;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.arrow {
+			transition: none;
+		}
+	}
+
 	.who {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		min-width: 0;
 	}
 
@@ -125,7 +154,7 @@
 	.name {
 		overflow: hidden;
 		color: var(--color-text);
-		font: var(--font-heading-xs);
+		font: var(--font-heading-sm);
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
