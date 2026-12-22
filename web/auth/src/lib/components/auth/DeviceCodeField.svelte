@@ -2,9 +2,24 @@
 	import { formatUserCode } from '#lib/utils/device.js';
 	import { TextField } from '../ui/index.js';
 
-	type Props = { label: string; value: string; hint?: string; error?: string };
+	type Props = {
+		label: string;
+		value: string;
+		hint?: string;
+		error?: string;
+		disabled?: boolean;
+		/** The step's first field: the caret goes in when it shows (focusOnShow). */
+		autofocus?: boolean;
+	};
 
-	let { label, value = $bindable(''), hint, error }: Props = $props();
+	let {
+		label,
+		value = $bindable(''),
+		hint,
+		error,
+		disabled = false,
+		autofocus = false
+	}: Props = $props();
 </script>
 
 <!-- The code in the two groups of four the device shows, whatever is typed
@@ -15,6 +30,8 @@
 		{label}
 		{hint}
 		{error}
+		{disabled}
+		{autofocus}
 		bind:value={() => value, (typed) => (value = formatUserCode(typed))}
 		autocomplete="off"
 		autocapitalize="characters"

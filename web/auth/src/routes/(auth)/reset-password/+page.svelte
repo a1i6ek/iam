@@ -78,7 +78,7 @@
 		<Form onsubmit={submit}>
 			{#if error}<Alert>{error}</Alert>{/if}
 
-			<NewPasswordFields bind:password bind:confirm disabled={submitting} />
+			<NewPasswordFields bind:password bind:confirm disabled={submitting} autofocus />
 
 			<Button type="submit" block loading={submitting} disabled={!canSubmit}>
 				{submitting ? t('reset.submitting') : t('reset.submit')}

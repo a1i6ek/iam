@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
+	import Flag from '#lib/components/ui/Flag.svelte';
+	import { focusOnShow } from '#lib/utils/focus.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import {
@@ -44,6 +46,9 @@
 		name?: string;
 		/** Offers saved passkeys as the field is focused. */
 		passkeys?: boolean;
+		/** The step's first field: the caret goes in when it shows, when a
+		    tab changes what it takes, and after the form was sent. */
+		autofocus?: boolean;
 	};
 
 	let {
@@ -59,7 +64,8 @@
 		error,
 		disabled = false,
 		name = 'identifier',
-		passkeys = false
+		passkeys = false,
+		autofocus = false
 	}: Props = $props();
 
 	const t = useTranslator();
@@ -227,7 +233,7 @@
 					disabled={disabled || single}
 					onclick={() => (open ? close(true) : show())}
 				>
-					<span class="flag" aria-hidden="true">{chosen?.flag}</span>
+					{#if chosen}<Flag code={chosen.code} />{/if}
 					<span class="dial">{chosen?.dial}</span>
 					{#if !single}<i class="ri-arrow-down-s-line" aria-hidden="true"></i>{/if}
 				</button>
@@ -251,6 +257,7 @@
 				aria-invalid={error ? 'true' : undefined}
 				aria-describedby={error || hint ? noteId : undefined}
 				oninput={(event) => update(event.currentTarget.value)}
+				{@attach autofocus && focusOnShow(() => Boolean(accepts) && !disabled)}
 			/>
 		</div>
 
@@ -287,7 +294,7 @@
 							onclick={() => choose(option)}
 							onkeydown={() => {}}
 						>
-							<span class="flag" aria-hidden="true">{option.flag}</span>
+							<Flag code={option.code} />
 							<span class="name">{option.name}</span>
 							<span class="code">{option.dial}</span>
 							{#if option.code === country}<i class="ri-check-line tick" aria-hidden="true"
@@ -369,11 +376,6 @@
 
 	.country i {
 		color: var(--color-text-hint);
-	}
-
-	.flag {
-		font-size: var(--font-size-lg);
-		line-height: 1;
 	}
 
 	/* The text inside the shared box: no border or ring of its own. */

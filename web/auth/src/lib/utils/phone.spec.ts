@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countryList, exampleOf, flagOf, readStored, readTyped, startingCountry } from './phone';
+import { countryList, exampleOf, readStored, readTyped, startingCountry } from './phone';
 
 describe('readTyped', () => {
 	it.each([
@@ -33,7 +33,17 @@ describe('countryList', () => {
 		const list = countryList('en');
 		const kyrgyzstan = list.find((country) => country.code === 'KG');
 		expect(list.length).toBeGreaterThan(200);
-		expect(kyrgyzstan).toMatchObject({ name: 'Kyrgyzstan', dial: '+996', flag: flagOf('KG') });
+		expect(kyrgyzstan).toMatchObject({ name: 'Kyrgyzstan', dial: '+996' });
+	});
+
+	it('names Kyrgyzstan by its own name in every shipped language', () => {
+		for (const [language, name] of [
+			['en', 'Kyrgyzstan'],
+			['ru', 'Кыргызстан'],
+			['ky', 'Кыргызстан']
+		]) {
+			expect(countryList(language, ['KG'])[0]?.name).toBe(name);
+		}
 	});
 });
 

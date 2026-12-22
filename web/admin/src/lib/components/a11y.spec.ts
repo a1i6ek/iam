@@ -10,6 +10,7 @@ import {
 } from '#lib/testing/a11y.js';
 import CountryChecklist from './phone/CountryChecklist.svelte';
 import PhoneField from './ui/PhoneField.svelte';
+import Flag from './ui/Flag.svelte';
 import PhoneChannels from './phone/PhoneChannels.svelte';
 import MailServer from './mail/MailServer.svelte';
 import ActivityTable from './activity/ActivityTable.svelte';
@@ -629,6 +630,19 @@ describe('the panel is usable without seeing it', () => {
 	it('the countries a number may be from', { timeout: everyCountry }, () =>
 		expectAccessible(CountryChecklist, { value: ['KG'] })
 	);
+
+	it('a country flag, and a code with none', async () => {
+		await expectAccessible(Flag, { code: 'KG' });
+		await expectAccessible(Flag, { code: 'XX' });
+	});
+
+	it('a checkbox with a country flag', () =>
+		expectAccessible(Checkbox, {
+			checked: true,
+			onChange: () => {},
+			label: 'Kyrgyzstan',
+			flag: 'KG'
+		}));
 
 	it('a phone number field', () =>
 		expectAccessible(PhoneField, { label: 'Phone', value: '+996555123456' }));

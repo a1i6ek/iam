@@ -3,6 +3,7 @@
 	import { Portal } from '@ark-ui/svelte/portal';
 	import type { IconName } from './icon';
 	import FieldText from './FieldText.svelte';
+	import Flag from './Flag.svelte';
 	import { listPositioning, openFromBox, openFromLabel, type SelectOption } from './select';
 
 	type Props = {
@@ -60,7 +61,7 @@
 
 	const chosen = $derived(items.find((item) => item.value === value));
 
-	const gutter = $derived(items.some((item) => item.icon));
+	const gutter = $derived(items.some((item) => item.icon || item.flag));
 
 	const canClear = $derived(clearable && value !== '' && !disabled && !readOnly);
 
@@ -101,6 +102,8 @@
 			<ArkSelect.Trigger aria-describedby={describedBy}>
 				{#if chosen?.icon}
 					<i class={chosen.icon} aria-hidden="true"></i>
+				{:else if chosen?.flag}
+					<Flag code={chosen.flag} />
 				{/if}
 				<ArkSelect.ValueText {placeholder} />
 				<ArkSelect.Indicator>
@@ -124,6 +127,8 @@
 						<ArkSelect.Item {item}>
 							{#if item.icon}
 								<i class={item.icon} aria-hidden="true"></i>
+							{:else if item.flag}
+								<Flag code={item.flag} />
 							{:else if gutter}
 								<span data-part="item-gutter"></span>
 							{/if}

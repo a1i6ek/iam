@@ -90,6 +90,7 @@
 					bind:value={password}
 					hint={t('verify.password_hint')}
 					disabled={submitting}
+					autofocus
 					aside={{
 						label: t('verify.set_password'),
 						href: authHref('/forgot-password', data.openRequest)

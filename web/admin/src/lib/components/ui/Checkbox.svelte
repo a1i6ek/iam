@@ -1,17 +1,20 @@
 <script lang="ts">
 	import { Checkbox } from '@ark-ui/svelte/checkbox';
+	import Flag from './Flag.svelte';
 
 	type Props = {
 		checked: boolean | 'indeterminate';
 		onChange: (checked: boolean) => void;
 		label?: string;
+		/** A country's code: its flag before the label. */
+		flag?: string;
 		title?: string;
 		disabled?: boolean;
 		id?: string;
 		name?: string;
 	};
 
-	let { checked, onChange, label, title, disabled, id, name }: Props = $props();
+	let { checked, onChange, label, flag, title, disabled, id, name }: Props = $props();
 </script>
 
 <Checkbox.Root
@@ -31,8 +34,19 @@
 	</Checkbox.Control>
 
 	{#if label}
-		<Checkbox.Label>{label}</Checkbox.Label>
+		<Checkbox.Label
+			>{#if flag}<span class="flagged"><Flag code={flag} />{label}</span
+				>{:else}{label}{/if}</Checkbox.Label
+		>
 	{/if}
 
 	<Checkbox.HiddenInput aria-label={label ?? title} />
 </Checkbox.Root>
+
+<style>
+	.flagged {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+</style>

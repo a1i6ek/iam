@@ -71,7 +71,8 @@
 			<li>
 				<span class="name">
 					<Checkbox
-						label="{country.flag}  {country.name}"
+						label={country.name}
+						flag={country.code}
 						checked={value.includes(country.code)}
 						onChange={(checked) => toggle(country.code, checked)}
 						{disabled}

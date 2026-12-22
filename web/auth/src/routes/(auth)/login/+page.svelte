@@ -125,13 +125,12 @@
 		}
 
 		submitting = false;
-		await showPassword();
+		showPassword();
 	}
 
-	async function showPassword() {
+	/** The password step: its field takes the caret itself (autofocus). */
+	function showPassword() {
 		stage = 'password';
-		await tick();
-		document.getElementById('login-password')?.querySelector('input')?.focus();
 	}
 
 	/** Emails a code to the address: the same answer whether or not it has an
@@ -183,11 +182,11 @@
 	}
 
 	/** From the code: back to the address, its password asked for. */
-	async function passwordInstead() {
+	function passwordInstead() {
 		challenge = null;
 		withPassword = true;
 		error = '';
-		await showPassword();
+		showPassword();
 	}
 
 	/** From the password: a code to the same address instead. */
@@ -438,6 +437,7 @@
 						passkeys={ways.passkey}
 						disabled={submitting}
 						hint={accepts === 'email' ? undefined : t('login.identifier_hint')}
+						autofocus
 					/>
 				{/key}
 
@@ -488,17 +488,16 @@
 					<Note align="center" size="sm">{t('login.or_password')}</Note>
 				{/if}
 
-				<div id="login-password">
-					<PasswordField
-						look="none"
-						label={t('field.password')}
-						bind:value={password}
-						disabled={submitting}
-						aside={flow.allow_password_reset
-							? { label: t('login.forgot'), href: authHref('/forgot-password', data.request) }
-							: undefined}
-					/>
-				</div>
+				<PasswordField
+					look="none"
+					label={t('field.password')}
+					bind:value={password}
+					disabled={submitting}
+					aside={flow.allow_password_reset
+						? { label: t('login.forgot'), href: authHref('/forgot-password', data.request) }
+						: undefined}
+					autofocus
+				/>
 
 				<Button type="submit" block loading={submitting} disabled={!canSubmit}>
 					{submitting ? t('login.submitting') : t('login.submit')}
