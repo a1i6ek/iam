@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import { focusOnShow } from '#lib/utils/focus.js';
 	import FieldBox, { type FieldLook } from './FieldBox.svelte';
 
 	type Props = Omit<HTMLInputAttributes, 'value'> & {
@@ -9,6 +10,9 @@
 		value: string;
 		hint?: string;
 		error?: string;
+		/** The step's first field: the caret goes in when it shows, and back
+		    after the form was sent (focusOnShow), not the browser's attribute. */
+		autofocus?: boolean;
 	};
 
 	let {
@@ -19,6 +23,7 @@
 		error,
 		id,
 		placeholder,
+		autofocus = false,
 		...input
 	}: Props = $props();
 
@@ -55,5 +60,6 @@
 		aria-describedby={error || hint ? noteId : undefined}
 		placeholder={shown}
 		{...input}
+		{@attach autofocus && focusOnShow(() => !input.disabled)}
 	/>
 </FieldBox>

@@ -81,6 +81,7 @@
 				spellcheck={false}
 				maxlength={LIMITS.email}
 				disabled={submitting}
+				autofocus
 			/>
 
 			<Button type="submit" block loading={submitting} disabled={!canSubmit}>

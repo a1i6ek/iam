@@ -12,6 +12,8 @@
 		/** Side by side, where the page is wide enough for it. */
 		row?: boolean;
 		disabled?: boolean;
+		/** The step's first field: the caret goes in when it shows (focusOnShow). */
+		autofocus?: boolean;
 	};
 
 	let {
@@ -19,7 +21,8 @@
 		confirm = $bindable(''),
 		initial = false,
 		row = false,
-		disabled = false
+		disabled = false,
+		autofocus = false
 	}: Props = $props();
 
 	const t = useTranslator();
@@ -35,6 +38,7 @@
 		bind:value={password}
 		autocomplete="new-password"
 		{disabled}
+		{autofocus}
 		describedBy={rulesId}
 	/>
 	<PasswordField

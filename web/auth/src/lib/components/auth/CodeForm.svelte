@@ -154,6 +154,7 @@
 		name="one-time-code"
 		inputmode="numeric"
 		autocomplete="one-time-code"
+		autofocus
 		autocapitalize="none"
 		spellcheck={false}
 		maxlength={LIMITS.code}

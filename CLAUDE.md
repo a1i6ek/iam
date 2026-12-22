@@ -450,7 +450,10 @@ every new case.
   footer (`SiteFooter`: the company, the organisation's support and terms), and the admin panel's 2px bar along the top on
   every page change (`NavigationProgress`, a copy of the panel's); the
   sign-in pages have none. A whole code is sent once its last
-  digit is in (`code_length`). Every icon is Remix Icon, the spinner too.
+  digit is in (`code_length`). A step's first field takes `autofocus`
+  (`focusOnShow`: the caret goes in as the step shows, and back after the
+  form was sent; never the browser's attribute). Every icon is Remix Icon,
+  the spinner too.
   The admin panel ships Google Sans and Google Sans Code (`fonts.css`,
   checked by `fonts.spec.ts`); the sign-in pages and the account ship Inter
   (400/500/600, Latin and Cyrillic, `fonts.css`, its Regular preloaded,

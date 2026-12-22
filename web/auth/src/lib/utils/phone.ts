@@ -7,6 +7,7 @@ import {
 	type CountryCode
 } from 'libphonenumber-js';
 import examples from 'libphonenumber-js/mobile/examples';
+import { COUNTRY_NAMES } from './country-names';
 
 export type { CountryCode };
 
@@ -47,7 +48,7 @@ export function countryList(language: string, only: readonly string[] = []): Cou
 	const codes = only.length > 0 ? only.filter(isCountry) : getCountries();
 	const list = codes.map((code) => ({
 		code,
-		name: names?.of(code) ?? code,
+		name: COUNTRY_NAMES[language]?.[code] ?? names?.of(code) ?? code,
 		dial: `+${getCountryCallingCode(code)}`,
 		flag: flagOf(code)
 	}));

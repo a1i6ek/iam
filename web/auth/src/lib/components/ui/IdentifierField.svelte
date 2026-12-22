@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
+	import { focusOnShow } from '#lib/utils/focus.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import {
@@ -44,6 +45,9 @@
 		name?: string;
 		/** Offers saved passkeys as the field is focused. */
 		passkeys?: boolean;
+		/** The step's first field: the caret goes in when it shows, when a
+		    tab changes what it takes, and after the form was sent. */
+		autofocus?: boolean;
 	};
 
 	let {
@@ -59,7 +63,8 @@
 		error,
 		disabled = false,
 		name = 'identifier',
-		passkeys = false
+		passkeys = false,
+		autofocus = false
 	}: Props = $props();
 
 	const t = useTranslator();
@@ -251,6 +256,7 @@
 				aria-invalid={error ? 'true' : undefined}
 				aria-describedby={error || hint ? noteId : undefined}
 				oninput={(event) => update(event.currentTarget.value)}
+				{@attach autofocus && focusOnShow(() => Boolean(accepts) && !disabled)}
 			/>
 		</div>
 

@@ -225,6 +225,7 @@
 					countries={data.login.phone_countries}
 					defaultCountry={data.login.phone_default_country}
 					disabled={submitting}
+					autofocus
 				/>
 
 				{#if kind === 'email'}

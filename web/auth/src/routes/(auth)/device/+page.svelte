@@ -131,6 +131,7 @@
 				label={t('device.code_label')}
 				hint={t('device.code_hint')}
 				bind:value={code}
+				autofocus
 			/>
 			<Button type="submit" block disabled={code.replace('-', '').length !== 8}>
 				{t('device.continue')}

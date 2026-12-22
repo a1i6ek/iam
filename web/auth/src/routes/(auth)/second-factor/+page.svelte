@@ -211,6 +211,7 @@
 					spellcheck={false}
 					maxlength={32}
 					disabled={sending !== null}
+					autofocus
 				/>
 			{:else}
 				<TextField
@@ -221,6 +222,7 @@
 					autocomplete="one-time-code"
 					maxlength={8}
 					disabled={sending !== null}
+					autofocus={!offers.passkey}
 				/>
 			{/if}
 

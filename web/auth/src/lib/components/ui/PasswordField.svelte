@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useTranslator } from '#lib/i18n/index.js';
+	import { focusOnShow } from '#lib/utils/focus.js';
 	import FieldBox, { type FieldLook } from './FieldBox.svelte';
 
 	type Props = {
@@ -15,6 +16,8 @@
 		/** Another element that describes the field, such as the rules a new
 		    password has to meet. */
 		describedBy?: string;
+		/** The step's first field: the caret goes in when it shows (focusOnShow). */
+		autofocus?: boolean;
 	};
 
 	let {
@@ -26,7 +29,8 @@
 		hint,
 		error,
 		aside,
-		describedBy
+		describedBy,
+		autofocus = false
 	}: Props = $props();
 
 	const t = useTranslator();
@@ -64,6 +68,7 @@
 		placeholder={look === 'none' ? label : look === 'floating' ? ' ' : undefined}
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={described}
+		{@attach autofocus && focusOnShow(() => !disabled)}
 	/>
 	{#snippet end()}
 		<button
