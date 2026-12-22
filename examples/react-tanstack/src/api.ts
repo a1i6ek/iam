@@ -35,6 +35,33 @@ export async function api<T>(
   return body as T
 }
 
-export type Note = { text: string; created_at?: string; createdAt?: string }
-export type AccountUser = { email: string; phone: string; first_name: string; last_name: string; username: string }
+export type Note = { id: string; owner: string; text: string; created_at?: string; createdAt?: string }
+
+/** Who the API sees: the access token's subject, permissions (scopes) and roles. */
+export type Me = {
+  token: { sub: string; client_id: string; scopes: string[]; roles: string[] }
+  userinfo?: Record<string, unknown>
+}
+
+/** The permissions the examples' API knows, in words. */
+export const PERMISSIONS = [
+  ['notes.read', 'See your notes'],
+  ['notes.write', 'Add and delete your notes'],
+  ['notes.manage', "See and delete everyone's notes"],
+  ['my.read', 'See your account'],
+  ['my.write', 'Change your account'],
+] as const
+
+export type AccountUser = {
+  email: string
+  phone: string
+  first_name: string
+  last_name: string
+  username: string
+  has_password: boolean
+  /** Set once deletion was asked for: the account goes after it. */
+  delete_after: string | null
+}
 export type AccountSession = { id: string; current: boolean; ip: string; user_agent: string; last_used_at: string }
+export type Connection = { provider: string; kind: string; email: string }
+export type ConnectedApplication = { client_id: string; name: string; scopes: string[] }

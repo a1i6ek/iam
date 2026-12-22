@@ -13,10 +13,23 @@ import (
 
 // Caller is who sent a request, from their access token.
 type Caller struct {
-	Subject  string   `json:"sub"`
-	ClientID string   `json:"client_id"`
-	Scopes   []string `json:"scopes"`
-	Token    string   `json:"-"`
+	Subject  string `json:"sub"`
+	ClientID string `json:"client_id"`
+	// Scopes are what the token allows: its permissions. Where the API
+	// enforces roles in IAM, a scope is granted only when one of the
+	// person's roles grants it, so checking the scope is checking the role.
+	Scopes []string `json:"scopes"`
+	// Roles are the person's roles, when the app asked for the roles scope:
+	// for showing, and for decisions a scope cannot express.
+	Roles []string `json:"roles"`
+	// SessionID is the IAM session the token was issued in (sid).
+	SessionID string `json:"sid,omitempty"`
+	Token     string `json:"-"`
+}
+
+// Can says whether the token holds scope.
+func (c Caller) Can(scope string) bool {
+	return slices.Contains(c.Scopes, scope)
 }
 
 type callerKey struct{}
@@ -62,17 +75,26 @@ func (a *Authenticator) Require(scope string, next http.Handler) http.Handler {
 			return
 		}
 		var claims struct {
-			ClientID string `json:"client_id"`
-			Scope    string `json:"scope"`
+			ClientID    string   `json:"client_id"`
+			Scope       string   `json:"scope"`
+			Roles       []string `json:"roles"`        // the application's own roles
+			GlobalRoles []string `json:"global_roles"` // roles across every application
+			SessionID   string   `json:"sid"`
 		}
 		if err := token.Claims(&claims); err != nil {
 			unauthorized(w, "invalid_token", "the access token's claims are unreadable")
 			return
 		}
-		caller := Caller{Subject: token.Subject, ClientID: claims.ClientID, Scopes: strings.Fields(claims.Scope), Token: raw}
-		if scope != "" && !slices.Contains(caller.Scopes, scope) {
-			w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
-			writeJSON(w, http.StatusForbidden, problem{Error: "insufficient_scope", Detail: "this needs the " + scope + " scope"})
+		caller := Caller{
+			Subject:   token.Subject,
+			ClientID:  claims.ClientID,
+			Scopes:    strings.Fields(claims.Scope),
+			Roles:     append(append([]string{}, claims.GlobalRoles...), claims.Roles...),
+			SessionID: claims.SessionID,
+			Token:     raw,
+		}
+		if scope != "" && !caller.Can(scope) {
+			forbidden(w, scope)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), callerKey{}, caller)))
@@ -91,6 +113,12 @@ func isAccessToken(raw string) bool {
 type problem struct {
 	Error  string `json:"error"`
 	Detail string `json:"detail"`
+}
+
+// forbidden answers a valid token without the scope a request needs.
+func forbidden(w http.ResponseWriter, scope string) {
+	w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
+	writeJSON(w, http.StatusForbidden, problem{Error: "insufficient_scope", Detail: "this needs the " + scope + " scope"})
 }
 
 func unauthorized(w http.ResponseWriter, code, detail string) {

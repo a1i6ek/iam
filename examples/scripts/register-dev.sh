@@ -4,6 +4,8 @@
 #
 #   IAM_ADMIN_EMAIL=you@example.com IAM_ADMIN_PASSWORD=… examples/scripts/register-dev.sh
 #
+# EXAMPLES_MODERATOR=an@address also gives that account the notes-admin role.
+#
 # Safe to run again: what exists is reused, and the two client secrets are
 # rotated (a secret is shown only once, so a new one is the only way to write
 # it down again). For development only: on a real server, register the
@@ -49,23 +51,53 @@ admin() {
 echo "Signing in to $ADMIN_URL as $EMAIL"
 admin POST /auth/login "$(jq -nc --arg u "$EMAIL" --arg p "$PASSWORD" '{username: $u, password: $p}')" >/dev/null
 
-# The examples' API: notes to protect, and the account scopes an exchange
-# carries over to IAM's My API, whose scopes have the same names.
+# The examples' API. Its scopes are the permissions the apps' tokens carry:
+# the notes, and the account scopes an exchange carries over to IAM's My API,
+# whose scopes have the same names. It enforces roles: a person's token gets
+# a scope only when one of their roles grants it (the two roles below).
+api_scopes_wanted='[
+  {"name": "notes.read",   "description": "Read your notes"},
+  {"name": "notes.write",  "description": "Write and delete your notes"},
+  {"name": "notes.manage", "description": "See and delete everyone'"'"'s notes"},
+  {"name": "my.read",      "description": "See your account through the app"},
+  {"name": "my.write",     "description": "Change your account through the app"}
+]'
 api="$(admin GET /apis | jq -c --arg id "$API_IDENTIFIER" '.apis[] | select(.identifier == $id)')"
 if [[ -z "$api" ]]; then
   echo "Registering the API $API_IDENTIFIER"
-  api="$(admin POST /apis "$(jq -nc --arg id "$API_IDENTIFIER" '{
-    name: "Examples API", identifier: $id, signing_algorithm: "RS256", enforce_roles: false,
-    description: "The API the examples protect (go-api, spring-boot-api).",
-    scopes: [
-      {name: "notes.read",  description: "Read your notes"},
-      {name: "notes.write", description: "Write notes"},
-      {name: "my.read",     description: "See your account through the app"},
-      {name: "my.write",    description: "Change your account through the app"}
-    ]}')" | jq -c '.api')"
+  api="$(admin POST /apis "$(jq -nc --arg id "$API_IDENTIFIER" --argjson scopes "$api_scopes_wanted" '{
+    name: "Examples API", identifier: $id, signing_algorithm: "RS256", enforce_roles: true,
+    description: "The API the examples protect (go-api, spring-boot-api).", scopes: $scopes}')" | jq -c '.api')"
+else
+  # Brought up to date: every scope above (each kept by its id), roles enforced.
+  api="$(admin PATCH "/apis/$(jq -r '.id' <<<"$api")" "$(jq -nc --argjson api "$api" --argjson scopes "$api_scopes_wanted" '{
+    name: $api.name, identifier: $api.identifier, description: $api.description,
+    signing_algorithm: $api.signing_algorithm, enforce_roles: true,
+    scopes: [$scopes[] as $s | $s + ({id: ($api.scopes[] | select(.name == $s.name) | .id)} // {})]}')" | jq -c '.api')"
 fi
 api_id="$(jq -r '.id' <<<"$api")"
 api_scopes="$(jq -c '[.scopes[].id]' <<<"$api")"
+scope_ids() { jq -c --argjson names "$1" '[.scopes[] | select(.name as $n | $names | index($n)) | .id]' <<<"$api"; }
+
+# role NAME DESCRIPTION DEFAULT SCOPES INHERITS: a global role granting those
+# of the API's scopes, made or brought up to date; its id on stdout.
+role() {
+  local name="$1" body found
+  body="$(jq -nc --arg n "$1" --arg d "$2" --argjson default "$3" --argjson scopes "$(scope_ids "$4")" --argjson inherits "$5" \
+    '{application_id: null, name: $n, description: $d, is_default: $default, api_scopes: $scopes, inherits: $inherits}')"
+  found="$(admin GET "/user-roles?search=$name&limit=50" | jq -r --arg n "$name" '[.roles[] | select(.name == $n and .application_id == null)][0].id // empty')"
+  if [[ -n "$found" ]]; then
+    admin PATCH "/user-roles/$found" "$body" | jq -r '.role.id'
+  else
+    echo "Making the role $name" >&2
+    admin POST /user-roles "$body" | jq -r '.role.id'
+  fi
+}
+
+# Everyone new gets notes-user; notes-admin adds the moderator's permission.
+notes_user="$(role notes-user "Uses the examples: their own notes and account" true \
+  '["notes.read", "notes.write", "my.read", "my.write"]' '[]')"
+notes_admin="$(role notes-admin "Moderates the examples' notes" false '["notes.manage"]' "[\"$notes_user\"]")"
 
 my_api="$(admin GET /apis | jq -c '.apis[] | select(.system == "my")')"
 my_api_id="$(jq -r '.id' <<<"$my_api")"
@@ -101,10 +133,29 @@ id_of() { jq -r '.application.id' <<<"$1"; }
 client_of() { jq -r '.application.client_id' <<<"$1"; }
 secret_of() { jq -r '.client_secret // empty' <<<"$1"; }
 
-# Each app that signs people in may ask for the examples' API, every scope.
+# Each app that signs people in may ask for the examples' API, every scope
+# (the person's roles still decide which they get), and for the roles scope,
+# which puts their roles in the tokens.
 for app in "$sveltekit" "$react" "$flutter"; do
   admin PUT "/applications/$(id_of "$app")/apis/$api_id" "$(jq -nc --argjson s "$api_scopes" '{scopes: $s}')" >/dev/null
+  admin PATCH "/applications/$(id_of "$app")" '{"scopes": ["openid", "profile", "email", "phone", "roles"]}' >/dev/null
 done
+
+# The Flutter app draws its own sign-in screens (the native sign-in API).
+admin PATCH "/applications/$(id_of "$flutter")" '{"native_sign_in": true}' >/dev/null
+
+# Somebody to moderate: EXAMPLES_MODERATOR=ada@example.com gives that
+# account notes-admin.
+if [[ -n "${EXAMPLES_MODERATOR:-}" ]]; then
+  moderator="$(admin GET "/users?search=$(jq -rn --arg e "$EXAMPLES_MODERATOR" '$e|@uri')" \
+    | jq -r --arg e "$EXAMPLES_MODERATOR" '[.users[] | select(.email == $e)][0].id // empty')"
+  if [[ -n "$moderator" ]]; then
+    admin POST "/users/$moderator/role-mappings" "$(jq -nc --arg r "$notes_admin" '{roles: [$r]}')" >/dev/null
+    echo "Gave $EXAMPLES_MODERATOR the notes-admin role"
+  else
+    echo "No account $EXAMPLES_MODERATOR yet: sign in to an example once, then run this again" >&2
+  fi
+fi
 
 # The backend calls the My API, and may exchange the apps' tokens for it:
 # a token carrying my.read or my.write for the examples' API becomes one for
@@ -167,3 +218,6 @@ echo "  SvelteKit client      $(client_of "$sveltekit")"
 echo "  React client          $(client_of "$react")"
 echo "  Flutter client        $(client_of "$flutter")"
 echo "  Backend client        $(client_of "$backend")"
+echo
+echo "New accounts get the notes-user role. People who signed up before it existed"
+echo "need it given in the admin panel (Users, Role mapping), or nothing is allowed."

@@ -12,7 +12,10 @@ export const oidcConfig: AuthProviderProps = {
   client_id: config.clientId,
   redirect_uri: `${window.location.origin}/callback`,
   post_logout_redirect_uri: `${window.location.origin}/`,
-  scope: 'openid profile email notes.read notes.write my.read my.write',
+  // Who the person is, their roles, and the API's permissions. The API
+  // enforces roles: a token carries only the permissions the person's roles
+  // grant, so asking is not getting.
+  scope: 'openid profile email phone roles notes.read notes.write notes.manage my.read my.write',
   // The token is for the API: its identifier as resource (RFC 8707).
   extraQueryParams: { resource: config.apiAudience },
   // IAM gives every application with the refresh_token grant a refresh token

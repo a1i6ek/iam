@@ -19,7 +19,21 @@ class Config {
   /// That API's identifier in IAM: asked for as resource, it is the token's aud.
   static const apiAudience = String.fromEnvironment('API_AUDIENCE');
 
-  static const scopes = ['openid', 'profile', 'email', 'notes.read', 'notes.write', 'my.read', 'my.write'];
+  /// Who the person is (openid, profile, email, phone), their roles (roles),
+  /// and the API's permissions. The API enforces roles, so a token carries
+  /// only those of these the person's roles grant: asking is not getting.
+  static const scopes = [
+    'openid',
+    'profile',
+    'email',
+    'phone',
+    'roles',
+    'notes.read',
+    'notes.write',
+    'notes.manage',
+    'my.read',
+    'my.write',
+  ];
 
   /// Plain http, for IAM on a development machine only.
   static bool get insecure => issuer.startsWith('http://');

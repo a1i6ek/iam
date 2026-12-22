@@ -43,3 +43,21 @@ pre {
   text-align: center;
   margin-top: 4rem;
 }
+
+.done {
+  color: #1a7f37;
+}
+
+.permissions {
+  list-style: none;
+  padding: 0;
+  color: #6e7781;
+}
+
+.permissions .held {
+  color: #1a7f37;
+}
+
+.danger {
+  color: #cf222e;
+}

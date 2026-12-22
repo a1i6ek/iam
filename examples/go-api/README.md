@@ -26,8 +26,12 @@ go test ./...          # without IAM: a stand-in issuer signs the tokens
 - [`auth.go`](auth.go): the token check. `go-oidc` verifies the signature
   (RS256 only), `iss`, `aud` (this API's identifier) and `exp`; the
   middleware then refuses anything not typed `at+jwt` (an ID token) and
-  answers 403 without the route's scope. The caller's `sub`, `client_id` and
-  scopes go in the request's context.
+  answers 403 without the route's scope (`Require`). The caller's `sub`,
+  `client_id`, scopes and roles go in the request's context; `Caller.Can`
+  asks for a scope.
+- [`notes.go`](notes.go): the permissions. A route needs its scope (checked
+  by `Require` before the handler); deleting a note also checks the data:
+  its author may, anyone else only with `notes.manage`.
 - [`account.go`](account.go): `GET /api/me` (the token and IAM's userinfo), and
   the account calls: the person's token is exchanged at IAM's token endpoint
   (RFC 8693, `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`,

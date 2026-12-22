@@ -1,8 +1,13 @@
 import * as client from 'openid-client';
 import { API_AUDIENCE, IAM_CLIENT_ID, IAM_CLIENT_SECRET, IAM_ISSUER } from '$app/env/private';
 
-/** What the app asks for: who the person is, and its API's scopes. */
-export const SCOPE = 'openid profile email notes.read notes.write my.read my.write';
+/**
+ * What the app asks for: who the person is (openid profile email phone), their
+ * roles (roles), and the API's permissions. The API enforces roles, so a token
+ * carries only the permissions the person's roles grant: asking is not getting.
+ */
+export const SCOPE =
+	'openid profile email phone roles notes.read notes.write notes.manage my.read my.write';
 
 /** The path IAM sends a sign-in back to, registered as the application's callback URL. */
 export const CALLBACK_PATH = '/auth/callback';
