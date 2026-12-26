@@ -1,11 +1,3 @@
-/* The sign-in pages' and the account's face: Inter, from its @fontsource
-   5.3.2 release under the SIL OFL 1.1 (the licence beside its files), in
-   Regular (400), Medium (500) and SemiBold (600), the weights the type
-   scale uses, in Latin and Cyrillic (Kyrgyz's letters are Cyrillic
-   Extended). A browser fetches a file only once a page shows a letter
-   from its alphabet in its weight; Regular Cyrillic and Latin are
-   preloaded (+layout.svelte), as nearly every page needs one at once. */
-
 @font-face {
 	font-family: 'Inter';
 	font-style: normal;

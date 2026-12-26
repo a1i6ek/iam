@@ -4,20 +4,14 @@
 		| {
 				separator?: false;
 				label: string;
-				/** A second, quieter line: a language's English name. */
 				hint?: string;
-				/** A Remix Icon class. */
 				icon?: string;
-				/** Somewhere to go; else `onselect` runs. */
 				href?: string;
-				/** Picks one of several: the item says so, and the chosen one is ticked. */
 				checked?: boolean;
-				/** The page being shown, where an item leads to a page. */
 				current?: boolean;
 				danger?: boolean;
 				disabled?: boolean;
 				lang?: string;
-				/** Told the menu's button, for anything that starts where it is. */
 				onselect?: (trigger: HTMLElement) => void;
 		  };
 </script>
@@ -28,19 +22,13 @@
 
 	type Props = {
 		items: MenuItem[];
-		/** What the menu is, for screen readers: on its button and on the list. */
 		label: string;
-		/** The button: a Remix Icon class for an icon button, or `button` for one of its own. */
 		icon?: string;
 		button?: Snippet;
-		/** Over the items: who is signed in, say. */
 		header?: Snippet;
 		busy?: boolean;
-		/** The side the list lines up with. */
 		align?: 'start' | 'end';
-		/** A `button` drawn as it is, with no padding or background of the menu's: an avatar. */
 		bare?: boolean;
-		/** A `button` in a circle as high as the header's buttons: the account's avatar. */
 		round?: boolean;
 	};
 
@@ -77,7 +65,6 @@
 		await tick();
 
 		const all = entries();
-		// The option chosen, or the page one is on, is where the list opens.
 		const chosen = all.find(
 			(entry) =>
 				entry.getAttribute('aria-checked') === 'true' ||
@@ -106,7 +93,6 @@
 		all[next]?.focus();
 	}
 
-	// Typing letters jumps to the item they start, as a menu's do.
 	let typed = '';
 	let typedAt = 0;
 
@@ -180,9 +166,6 @@
 
 <svelte:document onpointerdown={outside} />
 
-<!-- A header's menu, after VKUI's ActionSheet as a dropdown: a button that
-     opens a compact list under it, the chosen item ticked; the ARIA menu
-     pattern, its keys included. -->
 <div class="menu" data-open={open || undefined} bind:this={root}>
 	<button
 		bind:this={trigger}
@@ -224,7 +207,6 @@
 				{#if item.separator}
 					<div class="separator" role="separator"></div>
 				{:else if item.href}
-					<!-- The caller resolved it. -->
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					<a
 						data-item
@@ -262,7 +244,6 @@
 							<span class="label" title={item.label}>{item.label}</span>
 							{#if item.hint}<span class="hint">{item.hint}</span>{/if}
 						</span>
-						<!-- VKUI's selected option: its tick at the end, in the accent. -->
 						{#if radio && item.checked}
 							<i class="ri-check-line tick" aria-hidden="true"></i>
 						{/if}
@@ -279,8 +260,6 @@
 		display: inline-flex;
 	}
 
-	/* The header's buttons: square, quiet, the icon in the secondary grey
-	   until pointed at or open. */
 	.trigger {
 		display: inline-flex;
 		align-items: center;
@@ -341,9 +320,6 @@
 		opacity: 0.6;
 	}
 
-	/* The list: VKUI's ActionSheet as a menu (its desktop look), a card under
-	   the button with 8 px above and below its rows and the overlay shadow;
-	   it rises in as VKUI's does. */
 	.list {
 		position: absolute;
 		top: calc(100% + var(--space-1));
@@ -382,8 +358,6 @@
 		}
 	}
 
-	/* One inset for everything: the header, the rows and the line between
-	   them start 16 px in, as ActionSheet's items. */
 	.header {
 		padding: var(--space-2) var(--space-4) var(--space-3);
 		margin-bottom: var(--space-2);
@@ -396,9 +370,6 @@
 		background: var(--color-border);
 	}
 
-	/* A row: ActionSheetItem, full width, 16 px in, VKUI's paragraph type, the
-	   icon in the accent 12 px before the words; 44 high by touch, 36 with a
-	   mouse (the density's control height plus its own padding). */
 	[data-item] {
 		display: flex;
 		flex: none;
@@ -420,9 +391,6 @@
 		transition: background-color var(--speed-fast);
 	}
 
-	/* Pointed at, or reached by the keyboard: VKUI's transparent hover. Focus
-	   that follows a click (the list opening on its item) draws nothing, so
-	   only one row ever reads as chosen. */
 	[data-item]:hover,
 	[data-item]:focus-visible {
 		background: var(--vk-hover);
@@ -433,8 +401,6 @@
 		outline-offset: -2px;
 	}
 
-	/* The page one is on: in the accent, so it reads as where one is. A
-	   chosen option is marked by its tick alone, as VKUI marks one. */
 	[data-item][aria-current='page'] {
 		color: var(--color-link);
 		font-weight: var(--font-weight-medium);
@@ -464,8 +430,6 @@
 		color: inherit;
 	}
 
-	/* One line each; the menu keeps its width, so a long name or address ends
-	   in an ellipsis. */
 	.names {
 		display: flex;
 		flex: 1;
@@ -485,7 +449,6 @@
 		font: var(--font-caption);
 	}
 
-	/* VKUI's selected mark: a 16 px tick at the end, in the accent. */
 	.tick {
 		display: flex;
 		flex: none;
@@ -494,7 +457,6 @@
 		font-size: var(--icon-md);
 	}
 
-	/* A choice of one (the language): as narrow as its options. */
 	.list[data-radio] {
 		width: auto;
 		min-width: 12rem;

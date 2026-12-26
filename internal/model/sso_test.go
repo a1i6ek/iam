@@ -75,8 +75,6 @@ func TestSSOConnectionValidate(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// With no domains it vouches for anybody, and only its button
-			// leads to it.
 			name: "no domain, with a button, refusing known addresses",
 			change: func(c *SSOConnection) {
 				c.Domains = nil
@@ -85,7 +83,6 @@ func TestSSOConnectionValidate(t *testing.T) {
 			},
 		},
 		{
-			// It would take over any account at a domain nobody else holds.
 			name:    "no domain, linking to existing accounts",
 			change:  func(c *SSOConnection) { c.Domains = nil; c.ShowOnLogin = true; c.Matching = SSOMatchLink },
 			wantErr: true,
@@ -96,8 +93,6 @@ func TestSSOConnectionValidate(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// Requiring SSO is for the addresses at its domains; with none
-			// there is nobody to require it of.
 			name:    "required with no domain",
 			change:  func(c *SSOConnection) { c.Domains = nil; c.ShowOnLogin = true; c.EnforceDomains = true },
 			wantErr: true,
@@ -241,8 +236,6 @@ func TestSSOConnectionAskedScopes(t *testing.T) {
 	}
 }
 
-// A provider's answer is a second factor only in provider mode, and only by
-// a value the connection lists for its protocol.
 func TestAProvidersAnswerProvesASecondFactorOnlyWhereListed(t *testing.T) {
 	oidc := oidcConnection()
 	saml := oidcConnection()
@@ -278,7 +271,6 @@ func TestAProvidersAnswerProvesASecondFactorOnlyWhereListed(t *testing.T) {
 	}
 }
 
-// A connection saved without its second-factor settings gets the safe ones.
 func TestAConnectionSavedWithoutSecondFactorSettingsIsLocal(t *testing.T) {
 	var connection SSOConnection
 	if err := connection.BeforeSave(nil); err != nil {

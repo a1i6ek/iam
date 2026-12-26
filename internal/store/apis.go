@@ -148,7 +148,6 @@ func (s *Store) APIScopesByID(ctx context.Context, ids []uuid.UUID) ([]model.API
 }
 
 func (s *Store) CreateAPI(ctx context.Context, api *model.API) error {
-	// The API and its scopes go together.
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Create(api).Error
 	})

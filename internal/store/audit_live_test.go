@@ -15,8 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Every entry is one kind of actor and no other, so the three filters split
-// the log between them; the count stops where it is told to and says so.
 func TestLiveTheLogIsSplitByWhoActed(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)
@@ -81,10 +79,6 @@ func TestLiveTheLogIsSplitByWhoActed(t *testing.T) {
 	}
 }
 
-// The search matches a fragment anywhere in four columns. On a log of
-// millions that must not read every row: with sequential scans priced out,
-// the planner reaches each column through the trigram index the migrations
-// make, which says the query is written so the index can serve it.
 func TestLiveTheLogSearchCanUseItsIndex(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)
@@ -104,7 +98,6 @@ func TestLiveTheLogSearchCanUseItsIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The store's own query, written out by a dry run, then explained.
 	dry := New(tx).filtered(ctx, AuditFilter{Search: "someone"}).Select("id").
 		Session(&gorm.Session{DryRun: true}).Find(&[]model.AuditLog{}).Statement
 
@@ -117,8 +110,6 @@ func TestLiveTheLogSearchCanUseItsIndex(t *testing.T) {
 	}
 }
 
-// The dashboard counts the days asked for and, apart from them, as many days
-// before: a sign-in or a new user lands in one period or the other.
 func TestLiveTheOverviewCountsTwoPeriods(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)
@@ -171,9 +162,6 @@ func TestLiveTheOverviewCountsTwoPeriods(t *testing.T) {
 	}
 }
 
-// Every administrator who opens the panel asks for the same numbers, so they
-// are read once and kept briefly: a sign-in a moment later is not counted
-// until they age out. With no Redis they are read every time.
 func TestLiveTheOverviewIsCachedBriefly(t *testing.T) {
 	redis := cachetest.Open(t)
 	if redis == nil {

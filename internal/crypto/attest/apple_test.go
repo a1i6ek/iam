@@ -128,8 +128,6 @@ func TestAnAppleAssertionIsSignedForTheAppAndNeverReplayed(t *testing.T) {
 	}
 }
 
-// The nonce extension the test CA writes is the one read here: what Apple
-// writes, per its documentation and WebAuthn's Apple format.
 func TestTheNonceExtensionReadsAsWritten(t *testing.T) {
 	t.Parallel()
 	ca := attesttest.NewAppleCA(t, testNow)

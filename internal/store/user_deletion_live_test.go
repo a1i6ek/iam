@@ -10,10 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An account its person asked to delete waits its week: asking again never
-// puts the date off, keeping it cancels it, a save of a copy read before
-// neither sets nor clears it, and the sweep deletes only the accounts whose
-// week is over and that were not kept.
 func TestLiveAnAccountIsDeletedOnlyOnceItsWeekIsOver(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +28,6 @@ func TestLiveAnAccountIsDeletedOnlyOnceItsWeekIsOver(t *testing.T) {
 
 	due, waiting, kept, never := newUser("due"), newUser("waiting"), newUser("kept"), newUser("never")
 
-	// Asked for eight days ago, then again today: the first date holds.
 	if err := st.ScheduleUserDeletion(ctx, due, now.Add(-24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +58,6 @@ func TestLiveAnAccountIsDeletedOnlyOnceItsWeekIsOver(t *testing.T) {
 		t.Errorf("KeepUser again = %v, %v; want nothing to cancel", was, err)
 	}
 
-	// A copy read before the request, saved after: it sets nothing.
 	staleWaiting, err := st.User(ctx, waiting.ID)
 	if err != nil {
 		t.Fatal(err)

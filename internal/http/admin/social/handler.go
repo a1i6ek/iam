@@ -24,7 +24,6 @@ type Handler struct {
 	issuer string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store  *store.Store
 	Sealer *jose.Sealer
@@ -37,7 +36,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, sealer: deps.Sealer, audit: deps.Audit, log: deps.Log, issuer: deps.Issuer}
 }
 
-// List returns every configured provider, and the kinds a new one may be.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -65,8 +63,6 @@ func (h *Handler) Get(c *gin.Context) {
 	h.answer(c, http.StatusOK, provider)
 }
 
-// Create registers a provider. Its credentials are proved only by a first
-// sign-in.
 func (h *Handler) Create(c *gin.Context) {
 	var req providerRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -106,8 +102,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, provider)
 }
 
-// Update changes a provider's settings. Kind and slug are fixed, since they
-// form the registered callback address.
 func (h *Handler) Update(c *gin.Context) {
 	provider, ok := h.find(c)
 	if !ok {
@@ -203,8 +197,6 @@ func (h *Handler) Secret(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"secret": string(secret), "kind": what})
 }
 
-// Delete removes a provider and its identities; the accounts stay, though some
-// may lose their only way in.
 func (h *Handler) Delete(c *gin.Context) {
 	provider, ok := h.find(c)
 	if !ok {

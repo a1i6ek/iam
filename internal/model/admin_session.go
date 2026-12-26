@@ -40,11 +40,8 @@ func (s AdminSession) IsActive(now time.Time) bool {
 	return s.RevokedAt == nil && s.IsMFAPassed && now.Before(s.ExpiresAt)
 }
 
-// Idle says the session has gone unused for longer than timeout.
 func (s AdminSession) Idle(now time.Time, timeout time.Duration) bool {
 	return !s.LastSeenAt.IsZero() && now.Sub(s.LastSeenAt) > timeout
 }
 
-// SeenEvery is how often LastSeenAt is written: once a minute at most, not
-// on every request.
 const SeenEvery = time.Minute

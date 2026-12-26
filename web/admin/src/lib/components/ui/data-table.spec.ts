@@ -11,8 +11,6 @@ type Row = { id: string; name: string };
 
 const nameCell = createRawSnippet((row: () => Row) => ({ render: () => `<b>${row().name}</b>` }));
 
-/* What the server sends is what a reload shows first: it must already be the
-   finished table, or the page redraws itself once the browser takes over. */
 describe('a table rendered on the server', () => {
 	const columns: Column<Row>[] = [
 		{ key: 'name', label: 'Name', cell: nameCell },

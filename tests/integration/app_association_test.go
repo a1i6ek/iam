@@ -8,11 +8,6 @@ import (
 	"testing"
 )
 
-// A mobile app's builds are published from the sign-in origin, so the app
-// may use the passkeys made there: iOS app IDs in apple-app-site-association
-// (webcredentials), Android packages and their certificates in
-// assetlinks.json (get_login_creds). With none, there is no file; an app
-// turned off, or any other kind of application, publishes nothing.
 func TestLiveMobileAppsMayUseTheSignInPasskeys(t *testing.T) {
 	t.Parallel()
 
@@ -69,7 +64,6 @@ func TestLiveMobileAppsMayUseTheSignInPasskeys(t *testing.T) {
 		t.Errorf("assetlinks.json = %d %+v", status, links)
 	}
 
-	// A web application cannot publish builds, whatever it sends.
 	var web struct {
 		Application struct {
 			IOSAppIDs []string `json:"ios_app_ids"`

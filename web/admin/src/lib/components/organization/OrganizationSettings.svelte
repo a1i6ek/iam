@@ -64,7 +64,6 @@
 		failed: (err) => notify.error(err, 'Could not save these settings')
 	});
 
-	// The logo is saved the moment it is chosen, apart from the form.
 	function logoSaved(saved: Organization) {
 		queryClient.setQueryData(keys.organization.settings, { organization: saved });
 	}

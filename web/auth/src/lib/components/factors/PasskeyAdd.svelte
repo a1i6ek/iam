@@ -6,11 +6,8 @@
 	import { Button, Form, TextField } from '../ui/index.js';
 
 	type Props = {
-		/** Starts the ceremony: the account page's call, or the waiting sign-in's. */
 		begin: () => Promise<{ passkey: PublicKeyCredentialCreationOptionsJSON }>;
-		/** Keeps the passkey the device made, under its name. */
 		finish: (body: { label: string; response: unknown }) => Promise<Added>;
-		/** Called with what finishing answered. */
 		onadded: (added: Added) => unknown;
 		oncancel: () => void;
 	};
@@ -37,7 +34,6 @@
 			try {
 				response = await startRegistration({ optionsJSON: passkey });
 			} catch {
-				// Closed, timed out, or refused by the device: nothing was made.
 				notify.error(t('security.passkey_cancelled'));
 				adding = false;
 				return;

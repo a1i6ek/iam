@@ -16,12 +16,10 @@
 
 	let { form }: Props = $props();
 
-	/** The login flow an application follows when it names none. */
 	const DEFAULT_FLOW = 'default';
 
 	const flows = createQuery(() => loginFlowChoicesOptions());
 
-	/** The default first, then every flow that is on, and the one already chosen even if off. */
 	const flowOptions = $derived.by<SelectOption<string>[]>(() => {
 		const all = flows.data?.flows ?? [];
 

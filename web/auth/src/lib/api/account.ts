@@ -159,9 +159,7 @@ export const signIn = {
 	}) => request<{ status: string; location: string }>('/auth/logout', { method: 'POST', body })
 };
 
-/** The steps of a sign-in that need this browser signed in here. */
 export const account = {
-	/** Who the sign-in pages greet: the browser's session, or a 401 for none. */
 	me: (fetch?: Fetch) => request<{ user: SignedInUser }>('/auth/me', { fetch }),
 
 	device: (userCode: string, fetch?: Fetch) =>

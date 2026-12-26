@@ -141,8 +141,6 @@ func TestSocialProviderValidate(t *testing.T) {
 	}
 }
 
-// Every kind a panel can offer has to be usable: one this server knows the
-// endpoints of, or one it asks the administrator for them.
 func TestSocialSpecsAreComplete(t *testing.T) {
 	for _, spec := range SocialSpecs {
 		t.Run(string(spec.Kind), func(t *testing.T) {
@@ -177,8 +175,6 @@ func TestSocialSpecsAreComplete(t *testing.T) {
 				t.Errorf("%s publishes its keys at %q, not over https", spec.Kind, spec.JWKSURL)
 			}
 
-			// A provider of this kind, filled in the way the panel fills one,
-			// has to be valid once its credentials are typed in.
 			p := DefaultSocialProvider(spec.Kind)
 			p.ClientID, p.ClientSecret = "id", []byte("secret")
 			p.TeamID, p.KeyID, p.PrivateKey = "team", "key", []byte("pem")
@@ -201,7 +197,6 @@ func TestSocialProviderCallbackURL(t *testing.T) {
 	}
 }
 
-// DefaultSocialProvider is a provider of a kind with the usual settings.
 func DefaultSocialProvider(kind SocialKind) SocialProvider {
 	spec, _ := SocialSpecFor(kind)
 
@@ -216,9 +211,6 @@ func DefaultSocialProvider(kind SocialKind) SocialProvider {
 	}
 }
 
-// A provider takes over the existing account with the same address only when
-// the administrator allows it; whether the address was verified is the
-// provider's own answer, checked where the sign-in happens.
 func TestAProviderLinksByAddressOnlyWhenAllowed(t *testing.T) {
 	tests := []struct {
 		name string
@@ -242,9 +234,6 @@ func TestAProviderLinksByAddressOnlyWhenAllowed(t *testing.T) {
 	}
 }
 
-// Only kinds whose provider publishes its keys and names its issuer take an
-// app's id_token: nothing else vouches for a token that did not come from
-// this server's own exchange with the provider.
 func TestOnlyCheckableKindsTakeAppTokens(t *testing.T) {
 	want := map[SocialKind]bool{SocialGoogle: true, SocialApple: true, SocialTelegram: true}
 	for _, spec := range SocialSpecs {

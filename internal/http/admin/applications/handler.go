@@ -31,7 +31,6 @@ type Handler struct {
 	issuer string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store  *store.Store
 	Sealer *jose.Sealer
@@ -44,8 +43,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, sealer: deps.Sealer, audit: deps.Audit, log: deps.Log, issuer: deps.Issuer}
 }
 
-// List returns a page of the applications the administrator can see, sorted
-// by name, each with how many roles it defines.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -76,12 +73,8 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"application": h.withCount(c, app)})
 }
 
-// maxLogoutDeliveries is how many of an application's back-channel notices
-// the panel is shown, newest first.
 const maxLogoutDeliveries = 100
 
-// LogoutDeliveries lists the back-channel logout notices owed to the
-// application, or sent to it within model.LogoutKept, with how each went.
 func (h *Handler) LogoutDeliveries(c *gin.Context) {
 	app, ok := h.find(c, model.PermApplicationsRead)
 	if !ok {
@@ -139,8 +132,6 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, newSecretResponse(h.withCount(c, app), secret))
 }
 
-// Update replaces an application's settings. Its type and client id stay as
-// they are: every copy of the app already in use depends on both.
 func (h *Handler) Update(c *gin.Context) {
 	app, ok := h.find(c, model.PermApplicationsWrite)
 	if !ok {
@@ -270,11 +261,8 @@ func (h *Handler) EndPreviousSecret(c *gin.Context) {
 	c.JSON(http.StatusOK, newSecretResponse(h.withCount(c, app), ""))
 }
 
-// maxLogEntries is how many of an application's changes its log shows.
 const maxLogEntries = 100
 
-// Logs lists changes to the application, its credentials and its API access,
-// newest first.
 func (h *Handler) Logs(c *gin.Context) {
 	app, ok := h.find(c, model.PermApplicationsRead)
 	if !ok {
@@ -290,8 +278,6 @@ func (h *Handler) Logs(c *gin.Context) {
 	c.JSON(http.StatusOK, newLogResponse(events))
 }
 
-// Delete removes an application, the roles it defines, and everyone's hold on
-// them. Tokens it has already issued stay valid until they expire.
 func (h *Handler) Delete(c *gin.Context) {
 	app, ok := h.find(c, model.PermApplicationsWrite)
 	if !ok {
@@ -349,8 +335,6 @@ func (h *Handler) changeable(c *gin.Context, app *model.Application) bool {
 
 var systemApplicationChange = respond.Define(http.StatusForbidden, "system_application_change", respond.Admin)
 
-// APIAccess lists every API with what the application may do with it:
-// whether it is authorised to ask for tokens for it, and which scopes.
 func (h *Handler) APIAccess(c *gin.Context) {
 	app, ok := h.find(c, model.PermApplicationsRead)
 	if !ok {
@@ -366,8 +350,6 @@ func (h *Handler) APIAccess(c *gin.Context) {
 	c.JSON(http.StatusOK, newAccessResponse(access))
 }
 
-// AuthorizeAPI lets the application request tokens for an API and replaces the
-// scopes it may ask for: the ceiling on its tokens.
 func (h *Handler) AuthorizeAPI(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -442,8 +424,6 @@ func (h *Handler) RevokeAPI(c *gin.Context) {
 	h.APIAccess(c)
 }
 
-// TokenPreview runs the token endpoint's evaluation without issuing anything:
-// whether a token is issued, each scope decision, and the claims.
 func (h *Handler) TokenPreview(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -548,8 +528,6 @@ func (h *Handler) withCount(c *gin.Context, app *model.Application) applicationR
 	return newApplicationResponse(*app, counts[app.ID], h.issuer)
 }
 
-// find loads the application in the path and checks `permission` for it. One
-// the administrator cannot read is not found rather than forbidden.
 func (h *Handler) find(c *gin.Context, permission string) (*model.Application, bool) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -589,8 +567,6 @@ func issueIfNeeded(app *model.Application) (string, error) {
 	return app.IssueSecret(time.Now(), 0)
 }
 
-// CreateStarter is the quick setup: a website, a mobile app and the API they
-// call, both allowed it, made together or not at all.
 func (h *Handler) CreateStarter(c *gin.Context) {
 	var req starterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

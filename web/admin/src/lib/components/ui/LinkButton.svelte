@@ -5,7 +5,6 @@
 
 	type Props = HTMLAnchorAttributes &
 		Omit<ControlProps, 'loading'> & {
-			/** Resolved by the caller. */
 			href: string;
 			block?: boolean;
 			children: Snippet;
@@ -24,7 +23,6 @@
 	}: Props = $props();
 </script>
 
-<!-- Somewhere to go, not something to do, shaped like a button. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
 	href={disabled ? undefined : href}

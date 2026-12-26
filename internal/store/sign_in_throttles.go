@@ -11,11 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// ReserveSignIn counts an attempt against every key before the attempt is
-// checked, so parallel guesses cannot slip past the count, and answers whether
-// it may go ahead. While any key is waiting the attempt is refused and counted
-// against none. Keys are locked in order, so two attempts sharing keys never
-// deadlock.
 func (s *Store) ReserveSignIn(ctx context.Context, keys []model.ThrottleKey, now time.Time) (bool, error) {
 	sorted := slices.Clone(keys)
 	slices.SortFunc(sorted, func(a, b model.ThrottleKey) int {
@@ -40,7 +35,6 @@ func (s *Store) ReserveSignIn(ctx context.Context, keys []model.ThrottleKey, now
 				return err
 			}
 
-			// A count past its memory starts again.
 			if !now.Before(rows[i].ExpiresAt) {
 				rows[i].Failures, rows[i].BlockedUntil = 0, nil
 			}
@@ -82,10 +76,6 @@ func (s *Store) ClearSignIn(ctx context.Context, keys ...string) error {
 	return s.db.WithContext(ctx).Where("key IN ?", keys).Delete(&model.SignInThrottle{}).Error
 }
 
-// ReturnSignIn gives back the attempt a successful sign-in was counted for,
-// on a key a success must not clear: a network address, where a stranger's
-// own account would otherwise wipe the count of their guesses at others. A
-// wait that very attempt started ends with it: the count is back under it.
 func (s *Store) ReturnSignIn(ctx context.Context, key model.ThrottleKey) error {
 	return s.db.WithContext(ctx).Model(&model.SignInThrottle{}).
 		Where("key = ? AND failures > 0", key.Key).

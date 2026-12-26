@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** One fact in Facts; with onclick, its value opens where it is managed. */
 	type Props = { label: string; children: Snippet; onclick?: () => void; action?: string };
 
 	let { label, children, onclick, action }: Props = $props();

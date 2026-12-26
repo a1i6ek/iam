@@ -25,8 +25,6 @@
 		document.documentElement.lang = data.language;
 	});
 
-	// After a deploy, a tab that was already open still runs the old code;
-	// the next link it follows loads the new version whole instead.
 	beforeNavigate(({ willUnload, to }) => {
 		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});
@@ -34,8 +32,6 @@
 
 <svelte:head>
 	<link rel="icon" href={BRAND.favicon} type="image/svg+xml" />
-	<!-- The regular text in both alphabets the pages ship in, found before the
-	     stylesheet asks; fonts are fetched anonymously, so the preloads are too. -->
 	<link rel="preload" href={cyrillicText} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={latinText} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>

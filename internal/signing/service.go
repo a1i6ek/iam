@@ -34,7 +34,6 @@ func New(ctx context.Context, st *store.Store, sealer *jose.Sealer, rotation tim
 	return &Service{keys: keys, log: log}, nil
 }
 
-// Keys is the key set the services that sign and verify tokens hold.
 func (s *Service) Keys() *KeySet {
 	return s.keys
 }

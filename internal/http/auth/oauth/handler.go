@@ -35,7 +35,6 @@ type Handler struct {
 	secure     bool
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Requests      *authreq.Service
 	SignIn        *signin.Service
@@ -51,13 +50,11 @@ func New(deps Deps) *Handler {
 	return &Handler{authreq: deps.Requests, federation: deps.Federation, oauth: deps.OAuth, oidc: deps.OIDC, signin: deps.SignIn, signing: deps.Signing, log: deps.Log, secure: deps.SecureCookies}
 }
 
-// Discovery answers the OpenID Connect discovery document.
 func (h *Handler) Discovery(c *gin.Context) {
 	c.Header("Cache-Control", "public, max-age=300")
 	c.JSON(http.StatusOK, h.oidc.Discovery(c.Request.Context()))
 }
 
-// JWKS answers the public keys tokens are signed with.
 func (h *Handler) JWKS(c *gin.Context) {
 	keys, err := h.signing.JWKS(c.Request.Context())
 	if err != nil {
@@ -96,7 +93,7 @@ func (h *Handler) Authorize(c *gin.Context) {
 		return
 	}
 
-	// A session renewed in use keeps its cookie as long (ADR 0036).
+	// A session renewed in use keeps its cookie as long.
 	if current != nil && current.Record.ExpiresAt.After(lasted) {
 		session.SetUser(c, cookie(c), current.Record.ExpiresAt, current.Record.RememberMe, h.secure)
 	}
@@ -131,12 +128,9 @@ func (h *Handler) SocialStart(c *gin.Context) {
 	c.Redirect(http.StatusFound, location)
 }
 
-// SocialCallback is where the provider sends the browser back. It answers GET
-// and POST, since Apple posts its answer.
 func (h *Handler) SocialCallback(c *gin.Context) {
 	ctx := c.Request.Context()
 
-	// However this ends, the sign-in the browser was carrying is over.
 	binding := session.SignInState(c)
 	session.ClearSignInState(c, h.secure)
 
@@ -187,8 +181,6 @@ func (h *Handler) socialFailed(c *gin.Context, err error, note string) {
 	c.Redirect(http.StatusFound, h.federation.SocialErrorPage(err))
 }
 
-// SSOStart sends the browser to a connection's identity provider, passing the
-// typed address as `login_hint`.
 func (h *Handler) SSOStart(c *gin.Context) {
 	location, state, err := h.federation.StartSSO(
 		c.Request.Context(),
@@ -208,7 +200,6 @@ func (h *Handler) SSOStart(c *gin.Context) {
 	c.Redirect(http.StatusFound, location)
 }
 
-// SSOCallback is where an OpenID Connect provider sends the browser back to.
 func (h *Handler) SSOCallback(c *gin.Context) {
 	binding := session.SignInState(c)
 	session.ClearSignInState(c, h.secure)
@@ -224,8 +215,6 @@ func (h *Handler) SSOCallback(c *gin.Context) {
 	h.ssoFinished(c, result, err)
 }
 
-// samlResponseLimit is the most a provider's POST may be. An assertion with
-// many groups and certificates is tens of kilobytes.
 const samlResponseLimit = 1 << 20
 
 // SSOAssertion is the assertion consumer service a SAML provider posts its
@@ -247,8 +236,6 @@ func (h *Handler) SSOAssertion(c *gin.Context) {
 	c.Redirect(http.StatusSeeOther, location)
 }
 
-// SSOAssertionReturn finishes a SAML sign-in with the response SSOAssertion
-// held for this browser's own sign-in.
 func (h *Handler) SSOAssertionReturn(c *gin.Context) {
 	result, err := h.federation.CompleteSSOAssertion(c.Request.Context(), c.Param("slug"), session.SignInState(c), client(c))
 
@@ -261,8 +248,6 @@ func (h *Handler) SSOAssertionReturn(c *gin.Context) {
 	h.ssoFinished(c, result, err)
 }
 
-// SSOMetadata is this server's SAML metadata as one connection's service
-// provider: the file an identity provider is set up from.
 func (h *Handler) SSOMetadata(c *gin.Context) {
 	document, err := h.federation.SSOMetadata(c.Request.Context(), c.Param("slug"))
 	if err != nil {
@@ -298,8 +283,6 @@ func (h *Handler) association(c *gin.Context, document any, none bool, err error
 	}
 }
 
-// SSOJWKS is the public key a connection signs its client assertions to
-// its provider with (private_key_jwt), for the provider to check them.
 func (h *Handler) SSOJWKS(c *gin.Context) {
 	keys, err := h.federation.SSOJWKS(c.Request.Context(), c.Param("slug"))
 	if err != nil {
@@ -318,7 +301,6 @@ func (h *Handler) ssoFinished(c *gin.Context, result *federation.SocialResult, e
 
 	c.Header("Cache-Control", "no-store")
 
-	// The first link to an account with a second factor waits for it.
 	if result.SignIn.SecondFactorHandle != "" {
 		session.SetSecondFactor(c, result.SignIn.SecondFactorHandle, time.Now().Add(model.PendingSignInLifetime), h.secure)
 		c.Redirect(http.StatusFound, h.federation.SecondFactorLanding(result))
@@ -340,7 +322,6 @@ func (h *Handler) ssoFailed(c *gin.Context, err error, note string) {
 	c.Redirect(http.StatusFound, h.federation.SSOErrorPage(err))
 }
 
-// Token issues tokens.
 func (h *Handler) Token(c *gin.Context) {
 	noStore(c)
 	grant := grantLabel(c.PostForm("grant_type"))
@@ -363,8 +344,6 @@ func (h *Handler) Token(c *gin.Context) {
 	c.JSON(http.StatusOK, tokens)
 }
 
-// grantLabel is a grant type as its metrics name it: one this server knows,
-// or "other", so a caller cannot add series by sending made-up ones.
 func grantLabel(grant string) string {
 	switch grant {
 	case model.GrantAuthorizationCode, model.GrantRefreshToken, model.GrantClientCredentials,
@@ -374,7 +353,6 @@ func grantLabel(grant string) string {
 	return "other"
 }
 
-// errorCode is the OAuth error a failure answers with, from a fixed list.
 func errorCode(err error) string {
 	if failure, ok := errors.AsType[*authreq.Error](err); ok {
 		return failure.Code
@@ -449,7 +427,6 @@ func (h *Handler) RegisterClient(c *gin.Context) {
 	c.JSON(http.StatusCreated, client)
 }
 
-// UserInfo answers the claims about the user an access token is for.
 func (h *Handler) UserInfo(c *gin.Context) {
 	noStore(c)
 
@@ -509,7 +486,6 @@ func (h *Handler) Revoke(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
-// Introspect says whether a token is active.
 func (h *Handler) Introspect(c *gin.Context) {
 	noStore(c)
 

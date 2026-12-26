@@ -1,8 +1,8 @@
-// Package native is the native sign-in API (ADR 0027): a first-party mobile
-// or desktop app signs people in from its own screens, under the login flow
-// the panel gives it, and is handed an authorization code to exchange at the
-// token endpoint with its PKCE verifier. No cookie is read or written: each
-// call names the sign-in by the handle an earlier one answered.
+// Package native is the native sign-in API: a first-party mobile or desktop app
+// signs people in from its own screens, under the login flow the panel gives it,
+// and is handed an authorization code to exchange at the token endpoint with its
+// PKCE verifier. No cookie is read or written: each call names the sign-in by
+// the handle an earlier one answered.
 package native
 
 import (
@@ -31,7 +31,6 @@ type Handler struct {
 	issuer     string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	OAuth      *oauth.Service
 	SignIn     *signin.Service
@@ -44,23 +43,17 @@ func New(deps Deps) *Handler {
 	return &Handler{oauth: deps.OAuth, signin: deps.SignIn, federation: deps.Federation, log: deps.Log, issuer: deps.Issuer}
 }
 
-// NoStore keeps every answer, which may carry a code or a handle, out of
-// caches.
 func (h *Handler) NoStore(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("Pragma", "no-cache")
 	c.Next()
 }
 
-// oauthError is an OAuth error answer, as the token endpoint gives it: the
-// start is the application's own request.
 type oauthError struct {
 	Error       string `json:"error"`
 	Description string `json:"error_description,omitempty"`
 }
 
-// Challenge gives the app a challenge to attest with, for its next start,
-// when its application checks app attestation.
 func (h *Handler) Challenge(c *gin.Context) {
 	var req challengeRequest
 	if err := c.ShouldBindJSON(&req); err != nil || req.validate() != nil {
@@ -85,8 +78,6 @@ func (h *Handler) Challenge(c *gin.Context) {
 	c.JSON(http.StatusCreated, answer)
 }
 
-// Start checks the application's authorization request and keeps it, and
-// says what its screens may offer.
 func (h *Handler) Start(c *gin.Context) {
 	var req startRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -166,7 +157,6 @@ func (h *Handler) browserURL(slug, request string) string {
 	return strings.TrimRight(h.issuer, "/") + path + "?" + url.Values{"request": {request}}.Encode()
 }
 
-// Password signs in with an address and its password.
 func (h *Handler) Password(c *gin.Context) {
 	var req passwordRequest
 	if !h.bind(c, &req, req.validate, "validating a native sign-in failed") || !h.started(c, req.Request) {
@@ -177,7 +167,6 @@ func (h *Handler) Password(c *gin.Context) {
 	h.answer(c, result, err, "signing a user in natively failed")
 }
 
-// Register makes an account under the flow, and signs it in.
 func (h *Handler) Register(c *gin.Context) {
 	var req registerRequest
 	if !h.bind(c, &req, req.validate, "validating a native registration failed") || !h.started(c, req.Request) {
@@ -195,9 +184,6 @@ func (h *Handler) Register(c *gin.Context) {
 	h.answer(c, result, err, "registering a user natively failed")
 }
 
-// StartCode sends a code to what the person typed in the app's one field:
-// an email address, or a number by the channel picked. It answers the same
-// for one with an account and one without.
 func (h *Handler) StartCode(c *gin.Context) {
 	var req codeStartRequest
 	if !h.bind(c, &req, req.validate, "validating a native sign-in start failed") || !h.started(c, req.Request) {
@@ -217,7 +203,6 @@ func (h *Handler) StartCode(c *gin.Context) {
 	c.JSON(http.StatusOK, started)
 }
 
-// EmailCode checks the emailed code, signing in to its account or making one.
 func (h *Handler) EmailCode(c *gin.Context) {
 	var req codeRequest
 	if !h.bind(c, &req, req.validate, "validating a native emailed code failed") {
@@ -247,7 +232,6 @@ func (h *Handler) ResendEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": challenge})
 }
 
-// PhoneCode checks the code sent to the number.
 func (h *Handler) PhoneCode(c *gin.Context) {
 	var req codeRequest
 	if !h.bind(c, &req, req.validate, "validating a native phone code failed") {
@@ -277,7 +261,6 @@ func (h *Handler) ResendPhone(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"phone": challenge})
 }
 
-// BeginPasskey starts a sign-in with a passkey alone.
 func (h *Handler) BeginPasskey(c *gin.Context) {
 	var req passkeyStartRequest
 	if !h.bind(c, &req, req.validate, "validating a native passkey sign-in failed") || !h.started(c, req.Request) {
@@ -303,7 +286,6 @@ func (h *Handler) FinishPasskey(c *gin.Context) {
 	h.answer(c, result, err, "checking a native passkey failed")
 }
 
-// AppToken signs in with an id_token from a provider's own SDK.
 func (h *Handler) AppToken(c *gin.Context) {
 	var req appTokenRequest
 	if !h.bind(c, &req, req.validate, "validating a provider's app token failed") || !h.started(c, req.Request) {
@@ -319,8 +301,6 @@ func (h *Handler) AppToken(c *gin.Context) {
 	h.answer(c, result, err, "signing in with a provider's app token failed")
 }
 
-// SecondFactorOptions is what a sign-in waiting for its second factor may be
-// answered with.
 func (h *Handler) SecondFactorOptions(c *gin.Context) {
 	var req secondFactorRequest
 	if !h.bind(c, &req, req.validate, "validating a native second factor failed") {
@@ -336,7 +316,6 @@ func (h *Handler) SecondFactorOptions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"second_factor": challenge})
 }
 
-// SecondFactor answers a waiting sign-in with a code or a passkey.
 func (h *Handler) SecondFactor(c *gin.Context) {
 	var req secondFactorRequest
 	if !h.bind(c, &req, req.validate, "validating a native second factor failed") {
@@ -350,8 +329,6 @@ func (h *Handler) SecondFactor(c *gin.Context) {
 	h.answer(c, result, err, "checking a native second factor failed")
 }
 
-// BeginAuthenticator sets up an authenticator app for somebody signing in to
-// an application that requires a second factor they do not have yet.
 func (h *Handler) BeginAuthenticator(c *gin.Context) {
 	var req secondFactorRequest
 	if !h.bind(c, &req, req.validate, "validating a native authenticator failed") {
@@ -367,8 +344,6 @@ func (h *Handler) BeginAuthenticator(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"authenticator": setup})
 }
 
-// ConfirmAuthenticator finishes the sign-in with the new authenticator's
-// first code.
 func (h *Handler) ConfirmAuthenticator(c *gin.Context) {
 	var req secondFactorRequest
 	if !h.bind(c, &req, req.validate, "validating a native authenticator code failed") {
@@ -379,8 +354,6 @@ func (h *Handler) ConfirmAuthenticator(c *gin.Context) {
 	h.answer(c, result, err, "setting up an authenticator natively failed")
 }
 
-// LeaveSecondFactor gives the waiting sign-in up: the application is told
-// access_denied.
 func (h *Handler) LeaveSecondFactor(c *gin.Context) {
 	var req secondFactorRequest
 	if !h.bind(c, &req, req.validate, "validating a native leave failed") {
@@ -399,7 +372,6 @@ func (h *Handler) LeaveSecondFactor(c *gin.Context) {
 	})
 }
 
-// Agreements is the person's answer to the organisation's terms.
 func (h *Handler) Agreements(c *gin.Context) {
 	var req answerRequest
 	if !h.bind(c, &req, req.validate, "validating a native agreements answer failed") {
@@ -415,7 +387,6 @@ func (h *Handler) Agreements(c *gin.Context) {
 	c.JSON(http.StatusOK, newStepResponse(step))
 }
 
-// Consent is the person's answer to what the application asks for.
 func (h *Handler) Consent(c *gin.Context) {
 	var req answerRequest
 	if !h.bind(c, &req, req.validate, "validating a native consent answer failed") {
@@ -447,7 +418,6 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"status": "sent"})
 }
 
-// bind reads and checks a body, answering for it when it is not good.
 func (h *Handler) bind(c *gin.Context, req any, check func() error, note string) bool {
 	if err := c.ShouldBindJSON(req); err != nil {
 		respond.Fail(c, respond.InvalidBody)
@@ -460,8 +430,6 @@ func (h *Handler) bind(c *gin.Context, req any, check func() error, note string)
 	return true
 }
 
-// started refuses a call naming a request that is not a native sign-in of
-// an application still allowed one, before anything is sent or checked.
 func (h *Handler) started(c *gin.Context, request string) bool {
 	if _, err := h.oauth.NativePending(c.Request.Context(), request); err != nil {
 		h.fail(c, err, "loading a native sign-in failed")
@@ -470,8 +438,6 @@ func (h *Handler) started(c *gin.Context, request string) bool {
 	return true
 }
 
-// answer says where a sign-in that may have finished stands: waiting for a
-// new password or a second factor, or carried on to its code.
 func (h *Handler) answer(c *gin.Context, result *signin.SignInResult, err error, note string) {
 	if err != nil {
 		h.fail(c, err, note)

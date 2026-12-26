@@ -8,10 +8,6 @@ import (
 	"testing"
 )
 
-// A resource server that asks for application/token-introspection+jwt is
-// answered with the introspection signed by this server (RFC 9701):
-// addressed to it, verifiable with the published keys, the answer under
-// token_introspection, for a live token and a dead one alike.
 func TestLiveIntrospectionMayBeAnsweredSigned(t *testing.T) {
 	t.Parallel()
 

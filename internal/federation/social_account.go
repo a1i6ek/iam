@@ -11,11 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// The account a social sign-in lands on: the one already linked to the
-// identity, one with the same verified address or number, or a new one where
-// the flow allows it, with whichever of those the provider proved, or
-// neither.
-
 func (s *Service) signInWithIdentity(
 	ctx context.Context,
 	provider *model.SocialProvider,
@@ -127,7 +122,6 @@ func (s *Service) signInWithIdentity(
 	}
 	user.Roles = roles
 
-	// Taken meanwhile, by somebody this sign-in did not find above.
 	if err := s.store.CreateUser(ctx, user); errors.Is(err, store.ErrDuplicate) {
 		return nil, authreq.ErrSocialLinkRefused
 	} else if err != nil {
@@ -145,14 +139,6 @@ func (s *Service) signInWithIdentity(
 	return s.startSocialSession(ctx, user, provider, flow, request, client)
 }
 
-// socialAccountFor is the existing account a first sign-in through a
-// provider takes over: the one with its address, or its number, or nil for
-// none. Each link needs the provider to have proved the address or number,
-// the administrator to allow linking by it, and the account to have proved
-// it too; otherwise whoever registered it first, unproved, would keep a way
-// in to the person's account. A match that cannot be linked is refused
-// rather than made a second account beside, and so is an address and a
-// number naming two different accounts.
 func (s *Service) socialAccountFor(ctx context.Context, provider *model.SocialProvider, who *socialIdentity) (*model.User, error) {
 	byEmail, err := s.socialAccountBy(ctx, who.Email, s.store.UserByEmail)
 	if err != nil {

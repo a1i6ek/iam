@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UserSessionRecord } from '#lib/api/index.js';
-// Stands in for matchMedia and ResizeObserver, which jsdom lacks, before the table loads.
 import '#lib/testing/a11y.js';
 import SessionTable from './SessionTable.svelte';
 

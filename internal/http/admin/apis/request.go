@@ -8,16 +8,12 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// maxLogEntries caps how many log entries one request returns.
 const maxLogEntries = 100
 
 const targetType = "api"
 
-// maxScopes caps how many scopes one API may have.
 const maxScopes = 200
 
-// apiRequest is the create and update body. Scopes replace the API's: sent with
-// an id they are kept, without one they are new, left out they are removed.
 type apiRequest struct {
 	Name        string `json:"name" validate:"required,max=100"`
 	Identifier  string `json:"identifier" validate:"max=255"`
@@ -57,7 +53,6 @@ func (r *apiRequest) clean() {
 	}
 }
 
-// maxExchangeRules caps how many exchange rules one API may hold.
 const maxExchangeRules = 50
 
 // exchangeRulesRequest is every rule letting an application exchange
@@ -72,11 +67,8 @@ type exchangeRuleRequest struct {
 	Scopes               []string  `json:"scopes"`
 }
 
-// maxIntrospectors caps how many applications one API may list.
 const maxIntrospectors = 50
 
-// introspectorsRequest names every application that may introspect the API's
-// tokens; one left out no longer may.
 type introspectorsRequest struct {
 	ApplicationIDs []uuid.UUID `json:"application_ids"`
 }

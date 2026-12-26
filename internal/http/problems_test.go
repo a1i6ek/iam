@@ -12,22 +12,8 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// clientCodes are the `error.*` keys an app says itself, so this server
-// defines none of them: about a request that never got an answer (the server
-// could not be reached, or answered with something that was not an answer),
-// and what web/my's own server answers before passing a call on
-// (`src/lib/server/api.ts`).
 var clientCodes = []string{"network", "unknown", "signed_out", "csrf_failed", "method_not_allowed"}
 
-// The server and the catalogs have to agree about errors in both directions.
-// Every problem the server can answer with is said in the catalog of every app
-// it is for — so no reader is ever shown a bare code — and says the same thing
-// in English wherever it is said twice. And every `error.*` key in a catalog
-// is something the server can actually answer with, so a catalog never
-// carries a sentence nothing uses, and a code renamed on one side is caught.
-//
-// This package imports every handler, so every problem is defined by the time
-// it runs.
 func TestErrorCodesMatchTheCatalogs(t *testing.T) {
 	defined := map[i18n.App]map[string]bool{}
 
@@ -66,8 +52,6 @@ func TestErrorCodesMatchTheCatalogs(t *testing.T) {
 	}
 }
 
-// Every problem the provider can refuse something with is a problem of the
-// public API, so the sign-in pages can say it.
 func TestEveryProviderProblemIsAnswered(t *testing.T) {
 	for _, refused := range authreq.Problems() {
 		problem, ok := respond.Lookup(refused.Code)
@@ -81,8 +65,6 @@ func TestEveryProviderProblemIsAnswered(t *testing.T) {
 	}
 }
 
-// A sentence's `{parameters}` are the ones the server fills in: a translation
-// that names one the server never sends shows it as it was written.
 func TestErrorParametersAreSent(t *testing.T) {
 	sent := map[string][]string{
 		"rate_limited":                       {"seconds"},
@@ -149,7 +131,6 @@ func TestErrorParametersAreSent(t *testing.T) {
 	}
 }
 
-// placeholders are the names in a text's `{braces}`.
 func placeholders(text string) []string {
 	var out []string
 
@@ -168,10 +149,6 @@ func placeholders(text string) []string {
 	}
 }
 
-// A sentence the panel shows is the catalog's, so it can be reworded without
-// touching Go; the one sentence Go writes is a model's own validation,
-// passed on by respond.Invalid. A Fault built by hand anywhere else is a
-// sentence nobody can find to change.
 func TestNoHandlerWritesItsOwnSentence(t *testing.T) {
 	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") ||

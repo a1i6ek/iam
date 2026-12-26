@@ -17,12 +17,8 @@ import (
 // own, so strangers' failures never keep the owner waiting (OWASP device
 // cookies). A stolen copy buys only another throttled budget.
 
-// KnownBrowserLifetime is how long a browser stays known after it last signed
-// in to the account.
 const KnownBrowserLifetime = 180 * 24 * time.Hour
 
-// knownBrowserSkew is how far in the future an issue time may be, for
-// servers whose clocks differ a little.
 const knownBrowserSkew = time.Minute
 
 // NewKnownBrowser is the cookie value for a browser that has just signed in

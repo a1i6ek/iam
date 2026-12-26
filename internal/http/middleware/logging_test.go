@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// TestRequestLogger checks the one line a finished request leaves behind.
 func TestRequestLogger(t *testing.T) {
 	var logged bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&logged, nil))
@@ -38,8 +37,6 @@ func TestRequestLogger(t *testing.T) {
 	}
 }
 
-// The line is written after the handler runs, so it can report the status the
-// handler chose rather than the zero value.
 func TestRequestLoggerReportsHandlerStatus(t *testing.T) {
 	var logged bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&logged, nil))

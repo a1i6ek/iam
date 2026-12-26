@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// A person's picture is theirs to set and remove through the My API, held
-// to a PNG or JPEG by its bytes, and served back only with their token.
 func TestLiveAPersonSetsAndRemovesTheirPicture(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +30,6 @@ func TestLiveAPersonSetsAndRemovesTheirPicture(t *testing.T) {
 		t.Fatalf("a new account's avatar = %d %v, want none", status, body)
 	}
 
-	// A page called a picture is refused by what it is.
 	page := base64.StdEncoding.EncodeToString([]byte("<!doctype html><script>alert(1)</script>"))
 	if status, body := f.bearer(http.MethodPut, my+"/avatar", token, map[string]string{"data": page}); status != http.StatusUnsupportedMediaType || body["code"] != "avatar_type" {
 		t.Errorf("uploading a page = %d %v, want 415 avatar_type", status, body)

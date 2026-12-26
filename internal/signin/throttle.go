@@ -20,9 +20,6 @@ const (
 	knownBrowserPurpose = "user known browser"
 )
 
-// signInKeys are what an attempt for `email` from `client` is counted
-// against: the address typed, or the browser's own budget when it is known
-// to the address; and the caller's network.
 type signInKeys struct {
 	keys []model.ThrottleKey
 	// account is the key a success forgets; network is the one it only
@@ -52,7 +49,6 @@ func (s *Service) keysFor(email string, client authreq.Client) signInKeys {
 	}
 }
 
-// reserve counts an attempt before it is checked; false when it has to wait.
 func (s *Service) reserve(ctx context.Context, keys signInKeys) (bool, error) {
 	return s.store.ReserveSignIn(ctx, keys.keys, s.now())
 }
@@ -66,10 +62,6 @@ func (s *Service) succeeded(ctx context.Context, keys signInKeys) error {
 	return s.store.ReturnSignIn(ctx, keys.network)
 }
 
-// passwordRight gives the network back the attempt a right password took
-// when a second factor is still to come. The address typed keeps its count,
-// which only the right second factor clears; the second factor's own
-// attempt is counted, and given back, by itself.
 func (s *Service) passwordRight(ctx context.Context, keys signInKeys) error {
 	return s.store.ReturnSignIn(ctx, keys.network)
 }
@@ -81,13 +73,11 @@ func (s *Service) accountKey(email string) string {
 	return hex.EncodeToString(tag[:16])
 }
 
-// browserKey names one known browser's budget at one address.
 func (s *Service) browserKey(browser, normalized string) string {
 	tag := s.sealer.Tag(throttlePurpose, []byte("browser\x00"+browser+"\x00"+normalized))
 	return hex.EncodeToString(tag[:16])
 }
 
-// networkOf groups IPv6 callers by /64, which one client can rotate through.
 func networkOf(address string) string {
 	ip := net.ParseIP(address)
 	if ip == nil || ip.To4() != nil {

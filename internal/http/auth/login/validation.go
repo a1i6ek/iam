@@ -63,8 +63,6 @@ func (r *resetRequest) validate() error {
 	return signedin.CheckPassword(r.Password)
 }
 
-// maxPasskeyResponse is far more than any authenticator's answer, and keeps a
-// body that is not one from being parsed at length.
 const maxPasskeyResponse = 16 << 10
 
 func (r *secondFactorRequest) validate() error {

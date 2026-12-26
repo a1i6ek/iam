@@ -13,8 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// clientKey is a key a private_key_jwt client holds; its public half is what
-// it registers.
 func clientKey(t *testing.T, algorithm, kid string) jose.Key {
 	t.Helper()
 
@@ -39,8 +37,6 @@ func publicSet(t *testing.T, keys ...jose.Key) map[string]any {
 	return map[string]any{"keys": set}
 }
 
-// assertion is a client assertion (RFC 7523 §2.2), with claims changed by
-// change.
 func assertion(t *testing.T, key jose.Key, clientID, audience string, change func(map[string]any)) string {
 	t.Helper()
 
@@ -59,7 +55,6 @@ func assertion(t *testing.T, key jose.Key, clientID, audience string, change fun
 	return signed
 }
 
-// asserted calls a client-authenticating endpoint with an assertion.
 func (f *oauthFixture) asserted(path, clientID, signed string, form url.Values) tokenResult {
 	f.s.t.Helper()
 
@@ -68,10 +63,6 @@ func (f *oauthFixture) asserted(path, clientID, signed string, form url.Values) 
 	return f.token(path, clientID, "", form)
 }
 
-// A private_key_jwt client authenticates with an assertion signed by a key
-// it registered, at every endpoint a client authenticates at: token,
-// introspection, revocation, pushed requests and device authorization. Its
-// keys may be inline or published at its own jwks_uri.
 func TestLivePrivateKeyJWTAuthenticatesAtEveryEndpoint(t *testing.T) {
 	t.Parallel()
 
@@ -105,7 +96,6 @@ func TestLivePrivateKeyJWTAuthenticatesAtEveryEndpoint(t *testing.T) {
 		t.Errorf("revocation with an assertion = %d %v", revoked.status, revoked.body)
 	}
 
-	// Keys at the client's own address, fetched through the outbound client.
 	webKey := clientKey(t, jose.PS256, "web-1")
 	published := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_ = json.NewEncoder(w).Encode(publicSet(t, webKey))
@@ -132,9 +122,6 @@ func TestLivePrivateKeyJWTAuthenticatesAtEveryEndpoint(t *testing.T) {
 	}
 }
 
-// An assertion proves the client only when everything about it holds; each
-// way it can fail is refused as invalid_client, and the client's secret, a
-// second way to authenticate, is never taken instead.
 func TestLiveAClientAssertionIsRefused(t *testing.T) {
 	t.Parallel()
 
@@ -185,7 +172,6 @@ func TestLiveAClientAssertionIsRefused(t *testing.T) {
 	if got := f.token("/oauth2/token", clientID, "a-guessed-secret", grant()); got.status != http.StatusUnauthorized || got.str("error") != "invalid_client" {
 		t.Errorf("a secret for a private_key_jwt client = %d %v", got.status, got.body)
 	}
-	// Two ways at once, or an assertion of another type, is a malformed request.
 	both := grant()
 	both.Set("client_assertion_type", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
 	both.Set("client_assertion", assertion(t, key, clientID, issuer, nil))
@@ -200,9 +186,6 @@ func TestLiveAClientAssertionIsRefused(t *testing.T) {
 	}
 }
 
-// aud is the issuer (RFC 7523bis); clients written before that name the
-// token endpoint, or the endpoint they send to (RFC 9126 §2), and are taken
-// too. A client_id left out is read from the assertion.
 func TestLiveAClientAssertionMayNameTheEndpoint(t *testing.T) {
 	t.Parallel()
 
@@ -222,7 +205,6 @@ func TestLiveAClientAssertionMayNameTheEndpoint(t *testing.T) {
 		}
 	}
 
-	// Without client_id in the form: the assertion's iss names the client.
 	form := url.Values{
 		"grant_type": {"client_credentials"}, "resource": {ordersAPI},
 		"client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"},
@@ -233,7 +215,6 @@ func TestLiveAClientAssertionMayNameTheEndpoint(t *testing.T) {
 	}
 }
 
-// formPost posts a form exactly as given, with no client credentials added.
 func (f *oauthFixture) formPost(path string, form url.Values) tokenResult {
 	f.s.t.Helper()
 
@@ -250,9 +231,6 @@ func (f *oauthFixture) formPost(path string, form url.Values) tokenResult {
 	return result
 }
 
-// A client registering itself (RFC 7591) may register keys instead of being
-// given a secret, and what the panel refuses about them, registration
-// refuses.
 func TestLiveARegisteredClientMayUsePrivateKeyJWT(t *testing.T) {
 	t.Parallel()
 
@@ -281,8 +259,6 @@ func TestLiveARegisteredClientMayUsePrivateKeyJWT(t *testing.T) {
 	}
 }
 
-// A machine client may be kept with no key yet, as admin-cli is made: it is
-// saved, and every assertion it sends is refused until a key is registered.
 func TestLiveAMachineClientWithNoKeyCannotAuthenticate(t *testing.T) {
 	t.Parallel()
 
@@ -319,8 +295,6 @@ func TestLiveAMachineClientWithNoKeyCannotAuthenticate(t *testing.T) {
 	}
 }
 
-// A machine client's token (client_credentials) is a bearer token for one
-// named API, and short: there is no refresh token.
 func TestLiveAMachineTokenIsShortAndForOneAPI(t *testing.T) {
 	t.Parallel()
 

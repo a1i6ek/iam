@@ -23,7 +23,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -39,9 +38,6 @@ const (
 	applicationScope = "application"
 )
 
-// List returns a page of roles sorted by name, each with its member count and
-// every role it includes. `scope` is "global", "application" or empty for both;
-// `application` narrows to one application.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 	query := listQuery(c)
@@ -99,8 +95,6 @@ func (h *Handler) Get(c *gin.Context) {
 	h.answer(c, http.StatusOK, role)
 }
 
-// Create adds a role: a global one when application_id is null, otherwise
-// one of that application's.
 func (h *Handler) Create(c *gin.Context) {
 	var req roleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -146,8 +140,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, role)
 }
 
-// Update replaces a role's name, description, default flag and inheritance. Its
-// scope never changes.
 func (h *Handler) Update(c *gin.Context) {
 	role, ok := h.find(c, model.PermUserRolesWrite)
 	if !ok {
@@ -175,8 +167,6 @@ func (h *Handler) Update(c *gin.Context) {
 	h.answer(c, http.StatusOK, role)
 }
 
-// Delete removes a role for good. The users who held it keep everything else
-// they hold, and the roles that included it simply stop.
 func (h *Handler) Delete(c *gin.Context) {
 	role, ok := h.find(c, model.PermUserRolesWrite)
 	if !ok {
@@ -301,8 +291,6 @@ func (h *Handler) answer(c *gin.Context, status int, role *model.UserRole) {
 	c.JSON(status, gin.H{"role": newRoleResponse(*role, details)})
 }
 
-// find loads the role in the path and, given `permission`, checks it for the
-// role's scope. Invisible roles are not found.
 func (h *Handler) find(c *gin.Context, permission string) (*model.UserRole, bool) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {

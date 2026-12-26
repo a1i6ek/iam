@@ -13,7 +13,6 @@
 		name?: string;
 		oninput?: (event: Event) => void;
 		onkeydown?: (event: KeyboardEvent) => void;
-		/** The results are on their way: a spinner in place of the glass. */
 		loading?: boolean;
 	};
 
@@ -34,8 +33,6 @@
 
 	let input = $state<HTMLInputElement>();
 
-	/** Empties the box as typing would, so whoever listens to it hears, and
-	    leaves the cursor in it for the next search. */
 	function clear() {
 		if (!input) return;
 		input.value = '';
@@ -157,7 +154,6 @@
 		outline: none;
 	}
 
-	/* Hugs the box's end, the way the glass hugs its start. */
 	.clear {
 		display: flex;
 		margin-right: calc(var(--space-1) * -1);

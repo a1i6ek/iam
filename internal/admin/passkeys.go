@@ -15,11 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An administrator's passkeys sit beside their authenticator, never in place
-// of it: the authenticator's recovery codes are the way back for both, so a
-// passkey is added with a code from it, and turning it off takes them all.
-
-// maxAdminPasskeys is plenty for one person's devices.
 const maxAdminPasskeys = 10
 
 var (
@@ -28,7 +23,6 @@ var (
 	ErrPasskeyUnknown = errors.New("no such passkey")
 )
 
-// Passkey is one of an administrator's passkeys, as their profile shows it.
 type Passkey struct {
 	ID         string     `json:"id"`
 	Label      string     `json:"label"`
@@ -36,7 +30,6 @@ type Passkey struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// passkeyAdmin is an administrator as go-webauthn asks for one.
 type passkeyAdmin struct {
 	admin       *model.Admin
 	credentials []webauthn.Credential
@@ -47,9 +40,6 @@ func (p passkeyAdmin) WebAuthnName() string                       { return p.adm
 func (p passkeyAdmin) WebAuthnDisplayName() string                { return p.admin.Email }
 func (p passkeyAdmin) WebAuthnCredentials() []webauthn.Credential { return p.credentials }
 
-// BeginPasskey starts adding a passkey, with a code from the administrator's
-// authenticator (or a recovery code), and answers what
-// navigator.credentials.create needs.
 func (s *Service) BeginPasskey(ctx context.Context, admin *model.Admin, code string, req Request) (*protocol.PublicKeyCredentialCreationOptions, error) {
 	current, err := s.confirmedFactor(ctx, admin)
 	if err != nil {
@@ -97,7 +87,6 @@ func (s *Service) BeginPasskey(ctx context.Context, admin *model.Admin, code str
 	return &creation.Response, nil
 }
 
-// FinishPasskey keeps the passkey the browser made, under the name given.
 func (s *Service) FinishPasskey(ctx context.Context, admin *model.Admin, label string, response []byte, req Request) error {
 	pending, err := s.store.MFAFactors(ctx, admin.ID, model.MFAMethodWebAuthn)
 	if err != nil {
@@ -140,8 +129,6 @@ func (s *Service) FinishPasskey(ctx context.Context, admin *model.Admin, label s
 	return nil
 }
 
-// RemovePasskey removes one of the administrator's passkeys, with a code from
-// their authenticator.
 func (s *Service) RemovePasskey(ctx context.Context, admin *model.Admin, id, code string, req Request) error {
 	factor, err := uuid.Parse(id)
 	if err != nil {
@@ -169,9 +156,6 @@ func (s *Service) RemovePasskey(ctx context.Context, admin *model.Admin, id, cod
 	return nil
 }
 
-// PasskeyChallenge offers a session waiting for its second factor a passkey
-// sign-in, and answers what navigator.credentials.get needs. Each call
-// replaces the ceremony before it.
 func (s *Service) PasskeyChallenge(ctx context.Context, token string) (*protocol.PublicKeyCredentialRequestOptions, error) {
 	admin, session, state, err := s.Session(ctx, token)
 	if err != nil {
@@ -226,7 +210,6 @@ func (s *Service) VerifySignInWithPasskey(ctx context.Context, token string, res
 		return nil, "", ErrInvalidCode
 	}
 
-	// The ceremony is spent whatever the answer, so one answer is tried once.
 	ceremonyJSON, err := s.store.TakeAdminPasskeyCeremony(ctx, session.ID)
 	if err != nil {
 		return nil, "", err
@@ -258,8 +241,6 @@ func (s *Service) VerifySignInWithPasskey(ctx context.Context, token string, res
 	return admin, next, nil
 }
 
-// passkeyAnswer is the passkey that answered the ceremony, its counter moved
-// on, or nil when the answer is not one of the administrator's.
 func (s *Service) passkeyAnswer(ctx context.Context, admin *model.Admin, ceremonyJSON string, response []byte) (*model.AdminFactor, error) {
 	var ceremony webauthn.SessionData
 	if err := json.Unmarshal([]byte(ceremonyJSON), &ceremony); err != nil {
@@ -280,7 +261,6 @@ func (s *Service) passkeyAnswer(ctx context.Context, admin *model.Admin, ceremon
 	if err != nil {
 		return nil, nil
 	}
-	// A counter that went backwards means two copies of the key.
 	if credential.Authenticator.CloneWarning {
 		s.log.Warn("an administrator's passkey counter went backwards; refusing it", "admin", admin.ID)
 		return nil, nil
@@ -303,7 +283,6 @@ func (s *Service) passkeyAnswer(ctx context.Context, admin *model.Admin, ceremon
 	return &factors[index], nil
 }
 
-// passkeys are the administrator's confirmed passkeys and their credentials.
 func (s *Service) passkeys(ctx context.Context, admin *model.Admin) ([]model.AdminFactor, []webauthn.Credential, error) {
 	all, err := s.store.MFAFactors(ctx, admin.ID, model.MFAMethodWebAuthn)
 	if err != nil {

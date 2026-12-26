@@ -17,8 +17,6 @@
 	const tabId = (tab: string) => `${id}-tab-${tab}`;
 	const panelId = (tab: string) => `${id}-panel-${tab}`;
 
-	// A panel once opened stays mounted, so what was typed in it survives a
-	// look at another tab.
 	const opened = new SvelteSet<string>();
 
 	$effect(() => {

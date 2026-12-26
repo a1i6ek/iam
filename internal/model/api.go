@@ -51,16 +51,11 @@ const (
 	ScopeMyWrite = "my.write"
 )
 
-// The applications the server makes itself: admin-cli calls the admin API
-// as a service, and my is the account app (my.<domain>), the only one whose
-// tokens act as the person in their browser (ADR 0030).
 const (
 	AdminCLIClientID = "admin-cli"
 	MyClientID       = "my"
 )
 
-// MyCallbackPath and MyLogoutPath are where the account app takes back a
-// sign-in and lands after signing out.
 const (
 	MyCallbackPath = "/auth/callback"
 	MyLogoutPath   = "/"
@@ -108,16 +103,10 @@ func (a *Application) UseSecret(secret string, now time.Time) bool {
 	return true
 }
 
-// IsBuiltIn says the server made the application and keeps it: it can be
-// turned off, never deleted.
 func (a Application) IsBuiltIn() bool {
 	return a.ClientID == AdminCLIClientID || a.ClientID == MyClientID
 }
 
-// TakesNewAccounts says whether people may make an account signing in to
-// the application, as far as it decides; its flow decides too. The account
-// app leaves it to the flow alone, whatever its own setting: the account
-// page is where someone with no application registers.
 func (a Application) TakesNewAccounts() bool {
 	return a.IsEnabled && (a.AllowRegistration || a.ClientID == MyClientID)
 }
@@ -153,8 +142,6 @@ func SystemAPIs() []API {
 	return []API{admin, my}
 }
 
-// APIScope is one thing a token for an API may allow — "orders:read" — which
-// the API checks for.
 type APIScope struct {
 	Base
 
@@ -209,12 +196,6 @@ func (ApplicationAPIScope) TableName() string {
 	return "application_api_scopes"
 }
 
-// APIIntrospector is an application allowed to introspect the access tokens
-// issued for an API, whichever client they were issued to: the API's own
-// backend, asking whether a token it was handed is still live. Being allowed
-// to request tokens for an API (ApplicationAPI) is not this: the answer
-// names the token's user, scope and roles, so only the API's own clients are
-// listed. Only a confidential application may be.
 type APIIntrospector struct {
 	APIID         uuid.UUID    `gorm:"type:uuid;primaryKey" json:"api_id"`
 	API           *API         `gorm:"constraint:OnDelete:CASCADE" json:"-"`
@@ -229,8 +210,6 @@ func (APIIntrospector) TableName() string {
 
 var scopeNamePattern = regexp.MustCompile(`^[a-z][a-z0-9]*([:._-][a-z0-9]+)*$`)
 
-// AccessTokenAlgorithm is what the API's access tokens are signed with;
-// RS256 for none.
 func (a *API) AccessTokenAlgorithm() string {
 	if a == nil || a.SigningAlgorithm == "" {
 		return AlgRS256

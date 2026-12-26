@@ -3,8 +3,6 @@ import { account } from '#lib/api/index.js';
 import { asUser } from '#lib/session.js';
 import type { PageLoad } from './$types';
 
-/** A badge that could not be read is left out, not the page with it; a
-    session that has ended still goes to sign in. */
 async function orNull<T>(read: Promise<T>): Promise<T | null> {
 	try {
 		return await read;

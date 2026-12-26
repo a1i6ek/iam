@@ -71,8 +71,6 @@ func TestNewOrganizationLogo(t *testing.T) {
 	}
 }
 
-// The version is what a browser keeps the logo by, so a new logo must have a
-// new one and the same logo the same one.
 func TestOrganizationLogoVersion(t *testing.T) {
 	first, _ := NewOrganizationLogo(pngOf(t, 64, 64))
 	again, _ := NewOrganizationLogo(pngOf(t, 64, 64))

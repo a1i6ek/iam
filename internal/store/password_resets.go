@@ -59,10 +59,6 @@ func (s *Store) PasswordResetByHash(ctx context.Context, hash string) (*model.Pa
 	return &reset, nil
 }
 
-// ResetPassword sets the new password and ends every session and refresh
-// token. A reset is the first proof of an unverified address, unless it is a
-// temporary password's, and then what came before that proof goes as well,
-// recorded as `proved`.
 func (s *Store) ResetPassword(ctx context.Context, reset *model.PasswordReset, user *model.User, at time.Time, proved model.AuditLog) error {
 	var ended endedSessions
 

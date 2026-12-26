@@ -11,21 +11,15 @@
 import favicon from '#lib/assets/favicon.svg';
 
 export const BRAND = {
-	/** What the panel calls itself before it knows the organisation: its sign-in and setup. */
 	name: 'Admin panel',
 
-	/** The company whose logo (BrandLogo) heads the panel, as a screen reader names it. */
 	company: 'Avtotet',
 
-	/** What the names below are built from: lower-case letters and digits, as the server's. */
 	slug: 'iam',
 
-	/** Imported, so Vite builds it into the app and the URL works in production. */
 	favicon
 } as const;
 
-/** A page's <title>: its parts, most specific first, the empty ones left out, then the
-    company's name, as the other apps' tabs end. */
 export function pageTitle(...parts: (string | null | undefined)[]): string {
 	return [...parts, BRAND.company].filter(Boolean).join(' · ');
 }
@@ -43,13 +37,9 @@ export const COOKIES = {
 
 	branches: `${BRAND.slug}-sidebar-closed`,
 
-	/** The browser's time zone, so the server writes times as the reader reads them. */
 	timeZone: `${BRAND.slug}-time-zone`
 } as const;
 
-/** The admin API's identifier, the resource a machine client names to call it: as the server's
-    brand.AdminAPIIdentifier builds it. */
 export const ADMIN_API_IDENTIFIER = `urn:${BRAND.slug}:admin-api`;
 
-/** Where the admin API answers: under this panel's own address. */
 export const ADMIN_API_PATH = '/api/v1/admin';

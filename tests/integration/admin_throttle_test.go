@@ -11,7 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
-// wrongCodeFor is a six-digit code no step the server accepts would give.
 func wrongCodeFor(t *testing.T, secret string) string {
 	t.Helper()
 
@@ -27,9 +26,6 @@ func wrongCodeFor(t *testing.T, secret string) string {
 	}
 }
 
-// Someone with an administrator's password cannot keep guessing codes by
-// signing in again between guesses: the password does not give back what the
-// guesses took, so the account is made to wait.
 func TestLiveAdminCodeGuessesReachTheThrottle(t *testing.T) {
 	t.Parallel()
 
@@ -52,8 +48,6 @@ func TestLiveAdminCodeGuessesReachTheThrottle(t *testing.T) {
 	}
 	root.must(http.StatusOK, http.MethodPost, "/mfa/totp/confirm", map[string]string{"code": codeFor(t, secret, time.Now())}, &confirmed)
 
-	// Signing in properly, again and again, never waits: each finished
-	// sign-in gives back what its password and code took.
 	for i := range 6 {
 		laptop := s.client()
 		if _, answer := laptop.loginAnswer(superEmail, superPassword); answer.Next != "mfa" {
@@ -80,9 +74,6 @@ func TestLiveAdminCodeGuessesReachTheThrottle(t *testing.T) {
 	}
 }
 
-// A session left open cannot be used to find the user's password: guesses at
-// the current one count like sign-in guesses, and once they have run out the
-// right one is refused too.
 func TestLiveUserCurrentPasswordGuessesAreThrottled(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +84,6 @@ func TestLiveUserCurrentPasswordGuessesAreThrottled(t *testing.T) {
 		t.Fatalf("login = %d", status)
 	}
 
-	// A right password gives its attempt back, so changing the password the
-	// honest way does not count against anyone.
 	for range 6 {
 		var refused problemBody
 		laptop.account(http.MethodPost, "/password", map[string]string{"current_password": adaPassword, "new_password": adaPassword}, &refused)
@@ -113,7 +102,6 @@ func TestLiveUserCurrentPasswordGuessesAreThrottled(t *testing.T) {
 
 }
 
-// The same holds for an administrator's own password.
 func TestLiveAdminCurrentPasswordGuessesAreThrottled(t *testing.T) {
 	t.Parallel()
 
@@ -127,8 +115,6 @@ func TestLiveAdminCurrentPasswordGuessesAreThrottled(t *testing.T) {
 	if status := root.do(http.MethodPost, "/me/password", map[string]string{"current_password": superPassword, "new_password": "taken-over-password-1"}, nil); status != http.StatusBadRequest {
 		t.Errorf("the right current password on a waiting account = %d, want 400", status)
 	}
-	// The guesses were counted on this browser's own budget: it is the one
-	// that waits, signing in included, while another browser does not.
 	if status := root.login(superEmail, superPassword); status == http.StatusOK {
 		t.Error("signing in again in the guessing browser = 200, want it waiting")
 	}
@@ -137,9 +123,6 @@ func TestLiveAdminCurrentPasswordGuessesAreThrottled(t *testing.T) {
 	}
 }
 
-// A username nobody has is counted before anything is looked up, exactly as
-// one somebody has, so neither the answer nor the work done says which exist;
-// and its wait is reached like theirs.
 func TestLiveAnUnknownAdminUsernameIsCountedLikeAKnownOne(t *testing.T) {
 	t.Parallel()
 
@@ -171,9 +154,6 @@ func TestLiveAnUnknownAdminUsernameIsCountedLikeAKnownOne(t *testing.T) {
 	}
 }
 
-// The panel's sign-in keeps a browser an administrator has signed in on off
-// the username's count, as the sign-in pages do: a stranger guessing at the
-// username keeps only strangers waiting.
 func TestLiveAKnownBrowserSignsAnAdministratorInPastAStrangersGuesses(t *testing.T) {
 	t.Parallel()
 

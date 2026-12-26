@@ -16,7 +16,9 @@ export {
 	applicationsApi,
 	rolesApi,
 	setupApi,
-	usersApi
+	usersApi,
+	collectionUrl,
+	type CollectionFormat
 } from './admin';
 export { ApiError, type Fetch } from './client';
 export { messageOf } from './errors';

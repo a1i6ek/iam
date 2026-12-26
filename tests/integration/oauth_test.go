@@ -25,11 +25,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// These tests walk the provider the way a real application and a real browser
-// do: the application sends the browser to authorize, the browser signs in
-// through the account endpoints the sign-in page calls, and the application
-// exchanges the code, refreshes, calls userinfo and signs out.
-
 const (
 	shopRedirect = "https://shop.example.com/callback"
 	shopLoggedIn = "https://shop.example.com/"
@@ -38,8 +33,6 @@ const (
 	adaPassword  = "ada-password-1"
 )
 
-// oauthFixture is an installation with a web application, an API it may call,
-// and a user holding a role that grants one of the API's scopes.
 type oauthFixture struct {
 	s            *liveServer
 	super        *client
@@ -49,22 +42,15 @@ type oauthFixture struct {
 	apiID        string
 	scopeIDs     map[string]string
 	userID       string
-	// keys are the private keys of the machine clients register made, by
-	// client id: a machine client signs its assertions (ADR 0005).
-	keys map[string]jose.Key
+	keys         map[string]jose.Key
 }
 
-// signsWithKey is what register gives back in place of a machine client's
-// secret: token then authenticates as that client with a fresh assertion
-// signed by its key, so a test reads the same for any client.
 const signsWithKey = "(signs with its key)"
 
 func newOAuthFixture(t *testing.T) *oauthFixture {
 	return newOAuthFixtureWith(t, func(*config.Config) {})
 }
 
-// newOAuthFixtureWith is newOAuthFixture with the server's configuration
-// changed first.
 func newOAuthFixtureWith(t *testing.T, change func(*config.Config)) *oauthFixture {
 	s := newLiveServerWith(t, change)
 	f := &oauthFixture{s: s, super: s.superAdmin(), scopeIDs: map[string]string{}, keys: map[string]jose.Key{}}
@@ -119,9 +105,6 @@ func newOAuthFixtureWith(t *testing.T, change func(*config.Config)) *oauthFixtur
 	return f
 }
 
-// register registers an application and returns its client id, secret and
-// id. A machine client given no keys is given one here, and its "secret" is
-// signsWithKey.
 func (f *oauthFixture) register(body map[string]any) (clientID, secret, id string) {
 	var key *jose.Key
 	if body["profile"] == "machine" && body["jwks"] == nil && body["jwks_uri"] == nil {
@@ -154,13 +137,11 @@ func (f *oauthFixture) authorizeAPI(appID string, scopes ...string) {
 	f.super.must(http.StatusOK, http.MethodPut, "/applications/"+appID+"/apis/"+f.apiID, map[string]any{"scopes": ids}, nil)
 }
 
-// browser keeps cookies and stops at every redirect, so a test can read it.
 type browser struct {
 	t    *testing.T
 	s    *liveServer
 	http *http.Client
-	// my is the account app's token for the browser's session, once asked.
-	my *myGrant
+	my   *myGrant
 }
 
 func (s *liveServer) browser() *browser {
@@ -175,7 +156,6 @@ func (s *liveServer) browser() *browser {
 	}}
 }
 
-// visit sends the browser to a URL and returns where it was redirected.
 func (b *browser) visit(target string) *url.URL {
 	b.t.Helper()
 
@@ -198,8 +178,6 @@ func (b *browser) visit(target string) *url.URL {
 	return location
 }
 
-// account calls an account endpoint as the sign-in page would, from this
-// browser, and decodes the answer.
 func (b *browser) account(method, path string, body any, out any) int {
 	b.t.Helper()
 
@@ -210,7 +188,6 @@ func (b *browser) account(method, path string, body any, out any) int {
 	return status
 }
 
-// pkce is a verifier and its S256 challenge.
 func pkce(t *testing.T) (verifier, challenge string) {
 	verifier = randomHex(t, 32)
 	sum := sha256.Sum256([]byte(verifier))
@@ -234,14 +211,11 @@ func (f *oauthFixture) authorizeURL(challenge string, extra url.Values) string {
 	return f.s.root + "/oauth2/authorize?" + query.Encode()
 }
 
-// signIn runs the authorization flow up to the code: to the sign-in page, the
-// password, and back to the application.
 func (f *oauthFixture) signIn(b *browser, challenge string) *url.URL {
 	f.s.t.Helper()
 	return f.signInWith(b, challenge, nil)
 }
 
-// signInWith is signIn with parameters of the authorization request changed.
 func (f *oauthFixture) signInWith(b *browser, challenge string, extra url.Values) *url.URL {
 	f.s.t.Helper()
 
@@ -277,13 +251,9 @@ func (r tokenResult) str(key string) string {
 	return value
 }
 
-// token calls a form endpoint as the application: HTTP Basic when a secret is
-// given, an assertion signed by its key for signsWithKey, the client id in
-// the form otherwise.
 func (f *oauthFixture) token(path, clientID, secret string, form url.Values) tokenResult {
 	f.s.t.Helper()
 
-	// A machine client signs an assertion with its key.
 	if secret == signsWithKey {
 		key, ok := f.keys[clientID]
 		if !ok {
@@ -326,8 +296,6 @@ func (f *oauthFixture) exchange(code, verifier string) tokenResult {
 	})
 }
 
-// verifyJWT checks a token's signature against the published JWKS, the way an
-// API would, and returns its header and claims.
 func (f *oauthFixture) verifyJWT(token string) (map[string]any, map[string]any) {
 	t := f.s.t
 	t.Helper()
@@ -363,7 +331,6 @@ func (f *oauthFixture) verifyJWT(token string) (map[string]any, map[string]any) 
 	}
 	header, claims := decode(parts[0]), decode(parts[1])
 
-	// A key is named by a random UUID, which says nothing about it.
 	if kid, _ := header["kid"].(string); uuid.Validate(kid) != nil {
 		t.Errorf("kid = %q, want a UUID", kid)
 	}
@@ -410,7 +377,6 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 	f := newOAuthFixture(t)
 	b := f.s.browser()
 
-	// Discovery names this server.
 	res, err := http.Get(f.s.root + "/.well-known/openid-configuration")
 	if err != nil {
 		t.Fatal(err)
@@ -422,7 +388,6 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Fatalf("discovery = %v", discovery)
 	}
 
-	// The sign-in page learns which application it is for.
 	verifier, challenge := pkce(t)
 	login := b.visit(f.authorizeURL(challenge, nil))
 	handle := login.Query().Get("request")
@@ -454,7 +419,6 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Fatalf("callback query = %v", back.Query())
 	}
 
-	// The handle is spent.
 	if status := b.account(http.MethodGet, "/requests/"+handle, nil, nil); status != http.StatusGone {
 		t.Errorf("used handle = %d, want 410", status)
 	}
@@ -486,7 +450,6 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Errorf("id token roles = %v", id["roles"])
 	}
 
-	// Userinfo describes the user from the access token.
 	req, _ := http.NewRequest(http.MethodGet, f.s.root+"/oauth2/userinfo", nil)
 	req.Header.Set("Authorization", "Bearer "+tokens.str("access_token"))
 	res, err = http.DefaultClient.Do(req)
@@ -526,12 +489,10 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Errorf("refresh after a replay = %d %v, want the family revoked", again.status, again.body)
 	}
 
-	// The same code a second time is refused.
 	if reused := f.exchange(code, verifier); reused.str("error") != "invalid_grant" {
 		t.Errorf("reused code = %d %v", reused.status, reused.body)
 	}
 
-	// Signed in already: a second authorization skips the sign-in page.
 	_, challenge = pkce(t)
 	straight := b.visit(f.authorizeURL(challenge, nil))
 	if !strings.HasPrefix(straight.String(), shopRedirect+"?") || straight.Query().Get("code") == "" {
@@ -542,13 +503,10 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Errorf("wrong code_verifier = %d %v", wrong.status, wrong.body)
 	}
 
-	// prompt=login asks again even so.
 	if again := b.visit(f.authorizeURL(challenge, url.Values{"prompt": {"login"}})); !strings.HasPrefix(again.String(), testSignInURL) {
 		t.Errorf("prompt=login went to %s, want the sign-in page", again)
 	}
 
-	// Signing out with the ID token returns to the registered URI, and ends
-	// the session: the next authorization asks for the password.
 	logout := b.visit(f.s.root + "/oauth2/logout?" + url.Values{
 		"id_token_hint":            {tokens.str("id_token")},
 		"post_logout_redirect_uri": {shopLoggedIn},
@@ -562,16 +520,11 @@ func TestLiveOAuthAuthorizationCodeFlow(t *testing.T) {
 		t.Errorf("prompt=none after logout = %s, want login_required", after)
 	}
 
-	// A logout naming a URI the application did not register goes nowhere.
 	if bad := b.visit(f.s.root + "/oauth2/logout?" + url.Values{"client_id": {f.clientID}, "post_logout_redirect_uri": {"https://evil.example.com"}}.Encode()); !strings.HasPrefix(bad.String(), testSignInURL+"/error") {
 		t.Errorf("unregistered post-logout URI went to %s", bad)
 	}
 }
 
-// A refresh that narrows the scope past offline_access still spends the token
-// it was given. Leaving it usable would be a way to hold a stolen refresh
-// token for ever: a fresh access token every time, and the reuse detection
-// never reached.
 func TestLiveOAuthRefreshRotatesEvenWhenScopeNarrows(t *testing.T) {
 	t.Parallel()
 
@@ -587,7 +540,6 @@ func TestLiveOAuthRefreshRotatesEvenWhenScopeNarrows(t *testing.T) {
 		t.Fatalf("exchange = %d %v", tokens.status, tokens.body)
 	}
 
-	// openid alone: a subset of what was granted, and without offline_access.
 	narrowed := f.token("/oauth2/token", f.clientID, f.clientSecret, url.Values{
 		"grant_type":    {"refresh_token"},
 		"refresh_token": {first},
@@ -624,10 +576,6 @@ func TestLiveOAuthRefreshRotatesEvenWhenScopeNarrows(t *testing.T) {
 	}
 }
 
-// A code is spent by the client it was issued to and by nobody else — and an
-// attempt by another client leaves it as it was, rather than burning it. A code
-// can leak into a Referer header, a proxy log or an open redirect, and anyone
-// holding one could otherwise deny the sign-in with a single request.
 func TestLiveOAuthAnotherClientCannotSpendACode(t *testing.T) {
 	t.Parallel()
 
@@ -657,16 +605,12 @@ func TestLiveOAuthAnotherClientCannotSpendACode(t *testing.T) {
 		t.Fatalf("another client's exchange = %d %v, want invalid_grant", stolen.status, stolen.body)
 	}
 
-	// Untouched: the client it belongs to still gets its tokens.
 	tokens := f.exchange(code, verifier)
 	if tokens.status != http.StatusOK || tokens.str("access_token") == "" {
 		t.Fatalf("exchange after another client tried = %d %v", tokens.status, tokens.body)
 	}
 }
 
-// The logout endpoint is a plain GET, so anybody can put it in a link and get
-// somebody else to follow it. A request that was refused, or that names
-// another user, must leave the reader signed in — cookie included.
 func TestLiveOAuthLogoutLeavesOtherPeoplesSessionsAlone(t *testing.T) {
 	t.Parallel()
 
@@ -686,7 +630,6 @@ func TestLiveOAuthLogoutLeavesOtherPeoplesSessionsAlone(t *testing.T) {
 		t.Fatal("the browser is not signed in to start with")
 	}
 
-	// A hint this server never signed is refused, and the reader stays in.
 	refused := b.visit(f.s.root + "/oauth2/logout?" + url.Values{"id_token_hint": {"not.a.token"}}.Encode())
 	if !strings.HasPrefix(refused.String(), testSignInURL+"/error") {
 		t.Errorf("a made-up hint led to %s, want the error page", refused)
@@ -695,8 +638,6 @@ func TestLiveOAuthLogoutLeavesOtherPeoplesSessionsAlone(t *testing.T) {
 		t.Fatal("a made-up hint signed the reader out")
 	}
 
-	// Somebody else's ID token, signed by this server and perfectly valid, is
-	// not about this browser either.
 	stranger := f.s.browser()
 	strangerVerifier, strangerChallenge := pkce(t)
 	f.super.must(http.StatusCreated, http.MethodPost, "/users", map[string]any{
@@ -723,25 +664,17 @@ func TestLiveOAuthLogoutLeavesOtherPeoplesSessionsAlone(t *testing.T) {
 		t.Fatal("a logout naming another user signed this browser out")
 	}
 
-	// The reader's own access token is signed by the same keys, about the
-	// same person, but is not an ID token, and is refused like a made-up one.
 	b.visit(f.s.root + "/oauth2/logout?" + url.Values{"id_token_hint": {tokens.str("access_token")}}.Encode())
 	if !signedIn() {
 		t.Fatal("an access token taken as id_token_hint signed the reader out")
 	}
 
-	// The reader's own ID token still signs the reader out.
 	b.visit(f.s.root + "/oauth2/logout?" + url.Values{"id_token_hint": {tokens.str("id_token")}}.Encode())
 	if signedIn() {
 		t.Error("a logout with the reader's own ID token left them signed in")
 	}
 }
 
-// logout_hint names who the application means to sign out (RP-Initiated
-// Logout §2): a browser signed in as somebody else signs nobody out, with
-// id_token_hint or without, and is not asked; one signed in as that person
-// goes on as without it. ui_locales is carried to the pages asking and
-// answering.
 func TestLiveALogoutHintNamesWhoIsSignedOut(t *testing.T) {
 	t.Parallel()
 
@@ -783,8 +716,6 @@ func TestLiveALogoutHintNamesWhoIsSignedOut(t *testing.T) {
 				t.Errorf("signed in afterwards: %v, want %v", signedIn, !tt.signedOut)
 			}
 
-			// Confirmed, the reader goes on to the signed-out page in the
-			// same languages.
 			if strings.HasPrefix(landed.String(), testSignInURL+"/logout?") {
 				var answer struct {
 					Location string `json:"location"`
@@ -798,9 +729,6 @@ func TestLiveALogoutHintNamesWhoIsSignedOut(t *testing.T) {
 	}
 }
 
-// A logout without id_token_hint could come from any page that links to it,
-// so it asks the reader first (RP-Initiated Logout §2). Only the confirmation
-// page's own JSON call, which another site cannot make, signs them out.
 func TestLiveOAuthLogoutWithoutAHintAsksFirst(t *testing.T) {
 	t.Parallel()
 
@@ -835,8 +763,6 @@ func TestLiveOAuthLogoutWithoutAHintAsksFirst(t *testing.T) {
 		}
 	}
 
-	// The confirmation is checked like the request: an address the
-	// application did not register goes to the error page, still signed in.
 	var answer struct {
 		Location string `json:"location"`
 	}
@@ -859,7 +785,6 @@ func TestLiveOAuthLogoutWithoutAHintAsksFirst(t *testing.T) {
 		t.Fatal("confirming left the reader signed in")
 	}
 
-	// Nobody to ask: a browser that is not signed in goes straight on.
 	if landed := b.visit(f.s.root + "/oauth2/logout?" + logout.Encode()); landed.String() != shopLoggedIn+"?state=bye" {
 		t.Errorf("a signed-out browser was sent to %s", landed)
 	}
@@ -903,7 +828,6 @@ func TestLiveOAuthRefusesUntrustedRequests(t *testing.T) {
 		}
 	}
 
-	// The token endpoint holds the client to its registered method.
 	post := f.token("/oauth2/token", f.clientID, "", url.Values{"grant_type": {"authorization_code"}, "client_secret": {f.clientSecret}, "code": {"x"}})
 	if post.status != http.StatusUnauthorized || post.str("error") != "invalid_client" {
 		t.Errorf("client_secret_post for a basic client = %d %v", post.status, post.body)
@@ -914,7 +838,6 @@ func TestLiveOAuthRefusesUntrustedRequests(t *testing.T) {
 		t.Errorf("wrong secret = %d %v", wrong.status, wrong.body)
 	}
 
-	// A JSON body is named as the mistake it is.
 	req, _ := http.NewRequest(http.MethodPost, f.s.root+"/oauth2/token", strings.NewReader(`{"grant_type":"client_credentials"}`))
 	req.Header.Set("Content-Type", "application/json")
 	res, _ := http.DefaultClient.Do(req)
@@ -925,8 +848,6 @@ func TestLiveOAuthRefusesUntrustedRequests(t *testing.T) {
 		t.Errorf("JSON token request = %d %v", res.StatusCode, body)
 	}
 
-	// A body far larger than anything this server takes is refused outright,
-	// rather than read into memory first.
 	huge, err := http.NewRequest(http.MethodPost, f.s.root+"/api/v1/auth/login", strings.NewReader(strings.Repeat("a", 2<<20)))
 	if err != nil {
 		t.Fatal(err)
@@ -942,8 +863,6 @@ func TestLiveOAuthRefusesUntrustedRequests(t *testing.T) {
 		t.Errorf("a two-megabyte body = %d, want 413", oversized.StatusCode)
 	}
 
-	// A user without the application's required role is turned away at
-	// authorization, back to the application with access_denied.
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+f.appID, map[string]any{
 		"name": "Shop", "grant_types": []string{"authorization_code", "refresh_token"},
 		"redirect_uris": []string{shopRedirect}, "post_logout_redirect_uris": []string{shopLoggedIn},
@@ -1013,8 +932,6 @@ func TestLiveOAuthClientCredentialsRevokeAndIntrospect(t *testing.T) {
 		t.Errorf("another client's introspection of a refresh token = %v", other.body)
 	}
 
-	// Its own token it may still read: the check is on whose token it is, not
-	// on introspection itself.
 	if own := f.token("/oauth2/introspect", clientID, secret, url.Values{"token": {tokens.str("access_token")}}); own.body["active"] != true || own.body["sub"] != clientID {
 		t.Errorf("a client's introspection of its own token = %v", own.body)
 	}
@@ -1028,8 +945,6 @@ func TestLiveOAuthClientCredentialsRevokeAndIntrospect(t *testing.T) {
 	}
 }
 
-// An API that introspects is told what userinfo and the refresh grant already
-// say: a user turned off or deleted since the token was issued is not active.
 func TestLiveOAuthIntrospectionForgetsUsersWhoAreGone(t *testing.T) {
 	t.Parallel()
 
@@ -1067,10 +982,6 @@ func TestLiveOAuthIntrospectionForgetsUsersWhoAreGone(t *testing.T) {
 	}
 }
 
-// Every sign-in writes the User-Agent to the session row, cut to fit the
-// column. The header is whatever the caller sent, so the cut has to leave
-// something the database will take: through the middle of a two-byte letter it
-// does not, and the sign-in fails rather than the name it was carrying.
 func TestLiveAccountSignsInWithAnAwkwardUserAgent(t *testing.T) {
 	t.Parallel()
 
@@ -1086,8 +997,6 @@ func TestLiveAccountSignsInWithAnAwkwardUserAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	// Longer than the column, in letters of two bytes each — so the limit
-	// falls inside one — and with a byte that is not UTF-8 at all.
 	req.Header.Set("User-Agent", strings.Repeat("\u044f", 200)+"\xff")
 
 	res, err := http.DefaultClient.Do(req)
@@ -1149,7 +1058,6 @@ func TestLiveAccountRegisterAndResetPassword(t *testing.T) {
 		t.Errorf("the second grace's username = %q, want grace and digits", name)
 	}
 
-	// Terms have to be accepted once the application links them.
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+f.appID, map[string]any{
 		"name": "Shop", "grant_types": []string{"authorization_code", "refresh_token"},
 		"redirect_uris": []string{shopRedirect}, "scopes": []string{"openid", "email"},
@@ -1212,7 +1120,6 @@ func TestLiveAccountRegisterAndResetPassword(t *testing.T) {
 		t.Errorf("new password after reset = %d, want 200", status)
 	}
 
-	// A temporary password an administrator set sends the user to choose one.
 	f.super.must(http.StatusOK, http.MethodPatch, "/users/"+f.userID, map[string]any{
 		"email": adaEmail, "password": "temporary-pass-1", "confirm_password": "temporary-pass-1", "is_password_temporary": true,
 	}, nil)
@@ -1226,7 +1133,6 @@ func TestLiveAccountRegisterAndResetPassword(t *testing.T) {
 		t.Errorf("temporary password login = %+v", temporary)
 	}
 
-	// Registration switched off.
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+f.appID, map[string]any{
 		"name": "Shop", "grant_types": []string{"authorization_code"},
 		"redirect_uris": []string{shopRedirect}, "scopes": []string{"openid"}, "allow_registration": false,
@@ -1243,13 +1149,11 @@ func TestLiveAccountManagement(t *testing.T) {
 	f := newOAuthFixture(t)
 	allowUnverifiedAddresses(t, f.super)
 
-	// Nothing without a session.
 	stranger := f.s.browser()
 	if status := stranger.account(http.MethodGet, "/me", nil, nil); status != http.StatusUnauthorized {
 		t.Fatalf("me without a session = %d, want 401", status)
 	}
 
-	// Signed in twice: on a laptop, through an application, and on a phone.
 	laptop := f.s.browser()
 	verifier, challenge := pkce(t)
 	tokens := f.exchange(f.signIn(laptop, challenge).Query().Get("code"), verifier)
@@ -1275,7 +1179,6 @@ func TestLiveAccountManagement(t *testing.T) {
 		t.Errorf("updated me = %v", me.User)
 	}
 
-	// The laptop sees both sessions, and signs the phone out.
 	var sessions struct {
 		Sessions []struct {
 			ID      string `json:"id"`
@@ -1306,7 +1209,6 @@ func TestLiveAccountManagement(t *testing.T) {
 		t.Errorf("phone after being signed out = %d, want 401", status)
 	}
 
-	// Someone else's session cannot be ended.
 	other := f.s.browser()
 	var registered struct {
 		RedirectTo string `json:"redirect_to"`
@@ -1317,7 +1219,6 @@ func TestLiveAccountManagement(t *testing.T) {
 		t.Errorf("ending another user's session = %d, want 404", status)
 	}
 
-	// The application that signed in is connected, and can be disconnected.
 	var connected struct {
 		Applications []struct {
 			ClientID string   `json:"client_id"`
@@ -1340,8 +1241,6 @@ func TestLiveAccountManagement(t *testing.T) {
 		t.Errorf("disconnecting twice = %d, want 404", status)
 	}
 
-	// Changing the password needs the current one, and signs out everywhere
-	// else.
 	if status := laptop.account(http.MethodPost, "/password", map[string]string{"current_password": "wrong-one", "new_password": "ada-changed-password"}, nil); status != http.StatusBadRequest {
 		t.Errorf("wrong current password = %d, want 400", status)
 	}
@@ -1352,8 +1251,6 @@ func TestLiveAccountManagement(t *testing.T) {
 	if status := laptop.account(http.MethodPost, "/password", map[string]string{"current_password": adaPassword, "new_password": "ada-changed-password"}, nil); status != http.StatusOK {
 		t.Fatalf("change password = %d", status)
 	}
-	// Every token ends with the password, the account app's too; the
-	// laptop's session goes on, so the app signs in again without a page.
 	if status := laptop.account(http.MethodGet, "/me", nil, nil); status != http.StatusUnauthorized {
 		t.Errorf("the account app's token after changing the password = %d, want 401", status)
 	}
@@ -1369,8 +1266,6 @@ func TestLiveAccountManagement(t *testing.T) {
 	}
 }
 
-// A super admin rotating the keys with revocation: tokens the old keys signed
-// stop verifying, and new tokens are signed by the new keys.
 func TestLiveSigningKeyRevocation(t *testing.T) {
 	t.Parallel()
 
@@ -1417,16 +1312,12 @@ func TestLiveSigningKeyRevocation(t *testing.T) {
 		t.Error("a token issued after rotating is signed by the old key")
 	}
 
-	// Only a super admin may rotate.
 	manager := f.s.appManager(f.super, f.appID)
 	if status := manager.do(http.MethodPost, "/signing-keys/rotate", nil, nil); status != http.StatusForbidden {
 		t.Errorf("rotation by an app manager = %d, want 403", status)
 	}
 }
 
-// What a client credentials token carries is decided by the API it names:
-// the API has to exist, the application has to be allowed it, and only the
-// scopes the application was given survive.
 func TestLiveOAuthAudienceDecidesTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -1460,13 +1351,10 @@ func TestLiveOAuthAudienceDecidesTheToken(t *testing.T) {
 	}
 }
 
-// A code presented twice has leaked: whatever its first exchange issued is
-// ended, an access token issued without a refresh token included.
 func TestLiveAReplayedCodeEndsTheAccessTokenItIssued(t *testing.T) {
 	t.Parallel()
 
 	f := newOAuthFixture(t)
-	// Without the refresh grant: no refresh token, so no family to end.
 	f.s.changeApplication(f.clientID, func(app *model.Application) {
 		app.GrantTypes = []string{model.GrantAuthorizationCode}
 	})
@@ -1500,10 +1388,6 @@ func TestLiveAReplayedCodeEndsTheAccessTokenItIssued(t *testing.T) {
 	}
 }
 
-// The sign-in page's address shows a request sent in the authorize URL as
-// this server checked it: its standard parameters in their usual order, then
-// the handle. state, nonce and the challenge stay off it, and a pushed
-// request (PAR) shows the handle alone. Signing in goes on by the handle.
 func TestLiveTheSignInPageShowsTheRequest(t *testing.T) {
 	t.Parallel()
 

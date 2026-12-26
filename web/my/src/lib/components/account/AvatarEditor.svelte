@@ -1,11 +1,7 @@
 <script module lang="ts">
-	// What is uploaded: a square, the size the largest avatar draws twice
-	// over, as a JPEG small enough for any limit.
 	const SIDE = 256;
 	const QUALITY = 0.9;
 
-	/** A picture of any kind the browser opens, cropped to its centre's square and scaled, as a
-	    JPEG in base64; null for a file the browser cannot open as one. */
 	export async function squareJpeg(file: Blob): Promise<string | null> {
 		let bitmap: ImageBitmap;
 		try {
@@ -21,7 +17,6 @@
 		const context = canvas.getContext('2d');
 		if (!context) return null;
 
-		// A JPEG has no transparency: what was see-through is white.
 		context.fillStyle = '#fff';
 		context.fillRect(0, 0, SIDE, SIDE);
 		context.drawImage(
@@ -78,7 +73,6 @@
 
 	async function upload(event: Event) {
 		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		// The same file can be picked again after a failure.
 		if (input) input.value = '';
 		if (!file || busy) return;
 
@@ -115,10 +109,6 @@
 	}
 </script>
 
-<!-- The profile's avatar, which opens what can be done with it: upload a
-     picture (any the browser opens, sent as a square JPEG) or remove it. The
-     camera on its corner says it can be changed; pointed at, the picture
-     darkens a little. Uploading, a deeper veil holds the spinner. -->
 <div class="editor">
 	<Menu {items} label={t('profile.avatar_label')} {busy} align="start" bare>
 		{#snippet button()}
@@ -178,7 +168,6 @@
 		background: var(--vk-avatar-veil-busy);
 	}
 
-	/* The small round button on its corner, on the card's surface. */
 	.edit {
 		position: absolute;
 		inset: auto calc(var(--nudge-2) * -1) calc(var(--nudge-2) * -1) auto;

@@ -14,9 +14,6 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// TestChainRunsEverythingInOrder checks that the chain is what it says: the
-// logger, then recovery, then whatever was handed in — and that the one that
-// was handed in is actually used, rather than quietly dropped.
 func TestChainRunsEverythingInOrder(t *testing.T) {
 	var order []string
 
@@ -57,8 +54,6 @@ func TestChainRunsEverythingInOrder(t *testing.T) {
 	}
 }
 
-// The handler that was passed in can stop the request, the way a preflight
-// answer does, and nothing further runs.
 func TestChainLetsThePassedHandlerAbort(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	reached := false
@@ -80,8 +75,6 @@ func TestChainLetsThePassedHandlerAbort(t *testing.T) {
 	}
 }
 
-// A panic anywhere behind the chain becomes a 500 rather than a dropped
-// connection, and the request is still logged.
 func TestChainRecoversFromAPanic(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	nothing := func(c *gin.Context) { c.Next() }

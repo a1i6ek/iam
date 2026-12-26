@@ -9,9 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Only SetUserBlocked writes is_blocked: saving a copy of the user read before
-// a block, as an administrator's edit or a single sign-on profile sync can,
-// neither undoes the block nor makes one.
 func TestLiveSavingAUserLeavesTheirBlockAlone(t *testing.T) {
 	t.Parallel()
 

@@ -82,9 +82,6 @@ func Close(db *gorm.DB) error {
 	return sqlDB.Close()
 }
 
-// dsn adds the time zone and the server-side limits, each only where the DSN
-// does not set its own. They are appended by hand: URL escaping would turn
-// "Asia/Bishkek" into Asia%2FBishkek, which Postgres rejects.
 func dsn(cfg config.DB) string {
 	out := cfg.DSN
 	add := func(name, value string) {
@@ -105,9 +102,6 @@ func dsn(cfg config.DB) string {
 	return out
 }
 
-// unencrypted says a DSN reaches a database over a network without TLS. A
-// host on this machine, or a bare name such as a container's on its own
-// network, is not counted.
 func unencrypted(dsn string) bool {
 	address, err := url.Parse(dsn)
 	if err != nil {

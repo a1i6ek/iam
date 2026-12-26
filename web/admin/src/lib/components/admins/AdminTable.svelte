@@ -122,7 +122,6 @@
 {/snippet}
 
 {#snippet idCell(admin: AdminRecord)}
-	<!-- Copying the ID is not opening the administrator. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span class="id" onclick={(event) => event.stopPropagation()}>
 		<Code tone="quiet" title={admin.id}>{shortId(admin.id)}</Code>

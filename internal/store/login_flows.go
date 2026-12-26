@@ -43,7 +43,6 @@ func (s *Store) DefaultLoginFlow(ctx context.Context) (*model.LoginFlow, error) 
 	return &flow, nil
 }
 
-// loadDefaultLoginFlow reads the default flow, creating it on first use.
 func (s *Store) loadDefaultLoginFlow(ctx context.Context) (*model.LoginFlow, error) {
 	var flow model.LoginFlow
 	err := translate(s.db.WithContext(ctx).Order("created_at").First(&flow, "is_default = ?", true).Error)
@@ -78,7 +77,6 @@ func (s *Store) EffectiveLoginFlow(ctx context.Context, app *model.Application) 
 	return s.DefaultLoginFlow(ctx)
 }
 
-// EnabledLoginFlowOffers reports whether a flow that is on has the step.
 func (s *Store) EnabledLoginFlowOffers(ctx context.Context, step model.LoginStep) (bool, error) {
 	return cached(ctx, s, cache.LoginFlows, "offers:"+string(step), func() (bool, error) {
 		var flows int64

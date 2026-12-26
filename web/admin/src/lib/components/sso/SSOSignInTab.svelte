@@ -14,7 +14,6 @@
 	type Props = {
 		form: SSOForm;
 		readOnly: boolean;
-		/** The saved connection's id; its domains are proved once it exists. */
 		connectionId?: string;
 	};
 

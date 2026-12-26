@@ -5,7 +5,6 @@
 	import Choice from './Choice.svelte';
 
 	type Props = {
-		/** The ids of the API scopes the role grants. */
 		granted: string[];
 		apis: API[];
 		editable: boolean;

@@ -71,7 +71,6 @@ func (s *Store) ForgetRefreshSuccessor(ctx context.Context, id uuid.UUID) error 
 		Update("successor_sealed", nil).Error
 }
 
-// RefreshToken is one refresh token by id.
 func (s *Store) RefreshToken(ctx context.Context, id uuid.UUID) (*model.RefreshToken, error) {
 	var token model.RefreshToken
 	if err := s.db.WithContext(ctx).First(&token, "id = ?", id).Error; err != nil {

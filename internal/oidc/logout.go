@@ -30,10 +30,6 @@ type LogoutParams struct {
 	Confirmed bool
 }
 
-// Logout ends this browser's session and says where to send it. Without an
-// id_token_hint a signed-in browser is sent to the confirmation page instead
-// (RP-Initiated Logout §2): anyone can link here. signedOut is false when the
-// hint names someone else; refresh tokens are left to their applications.
 func (s *Service) Logout(ctx context.Context, p LogoutParams, sessionToken string, client authreq.Client) (location string, signedOut bool, err error) {
 	clientID := p.ClientID
 
@@ -116,8 +112,6 @@ func (s *Service) Logout(ctx context.Context, p LogoutParams, sessionToken strin
 	return s.afterLogout(p, app), signedOut, nil
 }
 
-// afterLogout is where a logout goes on to: the application's registered
-// post-logout URI, or the signed-out page in the languages asked for.
 func (s *Service) afterLogout(p LogoutParams, app *model.Application) string {
 	if p.PostLogoutRedirectURI != "" {
 		return authreq.WithQuery(p.PostLogoutRedirectURI, url.Values{"state": {p.State}})
@@ -133,9 +127,6 @@ func (s *Service) afterLogout(p LogoutParams, app *model.Application) string {
 	return authreq.WithQuery(s.signInURL+authreq.PageLoggedOut, values)
 }
 
-// hintNames says whether a logout_hint names the user: their subject, their
-// email address in any case, or their phone number. No hint names nobody, an
-// account without an address included.
 func hintNames(hint string, user *model.User) bool {
 	hint = strings.TrimSpace(hint)
 	if hint == "" {

@@ -36,7 +36,6 @@
 	);
 </script>
 
-<!-- The language: an icon button, its menu every language in its own name. -->
 {#if languages.length > 1}
 	<Menu {items} label={t('shell.language')} icon="ri-global-line" busy={switching} />
 {/if}

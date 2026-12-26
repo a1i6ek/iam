@@ -20,7 +20,6 @@ const (
 	ErrInvalidToken            = "invalid_token"
 	ErrInsufficientScope       = "insufficient_scope"
 
-	// OpenID Connect Core §3.1.2.6: parameters the provider does not take.
 	ErrRequestNotSupported      = "request_not_supported"
 	ErrRegistrationNotSupported = "registration_not_supported"
 
@@ -50,10 +49,6 @@ func OAuthError(code, description string) *Error {
 	return &Error{Code: code, Description: description, Status: status}
 }
 
-// Problem is why a user's sign-in or change was refused. It carries only its
-// code: what the user reads is `error.<code>` in i18n/iam, and the HTTP status
-// is chosen in http/account (`provided`), since this package knows
-// nothing of HTTP.
 type Problem struct {
 	Code string
 }
@@ -75,8 +70,6 @@ func Problems() []*Problem {
 	return problems
 }
 
-// The errors of signing a user in. They are what the sign-in pages show, so
-// they say what went wrong without saying which accounts exist.
 var (
 	ErrInvalidCredentials  = NewProblem("invalid_credentials")
 	ErrRequestExpired      = NewProblem("request_expired")
@@ -104,7 +97,6 @@ var (
 	// an international number.
 	ErrIdentifierInvalid = NewProblem("identifier_invalid")
 
-	// ErrEmailCodeNotOffered is a flow without the emailed code.
 	ErrEmailCodeNotOffered = NewProblem("email_code_not_offered")
 
 	// Signing in with a code sent to a phone. None says whether a number
@@ -129,10 +121,6 @@ var (
 	ErrSocialNotOffered         = NewProblem("social_not_offered")
 )
 
-// CannotSignIn is what a user who may not sign in is told once they have
-// proved who they are, with a password, code, passkey or provider: that they
-// are blocked, or else `otherwise`. Before that, they are told what a
-// stranger is.
 func CannotSignIn(user *model.User, otherwise *Problem) *Problem {
 	if user != nil && user.IsBlocked {
 		return ErrAccountBlocked

@@ -1,6 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
 
-/** A choice is kept for a year. */
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 /**
@@ -13,7 +12,6 @@ export function choiceName(name: string, secure: boolean): string {
 	return secure ? `__Host-${name}` : name;
 }
 
-/** Keeps a choice from the browser. */
 export function rememberChoice(name: string, value: string): void {
 	const secure = location.protocol === 'https:';
 	document.cookie = [
@@ -25,7 +23,6 @@ export function rememberChoice(name: string, value: string): void {
 	].join('; ');
 }
 
-/** Reads a choice while a page is rendered. */
 export function readChoice(cookies: Cookies, name: string, url: URL): string | undefined {
 	return cookies.get(choiceName(name, url.protocol === 'https:'));
 }

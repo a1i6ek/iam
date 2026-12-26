@@ -15,9 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// myPrefixes are the account's own routes, on the My API: the account app
-// calls them with the person's token. Every other path a browser helper is
-// given is the sign-in pages', on the auth API, with the session cookie.
 var myPrefixes = []string{"/me", "/password", "/email", "/sessions", "/connected-applications", "/two-step"}
 
 func isMyPath(path string) bool {
@@ -29,25 +26,16 @@ func isMyPath(path string) bool {
 	return false
 }
 
-// myGrant is the account app's token for the session a browser held when it
-// was issued.
 type myGrant struct {
 	session string
 	access  string
 }
 
-// send calls an endpoint as the page would: the sign-in pages' with the
-// browser's cookies, the account's as the account app does, with the token
-// it got for the browser's session (myToken). A browser with no session, or
-// one the account app could not sign in with, is answered as the My API
-// answers no token.
 func (b *browser) send(method, path string, body any, header http.Header) (int, http.Header, []byte) {
 	b.t.Helper()
 	return b.sendTo(isMyPath(path), method, path, body, header)
 }
 
-// signInPage calls the sign-in pages' API whatever the path, with the
-// browser's cookies: its GET /me is who the sign-in pages greet.
 func (b *browser) signInPage(method, path string, body any, out any) int {
 	b.t.Helper()
 
@@ -94,10 +82,6 @@ func (b *browser) sendTo(my bool, method, path string, body any, header http.Hea
 	return res.StatusCode, res.Header, raw
 }
 
-// myToken signs the account app in for the browser's session, as the app
-// does: authorization code with PKCE and its secret, for the My API. It is
-// kept for that session; "" when the browser has none, or the session
-// cannot pass without a page (agreements, a second factor).
 func (b *browser) myToken() string {
 	b.t.Helper()
 
@@ -163,9 +147,6 @@ func (b *browser) myToken() string {
 	return tokens.AccessToken
 }
 
-// TestLiveEachAPIAnswersOnItsOwnListenerOnly holds the split of ADR 0030
-// end to end: a path is served on its own listener, and the others answer
-// it 404, whatever cookie or token comes with it.
 func TestLiveEachAPIAnswersOnItsOwnListenerOnly(t *testing.T) {
 	t.Parallel()
 	s := newLiveServer(t)
@@ -200,10 +181,6 @@ func TestLiveEachAPIAnswersOnItsOwnListenerOnly(t *testing.T) {
 	}
 }
 
-// The account app's token is the person in their browser: it may set up a
-// second factor, as the browser could, and it ends with the session that
-// signed in. Another application's My API token is the person only through
-// that application, never the browser.
 func TestLiveTheAccountAppsTokenHoldsToItsSession(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +201,6 @@ func TestLiveTheAccountAppsTokenHoldsToItsSession(t *testing.T) {
 		t.Errorf("starting an authenticator from the account app = %d %v, want 200", status, body)
 	}
 
-	// An application allowed my.write signs the same person in for itself.
 	apiID, scopes := f.systemAPI(model.SystemMyAPI)
 	f.allow(f.appID, apiID, scopes, model.ScopeMyRead, model.ScopeMyWrite)
 	verifier, challenge := pkce(t)
@@ -234,8 +210,6 @@ func TestLiveTheAccountAppsTokenHoldsToItsSession(t *testing.T) {
 		t.Errorf("starting an authenticator from another application = %d %v, want 403 browser_session_required", status, body)
 	}
 
-	// Signing out of the sign-in pages ends the account app's token with
-	// the session, before it would have expired.
 	if status := b.account(http.MethodPost, "/logout", map[string]string{}, nil); status != http.StatusOK {
 		t.Fatalf("signing out = %d", status)
 	}
@@ -256,9 +230,6 @@ func TestLiveTheAccountAppsTokenHoldsToItsSession(t *testing.T) {
 	}
 }
 
-// One field takes an address or a number, and the server decides which:
-// an address gets an emailed code, anything else has to be an
-// international number.
 func TestLiveOneFieldStartsTheSignInItHolds(t *testing.T) {
 	t.Parallel()
 
@@ -288,7 +259,6 @@ func TestLiveOneFieldStartsTheSignInItHolds(t *testing.T) {
 		}
 	}
 
-	// A number, with no channel set up to send its code by.
 	var refused problemAnswer
 	if status := b.account(http.MethodPost, "/login/start", map[string]string{"identifier": "+996 555 123 456"}, &refused); status != http.StatusConflict || refused.Code != "phone_channel_unavailable" {
 		t.Errorf("starting with a number and no channel = %d %q, want 409 phone_channel_unavailable", status, refused.Code)

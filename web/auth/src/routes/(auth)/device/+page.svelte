@@ -29,8 +29,6 @@
 	let answered = $state<'allowed' | 'denied' | null>(null);
 	let error = $state('');
 
-	// The organization's own links: the step is about its terms, whatever the
-	// application has of its own.
 	const terms = $derived(
 		legalLinks(null, data.organization).map((link) => ({ label: t(link.key), href: link.href }))
 	);
@@ -40,7 +38,6 @@
 		data.problem ? messageOf(new ApiError(data.problem.status, '', data.problem.code), t) : ''
 	);
 
-	/** The code goes in the address, so the page loads what the device asks for. */
 	async function look() {
 		if (code.trim() === '') return;
 
@@ -50,7 +47,6 @@
 		await goto(`${resolve('/(auth)/device')}?${query}`, { replace: true });
 	}
 
-	/** Starts the step-up and goes to finish it; false when there was nothing to start. */
 	async function stepUp(): Promise<boolean> {
 		const { second_factor } = await account.stepUp(data.code);
 		if (!second_factor) return false;

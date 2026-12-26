@@ -6,20 +6,13 @@
 	import LanguagePicker from './LanguagePicker.svelte';
 
 	type Props = {
-		/** Whose pages these are: its name, its terms and how to reach it. */
 		organization?: Organization | null;
-		/** What the support links answer: on the sign-in pages, trouble signing in. */
 		help?: string;
-		/** The language, chosen at the end of the footer; left out where a header holds it. */
 		languages?: PublicLanguage[];
 		language?: string;
-		/** How to reach support: left out where a Help button under the box offers it. */
 		contacts?: boolean;
-		/** Across the whole page, where no header sets a narrower width. */
 		wide?: boolean;
-		/** As wide as the page's column, where the header is too. */
 		narrow?: boolean;
-		/** Under the sign-in box, as wide: its lines stacked and centred. */
 		column?: boolean;
 	};
 
@@ -41,10 +34,6 @@
 	const year = new Date().getFullYear();
 	const choosesLanguage = $derived(languages.length > 1);
 </script>
-
-<!-- One quiet line at the foot of the page: the company, how to reach
-     the organisation and its terms at the start, the language at the end; on a phone,
-     stacked and centred. -->
 
 <footer>
 	<div
@@ -105,7 +94,6 @@
 		max-width: none;
 	}
 
-	/* Its gutters too are the column's, so its ends meet the page's. */
 	.inner[data-narrow] {
 		max-width: var(--content-width);
 		padding: 0 var(--space-3);
@@ -163,8 +151,6 @@
 		}
 	}
 
-	/* Under the sign-in box, its width and gutters: two quiet centred lines,
-	   the organisation over its terms, at any width. */
 	.inner[data-column] {
 		flex-direction: column;
 		justify-content: center;

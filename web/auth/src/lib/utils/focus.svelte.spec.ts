@@ -3,7 +3,6 @@ import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TextField from '#lib/components/ui/TextField.svelte';
 
-/** The next frame, where focusOnShow does its work. */
 const frame = () => new Promise((done) => requestAnimationFrame(() => done(undefined)));
 
 describe('a field’s autofocus (focusOnShow)', () => {
@@ -37,7 +36,6 @@ describe('a field’s autofocus (focusOnShow)', () => {
 		const input = field(props);
 		await frame();
 
-		// Sending: the field is disabled, and focus is on the button pressed.
 		const button = document.createElement('button');
 		document.body.append(button);
 		props.disabled = true;

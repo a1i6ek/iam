@@ -15,7 +15,6 @@
 	let website = $state('');
 	let mobile = $state('');
 	let backend = $state('');
-	/** The backend's address follows the website's until it is typed. */
 	let backendTouched = $state(false);
 	let saving = $state(false);
 	let problem = $state('');

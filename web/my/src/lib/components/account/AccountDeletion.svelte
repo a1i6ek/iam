@@ -10,7 +10,6 @@
 
 	type Props = {
 		user: User;
-		/** The organisation's, in which the date is shown. */
 		timezone: string;
 	};
 

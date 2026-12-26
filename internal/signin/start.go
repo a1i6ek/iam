@@ -7,17 +7,12 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Start is one field's sign-in: whatever the person typed, an address or a
-// number, and the channel named for a number's code ("" to let the server
-// choose: WhatsApp, then Telegram).
 type Start struct {
 	Request    string
 	Identifier string
 	Channel    model.PhoneChannel
 }
 
-// Started is the code sign-in that began: one of Code (an address) or
-// Phone (a number), as Kind says.
 type Started struct {
 	Kind  model.IdentifierKind `json:"kind"`
 	Code  *CodeChallenge       `json:"code,omitempty"`

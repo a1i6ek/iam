@@ -10,17 +10,11 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
-// A session that the application's flow would not have made, such as one
-// from before the flow was closed, must not finish that application's
-// sign-in through the Consent or Agreements answer: only the session finish
-// sent to the page may answer it.
 func TestLiveAStepAnswerNeedsTheSessionThatReachedIt(t *testing.T) {
 	t.Parallel()
 
 	type unmet struct {
-		name string
-		// before runs ahead of the first sign-in; after, once it has
-		// finished, makes the flow one its session does not meet.
+		name   string
 		before func(f *oauthFixture)
 		after  func(f *oauthFixture, b *browser)
 	}
@@ -101,8 +95,6 @@ func TestLiveAStepAnswerNeedsTheSessionThatReachedIt(t *testing.T) {
 	}
 }
 
-// The step page belongs to the session sent there: the same person's other
-// session, which meets the flow, cannot answer it either.
 func TestLiveAStepPageIsAnsweredOnlyByItsOwnSession(t *testing.T) {
 	t.Parallel()
 
@@ -127,7 +119,6 @@ func TestLiveAStepPageIsAnsweredOnlyByItsOwnSession(t *testing.T) {
 	}
 }
 
-// A sign-in by an emailed code goes on to the Consent page and finishes.
 func TestLiveAnEmailedCodeThenConsentFinishes(t *testing.T) {
 	t.Parallel()
 
@@ -165,8 +156,6 @@ func TestLiveAnEmailedCodeThenConsentFinishes(t *testing.T) {
 	}
 }
 
-// A step-up keeps the session's id, so the Consent page it leads to is
-// answered by the session that stepped up, under its new cookie.
 func TestLiveAStepUpThenConsentFinishes(t *testing.T) {
 	t.Parallel()
 

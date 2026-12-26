@@ -11,26 +11,6 @@ import (
 	"testing"
 )
 
-// The Go code is layered, and this test is the rule that keeps it that way.
-// Each package sits in exactly one layer and may import only what its layer
-// allows — never a layer above it:
-//
-//   - crypto, brand and config are the shared kernel: primitives that know
-//     nothing of this server.
-//   - model is the centre: the entities, value objects and aggregates,
-//     knowing no database, HTTP or use case.
-//   - store, database, cache, mail, passkey and signing adapt the outside
-//     world to what the domain needs.
-//   - authreq, signin, oauth, oidc, federation and admin are the provider's
-//     use cases (ADR 0003), layered of their own: what every part shares
-//     (authreq) below sign-in, sign-in below the protocol, and OpenID
-//     Connect and federation on top, neither importing the other.
-//   - http is the HTTP surface: only it answers requests.
-//   - app is the composition root: the one place every layer is wired
-//     together, and cmd only parses its flags and calls it.
-//
-// Migrations and i18n stand outside the layers; the
-// federation client (outbound) is an infrastructure tool of its own.
 var layerOf = map[string]string{
 	"internal":                     "root",
 	"internal/crypto":              "platform",
@@ -128,7 +108,6 @@ func TestEachLayerImportsOnlyWhatIsBelowIt(t *testing.T) {
 	}
 }
 
-// layerFor is the layer of the longest folder in layerOf that holds path.
 func layerFor(path string) (string, bool) {
 	best, layer := "", ""
 	for dir, l := range layerOf {

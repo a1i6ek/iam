@@ -94,9 +94,6 @@ func TestOrganizationValidate(t *testing.T) {
 	}
 }
 
-// The row a fresh installation starts with has to pass the rules the panel
-// holds every later change to, or the settings page opens on something it
-// would refuse to save back.
 func TestDefaultOrganizationIsValid(t *testing.T) {
 	if err := DefaultOrganization().Validate(); err != nil {
 		t.Fatalf("DefaultOrganization() is not valid: %v", err)

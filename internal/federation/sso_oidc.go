@@ -36,8 +36,6 @@ type oidcDiscovery struct {
 	ResponseIssuer bool `json:"authorization_response_iss_parameter_supported"`
 }
 
-// ssoCache holds what identity providers publish about themselves, for an
-// hour, so a sign-in does not fetch their discovery document and keys again.
 type ssoCache struct {
 	mu        sync.Mutex
 	discovery map[string]cached[*oidcDiscovery]
@@ -63,11 +61,6 @@ func newSSOCache() *ssoCache {
 	}
 }
 
-// Discover reads an identity provider's discovery document. The issuer it
-// names must be the connection's issuer exactly, byte for byte (OpenID
-// Connect Discovery §4.3): a trailing slash is a different issuer, whose
-// tokens are not this connection's. Only the document's address drops one,
-// before the well-known path is added (§4).
 func (s *Service) Discover(ctx context.Context, issuer string) (*oidcDiscovery, error) {
 	s.ssoCache.mu.Lock()
 	if hit, ok := s.ssoCache.discovery[issuer]; ok && s.now().Sub(hit.fetched) < ssoCacheLifetime {
@@ -263,8 +256,6 @@ func (s *Service) upstreamAssertion(connection *model.SSOConnection, tokenEndpoi
 	})
 }
 
-// connectionKey is the connection's own signing key, with its thumbprint
-// as its kid, as JWKS publishes it.
 func (s *Service) connectionKey(connection *model.SSOConnection) (jose.Key, error) {
 	if len(connection.SPKey) == 0 {
 		return jose.Key{}, errors.New("the connection has no key of its own")
@@ -284,8 +275,6 @@ func (s *Service) connectionKey(connection *model.SSOConnection) (jose.Key, erro
 	return key, nil
 }
 
-// SSOJWKS is the public key a connection that signs its client assertions
-// publishes, for its provider to check them by.
 func (s *Service) SSOJWKS(ctx context.Context, slug string) (map[string]any, error) {
 	connection, err := s.ssoConnection(ctx, slug)
 	if err != nil {
@@ -319,8 +308,6 @@ func idTokenAMR(claims map[string]any) []string {
 	return amr
 }
 
-// emailVerified reads email_verified as a boolean or, as Cognito and others
-// send it, a string: "false" must not read as unsaid.
 func emailVerified(value any) (said, verified bool) {
 	switch v := value.(type) {
 	case bool:
@@ -332,10 +319,6 @@ func emailVerified(value any) (said, verified bool) {
 	}
 }
 
-// verifiedClaim is the email_verified that speaks for an address read from
-// the claim named from: OpenID Connect Core §5.1 makes it about the email
-// claim alone, so an address mapped from any other (upn,
-// preferred_username, …) has it unsaid.
 func verifiedClaim(claims map[string]any, from string) any {
 	if from != "email" {
 		return nil
@@ -343,10 +326,6 @@ func verifiedClaim(claims map[string]any, from string) any {
 	return claims["email_verified"]
 }
 
-// vouchedFor says whether a provider's email_verified proves the address:
-// true does, false never does, and an unsaid one only for a connection that
-// assumes so (model.SSOConnection.AssumeEmailVerified). A claim sent as
-// anything but a boolean or its string is not unsaid: it proves nothing.
 func vouchedFor(value any, assume bool) bool {
 	if value == nil {
 		return assume
@@ -357,8 +336,6 @@ func vouchedFor(value any, assume bool) bool {
 
 const idTokenLeeway = time.Minute
 
-// verifyIDToken checks an id_token is the provider's, for this client, in
-// time, and for this sign-in (OpenID Connect Core section 3.1.3.7).
 func (s *Service) verifyIDToken(
 	ctx context.Context,
 	connection *model.SSOConnection,
@@ -408,8 +385,6 @@ func (s *Service) verifyPublished(ctx context.Context, jwksURI, token string, cl
 	return s.ssoCache.keys.Verify(ctx, s.social, s.now, jwksURI, token, claims)
 }
 
-// providerKeys is the key set published at jwksURI, from the cache while it
-// is fresh; refresh fetches it again at most once a keyRefetchEvery.
 func (s *Service) providerKeys(ctx context.Context, jwksURI string, refresh bool) ([]jose.Key, error) {
 	return s.ssoCache.keys.Keys(ctx, s.social, s.now, jwksURI, refresh)
 }
@@ -462,7 +437,6 @@ func claimFirst(claims map[string]any, names []string) string {
 	return value
 }
 
-// claimFirstNamed is claimFirst with the name of the claim it came from.
 func claimFirstNamed(claims map[string]any, names []string) (value, name string) {
 	for _, name := range names {
 		if value := claimString(claims, name); value != "" {

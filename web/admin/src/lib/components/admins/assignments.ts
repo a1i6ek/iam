@@ -1,10 +1,7 @@
 import type { AdminAssignment, AdminAssignmentInput } from '#lib/api/index.js';
 
-/** A role held for the whole panel rather than one application. */
 export const PANEL = 'panel';
 
-/** One role row in the administrator dialog: a role, and where it is held. `key` keeps rows
-    apart while the role is still being chosen. */
 export type Row = { key: number; role: string; scope: string };
 
 export function rowsFrom(assignments: AdminAssignment[], next: () => number): Row[] {
@@ -22,8 +19,6 @@ export function assignmentsOf(rows: Row[]): AdminAssignmentInput[] {
 	}));
 }
 
-/** Changes a row's role. super_admin is only ever held for the whole panel, so choosing it moves
-    the row there. */
 export function withRole(rows: Row[], key: number, role: string, superRole?: string): Row[] {
 	return rows.map((row) =>
 		row.key === key ? { ...row, role, scope: role === superRole ? PANEL : row.scope } : row

@@ -12,7 +12,6 @@
 	const queryClient = useQueryClient();
 
 	const rules = createQuery(() => apiExchangeRulesOptions(api.id));
-	// The introspection list is every application the administrator can see.
 	const applications = createQuery(() => apiIntrospectorsOptions(api.id));
 
 	const save = createMutation(() => ({

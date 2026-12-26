@@ -5,7 +5,6 @@
 	type Props = {
 		proofs: SSODomainProof[];
 		canWrite: boolean;
-		/** The domain being checked now, if any. */
 		checking?: string;
 		oncheck: (domain: string) => void;
 	};

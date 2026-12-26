@@ -1,23 +1,16 @@
 import type { JsonWebKey as Jwk, JsonWebKeySet } from '#lib/api/index.js';
 
-/** Where a private_key_jwt client's public keys come from, read from what was pasted. */
 export type KeySource =
 	| { kind: 'none' }
 	| { kind: 'jwks'; jwks: JsonWebKeySet }
 	| { kind: 'jwks_uri'; uri: string }
 	| { kind: 'problem'; problem: string };
 
-/** The algorithms the server verifies a client assertion with. */
 const ACCEPTED = ['ES256', 'PS256', 'RS256'];
 
 const PRIVATE_KEY =
 	'That is a private key. Paste only the public half: the private key stays with the application.';
 
-/**
- * Reads a public key in any form an administrator is likely to have: a PEM public key, a JWK, a
- * JWK Set, or the https address the application publishes its keys at. A private key is refused,
- * so it is never sent.
- */
 export async function readPublicKey(text: string): Promise<KeySource> {
 	const trimmed = text.trim();
 	if (trimmed === '') return { kind: 'none' };
@@ -43,7 +36,6 @@ export async function readPublicKey(text: string): Promise<KeySource> {
 	return fromKeys(keys);
 }
 
-/** One line on each key: what it is and its id. */
 export function describeKeys(jwks: JsonWebKeySet): string {
 	return jwks.keys
 		.map((key) => `${key.alg ?? key.kty}${key.kid ? ` · ${shortKid(key.kid)}` : ''}`)
@@ -92,7 +84,7 @@ async function fromPem(pem: string): Promise<KeySource> {
 			const { kty, crv, x, y, n, e } = await crypto.subtle.exportKey('jwk', imported);
 			return fromKeys([{ kty: kty!, crv, x, y, n, e, alg } as Jwk]);
 		} catch {
-			// Not this kind of key: the next.
+			// Not this kind of key: try the next.
 		}
 	}
 	return problem('Use an EC P-256 or RSA public key.');
@@ -104,7 +96,6 @@ function defaultAlg(key: Jwk): string | undefined {
 	return undefined;
 }
 
-/** The key's RFC 7638 thumbprint, as its id when it came with none. */
 async function thumbprint(key: Jwk): Promise<string> {
 	const members =
 		key.kty === 'EC'
@@ -128,8 +119,6 @@ function problem(text: string): KeySource {
 	return { kind: 'problem', problem: text };
 }
 
-/** A key the application signs with, made here: the private half for the application, which
-    leaves only as a file to save, and the public half to register. */
 export type GeneratedKey = {
 	kid: string;
 	publicKey: Jwk;
@@ -154,8 +143,6 @@ export async function generateKey(): Promise<GeneratedKey> {
 	};
 }
 
-/** The file the application keeps: its private key, and what it sends it to. A new application
-    has no client ID or issuer yet; the Connect tab gives both once it is made. */
 export function keyFile(key: GeneratedKey, clientId: string, issuer: string) {
 	const base = issuer.replace(/\/+$/, '');
 	return {

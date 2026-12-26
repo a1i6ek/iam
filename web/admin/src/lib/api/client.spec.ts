@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { api, ApiError } from './client';
 
-/** A fetch that answers every call with `status` and `body`, as the API or something in front of it would. */
 function answer(status: number, body: string): typeof globalThis.fetch {
 	return () =>
 		Promise.resolve(

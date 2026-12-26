@@ -18,8 +18,6 @@ import (
 
 const SessionLifetime = 12 * time.Hour
 
-// ErrInvalidCredentials covers an unknown user, a wrong password and a disabled
-// account alike, so usernames cannot be probed.
 var ErrInvalidCredentials = errors.New("invalid credentials")
 
 var ErrNoSession = errors.New("no active session")
@@ -43,10 +41,8 @@ type Service struct {
 	sealer *jose.Sealer
 	log    *slog.Logger
 
-	issuer string
-	// webauthn is the panel's passkey relying party.
+	issuer   string
 	webauthn *webauthn.WebAuthn
-	// breached says a new password is known from a breach.
 	breached func(ctx context.Context, password string) bool
 
 	// now is the clock every lifetime, wait and expiry is measured by, so
@@ -58,8 +54,6 @@ func New(st *store.Store, sealer *jose.Sealer, log *slog.Logger, issuer string, 
 	return &Service{store: st, sealer: sealer, log: log, issuer: issuer, webauthn: passkeys, now: time.Now}
 }
 
-// MFARequired reports whether every administrator must use a second factor.
-// When the setting cannot be read the answer is yes.
 func (s *Service) MFARequired(ctx context.Context) bool {
 	security, err := s.store.AdminSettings(ctx)
 	if err != nil {

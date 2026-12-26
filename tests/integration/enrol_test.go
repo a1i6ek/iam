@@ -14,33 +14,25 @@ import (
 	"github.com/a1i6ek/iam/internal/mail"
 )
 
-// Setting up a second factor while signing in to an application whose flow
-// requires one, and the notice every new factor sends.
-
 const noticeSubject = "Two-step verification was turned on"
 
-// enrolOffer is what the second-factor page is told.
 type enrolOffer struct {
 	SecondFactor struct {
-		Enrol   bool     `json:"enrol"`
-		StepUp  bool     `json:"step_up"`
-		Methods []string `json:"methods"`
-		// Application is named when no sign-in request does: a device.
+		Enrol       bool     `json:"enrol"`
+		StepUp      bool     `json:"step_up"`
+		Methods     []string `json:"methods"`
 		Application *struct {
 			Name string `json:"name"`
 		} `json:"application"`
 	} `json:"second_factor"`
 }
 
-// enrolled is the answer to setting a factor up while signing in.
 type enrolled struct {
 	RedirectTo    string   `json:"redirect_to"`
 	RecoveryCodes []string `json:"recovery_codes"`
 	Code          string   `json:"code"`
 }
 
-// accountWith is account with headers of its own, returning the response's
-// headers too.
 func (b *browser) accountWith(method, path string, body any, header http.Header, out any) (int, http.Header) {
 	b.t.Helper()
 
@@ -51,8 +43,6 @@ func (b *browser) accountWith(method, path string, body any, header http.Header,
 	return status, headers
 }
 
-// signInAs signs b in with a password, for the sign-in under way named by
-// request ("" for none), and decodes the answer.
 func (b *browser) signInAs(email, password, request string, out any) int {
 	b.t.Helper()
 	return b.account(http.MethodPost, "/login", map[string]any{
@@ -60,7 +50,6 @@ func (b *browser) signInAs(email, password, request string, out any) int {
 	}, out)
 }
 
-// makeUser makes an active account with a password.
 func (f *oauthFixture) makeUser(email, password string, verified bool) {
 	f.s.t.Helper()
 	f.super.must(http.StatusCreated, http.MethodPost, "/users", map[string]any{
@@ -69,7 +58,6 @@ func (f *oauthFixture) makeUser(email, password string, verified bool) {
 	}, nil)
 }
 
-// notices are the two-step notices sent to an address so far.
 func (m *mailbox) notices(to string) []mail.Message {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -83,7 +71,6 @@ func (m *mailbox) notices(to string) []mail.Message {
 	return found
 }
 
-// waitNotices waits briefly for the nth two-step notice to an address.
 func (m *mailbox) waitNotices(t *testing.T, to string, n int) []mail.Message {
 	t.Helper()
 
@@ -97,8 +84,6 @@ func (m *mailbox) waitNotices(t *testing.T, to string, n int) []mail.Message {
 	return nil
 }
 
-// persistent reports whether the response kept the user's session cookie past
-// the browser's closing, and whether it set one at all.
 func persistent(header http.Header) (kept, set bool) {
 	for _, cookie := range (&http.Response{Header: header}).Cookies() {
 		if cookie.Name == session.UserCookie && cookie.Value != "" {
@@ -108,10 +93,6 @@ func persistent(header http.Header) (kept, set bool) {
 	return false, false
 }
 
-// A person without a second factor, signing in to an application that
-// requires one, sets one up on the second-factor page: named by the waiting
-// sign-in's cookie alone, never by an application's token, and finished once.
-// The factor answers the sign-in, and the account is told by email.
 func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 	t.Parallel()
 
@@ -119,7 +100,6 @@ func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 	f.withSteps("identifier", "password", "social", "totp")
 	vault := f.requiringApp(t)
 
-	// The shop's access token, which setup has to refuse.
 	verifier, challenge := pkce(t)
 	shop := f.exchange(f.signIn(f.s.browser(), challenge).Query().Get("code"), verifier)
 
@@ -159,7 +139,6 @@ func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 		t.Errorf("setup without the cookie = %d %s, want second_factor_expired", status, problem.Code)
 	}
 
-	// Nothing to answer yet: the account has no factor a code could be from.
 	if _, code := answerSecondFactor(b, map[string]any{"code": "123456"}); code != "second_factor_invalid" {
 		t.Errorf("a code before any factor = %s, want second_factor_invalid", code)
 	}
@@ -220,7 +199,6 @@ func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 		t.Errorf("the notice says %q, want the address and an authenticator app", notice.Body)
 	}
 
-	// The next sign-in asks for that factor, and offers nothing to set up.
 	again := f.s.browser()
 	_, challenge = pkce(t)
 	again.signInAs(adaEmail, adaPassword, page(t, again.visit(vault.authorizeURL(challenge, nil)), "/login"), nil)
@@ -228,8 +206,6 @@ func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 	if offer.SecondFactor.Enrol {
 		t.Error("a sign-in by an account with a factor offered to set another up")
 	}
-	// Nor a passkey beside it: one added here would answer the very sign-in
-	// that was to ask for the factor the account has.
 	for _, path := range []string{"/login/second-factor/authenticator", "/login/second-factor/passkeys"} {
 		if status := again.account(http.MethodPost, path, nil, fresh(&problem)); problem.Code != "two_step_not_offered" {
 			t.Errorf("POST %s by an account that has a factor = %d %s, want two_step_not_offered", path, status, problem.Code)
@@ -237,7 +213,6 @@ func TestLiveARequiredSecondFactorIsSetUpWhileSigningIn(t *testing.T) {
 	}
 }
 
-// A passkey set up while signing in answers the sign-in as well.
 func TestLiveAPasskeyCanBeSetUpWhileSigningIn(t *testing.T) {
 	t.Parallel()
 
@@ -264,7 +239,6 @@ func TestLiveAPasskeyCanBeSetUpWhileSigningIn(t *testing.T) {
 	}
 	back, _ := url.Parse(done.RedirectTo)
 	tokens := vault.exchange(codeBack(t, back, vaultRedirect), verifier)
-	// The key was made verifying its user, as every passkey is.
 	if got, want := amrOf(t, tokens), []string{"pwd", "hwk", "user", "mfa"}; !slices.Equal(got, want) {
 		t.Errorf("a password and a passkey set up while signing in: amr = %v, want %v", got, want)
 	}
@@ -275,10 +249,6 @@ func TestLiveAPasskeyCanBeSetUpWhileSigningIn(t *testing.T) {
 	}
 }
 
-// A signed-in person without a factor sets one up in the session they have,
-// for an application that requires one: only from the browser holding that
-// session. The session keeps its id under a new cookie, kept as long as the
-// old one was.
 func TestLiveASignedInPersonSetsUpAFactorInTheirSession(t *testing.T) {
 	t.Parallel()
 
@@ -362,9 +332,6 @@ func TestLiveASignedInPersonSetsUpAFactorInTheirSession(t *testing.T) {
 	}
 }
 
-// A step-up from a session kept past the browser's closing keeps its new
-// cookie as long; one made while the flow ended sessions with the browser,
-// for the browser's lifetime, whatever the flow says by then.
 func TestLiveAStepUpKeepsStaySignedIn(t *testing.T) {
 	t.Parallel()
 
@@ -400,8 +367,6 @@ func TestLiveAStepUpKeepsStaySignedIn(t *testing.T) {
 	}
 }
 
-// Setting a factor up while signing in needs a proved address: without one
-// the verification email goes first, and nothing waits to be set up.
 func TestLiveSettingUpAFactorNeedsAProvedAddress(t *testing.T) {
 	t.Parallel()
 
@@ -432,9 +397,6 @@ func TestLiveSettingUpAFactorNeedsAProvedAddress(t *testing.T) {
 		t.Errorf("setup at an unproved address = %d %s, want second_factor_expired", status, problem.Code)
 	}
 
-	// Signed in already, through a flow that lets the address in: the
-	// requiring application sends the browser to sign in again, which sends
-	// the email, rather than to set a factor up.
 	signedIn := f.s.browser()
 	if status := signedIn.signInAs(email, adaPassword, "", nil); status != http.StatusOK {
 		t.Fatalf("signing in to the account page = %d", status)
@@ -445,7 +407,6 @@ func TestLiveSettingUpAFactorNeedsAProvedAddress(t *testing.T) {
 	}
 }
 
-// Every factor confirmed on the account page tells the account, too.
 func TestLiveEveryNewFactorIsMailedToTheAccount(t *testing.T) {
 	t.Parallel()
 
@@ -463,8 +424,6 @@ func TestLiveEveryNewFactorIsMailedToTheAccount(t *testing.T) {
 		t.Errorf("the first notice says %q, want an authenticator app", first[0].Body)
 	}
 
-	// A second factor while one is on has to be confirmed with the password
-	// and its own ceremony, and is told of as well.
 	addPasskey(t, owner)
 	both := f.s.mail.waitNotices(t, adaEmail, 2)
 	if !strings.Contains(both[1].Body, "a passkey") {
@@ -472,8 +431,6 @@ func TestLiveEveryNewFactorIsMailedToTheAccount(t *testing.T) {
 	}
 }
 
-// Setting up while signing in is only for a flow that requires a factor: a
-// flow that only offers one leaves it to the account page.
 func TestLiveSetupWhileSigningInOnlyWhereAFactorIsRequired(t *testing.T) {
 	t.Parallel()
 
@@ -490,8 +447,6 @@ func TestLiveSetupWhileSigningInOnlyWhereAFactorIsRequired(t *testing.T) {
 		t.Errorf("setup with no waiting sign-in = %d %s, want second_factor_expired", status, problem.Code)
 	}
 
-	// A sign-in held for an existing factor, through the optional flow, has
-	// nothing to set up.
 	addAuthenticator(t, b)
 	held := f.s.browser()
 	held.signInAs(adaEmail, adaPassword, page(t, held.visit(f.authorizeURL(challenge, nil)), "/login"), nil)
@@ -499,8 +454,6 @@ func TestLiveSetupWhileSigningInOnlyWhereAFactorIsRequired(t *testing.T) {
 		t.Errorf("setup in a sign-in through a flow that only offers a factor = %d %s, want two_step_not_offered", status, problem.Code)
 	}
 
-	// Still not once the factor it waits for is removed meanwhile: that flow
-	// requires none, so its sign-in sets none up.
 	var twoStep struct {
 		TwoStep struct {
 			Authenticator struct {
@@ -517,9 +470,6 @@ func TestLiveSetupWhileSigningInOnlyWhereAFactorIsRequired(t *testing.T) {
 	}
 }
 
-// A sign-in waiting for a factor to be set up sets none up once its address
-// is no longer proved (the email goes out again), nor while it holds a
-// single sign-on identity to link, which waits for a factor the account had.
 func TestLiveSetupWhileSigningInRefusesWhatItCannotTrust(t *testing.T) {
 	t.Parallel()
 
@@ -579,8 +529,6 @@ func TestLiveSetupWhileSigningInRefusesWhatItCannotTrust(t *testing.T) {
 	}
 }
 
-// The account page offers two-step verification wherever a flow in use has
-// its step: the default flow, or another while it is on.
 func TestLiveTwoStepIsOfferedWhereAFlowInUseHasIt(t *testing.T) {
 	t.Parallel()
 
@@ -620,7 +568,6 @@ func TestLiveTwoStepIsOfferedWhereAFlowInUseHasIt(t *testing.T) {
 	}
 }
 
-// count is how many rows a table holds.
 func (s *liveServer) count(t *testing.T, table string) int64 {
 	t.Helper()
 	var n int64
@@ -630,8 +577,6 @@ func (s *liveServer) count(t *testing.T, table string) int64 {
 	return n
 }
 
-// fresh empties a problem before an answer is decoded into it, so a call
-// that succeeds cannot leave the last refusal's code in place.
 func fresh(problem *problemBody) *problemBody {
 	*problem = problemBody{}
 	return problem

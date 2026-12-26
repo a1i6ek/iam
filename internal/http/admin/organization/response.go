@@ -6,8 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// organizationResponse is built by hand to keep row bookkeeping out of a
-// settings record.
 type organizationResponse struct {
 	Name string `json:"name"`
 	Slug string `json:"slug"`

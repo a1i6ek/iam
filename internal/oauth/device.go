@@ -28,21 +28,12 @@ const (
 	ErrExpiredToken         = "expired_token"
 )
 
-// ErrDeviceCodeInvalid is a user code that names no device waiting: mistyped,
-// expired or already answered. One answer for all, so it says nothing about
-// which codes exist.
 var ErrDeviceCodeInvalid = authreq.NewProblem("device_code_invalid")
 
-// ErrAgreementsRequired refuses allowing a device for an application whose
-// flow asks for the organization's terms while the person has not accepted
-// them: the device page asks, as authorize's Agreements page does.
 var ErrAgreementsRequired = authreq.NewProblem("agreements_required")
 
-// ErrDeviceRefused is a device the person allowed but cannot use: the
-// application's rules give their account no token. The device is refused.
 var ErrDeviceRefused = authreq.NewProblem("device_refused")
 
-// DeviceStart is the answer to a device asking to sign someone in.
 type DeviceStart struct {
 	DeviceCode              string `json:"device_code"`
 	UserCode                string `json:"user_code"`
@@ -52,7 +43,6 @@ type DeviceStart struct {
 	Interval                int    `json:"interval"`
 }
 
-// StartDevice begins a device's sign-in.
 func (s *Service) StartDevice(ctx context.Context, client ClientAuth, scope, audience string, from Caller) (*DeviceStart, error) {
 	app, err := s.authenticate(ctx, client)
 	if err != nil {
@@ -81,7 +71,6 @@ func (s *Service) StartDevice(ctx context.Context, client ClientAuth, scope, aud
 		return nil, err
 	}
 
-	// A code already waiting is drawn again; with this many, rarely more than once.
 	for range 5 {
 		userCode, err := model.NewUserCode()
 		if err != nil {
@@ -122,7 +111,6 @@ func (s *Service) StartDevice(ctx context.Context, client ClientAuth, scope, aud
 	return nil, errors.New("oidc: no free user code after five tries")
 }
 
-// deviceToken is the device asking whether the person has answered yet.
 func (s *Service) deviceToken(ctx context.Context, app *model.Application, p TokenParams) (*TokenResponse, error) {
 	if p.DeviceCode == "" {
 		return nil, authreq.OAuthError(authreq.ErrInvalidRequest, "device_code is required")
@@ -213,9 +201,6 @@ func (s *Service) deviceToken(ctx context.Context, app *model.Application, p Tok
 	return response, nil
 }
 
-// DevicePage is what the person sees before allowing a device: the
-// application, what it asks for, where the device asked from, and whether
-// allowing it also accepts the organization's terms.
 type DevicePage struct {
 	ConsentPage
 	Agreements    bool         `json:"agreements"`
@@ -230,7 +215,6 @@ type DeviceOrigin struct {
 	At        time.Time `json:"at"`
 }
 
-// DeviceFor is what the person sees before allowing a device.
 func (s *Service) DeviceFor(ctx context.Context, userCode string, session *signin.Session) (*DevicePage, error) {
 	if !session.InBrowser() {
 		return nil, authreq.ErrBrowserRequired
@@ -262,11 +246,6 @@ func (s *Service) DeviceFor(ctx context.Context, userCode string, session *signi
 	}, nil
 }
 
-// AnswerDevice allows or refuses a device for the signed-in person. Allowing
-// it is checked as a sign-in would be, so a user who could not get a token is
-// refused here rather than by the device's next ask. acceptTerms is the
-// person accepting the organization's terms with it, which a flow with the
-// Agreements step asks for while they have not.
 func (s *Service) AnswerDevice(ctx context.Context, userCode string, session *signin.Session, allow, acceptTerms bool, client authreq.Client) error {
 	if !session.InBrowser() {
 		return authreq.ErrBrowserRequired
@@ -317,9 +296,6 @@ func (s *Service) AnswerDevice(ctx context.Context, userCode string, session *si
 	return nil
 }
 
-// deviceAgreements holds allowing a device to the Agreements step of its
-// application's flow, as finish holds a code to it: refused until the terms
-// are accepted, and accepted here when the person said so.
 func (s *Service) deviceAgreements(ctx context.Context, app *model.Application, session *signin.Session, accept bool, client authreq.Client) error {
 	flow, err := s.store.EffectiveLoginFlow(ctx, app)
 	if err != nil {
@@ -361,13 +337,8 @@ func (s *Service) userCodeHash(code string) string {
 	return hex.EncodeToString(s.sealer.Tag(userCodePurpose, []byte(model.NormalizeUserCode(code))))
 }
 
-// ErrStepUpRequired asks a signed-in person to pass a second factor in their
-// session (or set one up) before allowing a device for an application whose
-// flow requires one: POST /api/v1/auth/step-up starts it.
 var ErrStepUpRequired = authreq.NewProblem("step_up_required")
 
-// sessionMeetsFlowOf says whether the session meets the application's flow,
-// as authorize asks it: ErrSignInAgain or ErrStepUpRequired when it does not.
 func (s *Service) sessionMeetsFlowOf(ctx context.Context, app *model.Application, session *signin.Session) error {
 	flow, err := s.store.EffectiveLoginFlow(ctx, app)
 	if err != nil {
@@ -407,7 +378,6 @@ func (s *Service) StepUpForDevice(ctx context.Context, userCode string, session 
 		return "", err
 	}
 
-	// Setting a factor up needs a proved address: the email goes first.
 	has, err := s.store.HasUserFactor(ctx, session.User.ID)
 	if err != nil {
 		return "", err

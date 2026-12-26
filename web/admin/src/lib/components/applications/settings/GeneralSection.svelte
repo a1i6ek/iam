@@ -28,7 +28,6 @@
 		placeholder="What the application is, for other administrators"
 	/>
 
-	<!-- Shown to a person on the consent page; a machine client has none. -->
 	{#if !form.machine}
 		<FieldGrid>
 			<Input

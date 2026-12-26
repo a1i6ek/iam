@@ -1,11 +1,6 @@
 import type { IconName } from '#lib/components/ui/index.js';
 import type { ActivityEvent } from '#lib/api/index.js';
 
-/**
- * The activity log's actions ("<resource>.<event>", from audit.Record) as a sentence, icon and
- * tone, shared by every list of activity. Unlisted actions show their raw name.
- */
-
 export type Category = 'access' | 'users' | 'roles' | 'applications' | 'apis' | 'admins' | 'other';
 
 export type Tone = 'neutral' | 'success' | 'danger' | 'warning';
@@ -1037,7 +1032,6 @@ export const refusedActions = [
 	'user.login_blocked'
 ];
 
-/** An action's label, tone and icon, for a list of one subject's events. */
 export function actionLabel(action: string): { label: string; tone: Tone; icon: IconName } {
 	const known = actions[action];
 	return {

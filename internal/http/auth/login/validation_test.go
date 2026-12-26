@@ -18,8 +18,6 @@ func TestRegisterRequestRules(t *testing.T) {
 		t.Errorf("Email = %q, want it trimmed and lower cased", req.Email)
 	}
 
-	// On the account's own sign-in page there is no application sign-in to
-	// name; the default login flow decides there.
 	alone := good()
 	alone.Request = ""
 	if err := alone.validate(); err != nil {

@@ -26,8 +26,6 @@ func (s *Store) MailSettings(ctx context.Context) (*model.MailSettings, error) {
 	return &settings, nil
 }
 
-// SeedMailSettings makes the mail settings what configuration says, while no
-// administrator has saved them (seedSettings).
 func (s *Store) SeedMailSettings(ctx context.Context, build func(*model.MailSettings) error) (bool, error) {
 	return seedSettings(ctx, s, model.DefaultMailSettings, build)
 }

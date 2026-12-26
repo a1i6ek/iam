@@ -4,9 +4,6 @@
 	const t = useTranslator();
 </script>
 
-<!-- No application holds the person's sign-in: three app tiles fanned out
-     over a soft circle, a link badge among them, then what would fill the
-     page. Drawn with the palette alone, so it follows the theme. -->
 <section class="empty" aria-labelledby="apps-empty">
 	<div class="art" aria-hidden="true">
 		<span class="halo"></span>
@@ -96,7 +93,6 @@
 		font-size: var(--icon-lg);
 	}
 
-	/* A little play when pointed at: the tiles fan wider. */
 	.empty:hover .left {
 		transform: translateX(-3rem) rotate(-20deg);
 	}

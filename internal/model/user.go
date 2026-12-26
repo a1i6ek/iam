@@ -55,7 +55,6 @@ type User struct {
 	// and store.KeepUser; SaveUser omits it.
 	DeleteAfter *time.Time `gorm:"index:idx_users_delete_after,where:delete_after IS NOT NULL" json:"delete_after"`
 
-	// LastLoginAt is when the user last signed in to an application.
 	LastLoginAt *time.Time `json:"last_login_at"`
 
 	// AgreementsAcceptedAt is when the user last accepted the organization's
@@ -73,8 +72,6 @@ func (User) TableName() string {
 	return "users"
 }
 
-// NormalizeEmail trims and lower-cases an address, so the unique index on
-// users.email both finds users and stops "Ada@x" duplicating "ada@x".
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
@@ -84,9 +81,6 @@ func (u *User) BeforeSave(*gorm.DB) error {
 	return nil
 }
 
-// Identifier is what the account is known by in the activity log and on
-// the panel: its address, its number when it has none, or its @username
-// when it has neither.
 func (u User) Identifier() string {
 	switch {
 	case u.Email != "":
@@ -100,18 +94,10 @@ func (u User) Identifier() string {
 	}
 }
 
-// SignsInOnlyThroughProviders says the account has neither an address nor a
-// number: it was made by a social provider that proved neither, and its
-// connections to providers are its only ways in.
 func (u User) SignsInOnlyThroughProviders() bool {
 	return u.Email == "" && u.Phone == ""
 }
 
-// ContactProved says the account's way in has been proved by its owner: its
-// address when it has one, otherwise its number. An account with neither
-// has nothing anybody else could have typed for it: the provider it signs in
-// through proves who it is each time. A login flow that requires a verified
-// address is met only then.
 func (u User) ContactProved() bool {
 	switch {
 	case u.Email != "":
@@ -140,14 +126,10 @@ func (u *User) SetPassword(password string) error {
 	return nil
 }
 
-// CanSignIn says whether the user may sign in, and whether anything issued
-// to them still speaks for them. Check this, never IsActive or IsBlocked
-// alone.
 func (u User) CanSignIn() bool {
 	return u.Refusal() == ""
 }
 
-// Refusal is why the user may not sign in, for the activity log, or "".
 func (u User) Refusal() string {
 	switch {
 	case u.IsBlocked:
@@ -172,6 +154,4 @@ func (u User) FullName() string {
 	}
 }
 
-// AccountDeletionWait is how long an account its person asked to delete
-// waits, still working and theirs to keep, before it is deleted.
 const AccountDeletionWait = 7 * 24 * time.Hour

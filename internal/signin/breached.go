@@ -12,20 +12,10 @@ import (
 	"github.com/a1i6ek/iam/internal/authreq"
 )
 
-// A new password may be checked against the passwords known from breaches,
-// with the Pwned Passwords range API: only the first five hex characters of
-// its SHA-1 leave the server (k-anonymity), and the answer lists every
-// suffix sharing them. It is off unless IAM_PWNED_PASSWORDS_URL names the
-// API, and an API that does not answer in time lets the password through:
-// the check is advice, never a way to stop people setting one.
-
 const breachTimeout = 2 * time.Second
 
-// ErrPasswordBreached is a new password found among breached ones.
 var ErrPasswordBreached = authreq.NewProblem("password_breached")
 
-// PasswordBreached says whether a password is known from a breach; false
-// when the check is off or the API does not answer.
 func (s *Service) PasswordBreached(ctx context.Context, password string) bool {
 	if s.pwnedURL == "" {
 		return false
@@ -42,7 +32,6 @@ func (s *Service) PasswordBreached(ctx context.Context, password string) bool {
 	if err != nil {
 		return false
 	}
-	// The API pads its answers so their size says nothing about the prefix.
 	request.Header.Set("Add-Padding", "true")
 
 	response, err := s.breachClient.Do(request)
@@ -71,8 +60,6 @@ func (s *Service) PasswordBreached(ctx context.Context, password string) bool {
 	return false
 }
 
-// refuseBreached is ErrPasswordBreached when a password a person is choosing
-// is known from a breach.
 func (s *Service) refuseBreached(ctx context.Context, password string) error {
 	if s.PasswordBreached(ctx, password) {
 		return ErrPasswordBreached

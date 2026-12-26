@@ -16,9 +16,7 @@
 		roles: AdminRole[];
 		applications: Application[];
 		catalog: AdminPermission[];
-		/** Editing yourself: super_admin for the whole panel cannot be taken away. */
 		isSelf: boolean;
-		/** A fresh key for a new row. */
 		nextKey: () => number;
 	};
 
@@ -61,8 +59,6 @@
 			.filter((it) => rows.some((row) => row.scope === it.app.id))
 	);
 
-	/** What a role held for one application grants that only counts for the whole panel, worth
-	    pointing out: it will not apply. */
 	function unscoped(row: Row): string[] {
 		if (row.scope === PANEL) return [];
 

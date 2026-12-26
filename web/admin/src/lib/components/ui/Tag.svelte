@@ -9,7 +9,6 @@
 		strong?: boolean;
 		mono?: boolean;
 		title?: string;
-		/** A tag that can be taken away carries its own small remove button. */
 		onremove?: () => void;
 		removeLabel?: string;
 		children: Snippet;
@@ -45,8 +44,6 @@
 	{/if}
 </span>
 
-<!-- A tag, as the Atlassian Design System's: a small label on the neutral
-     fill, or a tone's subtle fill; .dot puts the tone in a dot instead. -->
 <style>
 	.label {
 		display: inline-flex;

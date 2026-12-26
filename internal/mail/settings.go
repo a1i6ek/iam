@@ -19,9 +19,6 @@ type Opener interface {
 	OpenFor(where jose.Context, sealed []byte) ([]byte, error)
 }
 
-// FromStore reads the settings for each message: the Mail page's, and the
-// organisation's name and logo to head it, the logo addressed under
-// signInURL. The organisation is a cached read.
 func FromStore(st Store, opener Opener, signInURL string) Source {
 	return func(ctx context.Context) (Settings, error) {
 		stored, err := st.MailSettings(ctx)
@@ -41,7 +38,6 @@ func FromStore(st Store, opener Opener, signInURL string) Source {
 		settings := Of(*stored, password)
 		if organization, err := st.Organization(ctx); err == nil {
 			settings.Brand = BrandOf(organization, signInURL)
-			// No name of its own: mail is from the organisation.
 			if settings.FromName == "" {
 				settings.FromName = organization.Name
 			}

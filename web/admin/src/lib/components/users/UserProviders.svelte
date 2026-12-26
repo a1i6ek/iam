@@ -17,7 +17,6 @@
 	type Props = {
 		user: UserRecord;
 		editable: boolean;
-		/** Called with what is left once one is disconnected. */
 		ondisconnected: (user: UserRecord) => void;
 	};
 

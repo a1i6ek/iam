@@ -10,12 +10,8 @@ import (
 
 const sweepInterval = time.Hour
 
-// sweepBatch keeps each DELETE small so its locks never hold sign-ins up for
-// long.
 const sweepBatch = 5000
 
-// expiring are the records that end at `expires_at`. A refresh token shares its
-// family's expiry, so reuse detection never loses a token it would have caught.
 var expiring = []any{
 	&model.LogoutDelivery{},
 	&model.AuthorizationRequest{},
@@ -52,7 +48,6 @@ func (s *Store) Sweep(ctx context.Context, now, auditBefore time.Time) (int64, e
 		}
 	}
 
-	// Accounts whose people asked to delete them, once their week is over.
 	n, err := s.DeleteDueUsers(ctx, now)
 	removed += n
 	if err != nil {
@@ -94,9 +89,6 @@ func (s *Store) deleteInBatches(ctx context.Context, table any, where string, ar
 	}
 }
 
-// KeepSwept sweeps at startup and every sweepInterval until ctx ends, keeping
-// the log for `retention` (zero keeps all). Concurrent sweeps on several
-// servers are harmless.
 func (s *Store) KeepSwept(ctx context.Context, retention time.Duration, log *slog.Logger) {
 	sweep := func() {
 		now := time.Now()

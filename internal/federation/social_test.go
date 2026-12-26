@@ -13,9 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// unsignedIDToken is a JWT with these claims and nothing else worth reading,
-// as a provider that publishes no keys is trusted to send: a header and a
-// payload are all it takes.
 func unsignedIDToken(t *testing.T, claims map[string]any) string {
 	t.Helper()
 
@@ -39,11 +36,6 @@ func signedIDToken(t *testing.T, key jose.Key, claims map[string]any) string {
 	return token
 }
 
-// A provider that publishes its keys has its id_tokens' signatures checked
-// against them, so a token from anyone else is refused even when it comes
-// back through the token endpoint. A key the provider has rotated in since
-// the keys were fetched makes them be fetched again, once; a key already
-// held does not.
 func TestIDTokenClaimsChecksThePublishedSignature(t *testing.T) {
 	now := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 	const nonce = "this-sign-in"
@@ -91,11 +83,6 @@ func TestIDTokenClaimsChecksThePublishedSignature(t *testing.T) {
 	}
 }
 
-// An id_token the identity is read out of is held to the client it was issued
-// for, to the issuer its kind is known to have, to the sign-in it was asked
-// for (its nonce), and to the clock. The token
-// endpoint answering over TLS says the answer came from the provider; it does
-// not say the token inside it is one of theirs.
 func TestIDTokenClaimsHoldsATokenToItsProvider(t *testing.T) {
 	now := time.Date(2026, 9, 20, 12, 0, 0, 0, time.UTC)
 	appleKey := signingKey(t, "apple-1")
@@ -208,9 +195,6 @@ func TestIDTokenClaimsHoldsATokenToItsProvider(t *testing.T) {
 	}
 }
 
-// After a provider sign-in the browser is sent to `next`, which arrives as a
-// query parameter anyone can write: it may only ever name a page of the
-// account app, never another site, by any of the spellings browsers accept.
 func TestAccountLandingStaysOnTheAccountApp(t *testing.T) {
 	s := &Service{signInURL: "https://id.example"}
 
@@ -241,8 +225,6 @@ func TestAccountLandingStaysOnTheAccountApp(t *testing.T) {
 	}
 }
 
-// What each kind of provider sends is read into who the person is, with an
-// address or a number trusted only where the provider proved it.
 func TestReadIdentityTrustsOnlyWhatTheProviderProved(t *testing.T) {
 	spec := func(kind model.SocialKind) model.SocialSpec {
 		found, ok := model.SocialSpecFor(kind)

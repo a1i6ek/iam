@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// mobileApp registers a mobile app with native sign-in on, an Android
-// package with a development build, and an iOS app ID.
 func mobileApp(t *testing.T, f *oauthFixture) (clientID, id string) {
 	t.Helper()
 
@@ -27,8 +25,6 @@ func mobileApp(t *testing.T, f *oauthFixture) (clientID, id string) {
 	return clientID, id
 }
 
-// The association files publish each app's builds, for passkeys and App
-// Links to the issuer, and nothing else.
 func TestLiveTheAssociationFilesPublishOnlyTheAppsBuilds(t *testing.T) {
 	t.Parallel()
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-	/** The organization's terms and privacy policy, as the pages that ask for them list them. */
 	type Props = { links: { label: string; href: string }[] };
 
 	let { links }: Props = $props();

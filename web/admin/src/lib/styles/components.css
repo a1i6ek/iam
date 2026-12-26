@@ -57,15 +57,6 @@
 	--palette-border: var(--ds-border-warning);
 }
 
-/* Controls: anything shaped like a button wears .control with data-size
-   (sm | md | lg), data-variant and data-palette. They are the Atlassian
-   Design System's buttons (@atlaskit/button, its new button):
-     solid            primary (or danger, warning) — the one main action
-     subtle, outline  default — transparent, a 1px border, subtle text
-     ghost            subtle — no border until pointed at; icon buttons
-     link, plain      the words alone
-   aria-pressed="true" or data-selected marks a selected one. */
-
 .control {
 	position: relative;
 	display: inline-flex;
@@ -101,8 +92,6 @@
 	cursor: progress;
 }
 
-/* ---------------------------------------------------------------- sizes */
-
 .control[data-size='sm'] {
 	height: var(--control-height-sm);
 	padding: 0 var(--ds-space-150);
@@ -120,7 +109,6 @@
 	padding: 0 var(--ds-space-200);
 }
 
-/* An icon button is a square control with no text. */
 .control[data-icon] {
 	padding: 0;
 }
@@ -136,8 +124,6 @@
 .control[data-icon][data-size='lg'] {
 	width: var(--control-height-lg);
 }
-
-/* ------------------------------------------------------------- variants */
 
 .control[data-variant='solid'] {
 	background: var(--palette-solid);
@@ -174,8 +160,6 @@
 	color: var(--palette-fg);
 }
 
-/* Plain is a control with no box at all: a link that happens to be a
-   button. */
 .control[data-variant='plain'] {
 	height: auto;
 	padding: 0;
@@ -189,7 +173,6 @@
 	color: var(--ds-text);
 }
 
-/* Link reads as a link: the words alone, underlined when pointed at. */
 .control[data-variant='link'] {
 	height: auto;
 	padding: 0;
@@ -207,12 +190,10 @@
 	color: var(--ds-link-pressed);
 }
 
-/* A block control spans its container: a form's own buttons. */
 .control[data-block] {
 	width: 100%;
 }
 
-/* Selected: a toggled tool, the chosen one of a set. */
 .control[aria-pressed='true'],
 .control[data-selected] {
 	border-color: var(--ds-border-selected);
@@ -230,8 +211,6 @@
 	background: var(--ds-background-selected-pressed);
 }
 
-/* Disabled, after everything else so no hover or press shows through:
-   solid ones on the disabled fill, the rest keep only a faint border. */
 .control:disabled,
 .control[aria-disabled='true'] {
 	border-color: transparent;
@@ -252,13 +231,6 @@
 	border-color: var(--ds-border-disabled);
 }
 
-/* -------------------------------------------------------------- loading */
-
-/* A control that is working keeps its colours and its width: it is busy, not
-   unavailable. The label stays where it is, unseen, and the spinner sits
-   over it, so nothing moves when the work starts or ends. Placed after the
-   disabled rules, which a loading control (also disabled) would otherwise
-   wear. */
 .control-content {
 	display: inline-flex;
 	align-items: center;
@@ -310,9 +282,6 @@
 	color: var(--ds-link);
 }
 
-/* The spinner: a faint ring in the text's colour with an arc running round
-   it, the arc growing and shrinking as it turns, as the Atlassian Design
-   System's spinner does. */
 .spinner {
 	display: inline-flex;
 	flex-shrink: 0;
@@ -386,9 +355,6 @@
 	}
 }
 
-/* A form on its way to the server: its fields stay as they are but take no
-   more changes, dimmed a little, until the answer comes (forms.ts). The
-   read-only they are held with (data-held) is not drawn as read-only. */
 form[aria-busy='true']
 	:is(.field-root, .field-box, [data-scope='switch'], [data-scope='checkbox']) {
 	opacity: 0.72;
@@ -396,8 +362,6 @@ form[aria-busy='true']
 	transition: opacity var(--speed) ease;
 }
 
-/* The shape of what is coming: lines of text or a block, in the field grey,
-   breathing slowly so it reads as waiting rather than as empty. */
 .skeleton {
 	display: block;
 	border-radius: var(--radius-sm);
@@ -438,21 +402,11 @@ form[aria-busy='true']
 		animation: none;
 	}
 
-	/* Still turning, but slowly: a spinner that stands still says nothing. */
 	.spinner svg {
 		animation-duration: 2.4s;
 		animation-timing-function: linear;
 	}
 }
-
-/* Fields, as the Atlassian Design System's text field: .field-root holds
-   .field-box (the label above, then the control) and the helper or error
-   text under it. The control itself (an input, a text area, a select's
-   trigger) is the bordered box: a 1px input border, the input fill a shade
-   darker when pointed at, and with focus a 2px ring in the focus colour that
-   grows in from the border; red when invalid. The label firms up while its
-   field has focus, and an error arrives with its icon rather than appearing.
-   Ark sets data-invalid, data-disabled and data-readonly on the root. */
 
 .field-root {
 	display: flex;
@@ -462,9 +416,6 @@ form[aria-busy='true']
 }
 
 .field-box {
-	/* The end of the box holds buttons (a password's eye, a select's arrow,
-	   a calendar, a clear button) in slots of one size; the value stops
-	   short of them (--field-end). */
 	--field-slot: 24px;
 	--field-end: var(--space-2);
 
@@ -474,8 +425,6 @@ form[aria-busy='true']
 	gap: var(--space-1);
 	min-width: 0;
 }
-
-/* -------------------------------------------------------------- the label */
 
 .field-box > [data-part='label'] {
 	font: var(--font-heading-xs);
@@ -505,8 +454,6 @@ form[aria-busy='true']
 	color: var(--color-danger);
 }
 
-/* ---------------------------------------------------------- the controls */
-
 .field-box [data-part='input'],
 .field-box [data-part='textarea'],
 .field-box [data-scope='select'][data-part='trigger'] {
@@ -524,8 +471,6 @@ form[aria-busy='true']
 	font-weight: var(--font-weight-regular);
 	line-height: var(--line-height-md);
 	outline: none;
-
-	/* Drawn at nothing, so the focus ring grows in rather than snapping on. */
 	box-shadow: inset 0 0 0 0 transparent;
 	transition:
 		background-color var(--speed) var(--ease-out),
@@ -566,8 +511,6 @@ form[aria-busy='true']
 	cursor: not-allowed;
 }
 
-/* A field nobody may change, such as a record's id: no hover, no focus
-   colour, and its value in the code face. */
 .field-root[data-readonly] [data-part='input'],
 .field-box [data-part='input'][readonly]:not([data-held]) {
 	border-color: var(--color-border);
@@ -584,15 +527,12 @@ form[aria-busy='true']
 	color: var(--color-placeholder);
 }
 
-/* A browser's autofill paints its own fill; this keeps the field's own. */
 .field-box [data-part='input']:autofill {
 	-webkit-text-fill-color: var(--color-text);
 	caret-color: var(--color-text);
 	transition: background-color 100000s 0s;
 }
 
-/* The text area grows with what is written, from three lines to a
-   screenful; without field-sizing it gets a drag handle. */
 .field-box [data-part='textarea'] {
 	height: auto;
 	min-height: calc(3 * var(--line-height-md) + 2 * var(--space-2));
@@ -627,7 +567,6 @@ form[aria-busy='true']
 	animation: field-message-in var(--speed-slow) var(--ease-out);
 }
 
-/* The icon sits on the first line's middle, however many lines follow. */
 .field-root > [data-part='error-text'] > i {
 	flex-shrink: 0;
 	height: var(--line-height-sm);
@@ -652,8 +591,6 @@ form[aria-busy='true']
 	}
 }
 
-/* ------------------------------------------------------ the right-hand end */
-
 .field-box:has([data-part='visibility-trigger']),
 .field-box:has([data-scope='select'][data-part='indicator']),
 .field-box:has([data-scope='date-picker'][data-part='trigger']) {
@@ -664,8 +601,6 @@ form[aria-busy='true']
 	--field-end: calc(var(--space-1) + 2 * var(--field-slot) + var(--space-1));
 }
 
-/* The buttons sit on the control's line, at the bottom of the box under
-   its label. */
 .field-box [data-part='visibility-trigger'],
 .field-box [data-part='clear-trigger'],
 .field-box [data-scope='date-picker'][data-part='trigger'] {
@@ -708,15 +643,10 @@ form[aria-busy='true']
 	right: calc(var(--space-1) + var(--field-slot));
 }
 
-/* --------------------------------------------------------------- password */
-
 .field-box [data-scope='password-input'][data-part='control'] {
 	display: block;
 }
 
-/* ------------------------------------------------------------------ select */
-
-/* The buttons are placed against the box, not the control. */
 .field-box [data-scope='select'][data-part='control'],
 .field-box [data-scope='date-picker'][data-part='control'] {
 	position: static;
@@ -769,8 +699,6 @@ form[aria-busy='true']
 	display: none;
 }
 
-/* ------------------------------------------------------------- date picker */
-
 .field-box [data-scope='date-picker'][data-part='input'] {
 	font-variant-numeric: tabular-nums;
 }
@@ -780,11 +708,6 @@ form[aria-busy='true']
 	display: none;
 }
 
-/* ---------------------------------------------------------------- compact */
-
-/* A filter in a toolbar is a control's height, its label a quiet prefix
-   inside the border ("Kind  Every kind"): the box is bordered, its control
-   is not. */
 /* stylelint-disable-next-line no-duplicate-selectors -- the compact box, after the default one */
 .field-box[data-compact] {
 	--field-height: var(--control-height);
@@ -879,9 +802,6 @@ form[aria-busy='true']
 	background: transparent;
 }
 
-/* The border is transparent and the background stops at the padding box, so
-   the thumb is a 6px pill inside a 10px lane: compact, but still an easy
-   target. */
 ::-webkit-scrollbar-thumb {
 	border: 2px solid transparent;
 	border-radius: var(--radius-round);
@@ -893,11 +813,6 @@ form[aria-busy='true']
 	background: var(--scrollbar-thumb-hover);
 	background-clip: padding-box;
 }
-
-/* Ark UI ships no styles: every part it renders carries data-scope and
-   data-part, and those attributes are what we style, so component markup
-   stays free of presentational class names. Text fields, text areas and
-   selects are in fields.css. */
 
 /* Popovers: a menu, a select's list, and a date picker's calendar. One
    sheet — a hairline border, the menus' corners, a shadow — on the popover
@@ -919,16 +834,11 @@ form[aria-busy='true']
 	outline: none;
 }
 
-/* A menu opens from the sticky header (10), below a dialog (40, 50). */
 [data-scope='menu'][data-part='content'] {
 	z-index: 30;
 	min-width: 12rem;
 }
 
-/* A row in anything that pops up — a menu's actions and choices, a
-   select's options — is one row: 36px at least, an icon in the hint colour
-   before the words, a quiet fill under the pointer or the arrow keys. A row
-   given a palette (data-palette="danger", say) takes its colours from it. */
 [data-scope='menu'][data-part='item'],
 [data-scope='menu'][data-part='trigger-item'],
 [data-scope='menu'][data-part='option-item'],
@@ -966,15 +876,11 @@ form[aria-busy='true']
 	outline: none;
 }
 
-/* A row waiting on something — signing out — is still there, just not
-   answering yet. */
 [data-scope='menu'][data-part='item'][data-disabled] {
 	opacity: 0.6;
 	cursor: default;
 }
 
-/* The submenu is open: its trigger stays marked while the pointer is over
-   the rows it opened, so the trail back is visible. */
 [data-scope='menu'][data-part='trigger-item'][data-state='open'] {
 	background: var(--color-secondary);
 }
@@ -986,8 +892,6 @@ form[aria-busy='true']
 	letter-spacing: 0.02em;
 }
 
-/* Runs the width of the menu, through its padding, so groups read as
-   sections of one card rather than cards of their own. */
 [data-scope='menu'][data-part='separator'] {
 	height: 1px;
 	margin: var(--nudge-4) calc(-1 * var(--nudge-4));
@@ -995,14 +899,8 @@ form[aria-busy='true']
 	background: var(--color-border);
 }
 
-/* Tooltips, shown by IconButton and by a folded sidebar. */
-
 [data-scope='tooltip'][data-part='content'] {
 	font: var(--font-body-sm);
-
-	/* Named on the content, not the positioner: Zag writes the positioner's
-	   z-index inline, copied from the content's. Above everything else a
-	   tooltip can be opened from, a dialog and an open select included. */
 	z-index: 80;
 	padding: var(--space-1) var(--nudge-9);
 	border-radius: var(--radius-lg);
@@ -1012,10 +910,6 @@ form[aria-busy='true']
 	white-space: nowrap;
 }
 
-/* A screen without a pointer has nothing to hover: a tooltip there only
-   opens on a tap and stays over what the tap was for — the menu the button
-   opened, the page it went to. Every control that has one carries its name
-   for assistive technology already, so nothing is lost. */
 @media (hover: none) {
 	[data-scope='tooltip'][data-part='content'] {
 		display: none;
@@ -1039,9 +933,6 @@ form[aria-busy='true']
 	}
 }
 
-/* Checkbox, as the Atlassian Design System's: a 16px box on the input fill
-   with a 1px border, filled with the selected blue when on. Positioned, so
-   the native input Ark hides absolutely inside it stays inside it. */
 [data-scope='checkbox'][data-part='root'] {
 	position: relative;
 	display: inline-flex;
@@ -1086,8 +977,6 @@ form[aria-busy='true']
 	border-color: var(--ds-border-danger);
 }
 
-/* The indicator carries the hidden attribute when the box is off, so it must
-   not be given a display of its own. */
 [data-scope='checkbox'][data-part='indicator'] {
 	line-height: 0;
 }
@@ -1113,9 +1002,6 @@ form[aria-busy='true']
 	outline-offset: var(--ds-border-width-focused);
 }
 
-/* Switch, as the Atlassian Design System's toggle: a 36 by 20 track, dark
-   grey off and green on, with a white thumb. Only the switch itself is
-   pressed (components/ui/switch.ts); the words beside it are for reading. */
 [data-scope='switch'][data-part='root'] {
 	position: relative;
 	display: inline-flex;
@@ -1192,9 +1078,6 @@ form[aria-busy='true']
 	}
 }
 
-/* Dialog: a card over a dimmed page by default; .fullscreen (FullscreenDialog)
-   is a full-window sheet for long forms; .drawer a column from the right. */
-
 [data-scope='dialog'][data-part='backdrop'] {
 	position: fixed;
 	inset: 0;
@@ -1225,9 +1108,6 @@ form[aria-busy='true']
 	display: flex;
 	flex-direction: column;
 	width: min(var(--dialog-width, 40rem), 100%);
-
-	/* In the middle while it fits, and scrolled from its top when it does
-	   not, rather than cut off above the window. */
 	margin: auto;
 	max-height: calc(100dvh - 2 * var(--space-4));
 	overflow: hidden;
@@ -1235,8 +1115,6 @@ form[aria-busy='true']
 	border-radius: var(--radius-surface);
 	background: var(--color-surface);
 	box-shadow: var(--shadow-md);
-
-	/* Reaching the end of a long form does not then scroll the page behind. */
 	overscroll-behavior: none;
 }
 
@@ -1244,25 +1122,14 @@ form[aria-busy='true']
 	animation: dialog-card-in var(--speed) ease-out;
 }
 
-/* Leaving has its own keyframes rather than the same ones reversed, and it
-   has to. Ark keeps a closing dialog in the page until its exit animation
-   ends, and it decides there is one to wait for by watching the animation
-   *name* change. Reversing the arriving one leaves the name as it was, so
-   the dialog is taken out of the page in the frame it was told to close. */
 [data-scope='dialog'][data-part='content'][data-state='closed'] {
 	animation: dialog-card-out var(--speed) ease-in forwards;
 }
 
-/* The full-window sheet. */
 .fullscreen[data-scope='dialog'][data-part='positioner'] {
 	align-items: stretch;
 	justify-content: stretch;
 	padding: var(--space-2);
-
-	/* Clip, not hidden: a box with overflow: hidden can still be scrolled
-	   from script, and a browser does exactly that to bring a focused field
-	   into view — which slid the whole sheet off the screen when a box inside
-	   it was ticked. A clipped box cannot be scrolled at all. */
 	overflow: clip;
 }
 
@@ -1281,8 +1148,6 @@ form[aria-busy='true']
 	animation: dialog-sheet-out var(--speed-slow) ease-in forwards;
 }
 
-/* On a phone a card nearly fills the width, and the sheet takes the window:
-   there is no page to see around it. */
 @media (max-width: 40rem) {
 	[data-scope='dialog'][data-part='positioner'] {
 		padding: var(--space-2);
@@ -1302,8 +1167,6 @@ form[aria-busy='true']
 	}
 }
 
-/* A closing dialog takes no clicks: one closed in a background tab never runs
-   its exit animation, and its backdrop would swallow every click. */
 [data-scope='dialog'][data-part='backdrop'][data-state='closed'],
 [data-scope='dialog'][data-part='positioner']:has([data-state='closed']),
 [data-scope='dialog'][data-part='content'][data-state='closed'] {
@@ -1365,29 +1228,14 @@ form[aria-busy='true']
 	}
 }
 
-/* A dialog that moves is a nicety; one that appears is the same dialog.
-
-   The duration is shortened rather than the animation removed: Ark waits for
-   the exit animation to end before taking the dialog out of the page, and an
-   animation that never runs is one that never ends. */
 @media (prefers-reduced-motion: reduce) {
-	/* As specific as the rules that set the animations, and after them. */
 	[data-scope='dialog'][data-part][data-state],
 	.fullscreen[data-scope='dialog'][data-part][data-state] {
 		animation-duration: 1ms;
 	}
 }
 
-/* Select. Closed, it is a field like any other — see fields.css. Open, it
-   is a list on its own sheet: a hairline border, the menus' corners, rows
-   that light up under the pointer or the arrow keys, and the chosen one in
-   the brand colour with a tick. */
-
 [data-scope='select'][data-part='content'] {
-	/* It is portalled to the end of the document, so it has to name the layer
-	   it sits on: above the dialog (50) it is nearly always opened from. Zag
-	   copies this value onto the positioner that wraps it — the positioner's
-	   own z-index is written inline and cannot be styled from here. */
 	z-index: 70;
 	max-height: 320px;
 	overflow-y: auto;
@@ -1421,12 +1269,6 @@ form[aria-busy='true']
 	outline: none;
 }
 
-/* A select's row is the shared popover row (above), with the label and
-   its description stacked, and the tick at the far end.
-
-   The chosen row: a light wash of the brand colour, and its words, icon
-   and tick in the brand colour itself. Under the pointer it keeps the wash,
-   so the chosen row never looks like just another highlighted one. */
 [data-scope='select'][data-part='item'][data-state='checked'] {
 	background: var(--color-brand-subtle);
 	color: var(--color-brand);
@@ -1449,8 +1291,6 @@ form[aria-busy='true']
 	background: transparent;
 }
 
-/* Stands in for the icon an option does not have, so its label starts where
-   the others do. */
 [data-scope='select'][data-part='item'] [data-part='item-gutter'] {
 	flex: none;
 	width: 1rem;
@@ -1477,9 +1317,6 @@ form[aria-busy='true']
 	line-height: var(--line-height-sm);
 }
 
-/* The tick marks what is already chosen. Ark hides it with the hidden
-   attribute on every other row, so it must not be given a display of its own
-   — that would show a tick against all of them. */
 [data-scope='select'][data-part='item-indicator'] {
 	flex: none;
 	margin-left: auto;
@@ -1495,22 +1332,12 @@ form[aria-busy='true']
 	text-align: center;
 }
 
-/* Date picker. Closed, it is a field like any other — see fields.css. Open,
-   it is a calendar on the popovers' sheet: a row to move by, then a grid of
-   days, or of months or years once the title has been pressed. The chosen
-   day is filled in the brand colour, as a select's chosen row is washed in
-   it; today is marked with the brand colour's text, so it is findable
-   without looking chosen. */
-
 [data-scope='date-picker'][data-part='content'] {
-	/* Above the dialog (50) it is often opened from, as a select's list is. */
 	z-index: 70;
 	width: 18rem;
 	padding: var(--space-2);
 }
 
-/* Back, the title, forward: the title is a button too, and steps out to the
-   months, then the years. */
 [data-scope='date-picker'][data-part='view-control'] {
 	display: flex;
 	align-items: center;
@@ -1566,7 +1393,6 @@ form[aria-busy='true']
 	table-layout: fixed;
 }
 
-/* The weekdays: one quiet letter over each column. */
 [data-scope='date-picker'][data-part='table-header'] {
 	height: 28px;
 	padding: 0;
@@ -1576,15 +1402,11 @@ form[aria-busy='true']
 	text-align: center;
 }
 
-/* Ark renders the cell as a bare td, without its data-part, so it is found
-   through the table. */
 [data-scope='date-picker'][data-part='table'] td {
 	padding: var(--nudge-1);
 	text-align: center;
 }
 
-/* A day, a month or a year: a quiet cell that fills under the pointer and
-   the arrow keys, like a popover's row. */
 [data-scope='date-picker'][data-part='table-cell-trigger'] {
 	display: grid;
 	place-items: center;
@@ -1621,7 +1443,6 @@ form[aria-busy='true']
 	outline-offset: -2px;
 }
 
-/* Days of the months either side fill out the weeks, quieter. */
 [data-scope='date-picker'][data-part='table-cell-trigger'][data-outside-range] {
 	color: var(--color-text-disabled);
 }
@@ -1641,9 +1462,6 @@ form[aria-busy='true']
 	background: var(--color-brand-hover);
 }
 
-/* Not to be chosen: a day of a month either side, or one past the first
-   or last day that may be. Only the second is struck through — it is the
-   one somebody might try for. */
 [data-scope='date-picker'][data-part='table-cell-trigger'][data-disabled] {
 	background: transparent;
 	color: var(--color-text-disabled);
@@ -1656,10 +1474,6 @@ form[aria-busy='true']
 	text-decoration: line-through;
 	cursor: not-allowed;
 }
-
-/* Toasts, the same look over each app's own engine: .toast holds
-   .toast-glyph, .toast-message (.toast-title, .toast-description) and
-   .toast-close. */
 
 .toast {
 	display: flex;
@@ -1729,7 +1543,6 @@ form[aria-busy='true']
 	outline-offset: 1px;
 }
 
-/* A drawer: a column from the right edge, the window's height, over the page. */
 .drawer[data-scope='dialog'][data-part='positioner'] {
 	align-items: stretch;
 	justify-content: flex-end;
@@ -1775,10 +1588,6 @@ form[aria-busy='true']
 	}
 }
 
-/* Nothing that cannot be changed offers to be: no text cursor, no caret, no pointer. A field is
-   disabled on its own or by a disabled fieldset around a whole form (a panel page the
-   administrator may only read), which sets no data-disabled, so :disabled is matched too.
-   Last in the sheet, so it wins over every hover and pointer above. */
 .field-box :is(input, textarea):disabled,
 .field-box [data-scope='select'][data-part='trigger']:disabled,
 .field-box [data-scope='date-picker'][data-part='trigger']:disabled {

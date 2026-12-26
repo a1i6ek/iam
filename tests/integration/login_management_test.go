@@ -11,9 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/mail"
 )
 
-// The switches a login flow carries decide what a sign-in allows, and the
-// server holds them whatever a page offers: a closed flow lets nobody in by
-// any road, and a flow that does not allow an address change refuses one.
 func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 	t.Parallel()
 
@@ -39,8 +36,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 		return status, out, header
 	}
 
-	// Closed: nobody gets in, and the pages are told so rather than being
-	// left to ask and be refused.
 	change(map[string]any{"allow_sign_in": false})
 
 	if status, out, _ := login(s.browser()); status != http.StatusForbidden || out.Code != "sign_in_closed" {
@@ -58,7 +53,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 		t.Error("the sign-in pages were told sign-ins are open while the flow is closed")
 	}
 
-	// Open again, and the switches the pages read follow.
 	change(map[string]any{"allow_sign_in": true, "allow_email_change": true})
 
 	s.public("/login-options", &options)
@@ -66,9 +60,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 		t.Errorf("login options = %+v, want every switch on", options.Login)
 	}
 
-	// Whether a session outlives the browser is the flow's to say, with
-	// nothing asked on the page: kept by default, as most sites keep a
-	// sign-in, and for the browser's lifetime with the switch off.
 	for _, keep := range []bool{false, true} {
 		change(map[string]any{"allow_remember_me": keep})
 		status, out, header := login(s.browser())
@@ -99,8 +90,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 		}
 	}
 
-	// Moving to another address: the link goes to the new one, and nothing
-	// changes until it is used.
 	if status := remembered.account(http.MethodPost, "/email", map[string]string{
 		"email": "ada.new@example.com", "current_password": "ada-password-1",
 	}, nil); status != http.StatusAccepted {
@@ -135,8 +124,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 		t.Errorf("after the link, the account is %+v, want the new address, verified", after.User)
 	}
 
-	// The flow can take the offer away again, and the server refuses it
-	// whatever the page shows.
 	change(map[string]any{"allow_email_change": false})
 
 	var refused problemBody
@@ -147,9 +134,6 @@ func TestLiveLoginSwitchesDecideWhatIsAllowed(t *testing.T) {
 	}
 }
 
-// A flow that confirms new accounts sends the link and lets them in; one that
-// requires a verified address holds them back instead. They are two switches
-// and two different outcomes.
 func TestLiveVerifyEmailOnRegister(t *testing.T) {
 	t.Parallel()
 
@@ -159,9 +143,6 @@ func TestLiveVerifyEmailOnRegister(t *testing.T) {
 	f.super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+flow, map[string]any{
 		"verify_email_on_register": true, "require_verified_email": false,
 	}, nil)
-	// An application update is validated as a whole record, so the fields the
-	// fixture registered this one with come along unchanged; only
-	// allow_registration is being moved.
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+f.appID, map[string]any{
 		"name": "Shop", "profile": "web",
 		"grant_types":        []string{"authorization_code", "refresh_token"},
@@ -182,20 +163,13 @@ func TestLiveVerifyEmailOnRegister(t *testing.T) {
 		t.Fatalf("registering = %d, want 200", status)
 	}
 
-	// Signed in, and sent a link — confirming the address does not hold the
-	// account back; requiring a verified one is what does that.
 	if status := b.account(http.MethodGet, "/me", nil, nil); status != http.StatusOK {
 		t.Error("a new account was not signed in, though the flow only confirms the address")
 	}
 
-	// linkIn fails the test when the message carries none.
 	linkIn(t, f.s.mail.wait(t, "grace@example.com").Body, "/verify-email")
 }
 
-// On the account's own sign-in page there is no application: whether an
-// account can be made there is the default flow's to say, as signing in
-// there is. Open, it makes the account and signs it in; closed, it makes
-// none.
 func TestLiveTheAccountPageTakesSignUpsAsTheDefaultFlowSays(t *testing.T) {
 	t.Parallel()
 
@@ -233,12 +207,6 @@ func TestLiveTheAccountPageTakesSignUpsAsTheDefaultFlowSays(t *testing.T) {
 	}
 }
 
-// Where a flow requires a verified address, a new account is told to check
-// its email before anything else, so registering an address that already has
-// an account is told exactly the same, in the same time, and the owner is
-// mailed a notice rather than a link — once an hour at most, however often
-// it is tried. Registering again, which is how a newcomer asks for another
-// link, answers the same as well.
 func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 	f := newOAuthFixture(t)
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+f.appID, map[string]any{
@@ -252,8 +220,6 @@ func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 	_, challenge := pkce(t)
 	handle := f.s.browser().visit(f.authorizeURL(challenge, nil)).Query().Get("request")
 
-	// Each try names a username nobody has: a taken one is refused as
-	// taken, whoever has the address, so it says nothing of the address.
 	register := func(email string) (int, string, time.Duration) {
 		t.Helper()
 		var body map[string]any
@@ -272,22 +238,17 @@ func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 		t.Errorf("a taken address = %d %s, a new one = %d %s; want the same answer", takenStatus, takenBody, freshStatus, freshBody)
 	}
 
-	// The newcomer gets a link to confirm with; the owner, a notice and no
-	// link, so nobody else's registration can be finished from their inbox.
 	linkIn(t, f.s.mail.wait(t, "grace@example.com").Body, "/verify-email")
 	notice := f.s.mail.wait(t, adaEmail)
 	if !strings.Contains(notice.Body, "already has an account") || strings.Contains(notice.Body, "/verify-email") {
 		t.Errorf("the owner's notice = %q, want one saying the address has an account, with no link", notice.Body)
 	}
 
-	// Registering again, a newcomer's way to another link, answers as the
-	// first time did, for either address.
 	againStatus, againBody, _ := register("grace@example.com")
 	if againStatus != freshStatus || againBody != freshBody {
 		t.Errorf("registering a new address again = %d %s, want %d %s", againStatus, againBody, freshStatus, freshBody)
 	}
 
-	// However often it is tried, the owner hears of it once an hour.
 	for range 5 {
 		register(adaEmail)
 	}
@@ -296,8 +257,6 @@ func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 		t.Errorf("%d notices to the owner after six attempts, want 1", len(sent))
 	}
 
-	// The same time for either: the fastest of several of each, which is
-	// the work itself rather than the machine's noise.
 	fastest := func(email func(int) string) time.Duration {
 		best := time.Hour
 		for i := range 12 {
@@ -312,7 +271,6 @@ func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 		t.Errorf("a new address took %v and a taken one %v, want about the same", fresh, taken)
 	}
 
-	// The owner's password still works.
 	b := f.s.browser()
 	_, again := pkce(t)
 	if back := f.signIn(b, again); back.Query().Get("code") == "" {
@@ -320,7 +278,6 @@ func TestLiveRegisteringATakenAddressSaysNothingOfIt(t *testing.T) {
 	}
 }
 
-// to is every message sent to an address so far.
 func (m *mailbox) to(address string) []mail.Message {
 	m.mu.Lock()
 	defer m.mu.Unlock()

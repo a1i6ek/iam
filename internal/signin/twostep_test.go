@@ -12,9 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Changing how someone signs in needs them at the keyboard. Without a
-// password to ask for, only a sign-in of the last few minutes will do; an
-// application's token never will.
 func TestProvePresenceWithoutAPassword(t *testing.T) {
 	now := time.Date(2026, 10, 24, 12, 0, 0, 0, time.UTC)
 	s := &Service{now: func() time.Time { return now }}

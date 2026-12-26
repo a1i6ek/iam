@@ -6,9 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A registering client never names its profile: it is read from what the
-// client says it does, and a combination no profile allows is refused
-// rather than turned into one that is.
 func TestARegisteredClientGetsItsProfile(t *testing.T) {
 	code := []string{model.GrantAuthorizationCode}
 	service := []string{model.GrantClientCredentials}

@@ -1,10 +1,6 @@
 import type { LogFilter } from '#lib/api/index.js';
 import type { RoleListParams } from './roles';
 
-/**
- * Query keys, built in one place so invalidation cannot miss a spelling. Everything under
- * `users.all` is invalidated when a user changes.
- */
 export const keys = {
 	profile: {
 		all: ['profile'] as const,

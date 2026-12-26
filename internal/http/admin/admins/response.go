@@ -9,13 +9,11 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// reference names another row: enough to show it and to send it back.
 type reference struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
 }
 
-// assignmentResponse is one role an administrator holds, and where.
 type assignmentResponse struct {
 	ID   uuid.UUID `json:"id"`
 	Role reference `json:"role"`
@@ -42,7 +40,6 @@ type adminResponse struct {
 	ScopedPermissions map[uuid.UUID][]string `json:"scoped_permissions"`
 	IsSuperAdmin      bool                   `json:"is_super_admin"`
 
-	// MFAEnabled says whether they sign in with a second factor.
 	MFAEnabled bool `json:"mfa_enabled"`
 
 	LastLoginAt *time.Time `json:"last_login_at"`
@@ -100,8 +97,6 @@ func newPageResponse(admins []model.Admin, total int64, query store.AdminQuery) 
 	return pageResponse{Admins: out, Total: total, Limit: query.Limit, Offset: query.Offset}
 }
 
-// securityResponse is the administrators' sign-in settings and how many would
-// have to enrol if a second factor were required.
 type securityResponse struct {
 	RequireMFA         bool `json:"require_mfa"`
 	IdleTimeoutMinutes int  `json:"idle_timeout_minutes"`

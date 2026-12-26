@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// The panel shows a new connection's addresses before it exists, built on
-// the identifier it works out the same way (identifierFrom, in the admin panel's
-// sso/form.svelte.ts); these cases are the ones its tests hold it to.
 func TestSlugFromMatchesWhatThePanelShows(t *testing.T) {
 	t.Parallel()
 

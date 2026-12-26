@@ -11,7 +11,6 @@ import (
 
 const nativeRedirect = "com.example.shop:/callback"
 
-// nativeStep is where a native sign-in stands after a call.
 type nativeStep struct {
 	Status           string `json:"status"`
 	Code             string `json:"code"`
@@ -27,8 +26,6 @@ type nativeStep struct {
 	} `json:"consent"`
 }
 
-// nativeApp registers a mobile app allowed to sign people in from its own
-// screens, and returns its client id and id.
 func (f *oauthFixture) nativeApp(nativeSignIn bool) (clientID, id string) {
 	clientID, _, id = f.register(map[string]any{
 		"name": "Shop for iOS", "profile": "native",
@@ -40,7 +37,6 @@ func (f *oauthFixture) nativeApp(nativeSignIn bool) (clientID, id string) {
 	return clientID, id
 }
 
-// native calls the native sign-in API as an app does: no cookie, no Origin.
 func (s *liveServer) native(path string, body any, out any) int {
 	s.t.Helper()
 
@@ -74,7 +70,6 @@ type nativeStart struct {
 	ErrorDescription string `json:"error_description"`
 }
 
-// startNative starts a native sign-in for the app and returns its handle.
 func (f *oauthFixture) startNative(clientID, challenge string) nativeStart {
 	f.s.t.Helper()
 
@@ -92,8 +87,6 @@ type problem struct {
 	Code string `json:"code"`
 }
 
-// A mobile app signs people in from its own screens, as its flow allows, and
-// is handed a code it can spend only with its PKCE verifier, once.
 func TestLiveANativeAppSignsInFromItsOwnScreens(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +131,6 @@ func TestLiveANativeAppSignsInFromItsOwnScreens(t *testing.T) {
 		t.Errorf("the code with another verifier = %d %v, want it refused", got.status, got.body)
 	}
 
-	// A code tried with the wrong verifier is spent, as any other: sign in
-	// again for one that works.
 	started = f.startNative(clientID, challenge)
 	if status := f.s.native("/password", map[string]any{
 		"request": started.Request, "email": adaEmail, "password": adaPassword,
@@ -155,7 +146,6 @@ func TestLiveANativeAppSignsInFromItsOwnScreens(t *testing.T) {
 		t.Errorf("the same code twice = %d, want it refused", again.status)
 	}
 
-	// The request is finished: its handle signs nobody in again.
 	var done problem
 	if status := f.s.native("/password", map[string]any{
 		"request": started.Request, "email": adaEmail, "password": adaPassword,
@@ -164,9 +154,6 @@ func TestLiveANativeAppSignsInFromItsOwnScreens(t *testing.T) {
 	}
 }
 
-// Only an application the panel allows signs in from its own screens, and
-// only a sign-in it started that way is answered here: a handle from a
-// browser's address cannot be finished without the browser.
 func TestLiveNativeSignInIsThePanelsChoice(t *testing.T) {
 	t.Parallel()
 
@@ -209,7 +196,6 @@ func TestLiveNativeSignInIsThePanelsChoice(t *testing.T) {
 		})
 	}
 
-	// A request the browser started for the same app.
 	b := f.s.browser()
 	at := b.visit(f.s.root + "/oauth2/authorize?" + url.Values{
 		"response_type": {"code"}, "client_id": {allowed}, "redirect_uri": {nativeRedirect},
@@ -224,7 +210,6 @@ func TestLiveNativeSignInIsThePanelsChoice(t *testing.T) {
 		t.Errorf("a browser's request = %d %+v, want native_sign_in_off", status, refused)
 	}
 
-	// Turning it off stops the sign-ins already started.
 	_, started := start(allowed, nil)
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+allowedID, map[string]any{"native_sign_in": false}, nil)
 	if status := f.s.native("/password", map[string]any{
@@ -233,14 +218,11 @@ func TestLiveNativeSignInIsThePanelsChoice(t *testing.T) {
 		t.Errorf("after turning it off = %d %+v, want native_sign_in_off", status, refused)
 	}
 
-	// A web app cannot be given it at all.
 	if status := f.super.do(http.MethodPatch, "/applications/"+f.appID, map[string]any{"native_sign_in": true}, nil); status != http.StatusBadRequest {
 		t.Errorf("native sign-in for a web app = %d, want it refused", status)
 	}
 }
 
-// The flow's Consent step is shown by the app's own screen and answered
-// there, once; nobody can answer it for a sign-in nobody has finished.
 func TestLiveNativeSignInAsksForConsent(t *testing.T) {
 	t.Parallel()
 
@@ -260,7 +242,6 @@ func TestLiveNativeSignInAsksForConsent(t *testing.T) {
 		return started, step
 	}
 
-	// Before anybody signs in there is nothing to answer.
 	unanswered := f.startNative(clientID, challenge)
 	var early problem
 	if status := f.s.native("/consent", map[string]any{"request": unanswered.Request, "yes": true}, &early); status != http.StatusGone {
@@ -294,14 +275,11 @@ func TestLiveNativeSignInAsksForConsent(t *testing.T) {
 		t.Fatalf("exchanging the code = %d %v", tokens.status, tokens.body)
 	}
 
-	// Allowed once, it is not asked again.
 	if _, step = signIn(); step.Status != "authorized" {
 		t.Errorf("the next sign-in = %+v, want a code at once", step)
 	}
 }
 
-// An emailed code signs in from the app's screens as from the sign-in page,
-// under the app's flow.
 func TestLiveNativeSignInWithAnEmailedCode(t *testing.T) {
 	t.Parallel()
 

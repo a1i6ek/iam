@@ -9,7 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// withSteps sets the default flow's steps.
 func (f *oauthFixture) withSteps(steps ...string) {
 	f.s.t.Helper()
 	f.super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+defaultFlow(f.s.t, f.super), map[string]any{
@@ -17,8 +16,6 @@ func (f *oauthFixture) withSteps(steps ...string) {
 	}, nil)
 }
 
-// keepSessions says whether the default flow keeps sessions past the
-// browser's closing.
 func (f *oauthFixture) keepSessions(keep bool) {
 	f.s.t.Helper()
 	f.super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+defaultFlow(f.s.t, f.super), map[string]any{
@@ -26,9 +23,6 @@ func (f *oauthFixture) keepSessions(keep bool) {
 	}, nil)
 }
 
-// allowUnverifiedAddresses lets the default flow sign in an address nobody
-// has proved, as an installation from before that was the default keeps
-// doing until an administrator turns it on.
 func allowUnverifiedAddresses(t *testing.T, super *client) {
 	t.Helper()
 	super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+defaultFlow(t, super), map[string]any{
@@ -36,8 +30,6 @@ func allowUnverifiedAddresses(t *testing.T, super *client) {
 	}, nil)
 }
 
-// page asserts the browser was sent to a sign-in page of the id app and
-// returns the request it names.
 func page(t *testing.T, at *url.URL, path string) string {
 	t.Helper()
 
@@ -48,8 +40,6 @@ func page(t *testing.T, at *url.URL, path string) string {
 	return at.Query().Get("request")
 }
 
-// answer posts the Agreements or Consent page's answer and returns where the
-// browser goes.
 func answer(t *testing.T, b *browser, path, request string, yes bool) *url.URL {
 	t.Helper()
 
@@ -69,9 +59,6 @@ func answer(t *testing.T, b *browser, path, request string, yes bool) *url.URL {
 	return at
 }
 
-// The Consent step asks once for what an application wants, lets the user
-// say no, asks again when the application wants more or sends
-// prompt=consent, and never asks a silent sign-in.
 func TestLiveConsent(t *testing.T) {
 	t.Parallel()
 
@@ -103,7 +90,6 @@ func TestLiveConsent(t *testing.T) {
 		t.Errorf("an API scope is listed as %+v, want orders:write of Orders", last)
 	}
 
-	// A silent sign-in from the same browser is told, not shown a page.
 	silent := b.visit(f.authorizeURL(challenge, url.Values{"prompt": {"none"}}))
 	if silent.Query().Get("error") != "consent_required" {
 		t.Errorf("prompt=none before consent led to %s, want consent_required", silent)
@@ -114,7 +100,6 @@ func TestLiveConsent(t *testing.T) {
 		t.Fatalf("exchange after consent = %d %v", tokens.status, tokens.body)
 	}
 
-	// Allowed once, the same request, or a narrower one, goes straight through.
 	for _, extra := range []url.Values{nil, {"scope": {"openid email"}, "resource": {""}}} {
 		again := f.s.browser()
 		_, challenge := pkce(t)
@@ -123,7 +108,6 @@ func TestLiveConsent(t *testing.T) {
 		}
 	}
 
-	// prompt=consent asks regardless, and allowing it does not ask again.
 	forced := f.s.browser()
 	_, challenge = pkce(t)
 	request = page(t, f.signInWith(forced, challenge, url.Values{"prompt": {"consent"}}), "/consent")
@@ -138,7 +122,6 @@ func TestLiveConsent(t *testing.T) {
 	_, challenge = pkce(t)
 	page(t, f.signIn(f.s.browser(), challenge), "/consent")
 
-	// Saying no sends the browser back refused, and the request is spent.
 	refuser := f.s.browser()
 	_, challenge = pkce(t)
 	request = page(t, f.signIn(refuser, challenge), "/consent")
@@ -151,8 +134,6 @@ func TestLiveConsent(t *testing.T) {
 	}
 }
 
-// The Agreements step asks for the organization's terms once, again after
-// they change, and not at all when there are none.
 func TestLiveAgreements(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +146,6 @@ func TestLiveAgreements(t *testing.T) {
 		return b, f.signIn(b, challenge)
 	}
 
-	// No links, nothing to accept.
 	if _, back := signIn(); back.Query().Get("code") == "" {
 		t.Fatalf("with no terms the sign-in went to %s, want the application", back)
 	}
@@ -188,14 +168,11 @@ func TestLiveAgreements(t *testing.T) {
 		t.Errorf("accepted once, the next sign-in went to %s", back)
 	}
 
-	// New terms are asked for again.
 	f.super.must(http.StatusOK, http.MethodPatch, "/organization", map[string]any{"privacy_url": "https://example.com/privacy"}, nil)
 	_, at = signIn()
 	page(t, at, "/agreements")
 }
 
-// Both steps in one flow come in order: the terms first, then the
-// application.
 func TestLiveAgreementsThenConsent(t *testing.T) {
 	t.Parallel()
 
@@ -212,9 +189,6 @@ func TestLiveAgreementsThenConsent(t *testing.T) {
 	}
 }
 
-// The registration form's checkbox shows the organization's links when the
-// application has none of its own; ticked, it is the Agreements step passed,
-// so a new account is not asked twice.
 func TestLiveRegistrationAcceptsTheAgreements(t *testing.T) {
 	t.Parallel()
 
@@ -248,16 +222,11 @@ func TestLiveRegistrationAcceptsTheAgreements(t *testing.T) {
 	}
 }
 
-// An application the user allowed shows among their connected applications
-// even when it holds no refresh token, and disconnecting it there takes the
-// consent back.
 func TestLiveAllowedApplicationsCanBeDisconnected(t *testing.T) {
 	t.Parallel()
 
 	f := newOAuthFixture(t)
 	f.withSteps("identifier", "password", "consent")
-	// Without the refresh grant: nothing is issued that would outlive the
-	// sign-in, so only the consent connects them.
 	f.s.changeApplication(f.clientID, func(app *model.Application) {
 		app.GrantTypes = []string{model.GrantAuthorizationCode}
 	})

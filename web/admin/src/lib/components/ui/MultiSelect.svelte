@@ -5,8 +5,6 @@
 	import FieldText from './FieldText.svelte';
 	import { listPositioning, openFromBox, openFromLabel, type SelectOption } from './select';
 
-	// Select's field, for several choices: the list stays open while they are
-	// ticked, and the field names the first and counts the rest.
 	type Props = {
 		label: string;
 		value: Value[];
@@ -52,7 +50,6 @@
 		})
 	);
 
-	// In the list's order, whatever order they were ticked in.
 	const chosen = $derived(items.filter((item) => value.includes(item.value)));
 
 	const summary = $derived(
@@ -85,7 +82,6 @@
 		onChange?.(value);
 	}}
 >
-	<!-- The box's padding opens it too; the trigger inside is what keyboards reach. -->
 	<div
 		class="field-box"
 		role="presentation"

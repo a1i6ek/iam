@@ -7,7 +7,6 @@ import { open, readKey, seal } from './seal';
 /** An access token this close to its end is renewed before it is used. */
 const RENEW_BEFORE_MS = 30_000;
 
-/** How long a sign-in may take at the issuer. */
 const SIGN_IN_SECONDS = 10 * 60;
 
 /** How long the session cookie lasts with no visit: the refresh token's own limit is the server's. */

@@ -1,4 +1,3 @@
-/** The mark of each kind of social provider, as the sign-in page shows it. */
 const marks: Record<string, string> = {
 	google: 'ri-google-fill',
 	apple: 'ri-apple-fill',

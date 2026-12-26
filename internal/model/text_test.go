@@ -6,11 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// What goes through Truncate is a name a provider sent and a User-Agent
-// header, and what comes out goes into a column. Postgres refuses a string
-// that is not UTF-8, so a cut through the middle of a letter — or a byte the
-// caller never should have sent — would fail the sign-in itself rather than
-// shorten the name it was carrying.
 func TestTruncateLeavesTextADatabaseWillTake(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -22,14 +17,12 @@ func TestTruncateLeavesTextADatabaseWillTake(t *testing.T) {
 		{name: "exactly the limit", value: "Ada", max: 3, want: "Ada"},
 		{name: "cut where every letter is one byte", value: "Lovelace", max: 4, want: "Love"},
 		{
-			// Six two-byte letters: the limit falls inside the fourth.
 			name:  "a cut that would land inside a letter",
 			value: "Августа",
 			max:   7,
 			want:  "Авг",
 		},
 		{
-			// Three-byte letters, a limit that is a multiple of three.
 			name:  "a cut that lands between letters",
 			value: "日本語の名前",
 			max:   9,
@@ -67,9 +60,6 @@ func TestTruncateLeavesTextADatabaseWillTake(t *testing.T) {
 	}
 }
 
-// A name long enough to be cut is the case that used to fail: sixty Cyrillic
-// letters are a hundred and twenty bytes, so the hundred-byte limit the
-// providers' names are held to lands inside a letter.
 func TestTruncateAName(t *testing.T) {
 	got := Truncate(strings.Repeat("я", 60), 100)
 

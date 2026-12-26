@@ -75,11 +75,6 @@ func (s *Service) ChangePassword(ctx context.Context, session *Session, current,
 	return nil
 }
 
-// DeleteAccount sets the signed-in user's account to be deleted once
-// model.AccountDeletionWait has passed. Until then it works as before and
-// they can keep it (KeepAccount); then the sweep deletes it, ending its
-// sessions and refresh families so its applications hear of it
-// (store.DeleteDueUsers).
 func (s *Service) DeleteAccount(ctx context.Context, session *Session, password string, client authreq.Client) error {
 	user := session.User
 
@@ -103,7 +98,6 @@ func (s *Service) DeleteAccount(ctx context.Context, session *Session, password 
 	return nil
 }
 
-// KeepAccount cancels the deletion the person asked for, while it waits.
 func (s *Service) KeepAccount(ctx context.Context, session *Session, client authreq.Client) error {
 	kept, err := s.store.KeepUser(ctx, session.User)
 	if err != nil || !kept {
@@ -114,9 +108,6 @@ func (s *Service) KeepAccount(ctx context.Context, session *Session, client auth
 	return nil
 }
 
-// mailDeletionRequested tells the account it will be deleted, and when: who
-// asked may not be its owner, who has the week to keep it. The request is
-// already kept, so a failure to send is only logged.
 func (s *Service) mailDeletionRequested(ctx context.Context, user *model.User, client authreq.Client) {
 	if user.Email == "" || user.DeleteAfter == nil {
 		return
@@ -166,32 +157,24 @@ func (s *Service) checkCurrentPassword(ctx context.Context, user *model.User, pa
 	return s.succeeded(ctx, keys)
 }
 
-// SessionInfo is one browser a user is signed in on.
 type SessionInfo struct {
 	ID        uuid.UUID `json:"id"`
 	IP        string    `json:"ip"`
 	UserAgent string    `json:"user_agent"`
 	SignedIn  time.Time `json:"signed_in_at"`
 	ExpiresAt time.Time `json:"expires_at"`
-	// LastUsed is when it was last in use: renewed, or signed in.
-	LastUsed time.Time `json:"last_used_at"`
-	// Current marks the session the request itself carries.
-	Current bool `json:"current"`
+	LastUsed  time.Time `json:"last_used_at"`
+	Current   bool      `json:"current"`
 	// Provider is the social provider it signed in through; nil for any
 	// other way in.
 	Provider *SessionProvider `json:"provider"`
 }
 
-// SessionProvider names the social provider a session signed in through:
-// as the panel names it, and its kind for its mark. One deleted since is
-// named by its slug, with no kind.
 type SessionProvider struct {
 	Name string           `json:"name"`
 	Kind model.SocialKind `json:"kind"`
 }
 
-// SessionProviders names the providers the sessions with these methods
-// signed in through, by slug; it reads the providers only when one did.
 func SessionProviders(ctx context.Context, providers func(context.Context) ([]model.SocialProvider, error), methods ...[]string) (map[string]*SessionProvider, error) {
 	named := map[string]*SessionProvider{}
 	for _, each := range methods {
@@ -247,9 +230,6 @@ func (s *Service) Sessions(ctx context.Context, session *Session) ([]SessionInfo
 	return out, nil
 }
 
-// ProviderConnection is an account elsewhere that signs this one in, as its
-// person sees it: the provider as the organisation names it, the address it
-// gave, and when it was connected and last used.
 type ProviderConnection struct {
 	Provider    string           `json:"provider"`
 	Kind        model.SocialKind `json:"kind"`
@@ -258,8 +238,6 @@ type ProviderConnection struct {
 	LastLoginAt *time.Time       `json:"last_login_at"`
 }
 
-// ProviderConnections lists the social accounts the signed-in person signs
-// in with, in the order the sign-in page offers their providers.
 func (s *Service) ProviderConnections(ctx context.Context, session *Session) ([]ProviderConnection, error) {
 	accounts, err := s.store.SocialAccountsFor(ctx, []uuid.UUID{session.User.ID})
 	if err != nil {
@@ -306,9 +284,6 @@ func (s *Service) EndSession(ctx context.Context, session *Session, id uuid.UUID
 	return nil
 }
 
-// EndOtherSessions signs the person out everywhere but here: every other
-// browser and device, and the applications on them (store.EndOtherUserSessions).
-// Only from the person's own browser, which keeps its session.
 func (s *Service) EndOtherSessions(ctx context.Context, session *Session, client authreq.Client) error {
 	if !session.InBrowser() {
 		return authreq.ErrBrowserRequired
@@ -323,8 +298,6 @@ func (s *Service) EndOtherSessions(ctx context.Context, session *Session, client
 	return nil
 }
 
-// ConnectedApplication is an application that can still act for the user:
-// one holding a refresh token for them.
 type ConnectedApplication struct {
 	ClientID   string    `json:"client_id"`
 	Name       string    `json:"name"`
@@ -335,9 +308,6 @@ type ConnectedApplication struct {
 	LastUsed   time.Time `json:"last_used_at"`
 }
 
-// ConnectedApplications are the applications that can act for the user — one
-// holding a refresh token — and those the user allowed on the consent page,
-// which ask nothing more of them until they are disconnected.
 func (s *Service) ConnectedApplications(ctx context.Context, session *Session) ([]ConnectedApplication, error) {
 	grants, err := s.store.UserGrants(ctx, session.User.ID, s.now())
 	if err != nil {
@@ -419,7 +389,6 @@ func (s *Service) DisconnectApplication(ctx context.Context, session *Session, c
 		return err
 	}
 
-	// Disconnected, it asks again before it is let back in.
 	forgotten, err := s.store.ForgetConsent(ctx, session.User.ID, app.ID)
 	if err != nil {
 		return err
@@ -434,9 +403,6 @@ func (s *Service) DisconnectApplication(ctx context.Context, session *Session, c
 	return nil
 }
 
-// RequestEmailChange mails a link to the new address; the account moves when
-// it is used. It answers the same whether or not the address is taken, and
-// needs the current password from a browser session, never a token.
 func (s *Service) RequestEmailChange(ctx context.Context, session *Session, email, password string, client authreq.Client) error {
 	flow, err := s.FlowFor(ctx, "")
 	if err != nil {

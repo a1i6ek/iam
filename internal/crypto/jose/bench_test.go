@@ -2,9 +2,6 @@ package jose
 
 import "testing"
 
-// Every token response signs one or two JWTs, and every API call an
-// application makes verifies one: these are the cost of each, per algorithm.
-
 func BenchmarkSign(b *testing.B) {
 	claims := map[string]any{"iss": "https://id.example.com", "sub": "user", "aud": "api", "exp": 2000000000, "scope": "openid orders:read"}
 

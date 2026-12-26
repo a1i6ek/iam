@@ -4,8 +4,6 @@ import "strings"
 
 const targetType = "admin_role"
 
-// roleRequest is the body of the create and update endpoints. Permissions are
-// names from the catalog, and replace what the role granted.
 type roleRequest struct {
 	Name        string   `json:"name" validate:"required,adminrole"`
 	Description string   `json:"description" validate:"max=255"`

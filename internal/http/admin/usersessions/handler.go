@@ -27,7 +27,6 @@ type Handler struct {
 	now   func() time.Time
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -38,7 +37,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log, now: time.Now}
 }
 
-// List returns a page of active sessions, newest first.
 func (h *Handler) List(c *gin.Context) {
 	var req listRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
@@ -82,8 +80,6 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// End signs one session out. The user's applications keep their tokens: it
-// is the browser that is signed out, as when the user ends it themselves.
 func (h *Handler) End(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {

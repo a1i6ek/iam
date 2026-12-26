@@ -15,7 +15,6 @@ type Grant struct {
 	Audience string
 	Nonce    string
 	AuthTime time.Time
-	// methods are how the person signed in (model.AMR), "" for none.
 	Methods  []string
 	Session  *uuid.UUID
 	CodeID   *uuid.UUID

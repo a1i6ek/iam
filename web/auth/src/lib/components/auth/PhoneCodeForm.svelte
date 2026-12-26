@@ -13,18 +13,13 @@
 	import { Alert, Button, Checkbox, Form, Note, TextField } from '../ui/index.js';
 
 	type Props = {
-		/** The code on its way, as the start answered it. */
 		challenge: PhoneChallenge;
 		application: Application | null;
 		organization: Organization | null;
-		/** The terms, where they were agreed to with the number (signing up). */
 		accepted?: boolean;
 		onsignedin: (result: SignedIn) => void;
-		/** The code is spent or out of tries: the number is asked for again, with why. */
 		onrestart: (message: string) => void;
-		/** Another number, asked for by the person. */
 		onchange: () => void;
-		/** A code sent again, by whichever channel reached the number. */
 		onresent?: (challenge: PhoneChallenge) => void;
 	};
 
@@ -44,7 +39,6 @@
 	// svelte-ignore state_referenced_locally
 	let waiting = $state<PhoneChallenge>(challenge);
 	let code = $state('');
-	/** A number with no account yet asks for the terms once its code is right. */
 	let askDetails = $state(false);
 	let error = $state('');
 	let notice = $state('');
@@ -58,9 +52,6 @@
 	const busy = $derived(sending || submitting);
 	const canSubmit = $derived(code.trim() !== '' && !busy && (!needsConsent || accepted));
 
-	// A whole code, typed or filled in from a message, is sent at once:
-	// once per code, so a wrong one cleared and retyped goes again, and
-	// one waiting on the terms waits for the button.
 	let sentByItself = '';
 	$effect(() => {
 		const typed = code.trim();
@@ -92,7 +83,6 @@
 		);
 	}
 
-	/** Sends another code; the server picks the channel again, WhatsApp before Telegram. */
 	async function resend() {
 		if (busy || countdown > 0) return;
 
@@ -140,7 +130,6 @@
 				return;
 			}
 
-			// Every try counts against the code, right or not.
 			waiting = { ...waiting, attempts_left: Math.max(waiting.attempts_left - 1, 0) };
 
 			// A number with no account yet: the code was right, and stays

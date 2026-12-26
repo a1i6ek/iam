@@ -59,7 +59,6 @@ export function connectionValues(application: Application, secret = ''): Value[]
 	return values;
 }
 
-/** What the application proves who it is with, as it stands: shown on its Overview. */
 export function credentialStatus(application: Application): {
 	label: string;
 	tone: 'success' | 'warning' | 'neutral';

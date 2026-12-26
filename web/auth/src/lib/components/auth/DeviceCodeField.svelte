@@ -8,7 +8,6 @@
 		hint?: string;
 		error?: string;
 		disabled?: boolean;
-		/** The step's first field: the caret goes in when it shows (focusOnShow). */
 		autofocus?: boolean;
 	};
 
@@ -22,9 +21,6 @@
 	}: Props = $props();
 </script>
 
-<!-- The code in the two groups of four the device shows, whatever is typed
-     or pasted: the dash comes back by itself. Not one-time-code: a phone
-     would offer a code from a text message, which this never is. -->
 <div class="code">
 	<TextField
 		{label}

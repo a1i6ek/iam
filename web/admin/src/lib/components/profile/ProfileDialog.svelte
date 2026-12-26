@@ -42,8 +42,6 @@
 </FullscreenDialog>
 
 <style>
-	/* The avatar, the person, then their roles; on a narrow screen the roles
-	   drop under the name rather than squeezing it. */
 	.summary {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;

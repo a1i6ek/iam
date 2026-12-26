@@ -7,8 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// adminCLI is the id of the application the server made for itself at
-// startup.
 func (f *oauthFixture) adminCLI() string {
 	f.s.t.Helper()
 
@@ -29,11 +27,6 @@ func (f *oauthFixture) adminCLI() string {
 	return ""
 }
 
-// The power of an application the admin API trusts is in its credential:
-// whoever holds its key holds every scope a super admin allowed it. So an
-// administrator with applications.write for that one application — who may
-// not give it access to the admin API — may not rotate a credential, change
-// it (its keys among the rest), or take that access away either.
 func TestLiveOnlyASuperAdminChangesAnApplicationTheAdminAPITrusts(t *testing.T) {
 	t.Parallel()
 
@@ -69,7 +62,6 @@ func TestLiveOnlyASuperAdminChangesAnApplicationTheAdminAPITrusts(t *testing.T) 
 		})
 	}
 
-	// A super admin gives it its keys, changes it, and takes the access away.
 	f.giveKey(cliID, model.AdminCLIClientID)
 	manager.must(http.StatusOK, http.MethodGet, "/applications/"+cliID, nil, &current)
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+cliID, current.Application, nil)
@@ -80,9 +72,6 @@ func TestLiveOnlyASuperAdminChangesAnApplicationTheAdminAPITrusts(t *testing.T) 
 	manager.must(http.StatusOK, http.MethodPatch, "/applications/"+cliID, current.Application, nil)
 }
 
-// Deleting an application the admin API trusts cuts its automation off as
-// revoking that access would, so only a super admin may: an administrator
-// with applications.write everywhere still deletes any other application.
 func TestLiveOnlyASuperAdminDeletesAnApplicationTheAdminAPITrusts(t *testing.T) {
 	t.Parallel()
 

@@ -23,7 +23,6 @@ import (
 // Path is the callback URL's path, on the id app's origin.
 const Path = "/webhooks/whatsapp"
 
-// bodyLimit bounds one post: Meta batches reports, but not by much.
 const bodyLimit = 1 << 20
 
 var (
@@ -48,9 +47,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, sealer: deps.Sealer, log: deps.Log, now: time.Now}
 }
 
-// Verify answers Meta's check of the callback URL: its challenge, sent back
-// only with our verify token. The challenge is a number; nothing else is
-// echoed.
 func (h *Handler) Verify(c *gin.Context) {
 	token := c.Query("hub.verify_token")
 	challenge := c.Query("hub.challenge")
@@ -66,9 +62,6 @@ func (h *Handler) Verify(c *gin.Context) {
 	c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(challenge))
 }
 
-// Receive takes a signed post of reports: each is counted, a failure is
-// logged without the number it was for, and the latest is kept for the
-// Phone page. Meta sends a post again until it is answered 200.
 func (h *Handler) Receive(c *gin.Context) {
 	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, bodyLimit))
 	if err != nil {

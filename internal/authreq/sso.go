@@ -6,9 +6,6 @@ import (
 
 var ErrSSORequired = NewProblem("sso_required")
 
-// ErrBrowserRequired refuses an answer to the Agreements or Consent page that
-// came with an application's access token: only the person, in their own
-// browser, may accept terms or allow an application.
 var ErrBrowserRequired = NewProblem("browser_session_required")
 
 type SSORefusal struct {

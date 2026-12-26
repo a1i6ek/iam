@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// Stopping goes in order: the server first, so no request starts anything
-// new; then the workers, which finish what the requests left them; and the
-// database and Redis are let go of last, once nothing uses them.
 func TestStoppingGoesInOrder(t *testing.T) {
 	var mu sync.Mutex
 	var order []string
@@ -24,8 +21,6 @@ func TestStoppingGoesInOrder(t *testing.T) {
 		order = append(order, step)
 	}
 
-	// A request still under way when the stop comes: the server's shutdown
-	// waits for it, so its end is noted before anything after it.
 	started := make(chan struct{})
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		close(started)
@@ -42,7 +37,6 @@ func TestStoppingGoesInOrder(t *testing.T) {
 
 	ctx, stop := context.WithCancel(context.Background())
 	go func() {
-		// Ask until the server is listening, then stop while it answers.
 		for {
 			if _, err := http.Get("http://" + addr); err == nil {
 				return

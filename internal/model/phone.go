@@ -9,17 +9,10 @@ import (
 	"time"
 )
 
-// A phone number is kept in E.164 form: "+", the country code, then the
-// number, with nothing between. What people type is brought to it by
-// NormalizePhone; the column's check holds the rest to it.
 var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
-// ErrPhoneInvalid is a number that is not an international one.
 var ErrPhoneInvalid = errors.New("a phone number must start with + and the country code, such as +996 555 123 456")
 
-// NormalizePhone brings a typed number to E.164: spaces, dashes, dots and
-// brackets go, and a leading 00 is the international prefix. A number
-// without its country code is refused rather than guessed at.
 func NormalizePhone(typed string) (string, error) {
 	var b strings.Builder
 	for i, r := range strings.TrimSpace(typed) {
@@ -45,8 +38,6 @@ func NormalizePhone(typed string) (string, error) {
 	return phone, nil
 }
 
-// MaskPhone shows enough of a number to recognise one's own: the country
-// code's first digits and the last two.
 func MaskPhone(phone string) string {
 	if len(phone) < 6 {
 		return phone
@@ -54,7 +45,6 @@ func MaskPhone(phone string) string {
 	return phone[:3] + strings.Repeat("•", len(phone)-5) + phone[len(phone)-2:]
 }
 
-// PhoneChannel is how a code reaches a phone.
 type PhoneChannel string
 
 const (
@@ -64,11 +54,8 @@ const (
 
 var PhoneChannels = []PhoneChannel{PhoneTelegram, PhoneWhatsApp}
 
-// PhoneDeliveryOrder is the order a code is tried in when nobody picked a
-// channel: WhatsApp first, then Telegram.
 var PhoneDeliveryOrder = []PhoneChannel{PhoneWhatsApp, PhoneTelegram}
 
-// PreferredPhoneChannels are the channels set up, in PhoneDeliveryOrder.
 func PreferredPhoneChannels(setUp []PhoneChannel) []PhoneChannel {
 	ordered := make([]PhoneChannel, 0, len(setUp))
 	for _, channel := range PhoneDeliveryOrder {
@@ -83,15 +70,8 @@ func IsPhoneChannel(value PhoneChannel) bool {
 	return slices.Contains(PhoneChannels, value)
 }
 
-// MaxPhoneCodeLength is the longest code Telegram's gateway takes: a code
-// sent to a phone is the OTP settings' length, at most this.
 const MaxPhoneCodeLength = 8
 
-// PhoneCode is a sign-in, or a sign-up, waiting for the code sent to a
-// number. Like a LoginCode, the page holds the handle and the code alone is
-// useless without it. It names a number, not a user: the code proves the
-// number, and whose account that is is looked up only then, so the answer
-// is the same for a number that has an account and one that does not.
 type PhoneCode struct {
 	Base
 
@@ -130,9 +110,6 @@ func (c PhoneCode) MatchesOTP(typed string) bool {
 	return LoginCode{CodeHash: c.CodeHash}.MatchesOTP(typed)
 }
 
-// PhoneSettings is how codes reach phones: Telegram's verification gateway,
-// WhatsApp's Cloud API, or both. Each is offered on the sign-in page only
-// while it is switched on and has what it needs to send.
 type PhoneSettings struct {
 	Base
 
@@ -180,13 +157,10 @@ func (PhoneSettings) TableName() string {
 	return "phone_settings"
 }
 
-// DefaultPhoneSettings sends nothing: phone sign-in waits for a channel.
 func DefaultPhoneSettings() PhoneSettings {
 	return PhoneSettings{WhatsAppLanguage: "en", WhatsAppTemplateLanguages: map[string]string{}, Countries: []string{}, TestNumbers: []string{}}
 }
 
-// AllowedCountries are the countries whose numbers may sign in, never nil:
-// empty for every one.
 func (p PhoneSettings) AllowedCountries() []string {
 	if p.Countries == nil {
 		return []string{}
@@ -194,9 +168,6 @@ func (p PhoneSettings) AllowedCountries() []string {
 	return p.Countries
 }
 
-// WhatsAppLanguageFor is the template language for a code asked for on a
-// page in pageLanguage: the one set for it, else for its base language (ru
-// for ru-KZ), else WhatsAppLanguage.
 func (p PhoneSettings) WhatsAppLanguageFor(pageLanguage string) string {
 	if language, set := p.WhatsAppTemplateLanguages[pageLanguage]; set {
 		return language
@@ -209,8 +180,6 @@ func (p PhoneSettings) WhatsAppLanguageFor(pageLanguage string) string {
 	return p.WhatsAppLanguage
 }
 
-// AllowsNumber says whether a number in E.164 form is from a country whose
-// numbers may sign in.
 func (p PhoneSettings) AllowsNumber(number string) bool {
 	return len(p.Countries) == 0 || slices.Contains(p.Countries, PhoneCountry(number))
 }
@@ -284,7 +253,6 @@ func (p PhoneSettings) Validate() error {
 	return nil
 }
 
-// Channels are the ways a code can be sent now, in the order offered.
 func (p PhoneSettings) Channels() []PhoneChannel {
 	channels := []PhoneChannel{}
 	if p.TelegramEnabled && len(p.TelegramToken) > 0 {

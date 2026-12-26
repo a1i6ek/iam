@@ -15,8 +15,6 @@
 
 	let saving = $state<string | null>(null);
 
-	/** One switch is one change, saved as it is made: the whole list goes, with
-	    this application in or out of it. */
 	const change = createMutation(() => ({
 		mutationFn: ({ app, listed }: { app: APIIntrospector; listed: boolean }) => {
 			const others = (introspectors.data ?? [])

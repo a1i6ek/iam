@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// A request is counted under its route's pattern, so ids in addresses add
-// no series, and one no route matched is counted as such.
 func TestObserveCountsByRoutePattern(t *testing.T) {
 	r := gin.New()
 	r.Use(Observe("observed"))

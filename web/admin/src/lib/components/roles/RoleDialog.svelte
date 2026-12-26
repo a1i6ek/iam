@@ -105,7 +105,6 @@
 		granted = role?.api_scopes.map((scope) => scope.id) ?? [];
 	});
 
-	/** A role moved to another application keeps only what it may still include. */
 	function keepAllowed() {
 		const now = target === 'global' ? null : target;
 		inherits = inherits.filter((id) => {

@@ -36,7 +36,6 @@ func (r *deleteRequest) validate() error {
 	return validate.Struct(r)
 }
 
-// avatar is the picture in the request, checked by what its bytes are.
 func (r *avatarRequest) avatar() (model.UserAvatar, error) {
 	data, err := base64.StdEncoding.DecodeString(r.Data)
 	if err != nil || len(data) == 0 {

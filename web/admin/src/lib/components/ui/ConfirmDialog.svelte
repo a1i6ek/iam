@@ -46,8 +46,6 @@
 		neutral: 'ri-question-line'
 	};
 
-	/** Focus starts on the way out, not the way in: Enter on a dialog that
-	    has only just appeared should not do the thing it asks about. */
 	let actions = $state<HTMLElement | null>(null);
 
 	const badgeIcon = $derived(icon ?? icons[tone]);

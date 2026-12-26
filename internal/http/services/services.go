@@ -18,7 +18,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Provider is every service the provider is made of.
 type Provider struct {
 	Requests   *authreq.Service
 	Signing    *signing.Service

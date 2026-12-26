@@ -24,13 +24,11 @@ var (
 	ErrMFARequired  = errors.New("two-factor sign-in is required for every administrator and cannot be turned off; replace your authenticator instead")
 )
 
-// Enrolment is an authenticator being set up: what the app needs.
 type Enrolment struct {
 	Secret string `json:"secret"`
 	URI    string `json:"uri"`
 }
 
-// MFAStatus is what an administrator sees about their own second factor.
 type MFAStatus struct {
 	Enabled           bool       `json:"enabled"`
 	Required          bool       `json:"required"`
@@ -69,8 +67,6 @@ func (s *Service) Status(ctx context.Context, admin *model.Admin) (MFAStatus, er
 	return status, nil
 }
 
-// VerifySignIn finishes a sign-in with its second factor, and returns the
-// new session token that replaces the one the password set.
 func (s *Service) VerifySignIn(ctx context.Context, token, code string, req Request) (*model.Admin, string, error) {
 	admin, session, state, err := s.Session(ctx, token)
 	if err != nil {
@@ -102,8 +98,6 @@ func (s *Service) VerifySignIn(ctx context.Context, token, code string, req Requ
 	return admin, next, nil
 }
 
-// BeginTOTP starts authenticator setup. Replacing an active one needs a code
-// from it, so the password alone cannot swap it.
 func (s *Service) BeginTOTP(ctx context.Context, admin *model.Admin, currentCode string, req Request) (*Enrolment, error) {
 	if current, err := s.confirmedFactor(ctx, admin); err == nil {
 		if strings.TrimSpace(currentCode) == "" {
@@ -145,9 +139,6 @@ func (s *Service) BeginTOTP(ctx context.Context, admin *model.Admin, currentCode
 	return &Enrolment{Secret: secret, URI: totp.URI(s.issuer, admin.Email, secret)}, nil
 }
 
-// ConfirmTOTP turns a pending authenticator on and returns its recovery
-// codes. A sign-in that was waiting to enrol is signed in by it, under a new
-// session token, returned as `next`; "" otherwise.
 func (s *Service) ConfirmTOTP(ctx context.Context, admin *model.Admin, token, code string, req Request) (codes []string, next string, err error) {
 	factors, err := s.store.MFAFactors(ctx, admin.ID, model.MFAMethodTOTP)
 	if err != nil {

@@ -14,7 +14,6 @@
 
 	async function cancel() {
 		if (data.enrolling) {
-			// Half signed in: leaving without a factor means signing out.
 			await adminApi.logout().catch(() => {});
 			await goto(resolve('/login'), { replace: true, refreshAll: true });
 		} else {

@@ -10,9 +10,6 @@ import { androidApps, androidLines, blank, lines, profiles } from './application
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
 
-/** An application's Settings tab. Lists and lifetimes are edited as text (one URI a line, minutes
-    and days) and turned back into the API's shape by `toInput`. How the application proves who it
-    is belongs to its Credentials tab, and is never sent from here. */
 export class ApplicationForm {
 	input = $state<ApplicationSettings>(blank('web'));
 	redirects = $state('');
@@ -21,7 +18,6 @@ export class ApplicationForm {
 	origins = $state('');
 	iosAppIds = $state('');
 	android = $state('');
-	/** A Play Integrity decryption key typed to replace the kept one; empty keeps it. */
 	playDecryptionKey = $state('');
 	hasPlayDecryptionKey = $state(false);
 	accessMinutes = $state('10');
@@ -72,7 +68,6 @@ export class ApplicationForm {
 	androidPackages = $derived(androidApps(this.android).map((app) => app.package_name));
 	iosApps = $derived(lines(this.iosAppIds));
 
-	/** What a save sends: every setting, and nothing of its credentials. */
 	toInput(): ApplicationInput {
 		const settings: ApplicationInput = { ...this.input };
 		delete settings.token_auth_method;
@@ -114,8 +109,6 @@ const UNUSED_DAYS = [
 	{ days: 365, label: '1 year' }
 ];
 
-/** How long unused before signing in again: the usual choices, and the days set, if the API was
-    given another number. */
 export function unusedChoices(
 	current: string
 ): { value: string; label: string; description?: string }[] {
@@ -136,7 +129,6 @@ function toggled<T extends string>(list: T[], value: T, on: boolean): T[] {
 function settingsOf(from: Application | ApplicationSettings | null): ApplicationSettings {
 	const settings = blank(from?.profile ?? 'web');
 	if (!from) return settings;
-	// An application read back never carries its decryption key, so `from` may lack a setting.
 	const source = from as Partial<Record<keyof ApplicationSettings, unknown>>;
 	for (const key of Object.keys(settings) as (keyof ApplicationSettings)[]) {
 		if (source[key] !== undefined) (settings as Record<string, unknown>)[key] = source[key];

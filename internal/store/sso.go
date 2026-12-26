@@ -110,9 +110,6 @@ func (s *Store) CreateSSOConnection(ctx context.Context, connection *model.SSOCo
 	}), cache.SSOButtons)
 }
 
-// challengeDomainsIn keeps a connection's proofs in step with its domains: a
-// new domain gets a challenge to prove, a removed one loses its proof, so
-// adding it back is proved again.
 func challengeDomainsIn(tx *gorm.DB, connection *model.SSOConnection) error {
 	err := tx.Where("connection_id = ? AND domain NOT IN ?", connection.ID, append([]string{""}, connection.Domains...)).
 		Delete(&model.SSODomainVerification{}).Error
@@ -138,8 +135,6 @@ func challengeDomainsIn(tx *gorm.DB, connection *model.SSOConnection) error {
 	return nil
 }
 
-// SSODomainVerifications are a connection's domains and whether each is
-// proved, in the order the connection lists them.
 func (s *Store) SSODomainVerifications(ctx context.Context, connection *model.SSOConnection) ([]model.SSODomainVerification, error) {
 	var found []model.SSODomainVerification
 	if err := s.db.WithContext(ctx).Where("connection_id = ?", connection.ID).Find(&found).Error; err != nil {
@@ -158,7 +153,6 @@ func (s *Store) SSODomainVerifications(ctx context.Context, connection *model.SS
 	return out, nil
 }
 
-// SSODomainVerification is one of a connection's domains with its proof.
 func (s *Store) SSODomainVerification(ctx context.Context, connection uuid.UUID, domain string) (*model.SSODomainVerification, error) {
 	var verification model.SSODomainVerification
 	err := s.db.WithContext(ctx).First(&verification, "connection_id = ? AND domain = ?", connection, domain).Error
@@ -169,8 +163,6 @@ func (s *Store) SSODomainVerification(ctx context.Context, connection uuid.UUID,
 	return &verification, nil
 }
 
-// CheckedSSODomain records a DNS check of a domain, and its proof when the
-// check found the record. A domain already proved stays proved.
 func (s *Store) CheckedSSODomain(ctx context.Context, verification *model.SSODomainVerification, proved bool, at time.Time) error {
 	upgrade := proved && !verification.Proved()
 
@@ -194,7 +186,6 @@ func (s *Store) CheckedSSODomain(ctx context.Context, verification *model.SSODom
 	return nil
 }
 
-// SSODomainProved says whether a connection has proved it holds a domain.
 func (s *Store) SSODomainProved(ctx context.Context, connection uuid.UUID, domain string) (bool, error) {
 	var count int64
 	err := s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).
@@ -204,9 +195,6 @@ func (s *Store) SSODomainProved(ctx context.Context, connection uuid.UUID, domai
 	return count > 0, err
 }
 
-// SaveSSOConnection writes a connection back; with `newProvider` it also drops
-// its identities, since a subject is only unique within the provider that
-// issued it. Accounts stay and re-link by address.
 func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConnection, newProvider bool) error {
 	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if newProvider {
@@ -301,8 +289,6 @@ func (s *Store) TakeSSOLogin(ctx context.Context, stateHash string, now time.Tim
 	return &login, nil
 }
 
-// HoldSAMLResponse keeps a provider's answer on the sign-in its relay handle
-// names, once: a second answer to the same sign-in is refused.
 func (s *Store) HoldSAMLResponse(ctx context.Context, connectionID uuid.UUID, relayHash, sealed string, now time.Time) error {
 	result := s.db.WithContext(ctx).
 		Model(&model.SSOLogin{}).
@@ -319,9 +305,6 @@ func (s *Store) HoldSAMLResponse(ctx context.Context, connectionID uuid.UUID, re
 	return nil
 }
 
-// TakeHeldSAMLLogin uses up the sign-in a state belongs to, only once its
-// provider's answer is held: a browser sent here early leaves its sign-in
-// alone.
 func (s *Store) TakeHeldSAMLLogin(ctx context.Context, stateHash string, now time.Time) (*model.SSOLogin, error) {
 	var login model.SSOLogin
 
@@ -340,15 +323,10 @@ func (s *Store) TakeHeldSAMLLogin(ctx context.Context, stateHash string, now tim
 	return &login, nil
 }
 
-// UseSAMLAssertion records an assertion as used, or answers ErrDuplicate if it
-// already was.
 func (s *Store) UseSAMLAssertion(ctx context.Context, hash string, expires time.Time) error {
 	return translate(s.db.WithContext(ctx).Create(&model.SAMLAssertion{Hash: hash, ExpiresAt: expires}).Error)
 }
 
-// SAMLMetadataDue lists the SAML connections whose metadata, read from an
-// address, is due to be read again: a day after the last read, or an hour
-// after one that failed.
 func (s *Store) SAMLMetadataDue(ctx context.Context, now time.Time) ([]model.SSOConnection, error) {
 	var due []model.SSOConnection
 	err := s.db.WithContext(ctx).
@@ -359,8 +337,6 @@ func (s *Store) SAMLMetadataDue(ctx context.Context, now time.Time) ([]model.SSO
 	return due, err
 }
 
-// ClaimMetadataCheck takes the connection's next metadata read, once: false
-// when another instance has already, having moved metadata_checked_at on.
 func (s *Store) ClaimMetadataCheck(ctx context.Context, connection *model.SSOConnection, now time.Time) (bool, error) {
 	query := s.db.WithContext(ctx).Model(&model.SSOConnection{}).Where("id = ?", connection.ID)
 	if connection.MetadataCheckedAt == nil {
@@ -372,9 +348,6 @@ func (s *Store) ClaimMetadataCheck(ctx context.Context, connection *model.SSOCon
 	return result.RowsAffected == 1, result.Error
 }
 
-// MetadataRead records how the connection's metadata read went: with
-// metadata, the new copy in place of the last; without, the last good copy
-// kept and why the read failed.
 func (s *Store) MetadataRead(ctx context.Context, connection uuid.UUID, metadata, failure string, now time.Time) error {
 	changes := map[string]any{"metadata_error": model.Truncate(failure, 512), "metadata_checked_at": now}
 	if failure == "" {

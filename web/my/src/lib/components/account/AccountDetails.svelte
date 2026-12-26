@@ -8,9 +8,7 @@
 
 	type Props = {
 		user: User;
-		/** The accounts elsewhere that sign this one in. */
 		connections?: ProviderConnection[];
-		/** The organisation's, in which every date on these pages is shown. */
 		timezone: string;
 	};
 
@@ -18,7 +16,6 @@
 
 	const t = useTranslator();
 
-	/** The id is what support asks for: one press puts it on the clipboard. */
 	async function copyId() {
 		try {
 			await navigator.clipboard.writeText(user.id);

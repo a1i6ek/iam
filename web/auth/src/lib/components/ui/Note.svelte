@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 
 	type Props = {
-		/** Set apart on a quiet fill: a remark beside fields rather than under them. */
 		boxed?: boolean;
 		align?: 'start' | 'center';
 		size?: 'sm' | 'md';
@@ -43,7 +42,6 @@
 		color: var(--color-text);
 	}
 
-	/* An action that belongs to the sentence, such as undoing what it says. */
 	.note :global(button) {
 		margin-left: var(--space-1);
 		padding: 0;

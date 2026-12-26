@@ -15,8 +15,6 @@ import (
 
 const targetType = "application"
 
-// maxPageSize caps how many applications one request can ask for. The panel
-// asks for every application at once to offer them as choices.
 const maxPageSize = 500
 
 // maxURIs caps how many redirect URIs of each kind an application may have.
@@ -43,7 +41,6 @@ type applicationRequest struct {
 	PrivacyURL *string `json:"privacy_url" validate:"omitnil,max=512"`
 	TermsURL   *string `json:"terms_url" validate:"omitnil,max=512"`
 
-	// TokenAuthMethod must be one the profile allows (Profile.AuthMethods).
 	TokenAuthMethod        *string   `json:"token_auth_method"`
 	GrantTypes             *[]string `json:"grant_types"`
 	RedirectURIs           *[]string `json:"redirect_uris" validate:"omitnil,dive,max=512"`
@@ -84,8 +81,6 @@ type applicationRequest struct {
 	LoginFlowID *string `json:"login_flow_id"`
 }
 
-// trimmed is a sent string without the spaces around it, or keep when the
-// field was left out.
 func trimmed(sent *string, keep string) string {
 	if sent == nil {
 		return keep
@@ -93,7 +88,6 @@ func trimmed(sent *string, keep string) string {
 	return strings.TrimSpace(*sent)
 }
 
-// lifetime is a sent lifetime, the default for zero, or keep when left out.
 func lifetime(sent *int, fallback, keep int) int {
 	switch {
 	case sent == nil:
@@ -111,14 +105,10 @@ func list(sent *[]string, keep []string) []string {
 	return *sent
 }
 
-// authorizeRequest is the body of the endpoint that authorises an application
-// for an API: the ids of the API's scopes it may ask for.
 type authorizeRequest struct {
 	Scopes []uuid.UUID `json:"scopes"`
 }
 
-// previewRequest is a token request to evaluate: the user (nil for the
-// application itself), the API and the scope parameter.
 type previewRequest struct {
 	UserID   *uuid.UUID `json:"user_id"`
 	Audience string     `json:"audience"`
@@ -154,8 +144,6 @@ func (r rotateRequest) overlap() (time.Duration, error) {
 	return overlap, nil
 }
 
-// starterRequest is the body of the quick setup: what to call the set, where
-// the website and the mobile app finish signing in, and the backend's address.
 type starterRequest struct {
 	Name           string `json:"name" validate:"required,max=80"`
 	WebsiteURL     string `json:"website_callback_url" validate:"required,max=512"`

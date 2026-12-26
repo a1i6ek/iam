@@ -7,7 +7,6 @@
 	type Props = {
 		permissions: AdminPermission[];
 		roles: AdminRole[];
-		/** All of the catalog, for each role's count: the rows may be filtered. */
 		total: number;
 	};
 
@@ -15,7 +14,6 @@
 
 	const groups = $derived(byGroup(permissions));
 
-	/** The administrators page, filtered to the role. */
 	function holders(role: AdminRole): string {
 		return `${resolve('/(panel)/admins')}?role=${role.id}`;
 	}
@@ -123,7 +121,6 @@
 		white-space: nowrap;
 	}
 
-	/* The permission stays in view while the roles scroll past. */
 	.permission {
 		position: sticky;
 		left: 0;

@@ -1,14 +1,11 @@
 export type ErrorPage = {
 	title: string;
 	description: string;
-	/** Whether loading the page again may work. */
 	retry: boolean;
 };
 
-/** What SvelteKit says when no load gave a sentence of its own. */
 const UNSAID = ['', 'Not Found', 'Internal Error'];
 
-/** What an error page says: the API's or the load's own sentence where there is one. */
 export function describeError(status: number, message = ''): ErrorPage {
 	const page = byStatus(status);
 

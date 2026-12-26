@@ -11,9 +11,6 @@ import (
 
 const reportsAPI = "https://api.example.com/reports"
 
-// exchangeFixture is the OAuth fixture with a second API, Reports, and a
-// machine client, Billing, that may act for Shop's users only as the rules
-// an administrator sets for Reports allow.
 type exchangeFixture struct {
 	*oauthFixture
 	reportsID  string
@@ -36,8 +33,6 @@ func newExchangeFixture(t *testing.T) *exchangeFixture {
 	return f
 }
 
-// rules replaces Reports' exchange rules: each is {acting app, subject app,
-// scopes...}.
 func (f *exchangeFixture) rules(rules ...[]string) {
 	body := []map[string]any{}
 	for _, rule := range rules {
@@ -46,7 +41,6 @@ func (f *exchangeFixture) rules(rules ...[]string) {
 	f.super.must(http.StatusOK, http.MethodPut, "/apis/"+f.reportsID+"/exchange-rules", map[string]any{"rules": body}, nil)
 }
 
-// enable turns an application on or off, sending back the rest as it is.
 func (f *exchangeFixture) enable(appID string, on bool) {
 	var got struct {
 		Application map[string]any `json:"application"`
@@ -56,7 +50,6 @@ func (f *exchangeFixture) enable(appID string, on bool) {
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+appID, got.Application, nil)
 }
 
-// exchange is Billing trading a token for one to Reports.
 func (f *exchangeFixture) exchange(subject, kind string, extra url.Values) tokenResult {
 	form := url.Values{
 		"grant_type": {model.GrantTokenExchange}, "resource": {reportsAPI},
@@ -68,8 +61,6 @@ func (f *exchangeFixture) exchange(subject, kind string, extra url.Values) token
 	return f.token("/oauth2/token", f.billingID, signsWithKey, form)
 }
 
-// adasTokens signs Ada in to Shop and returns its tokens: an access token for
-// Orders holding orders:read, which her role grants, and an ID token.
 func (f *exchangeFixture) adasTokens() tokenResult {
 	b := f.s.browser()
 	verifier, challenge := pkce(f.s.t)
@@ -80,11 +71,6 @@ func (f *exchangeFixture) adasTokens() tokenResult {
 	return tokens
 }
 
-// Token exchange (RFC 8693) is allowed only by an administrator's rule for
-// the API, naming who acts and whose tokens. What it issues acts for the
-// subject token's user, says who acts (act), holds no scope the subject
-// token lacked, lives no longer, is bound to the acting client's key, and
-// is written to the activity log.
 func TestLiveATokenIsExchangedOnlyAsARuleAllows(t *testing.T) {
 	t.Parallel()
 
@@ -145,8 +131,6 @@ func TestLiveATokenIsExchangedOnlyAsARuleAllows(t *testing.T) {
 		t.Errorf("cnf = %v, want none: the exchanged token is a bearer token", claims["cnf"])
 	}
 
-	// An ID token speaks for its user and holds no scope, so neither does
-	// what it is exchanged for.
 	if got := f.exchange(ada.str("id_token"), model.TokenTypeID, nil); got.status != http.StatusOK || got.str("scope") != "" {
 		t.Errorf("an exchanged ID token = %d %v, want a token with no scope", got.status, got.body)
 	}
@@ -174,15 +158,11 @@ func TestLiveATokenIsExchangedOnlyAsARuleAllows(t *testing.T) {
 	}
 }
 
-// An exchanged token may itself be exchanged, each hop nesting the one
-// before in act, to model.MaxDelegationDepth actors and no further; and
-// revoking the token everything began from ends every one of them.
 func TestLiveADelegationChainIsBoundedAndEndsWithItsSubject(t *testing.T) {
 	t.Parallel()
 
 	f := newExchangeFixture(t)
 	access := f.adasTokens().str("access_token")
-	// Billing may act for Shop's users, and then for its own exchanged tokens.
 	f.rules([]string{f.billingApp, f.appID, "orders:read"}, []string{f.billingApp, f.billingApp, "orders:read"})
 
 	chain := []string{}
@@ -214,8 +194,6 @@ func TestLiveADelegationChainIsBoundedAndEndsWithItsSubject(t *testing.T) {
 	}
 }
 
-// Ending the browser session a token was issued in ends what was exchanged
-// from it, as it ends the token itself.
 func TestLiveAnExchangedTokenEndsWithItsSession(t *testing.T) {
 	t.Parallel()
 
@@ -248,9 +226,6 @@ func delegationDepth(act any) int {
 	return depth
 }
 
-// An exchange rule is checked as it is saved: only a confidential client may
-// act for somebody else, every scope is the API's own, and a pair of
-// applications has one rule.
 func TestLiveAnExchangeRuleIsCheckedAsItIsSaved(t *testing.T) {
 	t.Parallel()
 

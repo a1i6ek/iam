@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// Allowing a device is a sign-in to its application, so its flow's
-// Agreements step holds there as it does at authorize: the device page says
-// the terms are to be accepted, a plain "allow" is refused and the device
-// keeps waiting, and allowing it with the terms accepts them.
 func TestLiveAllowingADeviceAsksForTheTerms(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +61,6 @@ func TestLiveAllowingADeviceAsksForTheTerms(t *testing.T) {
 		t.Errorf("after the refusal the device is told %q, want authorization_pending", got)
 	}
 
-	// Saying no needs nothing accepted.
 	deniedCode, deniedPoll := start()
 	if status := b.account(http.MethodPost, "/device", map[string]any{"user_code": deniedCode, "yes": false}, nil); status != http.StatusNoContent {
 		t.Errorf("denying a device = %d, want 204", status)
@@ -89,7 +84,6 @@ func TestLiveAllowingADeviceAsksForTheTerms(t *testing.T) {
 		t.Error("allowing the device with the terms did not record them accepted")
 	}
 
-	// Accepted once, the next device asks nothing more, as authorize does.
 	next, nextPoll := start()
 	if shown(b, next) {
 		t.Error("the terms are asked for again after they were accepted")

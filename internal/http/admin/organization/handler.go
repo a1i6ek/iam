@@ -27,7 +27,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -48,8 +47,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*organization))
 }
 
-// Update changes the settings. What a request leaves out is left as it is,
-// so a client that knows about one field does not clear the rest.
 func (h *Handler) Update(c *gin.Context) {
 	var req organizationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -80,8 +77,6 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*organization))
 }
 
-// Logo sends the app logo to the panel, for any administrator: the header
-// shows it on every page.
 func (h *Handler) Logo(c *gin.Context) {
 	logo, err := h.store.OrganizationLogo(c.Request.Context())
 	if errors.Is(err, store.ErrNotFound) {
@@ -96,7 +91,6 @@ func (h *Handler) Logo(c *gin.Context) {
 	respond.Image(c, logo.ContentType, logo.Data, logo.Version, true)
 }
 
-// SetLogo uploads the app logo in place of the one there.
 func (h *Handler) SetLogo(c *gin.Context) {
 	var req logoRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -129,7 +123,6 @@ func (h *Handler) SetLogo(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*organization))
 }
 
-// RemoveLogo goes back to the panel's own logo.
 func (h *Handler) RemoveLogo(c *gin.Context) {
 	organization, removed, err := h.store.RemoveOrganizationLogo(c.Request.Context())
 	if err != nil {

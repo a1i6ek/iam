@@ -4,7 +4,6 @@
 	type Props = {
 		yes: string;
 		no: string;
-		/** Which answer is on its way to the server, so only that one spins. */
 		sending?: 'yes' | 'no' | null;
 		onanswer: (yes: boolean) => unknown;
 	};

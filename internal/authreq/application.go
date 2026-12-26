@@ -6,8 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// PublicApplication is what anyone may know about an application: what its
-// sign-in pages show.
 type PublicApplication struct {
 	Name              string `json:"name"`
 	LogoURL           string `json:"logo_url"`

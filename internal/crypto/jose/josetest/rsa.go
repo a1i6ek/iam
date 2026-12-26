@@ -9,10 +9,6 @@ import (
 	"testing"
 )
 
-// RSAKeyOfBits is an RSA key whose modulus is exactly that many bits, made
-// of 512-bit primes, which takes about a second where two primes of half the
-// size can take a minute. A verifier sees only n and e, so it is as good as
-// any key that long. bits must be at least 2048.
 func RSAKeyOfBits(t testing.TB, bits int) *rsa.PrivateKey {
 	t.Helper()
 

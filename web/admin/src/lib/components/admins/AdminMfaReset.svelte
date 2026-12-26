@@ -6,7 +6,6 @@
 
 	type Props = {
 		admin: AdminRecord;
-		/** Called once it is reset, so the dialog can close. */
 		onreset: () => void;
 	};
 

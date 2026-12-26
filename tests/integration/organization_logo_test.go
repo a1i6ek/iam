@@ -25,7 +25,6 @@ func pngBytes(t *testing.T, width, height int) []byte {
 	return out.Bytes()
 }
 
-// fetch is a GET whose answer is bytes, not JSON.
 func fetch(t *testing.T, client *http.Client, address string) (*http.Response, []byte) {
 	t.Helper()
 
@@ -43,9 +42,6 @@ func fetch(t *testing.T, client *http.Client, address string) (*http.Response, [
 	return res, body
 }
 
-// The organisation's app logo is a file uploaded through the panel: the bytes
-// decide what it is, the panel's header and the sign-in pages load it by
-// version, and removing it goes back to the panel's own.
 func TestLiveOrganizationLogo(t *testing.T) {
 	t.Parallel()
 
@@ -69,14 +65,12 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Fatal("after uploading the logo there is no version")
 	}
 
-	// It heads the emails alone: the panel's session says nothing of it.
 	var me organizationBody
 	super.must(http.StatusOK, http.MethodGet, "/me", nil, &me)
 	if me.Organization.LogoVersion != "" {
 		t.Errorf("/me logo version = %q, want none", me.Organization.LogoVersion)
 	}
 
-	// The panel loads it behind its session, kept by its version.
 	res, body := fetch(t, super.http, s.url+"/organization/logo?v="+version)
 	if res.StatusCode != http.StatusOK || !bytes.Equal(body, logo) {
 		t.Fatalf("the panel's logo = %d, %d bytes; want 200 and the upload", res.StatusCode, len(body))
@@ -91,13 +85,10 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 	}
 
-	// Without a session the admin API's copy is refused.
 	if res, _ := fetch(t, http.DefaultClient, s.url+"/organization/logo"); res.StatusCode != http.StatusUnauthorized {
 		t.Errorf("the panel's logo without a session = %d, want 401", res.StatusCode)
 	}
 
-	// Every email links it at the issuer, by its version; the sign-in pages
-	// are not told of it.
 	settings, err := mail.FromStore(s.store, nil, s.cfg.SignInURL)(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -116,12 +107,10 @@ func TestLiveOrganizationLogo(t *testing.T) {
 	if res.StatusCode != http.StatusOK || !bytes.Equal(body, logo) || !strings.HasPrefix(res.Header.Get("Cache-Control"), "public,") {
 		t.Errorf("the public logo = %d, %d bytes, %q; want 200, the upload, public", res.StatusCode, len(body), res.Header.Get("Cache-Control"))
 	}
-	// Anyone can load it, so it is never sniffed into anything but a picture.
 	if got := res.Header.Get("X-Content-Type-Options"); got != "nosniff" {
 		t.Errorf("the public logo's X-Content-Type-Options = %q, want nosniff", got)
 	}
 
-	// A browser that already has this version is told so without the bytes.
 	revalidate, err := http.NewRequest(http.MethodGet, s.root+"/api/v1/auth/organization/logo", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -140,12 +129,10 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("revalidating the logo it has = %d with %d bytes, want 304 and none", res.StatusCode, len(body))
 	}
 
-	// Asked for by an old version, it is checked again rather than kept.
 	if res, _ := fetch(t, http.DefaultClient, s.root+"/api/v1/auth/organization/logo?v=old"); res.Header.Get("Cache-Control") != "no-cache" {
 		t.Errorf("an old version's Cache-Control = %q, want no-cache", res.Header.Get("Cache-Control"))
 	}
 
-	// A replacement takes its place, under a new version.
 	replacement := pngBytes(t, 96, 96)
 	var replaced organizationBody
 	super.must(http.StatusOK, http.MethodPut, "/organization/logo", map[string]string{"data": base64.StdEncoding.EncodeToString(replacement)}, &replaced)
@@ -157,7 +144,6 @@ func TestLiveOrganizationLogo(t *testing.T) {
 	}
 	version = replaced.Organization.LogoVersion
 
-	// What is refused, and that a refusal changes nothing.
 	for _, refused := range []struct {
 		name   string
 		body   any
@@ -167,10 +153,7 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		{"a logo too small to see", map[string]string{"data": base64.StdEncoding.EncodeToString(pngBytes(t, 4, 4))}, http.StatusBadRequest},
 		{"not base64", map[string]string{"data": "not base64!"}, http.StatusBadRequest},
 		{"nothing", map[string]string{}, http.StatusBadRequest},
-		// Over 512 KB once decoded, and still in the body.
 		{"a logo over 512 KB", map[string]string{"data": base64.StdEncoding.EncodeToString(append(append([]byte{}, logo...), make([]byte, 600<<10)...))}, http.StatusRequestEntityTooLarge},
-		// Far over: the API's body limit cuts it off before it is read, and it
-		// is still a logo too large, not a broken request.
 		{"a logo far over 512 KB", map[string]string{"data": base64.StdEncoding.EncodeToString(make([]byte, 2<<20))}, http.StatusRequestEntityTooLarge},
 	} {
 		if status := super.do(http.MethodPut, "/organization/logo", refused.body, nil); status != refused.status {
@@ -184,8 +167,6 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("after the refusals the version = %q, want %q", unchanged.Organization.LogoVersion, version)
 	}
 
-	// An administrator who may not change the organisation still sees its
-	// logo in the header, and cannot change it.
 	const email, password = "auditor@example.com", "auditor-password-1"
 	super.must(http.StatusCreated, http.MethodPost, "/admins", map[string]any{
 		"email": email, "first_name": "Auditor", "status": "active",
@@ -207,7 +188,6 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("the auditor's removal = %d, want 403", status)
 	}
 
-	// Removed, it is gone everywhere.
 	var removed organizationBody
 	super.must(http.StatusOK, http.MethodDelete, "/organization/logo", nil, &removed)
 	if removed.Organization.LogoVersion != "" {
@@ -217,7 +197,6 @@ func TestLiveOrganizationLogo(t *testing.T) {
 		t.Errorf("the removed logo = %d, want 404", res.StatusCode)
 	}
 
-	// The log says each change, and nothing for a removal of nothing.
 	super.must(http.StatusOK, http.MethodDelete, "/organization/logo", nil, nil)
 
 	var logs struct {

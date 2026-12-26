@@ -1,5 +1,3 @@
-/* Element defaults. Anything that needs a class belongs in a component. */
-
 *,
 *::before,
 *::after {
@@ -17,8 +15,6 @@ html {
 	min-height: 100dvh;
 }
 
-/* Text: the system faces (themes.css), the headings, links, code, the
-   focus ring and icons. */
 body {
 	display: flow-root;
 	min-height: 100dvh;
@@ -29,17 +25,11 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
-/* Emphasis is semibold, the heaviest text weight shipped. */
 b,
 strong {
 	font-weight: var(--font-weight-semibold);
 }
 
-/* The theme change is animated as one cross-fade of the whole page rather */
-
-/* than per-element transitions, which would each start at a slightly */
-
-/* different moment and read as a smear. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation-duration: 260ms;
@@ -53,7 +43,6 @@ strong {
 	}
 }
 
-/* A number is typed, not stepped: no spinner buttons in any number field. */
 input[type='number'] {
 	appearance: textfield;
 }
@@ -64,17 +53,11 @@ input[type='number']::-webkit-outer-spin-button {
 	appearance: none;
 }
 
-/* A search box clears with its own button (SearchInput), not the browser's. */
 input[type='search']::-webkit-search-cancel-button,
 input[type='search']::-webkit-search-decoration {
 	appearance: none;
 }
 
-/* Native controls can keep a platform shadow when their colours are themed. */
-
-/* Dark surfaces are flat, so the reset follows both ways the dark palette can */
-
-/* be chosen. */
 :root[data-theme='dark'] :where(button, input, select, textarea) {
 	box-shadow: none;
 }
@@ -128,10 +111,6 @@ pre {
 	outline-offset: 1px;
 }
 
-/* A Remix Icon glyph is as wide and tall as its font size, sits on the text
-   baseline and never shrinks inside a flex row. Each app sets --icon-size
-   (16px in the panel, 18px on the sign-in pages); one that differs says its
-   own with style:font-size. */
 [class^='ri-'],
 [class*=' ri-'] {
 	display: inline-block;
@@ -141,8 +120,6 @@ pre {
 	vertical-align: -0.125em;
 }
 
-/* Said to a screen reader, drawn nowhere: a table column's name over a column
-   of buttons, a chart's numbers as a list. */
 .sr-only {
 	position: absolute;
 	width: 1px;

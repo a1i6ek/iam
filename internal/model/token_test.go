@@ -9,9 +9,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// fixture is the example the design was agreed on: an orders API, a Shop web
-// application allowed to read and write orders, and a support role granting
-// read and refund.
 type fixture struct {
 	app                     Application
 	orders                  API
@@ -68,7 +65,6 @@ func newFixture() fixture {
 	return f
 }
 
-// request asks for a token for the user, for the orders API, with scopes.
 func (f fixture) request(scope string) TokenRequest {
 	return TokenRequest{
 		Application: f.app,
@@ -92,8 +88,6 @@ func decision(p TokenPreview, scope string) ScopeDecision {
 	return ScopeDecision{}
 }
 
-// The agreed example: support asks for read and refund through Shop web, and
-// gets read only — refund is not something the application may carry.
 func TestEvaluateTokenDownScopes(t *testing.T) {
 	f := newFixture()
 
@@ -173,8 +167,6 @@ func TestEvaluateTokenScopeRules(t *testing.T) {
 		{
 			name: "a scope granted through a composite role's inheritance",
 			change: func(f *fixture, r *TokenRequest) {
-				// Roles are already resolved: an inherited role is simply
-				// among them.
 				editor := UserRole{Name: "editor", APIScopes: []APIScope{f.write},
 					ID: uuid.New()}
 				r.Roles = append(r.Roles, editor)
@@ -288,7 +280,6 @@ func TestEvaluateTokenClaims(t *testing.T) {
 		t.Errorf("lifetime = %v", p.AccessToken)
 	}
 
-	// Without "roles" in the request, no roles travel.
 	quiet := EvaluateToken(f.request("openid orders:read"))
 	if _, ok := quiet.AccessToken[ClaimApplicationRoles]; ok {
 		t.Error("roles were carried without the roles scope")
@@ -298,10 +289,6 @@ func TestEvaluateTokenClaims(t *testing.T) {
 	}
 }
 
-// A machine-to-machine token: no user, so the application's allowance is the
-// only limit, and there is no ID token.
-// A device the user allowed elsewhere gets tokens for them as a browser
-// sign-in would.
 func TestEvaluateTokenForADeviceOnlyApplication(t *testing.T) {
 	f := newFixture()
 	r := f.request("openid orders:read")
@@ -397,9 +384,6 @@ func TestAPIValidate(t *testing.T) {
 	}
 }
 
-// A default scope is added without being asked for, by the same rules as a
-// requested one, and a refused default is reported rather than dropped
-// silently.
 func TestEvaluateTokenDefaultScopes(t *testing.T) {
 	f := newFixture()
 	f.orders.Scopes[0].IsDefault = true // orders:read: allowed, and support grants it
@@ -421,7 +405,6 @@ func TestEvaluateTokenDefaultScopes(t *testing.T) {
 		t.Errorf("write = %+v, want refused and reported as a default", write)
 	}
 
-	// Asked for explicitly, a default scope is an ordinary request.
 	asked := EvaluateToken(f.request("orders:read"))
 	if d := decision(asked, "orders:read"); d.IsDefault {
 		t.Errorf("requested default = %+v, want it not marked as added", d)
@@ -447,7 +430,6 @@ func TestEvaluateTokenAPISettings(t *testing.T) {
 		t.Errorf("header = %v, want ES256 and at+jwt", p.AccessTokenHeader)
 	}
 
-	// With no audience, the application's lifetime and the default algorithm.
 	r.API, r.Authorized, r.Allowed = nil, false, nil
 	plain := EvaluateToken(r)
 	if plain.AccessToken["exp"].(int64)-plain.AccessToken["iat"].(int64) != 3600 || plain.AccessTokenHeader["alg"] != AlgRS256 {
@@ -455,9 +437,6 @@ func TestEvaluateTokenAPISettings(t *testing.T) {
 	}
 }
 
-// A role of another application grants nothing in this application's tokens:
-// neither its name nor the API scopes it carries, or whoever manages that
-// application could hand out scopes here.
 func TestEvaluateTokenIgnoresOtherApplicationsRoles(t *testing.T) {
 	f := newFixture()
 
@@ -477,7 +456,6 @@ func TestEvaluateTokenIgnoresOtherApplicationsRoles(t *testing.T) {
 		t.Errorf("roles claim = %v, want none of the blog's roles", roles)
 	}
 
-	// The same grant on one of the shop's own roles counts.
 	shopWriter := UserRole{Name: "writer", ApplicationID: &f.app.ID, APIScopes: []APIScope{f.write},
 		ID: uuid.New()}
 	req.Roles = []UserRole{shopWriter}

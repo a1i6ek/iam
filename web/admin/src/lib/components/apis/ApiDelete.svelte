@@ -6,7 +6,6 @@
 	import { ConfirmDialog, DangerZone, notify } from '#lib/components/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 
-	/** Deleting an API, last on its Advanced tab. A built-in API has none. */
 	let { api }: { api: API } = $props();
 
 	const queryClient = useQueryClient();

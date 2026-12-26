@@ -13,12 +13,8 @@ import (
 	"github.com/a1i6ek/iam/internal/http/session"
 )
 
-// knownCookiePath is where the known-browser cookie is kept over plain http.
 const knownCookiePath = "/api/v1/auth"
 
-// knownTo says whether the browser's known-browser cookie is one this server
-// takes for `email`: a wrong password from it is counted on a browser's own
-// budget, not on the address's. The counts are emptied first, and after.
 func (s *liveServer) knownTo(t *testing.T, b *browser, email string) bool {
 	t.Helper()
 
@@ -40,9 +36,6 @@ func (s *liveServer) knownTo(t *testing.T, b *browser, email string) bool {
 	return browsers == 1 && addresses == 0
 }
 
-// Every way of signing in marks the browser as known to the account it
-// signed in to — a password, a passkey alone, a social provider, single
-// sign-on by OpenID Connect and by SAML — and a browser that has not is not.
 func TestLiveEveryWayInMarksTheBrowserKnown(t *testing.T) {
 	t.Parallel()
 
@@ -99,8 +92,6 @@ func TestLiveEveryWayInMarksTheBrowserKnown(t *testing.T) {
 		f.user(t, true)
 		b := f.s.browser()
 
-		// This server is its own provider: the password at the provider marks
-		// the browser first, and the callback marks it again, afresh.
 		atProvider := b.visit(f.s.root + "/oauth2/social/" + f.slug + "/start")
 		signInPage := b.visit(atProvider.String())
 		var result struct {
@@ -168,9 +159,6 @@ func TestLiveEveryWayInMarksTheBrowserKnown(t *testing.T) {
 	})
 }
 
-// A known browser has a budget of its own, not none: a second factor guessed
-// from it is counted there, as a password is, and past the free failures the
-// right code waits too. Being known never skips the count.
 func TestLiveAKnownBrowserStillCountsItsSecondFactorGuesses(t *testing.T) {
 	t.Parallel()
 
@@ -182,15 +170,10 @@ func TestLiveAKnownBrowserStillCountsItsSecondFactorGuesses(t *testing.T) {
 	f.signIn(b, challenge)
 	secret, _ := addAuthenticator(t, b)
 
-	// Every sign-in from it now asks for the code.
 	if !f.s.knownTo(t, b, adaEmail) {
 		t.Fatal("the browser is not known before the guesses")
 	}
 
-	// Three rounds of the right password and a wrong code: the codes are
-	// counted with the passwords on the browser's budget, so the fifth
-	// attempt (the third password) makes it wait. Were the codes skipped, the
-	// three passwords alone would leave room for more.
 	for i := range 3 {
 		_, challenge := pkce(t)
 		login := b.visit(f.authorizeURL(challenge, nil))
@@ -205,7 +188,6 @@ func TestLiveAKnownBrowserStillCountsItsSecondFactorGuesses(t *testing.T) {
 		answerSecondFactor(b, map[string]any{"code": wrongCodeFor(t, secret)})
 	}
 
-	// The waiting sign-in of the last round, with the right code: it waits.
 	if status, _ := answerSecondFactor(b, map[string]any{"code": codeAt(t, secret, totp.Step(time.Now()))}); status == http.StatusOK {
 		t.Error("the right code after the browser's budget ran out = 200, want it waiting")
 	}

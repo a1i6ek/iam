@@ -244,8 +244,6 @@ func upstream(step string, err error) error {
 
 const ssoFailedAction = "sso_connection.sign_in_failed"
 
-// ssoFailed logs the provider's error against the connection for the
-// administrator, and tells the person signing in nothing of it.
 func (s *Service) ssoFailed(ctx context.Context, connection *model.SSOConnection, client authreq.Client, err error) error {
 	var failure *authreq.SSORefusal
 	if !errors.As(err, &failure) {
@@ -280,9 +278,6 @@ func (s *Service) ssoFailed(ctx context.Context, connection *model.SSOConnection
 	return failure.Shown
 }
 
-// takeSSOLogin uses up the sign-in a state belongs to. `binding` must match
-// what this browser kept from StartSSO, so nobody can walk another browser
-// through their own sign-in.
 func (s *Service) takeSSOLogin(ctx context.Context, slug, state, binding string) (*model.SSOConnection, *model.SSOLogin, error) {
 	connection, err := s.ssoConnection(ctx, slug)
 	if err != nil {

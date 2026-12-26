@@ -28,22 +28,17 @@
 		/** What is sent: a number in E.164 form (+996555123456), or the address as typed and
 		    trimmed; "" while nothing is typed. */
 		value: string;
-		/** What the field reads the text as, null while it cannot tell. */
 		kind?: IdentifierKind | null;
 		/** Whether what is typed could be sent: a number of a length its country has, or a whole
 		    address. */
 		ready?: boolean;
-		/** A number, an address, or either: the country button shows only for a number. */
 		accepts?: Accepts;
-		/** The countries the panel lets sign in, in its order; empty for every one. */
 		countries?: readonly string[];
-		/** The country a number starts on, where the panel picked one. */
 		defaultCountry?: string;
 		hint?: string;
 		error?: string;
 		disabled?: boolean;
 		name?: string;
-		/** Offers saved passkeys as the field is focused. */
 		passkeys?: boolean;
 		/** The step's first field: the caret goes in when it shows, when a
 		    tab changes what it takes, and after the form was sent. */
@@ -119,7 +114,6 @@
 		);
 	});
 
-	// What is typed is read again whenever it, or the country, changes.
 	$effect(() => {
 		kind = reading;
 		if (reading === 'phone') {
@@ -134,12 +128,10 @@
 
 	function update(typed: string) {
 		if (kindOf(typed, accepts) !== 'phone') {
-			// An address is left exactly as typed.
 			text = typed;
 			return;
 		}
 		const read = readTyped(typed, country);
-		// A pasted +7 … names its own country, where that one may be chosen.
 		if (read.country && read.country !== country) {
 			if (list.some((option) => option.code === read.country)) country = read.country;
 		}
@@ -315,9 +307,6 @@
 </div>
 
 <style>
-	/* VKUI's FormField with a slot before the value: the country button,
-	   shown for a number, and the text share its border, which takes the
-	   accent when either has focus. */
 	.identifier {
 		display: flex;
 		align-items: stretch;
@@ -382,7 +371,6 @@
 		line-height: 1;
 	}
 
-	/* The text inside the shared box: no border or ring of its own. */
 	.identifier [data-part='input'] {
 		flex: 1;
 		min-width: 0;
@@ -420,7 +408,6 @@
 		animation: drop var(--speed-slow) var(--ease-platform);
 	}
 
-	/* As VKUI's dropdowns: a short fade down from the field. */
 	@keyframes drop {
 		from {
 			opacity: 0;
@@ -464,9 +451,6 @@
 		overscroll-behavior: contain;
 	}
 
-	/* A country: VKUI's CustomSelectOption, as ui/Select's options: edge to
-	   edge, 8 px by 12, its paragraph type, 44 high by touch and 36 with a
-	   mouse. */
 	li {
 		display: flex;
 		flex: none;
@@ -483,7 +467,6 @@
 		background: var(--popover-row-hover);
 	}
 
-	/* As VKUI marks a chosen option: only its tick, at the end, in the accent. */
 	.tick {
 		color: var(--vk-stroke-accent);
 		font-size: var(--icon-md);

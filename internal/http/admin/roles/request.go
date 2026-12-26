@@ -12,12 +12,8 @@ import (
 
 const targetType = "user_role"
 
-// maxPageSize is high because the panel loads every visible role at once as
-// choices.
 const maxPageSize = 500
 
-// roleRequest is the create and update body. Inherits holds ids and replaces
-// the role's inheritance.
 type roleRequest struct {
 	// ApplicationID is the application the role belongs to, or null for a
 	// global role. It is read on create only: a role keeps its scope.

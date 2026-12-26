@@ -98,4 +98,4 @@ is `000000`.
   of the browser.
 - **App attestation** (App Attest, Play Integrity): when the application
   requires it, `POST /api/v1/native/challenge` and send the attested challenge
-  with `/start`. See [`docs/clients.md`](../../docs/clients.md).
+  with `/start`.

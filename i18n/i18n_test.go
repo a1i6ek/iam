@@ -10,10 +10,6 @@ import (
 	"testing"
 )
 
-// Every language the sign-in pages ship in has a file for each of English's, with the same
-// keys and, in each sentence, the same placeholders: a missing key falls back
-// to English, which a reader would see mid-page, and a lost placeholder drops
-// what it was to say. The admin API's text is English alone, as the panel is.
 func TestEveryShippedLanguageTranslatesEverything(t *testing.T) {
 	err := fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
@@ -71,9 +67,6 @@ func placeholdersIn(sentence string) []string {
 	return slices.Compact(names)
 }
 
-// Every key in the files is read: go-i18n takes a group whose keys are all
-// words such as "other" or "description" for a plural message, which would
-// lose them silently.
 func TestEveryKeyIsRead(t *testing.T) {
 	for _, app := range catalogued {
 		t.Run(string(app), func(t *testing.T) {
@@ -94,8 +87,6 @@ func TestEveryKeyIsRead(t *testing.T) {
 	}
 }
 
-// The groups are organised the one way: semantic groups nested by namespace,
-// and every part of a key lower case with underscores.
 func TestKeysAreNestedAndLowerCase(t *testing.T) {
 	part := regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
@@ -115,8 +106,6 @@ func TestKeysAreNestedAndLowerCase(t *testing.T) {
 	}
 }
 
-// The admin API's text is the admin panel's errors and nothing else (the panel
-// keeps its own), and it is not translated in the panel.
 func TestAdminTextIsTheAdminAPIsErrors(t *testing.T) {
 	keys := Keys(Admin)
 	if len(keys) == 0 {
@@ -254,8 +243,6 @@ func TestParseApp(t *testing.T) {
 	}
 }
 
-// leaves are a file's keys, flattened the plain way, to hold go-i18n's
-// reading to.
 func leaves(t *testing.T, path string) []string {
 	t.Helper()
 

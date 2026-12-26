@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// An address is one account however it is typed: stored lower case, found by
-// the unique index whatever the case of the sign-in, and refused a second
-// time in other capitals.
 func TestLiveAddressesAreOneAccountInAnyCase(t *testing.T) {
 	t.Parallel()
 
@@ -47,9 +44,6 @@ func TestLiveAddressesAreOneAccountInAnyCase(t *testing.T) {
 	}
 }
 
-// The sweep removes what has expired and nothing that has not: a session in
-// use survives one, and is gone once its time is up — as is the activity log
-// past its retention.
 func TestLiveSweepRemovesOnlyWhatExpired(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +75,6 @@ func TestLiveSweepRemovesOnlyWhatExpired(t *testing.T) {
 		t.Fatal("the activity log is empty before the sweep that should empty it")
 	}
 
-	// A year and more on: the session has expired, and so has everything the
-	// log held a retention ago.
 	later := now.Add(400 * 24 * time.Hour)
 	removed, err := s.store.Sweep(ctx, later, now.Add(time.Minute))
 	if err != nil {
@@ -96,8 +88,6 @@ func TestLiveSweepRemovesOnlyWhatExpired(t *testing.T) {
 		t.Errorf("a swept session = %d, want 401", status)
 	}
 
-	// The administrator's own session has gone the same way, so the log is
-	// read from the store.
 	left, err := s.store.AuditLog(ctx, 100)
 	if err != nil {
 		t.Fatal(err)

@@ -9,16 +9,12 @@ import type {
 	Scope
 } from '#lib/api/index.js';
 
-/** The five kinds of client (ADR 0005, 0013), in the words of whoever builds one. Nothing here
-    names a grant or a lifetime: the server decides those from the kind. */
 export const profiles: Record<
 	ApplicationProfile,
 	{
 		label: string;
 		description: string;
-		/** What it is given to prove who it is. */
 		credential: string;
-		/** How people sign in to it, or that nobody does. */
 		signIn: string;
 		icon: IconName;
 		public: boolean;
@@ -67,8 +63,6 @@ export const profiles: Record<
 	}
 };
 
-/** Where a new application sends people back, the one thing beside its name it is asked for.
-    Null for a service, which sends nobody anywhere. */
 export const redirectField: Record<
 	ApplicationProfile,
 	{ label: string; placeholder: string; hint: string; initial: string } | null
@@ -100,8 +94,6 @@ export const redirectField: Record<
 	machine: null
 };
 
-/** What creating an application sends: its kind, its name and where it sends people back. The
-    server gives it the rest of its profile's settings. */
 export function starter(
 	profile: ApplicationProfile,
 	name: string,
@@ -112,7 +104,6 @@ export function starter(
 	return input;
 }
 
-/** What a client is given, in words, for its method. */
 export function credentialName(method: AuthMethod): string {
 	switch (method) {
 		case 'none':
@@ -145,7 +136,7 @@ export const authMethods: { value: AuthMethod; label: string; description: strin
 	}
 ];
 
-/** How a server proves who it is (ADR 0012, 0013): its own key by default, or a secret. */
+/** How a server proves who it is: its own key by default, or a secret. */
 export const machineAuthMethods: { value: AuthMethod; label: string; description: string }[] = [
 	{
 		value: 'private_key_jwt',
@@ -185,8 +176,6 @@ export const scopes: { value: Scope; description: string }[] = [
 	{ value: 'roles', description: "The user's roles in this application" }
 ];
 
-/** The settings a new application of a type starts with: the choices RFC
-    9700 recommends, so the form is right before anything is changed. */
 export function blank(profile: ApplicationProfile): ApplicationSettings {
 	const machine = profile === 'machine';
 	return {
@@ -222,7 +211,6 @@ export function blank(profile: ApplicationProfile): ApplicationSettings {
 		play_integrity_device_verdict: 'device',
 		access_token_lifetime: machine ? 15 * 60 : 10 * 60,
 		id_token_lifetime: 60 * 60,
-		// Signed in until signing out, or six months unopened.
 		refresh_token_idle_lifetime: 180 * 24 * 60 * 60,
 		assert_roles: true,
 		require_role_assignment: false,
@@ -232,7 +220,6 @@ export function blank(profile: ApplicationProfile): ApplicationSettings {
 	};
 }
 
-/** Android builds as typed, one per line: the package, then its certificates' fingerprints. */
 export function androidApps(text: string): AndroidApp[] {
 	return lines(text).map((line) => {
 		const [package_name = '', ...fingerprints] = line.split(/[\s,]+/).filter(Boolean);
@@ -253,10 +240,8 @@ export function lines(text: string): string[] {
 		.filter((line) => line !== '');
 }
 
-export const ADMIN_CLI = 'admin-cli';
+const ADMIN_CLI = 'admin-cli';
 
-/** The applications the server makes and keeps: admin-cli and the account app's client. They can
-    be turned off, never deleted (the server's model.Application.IsBuiltIn). */
 export const BUILT_IN = new Set([ADMIN_CLI, 'my']);
 
 /** A redirect URI's scheme when it is the app's own (a reverse domain name, so

@@ -13,12 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// These tests call this server's own two APIs the way other software does:
-// the admin API with admin-cli's client credentials token, and the account
-// API with the token an application got for a signed-in user.
-
-// systemAPI finds one of the two system APIs the way the panel does, with its
-// scope ids by name.
 func (f *oauthFixture) systemAPI(system string) (id string, scopes map[string]string) {
 	var out struct {
 		APIs []struct {
@@ -47,7 +41,6 @@ func (f *oauthFixture) systemAPI(system string) (id string, scopes map[string]st
 	return "", nil
 }
 
-// allow sets the scopes of a system API an application may ask for.
 func (f *oauthFixture) allow(appID, apiID string, scopes map[string]string, names ...string) {
 	ids := []string{}
 	for _, name := range names {
@@ -56,7 +49,6 @@ func (f *oauthFixture) allow(appID, apiID string, scopes map[string]string, name
 	f.super.must(http.StatusOK, http.MethodPut, "/applications/"+appID+"/apis/"+apiID, map[string]any{"scopes": ids}, nil)
 }
 
-// bearer calls a URL with an access token and no cookie.
 func (f *oauthFixture) bearer(method, target, token string, body any) (int, map[string]any) {
 	f.s.t.Helper()
 
@@ -89,9 +81,6 @@ func (f *oauthFixture) bearer(method, target, token string, body any) (int, map[
 	return res.StatusCode, out
 }
 
-// adminCLITokens gives admin-cli the secret an administrator has to give it
-// before it can do anything, and returns how to ask for a client credentials
-// token for the admin API with it.
 func (f *oauthFixture) adminCLITokens(cliID string) func() string {
 	t := f.s.t
 	t.Helper()
@@ -121,7 +110,6 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 	apiID, scopes := f.systemAPI(model.SystemAdminAPI)
 	f.allow(cliID, apiID, scopes, model.PermUsersRead)
 
-	// Asking for no scope gets every scope it is allowed: they are defaults.
 	token := adminToken()
 	if _, claims := f.verifyJWT(token); claims["scope"] != model.PermUsersRead {
 		t.Errorf("admin-cli token scope = %v, want %s", claims["scope"], model.PermUsersRead)
@@ -151,7 +139,6 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 		})
 	}
 
-	// Given users.write, it creates a user, and the activity log names it.
 	f.allow(cliID, apiID, scopes, model.PermUsersRead, model.PermUsersWrite)
 	if status, body := f.bearer(http.MethodPost, admin+"/users", adminToken(), map[string]any{
 		"email": "bob@example.com", "password": "bob-password-1", "confirm_password": "bob-password-1",
@@ -170,14 +157,12 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 		t.Errorf("the log of the user admin-cli made = %+v, want admin-cli as the actor", logs.Logs)
 	}
 
-	// Taking a scope away takes effect on the next call, not at expiry.
 	token = adminToken()
 	f.allow(cliID, apiID, scopes)
 	if status, _ := f.bearer(http.MethodGet, admin+"/users", token, nil); status != http.StatusForbidden {
 		t.Errorf("reading users after users.read was taken away = %d, want 403", status)
 	}
 
-	// Turned off, admin-cli's tokens stop working at once.
 	f.allow(cliID, apiID, scopes, model.PermUsersRead)
 	token = adminToken()
 	var current struct {
@@ -190,9 +175,6 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 		t.Errorf("a disabled admin-cli's token = %d %v, want 401 token_refused", status, body)
 	}
 
-	// A person's token for the admin API is refused, whatever it carries: the
-	// admin API acts for administrators, and signing in to an application
-	// does not make anyone one.
 	f.allow(f.appID, apiID, scopes, model.PermUsersRead)
 	b := f.s.browser()
 	verifier, challenge := pkce(t)
@@ -202,7 +184,6 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 		t.Errorf("a user's admin API token = %d %v, want 401 token_refused", status, body)
 	}
 
-	// Both are the server's own, and stay.
 	if status := f.super.do(http.MethodDelete, "/applications/"+cliID, nil, nil); status != http.StatusConflict {
 		t.Errorf("delete admin-cli = %d, want 409", status)
 	}
@@ -211,9 +192,6 @@ func TestLiveAdminCLIManagesUsers(t *testing.T) {
 	}
 }
 
-// The organisation's settings are managed like any other setting a role may
-// hold: a token with organization.write changes them, one without it does not,
-// and the activity log names the token's application as the one who did.
 func TestLiveAdminCLIChangesTheOrganization(t *testing.T) {
 	t.Parallel()
 
@@ -287,8 +265,6 @@ func TestLiveMyAPIWithAnApplicationsToken(t *testing.T) {
 		t.Errorf("PATCH /me with my.write = %d %v", status, body)
 	}
 
-	// Even with my.write and the password, a token may not move the
-	// account to another address: that and a password reset are the account.
 	f.super.must(http.StatusOK, http.MethodPatch, "/login-flows/"+defaultFlow(t, f.super), map[string]any{"allow_email_change": true}, nil)
 	if status, body := f.bearer(http.MethodPost, account+"/email", writer, map[string]any{
 		"email": "someone.else@example.com", "current_password": adaPassword,
@@ -296,8 +272,6 @@ func TestLiveMyAPIWithAnApplicationsToken(t *testing.T) {
 		t.Errorf("POST /email with a my.write token = %d %v, want 403 email_change_not_offered", status, body)
 	}
 
-	// Nor may a token accept terms, allow an application or start a step-up
-	// for its user: those pages answer only to the person's own browser.
 	for _, path := range []string{"/consent", "/agreements", "/device", "/step-up"} {
 		if status, body := f.bearer(http.MethodPost, f.s.root+"/api/v1/auth"+path, writer, map[string]any{
 			"request": "any", "user_code": "BCDF-GHJK", "yes": true,
@@ -306,7 +280,6 @@ func TestLiveMyAPIWithAnApplicationsToken(t *testing.T) {
 		}
 	}
 
-	// A token for another API is not an account API token.
 	b := f.s.browser()
 	verifier, challenge := pkce(t)
 	orders := f.exchange(f.signIn(b, challenge).Query().Get("code"), verifier)
@@ -315,9 +288,6 @@ func TestLiveMyAPIWithAnApplicationsToken(t *testing.T) {
 	}
 }
 
-// giveKey registers a fresh public key on an application made without one,
-// as an administrator does for admin-cli, and keeps its private half for
-// token.
 func (f *oauthFixture) giveKey(appID, clientID string) {
 	f.s.t.Helper()
 
@@ -332,9 +302,6 @@ func (f *oauthFixture) giveKey(appID, clientID string) {
 	f.keys[clientID] = key
 }
 
-// A person may close their own account, from an application with
-// account.write or from their own browser, and only with their password:
-// everything they were signed in to ends with it.
 func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 	t.Parallel()
 
@@ -384,7 +351,6 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 		t.Fatalf("a refused deletion still ended the account: GET /me = %d", status)
 	}
 
-	// A browser signed in beside the app is ended with the account.
 	elsewhere := f.s.browser()
 	_, challenge := pkce(t)
 	f.signIn(elsewhere, challenge)
@@ -393,8 +359,6 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 		t.Fatalf("DELETE /me with the password = %d %v, want 200", status, body)
 	}
 
-	// The account works through its week; once it is over, the sweep
-	// deletes it.
 	if status, _ := f.bearer(http.MethodGet, account+"/me", access, nil); status != http.StatusOK {
 		t.Fatalf("the account in its week: GET /me = %d, want 200", status)
 	}
@@ -416,7 +380,6 @@ func TestLiveMyAPIDeletesTheAccount(t *testing.T) {
 	}
 }
 
-// From the person's own browser, the deleted account's cookie ends too.
 func TestLiveTheBrowserDeletesItsAccount(t *testing.T) {
 	t.Parallel()
 

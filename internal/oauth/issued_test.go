@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// v7At is a UUIDv7 whose time is at, to the millisecond.
 func v7At(t *testing.T, at time.Time) string {
 	t.Helper()
 	id, err := uuid.NewV7()
@@ -23,8 +22,6 @@ func v7At(t *testing.T, at time.Time) string {
 	return id.String()
 }
 
-// A token is held to revocations by when it was issued: to the millisecond
-// its jti gives, only when that falls in the second its iat names.
 func TestAccessTokenIssuedTime(t *testing.T) {
 	second := time.Unix(1_800_000_000, 0)
 	later := second.Add(700 * time.Millisecond)

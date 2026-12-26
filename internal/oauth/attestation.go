@@ -18,20 +18,15 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// App attestation (ADR 0027): a native sign-in proves it comes from a
-// genuine build of the app on a genuine device. The app asks for a
-// challenge, has Apple or Google sign over it, and sends what they signed
-// with its start; the challenge is taken once, before anything is checked.
+// App attestation: a native sign-in proves it comes from a genuine build of the
+// app on a genuine device. The app asks for a challenge, has Apple or Google
+// sign over it, and sends what they signed with its start; the challenge is
+// taken once, before anything is checked.
 
-// ErrAttestationFailed is the OAuth error of a start that did not prove its
-// app, for an application that requires it.
 const ErrAttestationFailed = "attestation_failed"
 
-// playClockSkew is how far a Play Integrity token's time may be from ours.
 const playClockSkew = time.Minute
 
-// Attestation is what a native app sends to prove itself: the challenge it
-// was given, and Apple's or Google's word on it.
 type Attestation struct {
 	Challenge string
 
@@ -57,24 +52,18 @@ func (a Attestation) platform() string {
 	return "none"
 }
 
-// errNotAttested is a start that did not prove its app. Its message says
-// why, for the log; the app is told only that it failed.
 var errNotAttested = errors.New("not attested")
 
 func notAttested(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", errNotAttested, fmt.Sprintf(format, args...))
 }
 
-// AppChallenge is a challenge for a native app to attest with.
 type AppChallenge struct {
 	Challenge string
 	ExpiresAt time.Time
 	Mode      model.AttestationMode
 }
 
-// NativeChallenge gives a native app a challenge, when its application
-// checks attestation, and says whether it does. Its errors are OAuth errors,
-// as the start's are.
 func (s *Service) NativeChallenge(ctx context.Context, clientID string) (*AppChallenge, error) {
 	app, err := s.nativeApplication(ctx, clientID)
 	if err != nil {
@@ -96,8 +85,6 @@ func (s *Service) NativeChallenge(ctx context.Context, clientID string) (*AppCha
 	return &AppChallenge{Challenge: challenge, ExpiresAt: kept.ExpiresAt, Mode: app.AppAttestation}, nil
 }
 
-// nativeApplication is the application a native call names, when it may
-// sign people in from its own screens.
 func (s *Service) nativeApplication(ctx context.Context, clientID string) (*model.Application, error) {
 	app, err := s.store.ApplicationByClientID(ctx, clientID)
 	switch {
@@ -118,8 +105,6 @@ func (s *Service) nativeApplication(ctx context.Context, clientID string) (*mode
 	return app, nil
 }
 
-// attestNative holds a start to the application's mode: off checks nothing,
-// monitor checks and counts, required refuses what does not pass.
 func (s *Service) attestNative(ctx context.Context, app *model.Application, proof Attestation) error {
 	if app.AppAttestation == model.AttestationOff {
 		return nil
@@ -167,7 +152,6 @@ func (s *Service) verifyAttestation(ctx context.Context, app *model.Application,
 		return notAttested("no challenge")
 	}
 
-	// Taken first, so a failed attempt spends it too.
 	now := s.now()
 	err := s.store.TakeAppChallenge(ctx, app.ID, model.HashSecret(proof.Challenge), now)
 	if errors.Is(err, store.ErrNotFound) {

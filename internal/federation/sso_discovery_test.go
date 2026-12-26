@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-// documentAt answers every request with a discovery document naming issuer,
-// and records the address asked for.
 type documentAt struct {
 	issuer string
 	asked  string
@@ -27,9 +25,6 @@ func (d *documentAt) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(body))), Header: http.Header{}}, nil
 }
 
-// The issuer a provider's document names must be the connection's exactly: a
-// trailing slash, either way, is another issuer (OpenID Connect Discovery
-// §4.3). The document's address is built without the slash (§4).
 func TestDiscoveryTakesOnlyTheIssuerExactly(t *testing.T) {
 	tests := []struct {
 		name       string

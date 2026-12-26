@@ -6,10 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserFactor is a second factor a user turned on for themselves: an
-// authenticator app or a passkey. Two-step verification is the user's own
-// choice; once they have a confirmed factor, every password and provider
-// sign-in asks for one.
 type UserFactor struct {
 	Base
 
@@ -17,8 +13,7 @@ type UserFactor struct {
 	User   *User     `gorm:"constraint:OnDelete:CASCADE"`
 
 	Method MFAMethod `gorm:"type:varchar(32);not null;check:chk_user_factors_method,method IN ('totp','webauthn')"`
-	// Label is what the user calls a passkey ("Work laptop").
-	Label string `gorm:"size:100;not null;default:''"`
+	Label  string    `gorm:"size:100;not null;default:''"`
 
 	// Secret is sealed: the authenticator's seed, or the passkey's
 	// credential. While a passkey is being added it holds the ceremony's
@@ -44,7 +39,6 @@ func (f UserFactor) IsConfirmed() bool {
 	return f.ConfirmedAt != nil
 }
 
-// UsedStep is the last authenticator step accepted, 0 for none.
 func (f UserFactor) UsedStep(period time.Duration) int64 {
 	if f.LastUsedAt == nil {
 		return 0
@@ -67,7 +61,6 @@ func (UserRecoveryCode) TableName() string {
 	return "user_recovery_codes"
 }
 
-// PendingSignInLifetime is how long a sign-in waits for its second factor.
 const PendingSignInLifetime = 10 * time.Minute
 
 // PendingSignIn is a sign-in whose first factor was accepted, waiting for the
@@ -129,15 +122,12 @@ func (p PendingSignIn) Usable(now time.Time) bool {
 	return p.UsedAt == nil && now.Before(p.ExpiresAt)
 }
 
-// PasskeyLogin is a sign-in with a passkey alone, waiting for the browser's
-// answer: the ceremony it was offered, used once.
 type PasskeyLogin struct {
 	Base
 
 	HandleHash string `gorm:"size:64;uniqueIndex;not null"`
-	// Request is the authorization request it is for, "" for the account pages.
-	Request  string `gorm:"size:64;not null;default:''"`
-	Ceremony string `gorm:"type:text;not null"`
+	Request    string `gorm:"size:64;not null;default:''"`
+	Ceremony   string `gorm:"type:text;not null"`
 
 	ExpiresAt time.Time `gorm:"not null;index"`
 	UsedAt    *time.Time
@@ -147,5 +137,4 @@ func (PasskeyLogin) TableName() string {
 	return "passkey_logins"
 }
 
-// PasskeyLoginLifetime is how long the browser has to answer.
 const PasskeyLoginLifetime = 5 * time.Minute

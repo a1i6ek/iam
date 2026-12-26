@@ -13,9 +13,6 @@
 	const support = $derived(supportLinks(data.organization));
 </script>
 
-<!-- Where a blocked user is sent once they have proved who they are. It knows nothing of whose
-     account it is, so opening it tells nobody anything. The layout's footer has the support
-     details. -->
 <PageTitle name={t('blocked.head')} />
 
 <AuthCard

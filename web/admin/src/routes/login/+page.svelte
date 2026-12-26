@@ -12,7 +12,6 @@
 
 	let { data } = $props();
 
-	/** An authenticator's six digits, which some apps show as "123 456". */
 	const CODE_LENGTH = { totp: 7, recovery: 16 } as const;
 
 	let email = $state('');
@@ -21,7 +20,6 @@
 	let useRecovery = $state(false);
 	let error = $state('');
 	let submitting = $state(false);
-	// Known only in the browser; until then the passkey choice is not offered.
 	let passkeys = $state(false);
 
 	onMount(() => {
@@ -65,7 +63,6 @@
 		},
 		done: () => goto(resolve('/(panel)'), { replace: true, refreshAll: true }),
 		failed: (err) => {
-			// The half-finished sign-in is gone: only the password starts another.
 			if (err.code === 'admin_sign_in_expired') step = 'password';
 			error = messageOf(err);
 			code = '';
@@ -83,7 +80,6 @@
 			await goto(resolve('/(panel)'), { replace: true, refreshAll: true });
 		} catch (err) {
 			if (err instanceof ApiError && err.code === 'admin_sign_in_expired') step = 'password';
-			// Cancelling the browser's dialog is not a mistake worth a message.
 			if (!(err instanceof Error && err.name === 'NotAllowedError')) error = messageOf(err);
 			submitting = false;
 		}

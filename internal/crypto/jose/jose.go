@@ -27,7 +27,6 @@ const (
 
 var Algorithms = []string{RS256, PS256, ES256}
 
-// MinRSABits and MaxRSABits bound the RSA modulus ParseJWK takes from outside.
 const (
 	MinRSABits = 2048
 	MaxRSABits = 4096
@@ -35,8 +34,6 @@ const (
 
 var ErrInvalid = errors.New("invalid token")
 
-// b64 is unpadded base64url, strictly: a value with stray bits after its
-// last byte is refused, so one key has one encoding, and one thumbprint.
 var b64 = base64.RawURLEncoding.Strict()
 
 type Key struct {
@@ -144,10 +141,6 @@ func Verify(token string, lookup func(kid string) (Key, bool), claims any) (Head
 	}, claims)
 }
 
-// VerifyAmong is Verify for another issuer's published keys, where a token
-// without a kid may have been signed by any of them: it is accepted if one
-// of the candidates of the header's algorithm verifies it. Trying several is
-// no weaker than one, since each is a key the issuer published.
 func VerifyAmong(token string, candidates func(Header) []Key, claims any) (Header, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
@@ -224,11 +217,9 @@ type JWK struct {
 	Algorithm string `json:"alg"`
 	KeyID     string `json:"kid"`
 
-	// RSA
 	N string `json:"n,omitempty"`
 	E string `json:"e,omitempty"`
 
-	// EC
 	Curve string `json:"crv,omitempty"`
 	X     string `json:"x,omitempty"`
 	Y     string `json:"y,omitempty"`
@@ -244,7 +235,6 @@ type JWK struct {
 	K  string `json:"k,omitempty"`
 }
 
-// private says the JWK carries a private or symmetric key's members.
 func (jwk JWK) private() bool {
 	return jwk.D != "" || jwk.P != "" || jwk.Q != "" || jwk.DP != "" || jwk.DQ != "" || jwk.QI != "" || jwk.K != ""
 }
@@ -365,7 +355,6 @@ func Thumbprint(jwk JWK) (string, error) {
 	return b64.EncodeToString(sum[:]), nil
 }
 
-// minimal re-encodes a base64url unsigned integer without leading zero bytes.
 func minimal(value string) (string, error) {
 	raw, err := b64.DecodeString(value)
 	if err != nil {

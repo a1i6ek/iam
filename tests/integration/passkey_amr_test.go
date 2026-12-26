@@ -7,10 +7,6 @@ import (
 	"testing"
 )
 
-// Adding a passkey asks for a discoverable credential and the person
-// verified (WebAuthn residentKey and userVerification required), since every
-// passkey may later sign in on its own; an authenticator that does not
-// verify its user is refused.
 func TestLiveAPasskeyIsMadeToSignInOnItsOwn(t *testing.T) {
 	t.Parallel()
 
@@ -44,10 +40,6 @@ func TestLiveAPasskeyIsMadeToSignInOnItsOwn(t *testing.T) {
 	}
 }
 
-// An ID token's amr says what kind of key answered (RFC 8176): hwk for one
-// bound to its device, swk for a passkey that may be synced (the BE flag),
-// and user only when the person was verified, whether the passkey signed in
-// alone or answered as a second factor.
 func TestLiveAPasskeysAMRSaysWhatItsFlagsSay(t *testing.T) {
 	t.Parallel()
 

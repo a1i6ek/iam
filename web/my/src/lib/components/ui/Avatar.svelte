@@ -8,7 +8,6 @@
 
 	let { user, size = 'md' }: Props = $props();
 
-	// The picture that could not be shown, so the default stands in for it.
 	let failed = $state('');
 
 	const picture = $derived(
@@ -18,9 +17,6 @@
 	);
 </script>
 
-<!-- The person's picture where they have one, else the default every large
-     site shows: a head and shoulders in grey, the same for everyone, so no
-     colour or letter seems to say something about them. -->
 <span class={['avatar', size]} class:unset={!picture} aria-hidden="true">
 	{#if picture}
 		<img src={picture} alt="" {@attach onImageError(() => (failed = user.avatar ?? ''))} />

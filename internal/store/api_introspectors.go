@@ -11,15 +11,11 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// APIIntrospector is an application with whether it may introspect an API's
-// tokens.
 type APIIntrospector struct {
 	Application model.Application
 	Listed      bool
 }
 
-// APIIntrospectors lists the applications in `only` (every one when nil),
-// each saying whether it may introspect the API's tokens.
 func (s *Store) APIIntrospectors(ctx context.Context, apiID uuid.UUID, only []uuid.UUID) ([]APIIntrospector, error) {
 	apps, _, err := s.Applications(ctx, ApplicationQuery{Only: only, Limit: 1000})
 	if err != nil {
@@ -39,8 +35,6 @@ func (s *Store) APIIntrospectors(ctx context.Context, apiID uuid.UUID, only []uu
 	return out, nil
 }
 
-// SetAPIIntrospectors makes `applications` the ones that may introspect the
-// API's tokens, in place of whatever were.
 func (s *Store) SetAPIIntrospectors(ctx context.Context, apiID uuid.UUID, applications []uuid.UUID, at time.Time) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("api_id = ?", apiID).Delete(&model.APIIntrospector{}).Error; err != nil {
@@ -58,9 +52,6 @@ func (s *Store) SetAPIIntrospectors(ctx context.Context, apiID uuid.UUID, applic
 	})
 }
 
-// MayIntrospect says whether the application is listed for any of the APIs a
-// token names in its aud. Read from the database every time: a removal ends
-// what the application may read at once.
 func (s *Store) MayIntrospect(ctx context.Context, applicationID uuid.UUID, audiences []string) (bool, error) {
 	if len(audiences) == 0 {
 		return false, nil

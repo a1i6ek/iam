@@ -1,6 +1,6 @@
-// Package login is the API the sign-in pages call (the auth site, ADR 0030):
-// signing in and up, codes, password resets, and the steps a sign-in passes
-// (consent, agreements, a device, a step-up).
+// Package login is the API the sign-in pages call (the auth site): signing in
+// and up, codes, password resets, and the steps a sign-in passes (consent,
+// agreements, a device, a step-up).
 package login
 
 import (
@@ -34,7 +34,6 @@ type Handler struct {
 	secure     bool
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Requests      *authreq.Service
 	SignIn        *signin.Service
@@ -49,8 +48,6 @@ func New(deps Deps) *Handler {
 	return &Handler{authreq: deps.Requests, federation: deps.Federation, oauth: deps.OAuth, oidc: deps.OIDC, signin: deps.SignIn, log: deps.Log, secure: deps.SecureCookies}
 }
 
-// Request describes a sign-in under way: the application it is for, as its
-// sign-in page shows it.
 func (h *Handler) Request(c *gin.Context) {
 	pending, err := h.oauth.Pending(c.Request.Context(), c.Param("handle"))
 	if err != nil {
@@ -61,8 +58,6 @@ func (h *Handler) Request(c *gin.Context) {
 	c.JSON(http.StatusOK, newRequestResponse(pending))
 }
 
-// Application describes an application by its client id, for the signed-out
-// page to offer a way back to it.
 func (h *Handler) Application(c *gin.Context) {
 	app, err := h.authreq.ApplicationByClientID(c.Request.Context(), c.Param("client_id"))
 	if errors.Is(err, store.ErrNotFound) {
@@ -77,8 +72,6 @@ func (h *Handler) Application(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"application": app})
 }
 
-// Organization describes the organisation the sign-in pages speak for. Public,
-// so it needs no session.
 func (h *Handler) Organization(c *gin.Context) {
 	organization, err := h.authreq.Organization(c.Request.Context())
 	if err != nil {
@@ -89,8 +82,6 @@ func (h *Handler) Organization(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"organization": organization})
 }
 
-// OrganizationLogo sends the organisation's logo to anyone: the emails show
-// it, from wherever they are read.
 func (h *Handler) OrganizationLogo(c *gin.Context) {
 	logo, err := h.authreq.OrganizationLogo(c.Request.Context())
 	if errors.Is(err, store.ErrNotFound) {
@@ -105,8 +96,6 @@ func (h *Handler) OrganizationLogo(c *gin.Context) {
 	respond.Image(c, logo.ContentType, logo.Data, logo.Version, false)
 }
 
-// LoginOptions returns the options of the login flow for the sign-in handle
-// `request`, or the default flow.
 func (h *Handler) LoginOptions(c *gin.Context) {
 	options, err := h.signin.LoginOptions(c.Request.Context(), c.Query("request"))
 	if err != nil {
@@ -117,8 +106,6 @@ func (h *Handler) LoginOptions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"login": options})
 }
 
-// Languages says which languages these pages may be shown in, and which one
-// somebody gets before they have chosen.
 func (h *Handler) Languages(c *gin.Context) {
 	languages, fallback, err := h.signin.Languages(c.Request.Context())
 	if err != nil {
@@ -129,8 +116,6 @@ func (h *Handler) Languages(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"languages": languages, "default": fallback})
 }
 
-// LanguageText returns the sign-in pages' text in one offered language with
-// every key filled in.
 func (h *Handler) LanguageText(c *gin.Context) {
 	language, messages, err := h.signin.LanguageText(c.Request.Context(), c.Param("code"))
 	if errors.Is(err, store.ErrNotFound) {
@@ -145,7 +130,6 @@ func (h *Handler) LanguageText(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"language": language, "messages": messages})
 }
 
-// SocialProviders lists the sign-in buttons, with only what a button needs.
 func (h *Handler) SocialProviders(c *gin.Context) {
 	providers, err := h.federation.SocialButtons(c.Request.Context())
 	if err != nil {
@@ -156,8 +140,6 @@ func (h *Handler) SocialProviders(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"providers": providers})
 }
 
-// SSOButtons lists the organisations' identity providers the sign-in page
-// offers a button for.
 func (h *Handler) SSOButtons(c *gin.Context) {
 	buttons, available, err := h.federation.SSOButtons(c.Request.Context())
 	if err != nil {
@@ -168,8 +150,6 @@ func (h *Handler) SSOButtons(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"connections": buttons, "available": available})
 }
 
-// DiscoverSSO says which connection an address signs in through, for "Sign in
-// with SSO": the one that owns its domain, or no_sso_connection.
 func (h *Handler) DiscoverSSO(c *gin.Context) {
 	var req discoverRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -194,7 +174,6 @@ func (h *Handler) DiscoverSSO(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"connection": connection, "enforced": enforced})
 }
 
-// Login signs a user in and, for a sign-in under way, says where to go next.
 func (h *Handler) Login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -215,7 +194,6 @@ func (h *Handler) Login(c *gin.Context) {
 	h.signedIn(c, req.Request, result)
 }
 
-// Register creates an account for a sign-in under way, and signs it in.
 func (h *Handler) Register(c *gin.Context) {
 	var req registerRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -274,8 +252,6 @@ func (h *Handler) signedIn(c *gin.Context, request string, result *signin.SignIn
 	c.JSON(http.StatusOK, signedInResponse{RedirectTo: location, RecoveryCodes: result.RecoveryCodes})
 }
 
-// Start begins a code sign-in from the one field the page shows: an email
-// address gets an emailed code, a number a code by the channel picked.
 func (h *Handler) Start(c *gin.Context) {
 	var req startRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -300,8 +276,6 @@ func (h *Handler) Start(c *gin.Context) {
 	c.JSON(http.StatusOK, started)
 }
 
-// Me is who the browser is signed in as, for the sign-in pages that greet
-// the person (consent, signing out).
 func (h *Handler) Me(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": newMeResponse(signedin.Session(c).User)})
 }
@@ -333,8 +307,6 @@ func (h *Handler) Code(c *gin.Context) {
 	h.signedIn(c, result.Request, result)
 }
 
-// ResendCode sends another code for a sign-in that is still waiting, and
-// answers with the wait before the next one.
 func (h *Handler) ResendCode(c *gin.Context) {
 	var req resendRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -355,8 +327,6 @@ func (h *Handler) ResendCode(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": challenge})
 }
 
-// PhoneCode checks the code sent to a number, signing in to its account or
-// making one.
 func (h *Handler) PhoneCode(c *gin.Context) {
 	var req phoneCodeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -381,8 +351,6 @@ func (h *Handler) PhoneCode(c *gin.Context) {
 	h.signedIn(c, result.Request, result)
 }
 
-// ResendPhoneCode sends another code to a number that is waiting, by the
-// channel picked now.
 func (h *Handler) ResendPhoneCode(c *gin.Context) {
 	var req phoneResendRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -424,7 +392,6 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"status": "sent"})
 }
 
-// CheckReset says whether a reset link still works.
 func (h *Handler) CheckReset(c *gin.Context) {
 	err := h.signin.CheckReset(c.Request.Context(), c.Query("token"))
 	if err != nil && !errors.Is(err, authreq.ErrResetInvalid) {
@@ -435,7 +402,6 @@ func (h *Handler) CheckReset(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"valid": err == nil})
 }
 
-// ResetPassword sets a new password through a reset link.
 func (h *Handler) ResetPassword(c *gin.Context) {
 	var req resetRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -457,8 +423,6 @@ func (h *Handler) ResetPassword(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "reset"})
 }
 
-// VerifyEmail uses a verification link. It is a POST made when the person
-// presses the button, so mail scanners that follow links cannot spend it.
 func (h *Handler) VerifyEmail(c *gin.Context) {
 	var req verifyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -484,9 +448,6 @@ func (h *Handler) VerifyEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "verified"})
 }
 
-// Logout signs the user out of this server in this browser, and says where to
-// go next: the application's registered post-logout URI when the confirmation
-// page names one, otherwise the signed-out page.
 func (h *Handler) Logout(c *gin.Context) {
 	var req logoutRequest
 	if c.Request.ContentLength != 0 {
@@ -766,7 +727,6 @@ func (h *Handler) waitingBrowser(c *gin.Context) (*signin.Session, bool) {
 	return current, true
 }
 
-// BeginPasskey starts a sign-in with a passkey alone.
 func (h *Handler) BeginPasskey(c *gin.Context) {
 	var req passkeyStartRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

@@ -13,21 +13,12 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Users' sign-ins are throttled, not locked: past a few failures each attempt
-// waits longer, counted against the address typed whoever types it, and the
-// wait ends on its own.
-
-// throttledFixture is an OAuth fixture whose server believes the caller's
-// address from X-Forwarded-For, as it does from the id app's server, so one
-// test can sign in from many addresses.
 func throttledFixture(t *testing.T) *oauthFixture {
 	return newOAuthFixtureWith(t, func(cfg *config.Config) {
 		cfg.TrustedProxies = []string{"127.0.0.1/32", "::1/128"}
 	})
 }
 
-// signInFrom posts a sign-in from `address` in this browser, and answers the
-// status and the problem's code.
 func (b *browser) signInFrom(address, email, password string) (int, string) {
 	b.t.Helper()
 
@@ -53,7 +44,6 @@ func (b *browser) signInFrom(address, email, password string) (int, string) {
 	return res.StatusCode, out.Code
 }
 
-// waitOver ends every wait, as time passing would.
 func (f *oauthFixture) waitOver(t *testing.T) {
 	t.Helper()
 	if err := f.s.db.Exec("UPDATE sign_in_throttles SET blocked_until = now() - interval '1 second'").Error; err != nil {
@@ -61,8 +51,6 @@ func (f *oauthFixture) waitOver(t *testing.T) {
 	}
 }
 
-// A guesser spreading one account's attempts over many addresses is held to
-// the account's count all the same, and the wait ends on its own.
 func TestLiveASprayFromManyAddressesIsThrottledPerAccount(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +72,6 @@ func TestLiveASprayFromManyAddressesIsThrottledPerAccount(t *testing.T) {
 	}
 }
 
-// Each wait past the free failures is longer than the last.
 func TestLiveEachWaitIsLongerThanTheLast(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +101,6 @@ func TestLiveEachWaitIsLongerThanTheLast(t *testing.T) {
 	}
 }
 
-// An address nobody has is answered and throttled exactly as one somebody
-// has, in wording and in time, so neither says which accounts exist.
 func TestLiveAnUnknownAddressIsThrottledLikeAKnownOne(t *testing.T) {
 	f := throttledFixture(t)
 
@@ -140,8 +125,6 @@ func TestLiveAnUnknownAddressIsThrottledLikeAKnownOne(t *testing.T) {
 	}
 }
 
-// The owner who resets the password through the emailed link is not kept
-// waiting by a stranger's guesses at their address.
 func TestLiveAResetEndsTheWait(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +147,6 @@ func TestLiveAResetEndsTheWait(t *testing.T) {
 	}
 }
 
-// Asking for a reset link takes as long for an address nobody has as for one
-// somebody has: everything a known address costs happens after the answer.
 func TestLiveForgotPasswordTakesAsLongForAnyAddress(t *testing.T) {
 	f := newOAuthFixture(t)
 
@@ -177,8 +158,6 @@ func TestLiveForgotPasswordTakesAsLongForAnyAddress(t *testing.T) {
 		}
 		took := time.Since(start)
 
-		// The known address's work goes on after the answer; left running,
-		// it would slow the next request timed, and only on this side.
 		if email == adaEmail {
 			for deadline := time.Now().Add(3 * time.Second); len(f.s.mail.to(email)) == sent; time.Sleep(time.Millisecond) {
 				if time.Now().After(deadline) {
@@ -189,10 +168,6 @@ func TestLiveForgotPasswordTakesAsLongForAnyAddress(t *testing.T) {
 		return took
 	}
 
-	// Warm both paths, then take the fastest of several, which is the
-	// work itself rather than the machine's noise. The two are asked in
-	// turn, so a busy moment (other packages share the database) falls on
-	// both alike rather than on one run of either.
 	ask(adaEmail)
 	ask("nobody@example.com")
 	known, unknown := time.Hour, time.Hour
@@ -207,7 +182,6 @@ func TestLiveForgotPasswordTakesAsLongForAnyAddress(t *testing.T) {
 	}
 }
 
-// networkFailures is the count against `address`'s network, 0 without one.
 func (f *oauthFixture) networkFailures(t *testing.T, address string) int {
 	t.Helper()
 	var failures int
@@ -219,8 +193,6 @@ func (f *oauthFixture) networkFailures(t *testing.T, address string) int {
 	return failures
 }
 
-// A network at the edge of its free attempts, as an office's typos leave it,
-// is not made to wait by somebody signing in correctly from it.
 func TestLiveARightPasswordDoesNotMakeItsNetworkWait(t *testing.T) {
 	t.Parallel()
 
@@ -244,8 +216,6 @@ func TestLiveARightPasswordDoesNotMakeItsNetworkWait(t *testing.T) {
 	}
 }
 
-// A sign-in with a second factor takes nothing from its network: the right
-// password and the right code each give back the attempt they took.
 func TestLiveASignInWithASecondFactorLeavesItsNetworkAsItWas(t *testing.T) {
 	t.Parallel()
 
@@ -267,10 +237,6 @@ func TestLiveASignInWithASecondFactorLeavesItsNetworkAsItWas(t *testing.T) {
 	}
 }
 
-// A browser that has signed in to an address before is counted on a budget of
-// its own, so a stranger failing at the address over and over keeps only
-// strangers waiting: the owner signs in on their own browser at once. It is
-// still a throttle: the browser's own failures make it wait.
 func TestLiveAKnownBrowserIsNotKeptWaitingByStrangers(t *testing.T) {
 	t.Parallel()
 
@@ -301,8 +267,6 @@ func TestLiveAKnownBrowserIsNotKeptWaitingByStrangers(t *testing.T) {
 		t.Errorf("the right password after the browser's own six failures = %d, want it waiting", status)
 	}
 
-	// The mark is for the address it was earned at: at another address the
-	// browser is a stranger like any other.
 	if err := f.s.db.Exec("UPDATE sign_in_throttles SET failures = 0, blocked_until = NULL").Error; err != nil {
 		t.Fatal(err)
 	}

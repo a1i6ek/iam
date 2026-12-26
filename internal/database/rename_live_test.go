@@ -12,10 +12,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// An installation from before the rename holds the system APIs the server
-// made and the sign-in pages' translations under the old slug; the changelog renames
-// them, so the server finds them at its next start, and leaves an API an
-// administrator named alone.
 func TestLiveTheRenameToIAMMovesWhatTheOldSlugNamed(t *testing.T) {
 	t.Parallel()
 

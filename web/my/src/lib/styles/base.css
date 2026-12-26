@@ -1,5 +1,3 @@
-/* Element defaults. Anything that needs a class belongs in a component. */
-
 *,
 *::before,
 *::after {
@@ -17,35 +15,25 @@ html {
 	min-height: 100dvh;
 }
 
-/* Text: the system faces (themes.css), the headings, links, code, the
-   focus ring and icons. */
 body {
 	display: flow-root;
 	min-height: 100dvh;
 	color: var(--color-text);
-
-	/* VKUI's Text: 16/20, 15/20 at compact density (themes.css). */
 	font: var(--font-body);
 	-webkit-font-smoothing: antialiased;
 }
 
-/* Emphasis is semibold, the heaviest text weight shipped. */
 b,
 strong {
 	font-weight: var(--font-weight-semibold);
 }
 
-/* A change of language is one cross-fade of the whole page rather than
-   per-element transitions, which would each start at a slightly different
-   moment and read as a smear. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation-duration: 260ms;
 	animation-timing-function: ease;
 }
 
-/* A change of theme is vkui.io's: the new page spreads in a circle over
-   the old (theme.ts draws the circle), so neither fades. */
 :root[data-switching='theme']::view-transition-old(root),
 :root[data-switching='theme']::view-transition-new(root) {
 	animation: none;
@@ -63,7 +51,6 @@ strong {
 	}
 }
 
-/* A number is typed, not stepped: no spinner buttons in any number field. */
 input[type='number'] {
 	appearance: textfield;
 }
@@ -74,11 +61,6 @@ input[type='number']::-webkit-outer-spin-button {
 	appearance: none;
 }
 
-/* Native controls can keep a platform shadow when their colours are themed. */
-
-/* Dark surfaces are flat, so the reset follows both ways the dark palette can */
-
-/* be chosen. */
 :root[data-theme='dark'] :where(button, input, select, textarea) {
 	box-shadow: none;
 }
@@ -124,8 +106,6 @@ kbd,
 samp,
 pre {
 	font-family: var(--font-family-mono);
-
-	/* A size under the text it sits in: a monospace face looks larger. */
 	font-size: 0.9em;
 }
 
@@ -134,10 +114,6 @@ pre {
 	outline-offset: 1px;
 }
 
-/* A Remix Icon glyph is as wide and tall as its font size, sits on the text
-   baseline and never shrinks inside a flex row. Each app sets --icon-size
-   (16px in the panel, 18px on the sign-in pages); one that differs says its
-   own with style:font-size. */
 [class^='ri-'],
 [class*=' ri-'] {
 	display: inline-block;

@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// setUp posts the first administrator's form, and returns the status and the
-// problem's code.
 func (s *liveServer) setUp(email string) (int, string) {
 	var out struct {
 		Code string `json:"code"`
@@ -19,8 +17,6 @@ func (s *liveServer) setUp(email string) (int, string) {
 	return status, out.Code
 }
 
-// A fresh panel is set up once: the first form makes its administrator, and
-// every one after is refused.
 func TestLiveThePanelIsSetUpOnce(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +30,6 @@ func TestLiveThePanelIsSetUpOnce(t *testing.T) {
 	}
 }
 
-// Setups sent at once still make one administrator: the store counts them
-// under a lock.
 func TestLiveRacingSetupsMakeOneAdministrator(t *testing.T) {
 	t.Parallel()
 

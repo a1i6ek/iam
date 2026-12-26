@@ -27,7 +27,6 @@
 				{#if typeof crumb === 'string'}
 					<span class="crumb">{crumb}</span>
 				{:else}
-					<!-- The page resolved the address: it knows the route. -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 					<a class="crumb link" href={crumb.href}>{crumb.label}</a>
 				{/if}

@@ -9,9 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// TestSetupRequestValidate covers the form the whole panel is opened with.
-// A super admin is everything, so this is the one password in the project
-// with a length rule.
 func TestSetupRequestValidate(t *testing.T) {
 	good := func() setupRequest {
 		return setupRequest{
@@ -98,8 +95,6 @@ func TestSetupRequestValidate(t *testing.T) {
 	}
 }
 
-// The password is taken as it was typed: trimming it would quietly change
-// what someone chose, and spaces are as good a character as any.
 func TestSetupKeepsThePasswordAsTyped(t *testing.T) {
 	request := setupRequest{
 		Email:     "mira@example.com",

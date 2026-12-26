@@ -10,7 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// testStore is a store on a throwaway database of its own.
 func testStore(t *testing.T) *store.Store {
 	t.Helper()
 
@@ -19,7 +18,6 @@ func testStore(t *testing.T) *store.Store {
 	return store.New(db)
 }
 
-// clock is a time the test moves by hand.
 type clock struct{ at time.Time }
 
 func (c *clock) now() time.Time { return c.at }
@@ -67,7 +65,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		}
 	}
 
-	// Running again changes nothing.
 	if err := ks.maintain(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +72,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		t.Errorf("keys after maintaining twice = %v", s)
 	}
 
-	// Ninety days on, the next key is made and published, but does not sign.
 	c.advance(90 * 24 * time.Hour)
 	if err := ks.maintain(ctx); err != nil {
 		t.Fatal(err)
@@ -91,7 +87,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		t.Errorf("JWKS has %d keys during the lead, want both keys of each algorithm", len(jwks))
 	}
 
-	// A second server deciding at the same moment makes no third key.
 	other := &KeySet{store: st, sealer: sealer, rotation: 90 * 24 * time.Hour, now: c.now}
 	if err := other.maintain(ctx); err != nil {
 		t.Fatal(err)
@@ -100,8 +95,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		t.Errorf("keys after a second server maintained = %v, want still two", s)
 	}
 
-	// After the lead the new key signs and the old one is retired, still
-	// published so tokens it signed verify.
 	c.advance(keyPublishLead)
 	if err := ks.maintain(ctx); err != nil {
 		t.Fatal(err)
@@ -117,7 +110,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		t.Error("a retired key no longer verifies")
 	}
 
-	// After the retention it is gone.
 	c.advance(keyRetention + time.Minute)
 	if err := ks.maintain(ctx); err != nil {
 		t.Fatal(err)
@@ -142,7 +134,6 @@ func TestLiveKeysRotateWithALeadAndARetention(t *testing.T) {
 		t.Error("a revoked key still verifies")
 	}
 
-	// A scheduled manual rotation waits the lead like an automatic one.
 	if err := ks.Rotate(ctx, false, false); err != nil {
 		t.Fatal(err)
 	}

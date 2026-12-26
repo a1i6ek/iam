@@ -8,10 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Development stands in for the channels while developing
-// (config.Development): it offers those the panel turned on, as the Gateway
-// does, sends nothing and logs that a code would have gone. Sign-in codes are
-// then fixed, so nothing needs reading.
 type Development struct {
 	Store Store
 	Log   *slog.Logger

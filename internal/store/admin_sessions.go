@@ -94,8 +94,6 @@ func revokeAdminSessionsIn(tx *gorm.DB, at time.Time, condition string, args ...
 	return ended, err
 }
 
-// TouchAdminSession records that a session was used, at most once every
-// model.SeenEvery, so its idle timeout runs from its last use.
 func (s *Store) TouchAdminSession(ctx context.Context, session *model.AdminSession, at time.Time) error {
 	err := s.db.WithContext(ctx).Model(&model.AdminSession{}).
 		Where("id = ? AND revoked_at IS NULL AND last_seen_at < ?", session.ID, at.Add(-model.SeenEvery)).

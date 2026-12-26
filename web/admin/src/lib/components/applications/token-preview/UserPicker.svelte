@@ -6,7 +6,6 @@
 
 	type Props = {
 		user: UserRecord | null;
-		/** Whether the administrator may see users at all. */
 		allowed: boolean;
 	};
 

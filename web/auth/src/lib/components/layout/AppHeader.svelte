@@ -17,12 +17,8 @@
 	const t = useTranslator();
 </script>
 
-<!-- The sign-in pages' header, fixed along the top and across the window as
-     the account's is: the company's logo at its start, a way home, and the
-     language and the theme as icon buttons at its end. -->
 <header>
 	<div class="bar">
-		<!-- "/" takes a signed-in person to their account, anybody else to sign in. -->
 		<a class="logo" href={resolve('/')} aria-label={t('shell.home', { name: BRAND.company })}>
 			<BrandLogo height={30} />
 		</a>
@@ -46,8 +42,6 @@
 		background: var(--color-header);
 	}
 
-	/* Across the window, as the account's: the logo at its left, the
-	   buttons at its right, the gutters wider once there is room. */
 	.bar {
 		display: flex;
 		align-items: center;
@@ -82,8 +76,6 @@
 		outline-offset: var(--space-1);
 	}
 
-	/* The icon buttons' own padding is drawn inside them: the last one is
-	   pulled out to it, so its icon, not its box, meets the edge. */
 	.end {
 		display: flex;
 		align-items: center;

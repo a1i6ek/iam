@@ -15,8 +15,6 @@ const (
 	attestedPackage = "com.example.shop"
 )
 
-// attestedApp registers a mobile app signing in from its own screens, with
-// app attestation set as settings say.
 func (f *oauthFixture) attestedApp(settings map[string]any) (clientID, id string) {
 	body := map[string]any{
 		"name": "Shop", "profile": "native",
@@ -46,8 +44,6 @@ func (f *oauthFixture) appChallenge(clientID string) appChallenge {
 	return out
 }
 
-// startAttested starts a native sign-in carrying an attestation, and says
-// how it went.
 func (f *oauthFixture) startAttested(clientID string, attestation map[string]any) (int, nativeStart) {
 	f.s.t.Helper()
 	_, challenge := pkce(f.s.t)
@@ -64,9 +60,6 @@ func refusedAsUnattested(status int, started nativeStart) bool {
 	return status == http.StatusBadRequest && started.Error == "attestation_failed" && started.Request == ""
 }
 
-// An Android app proves itself with a Play Integrity token over the
-// challenge it was given: only a genuine build of a listed package, signed
-// with a listed certificate, on a device as genuine as required, once.
 func TestLiveAnAndroidAppProvesItselfWithPlayIntegrity(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +133,6 @@ func TestLiveAnAndroidAppProvesItselfWithPlayIntegrity(t *testing.T) {
 		})
 	}
 
-	// A challenge and its token pass once.
 	challenge := f.appChallenge(clientID)
 	proof := map[string]any{"challenge": challenge.Challenge, "play_integrity_token": console.Token(t, genuine(challenge.Challenge))}
 	if status, _ := f.startAttested(clientID, proof); status != http.StatusCreated {
@@ -150,7 +142,6 @@ func TestLiveAnAndroidAppProvesItselfWithPlayIntegrity(t *testing.T) {
 		t.Errorf("the same token again = %d %+v, want attestation_failed", status, started)
 	}
 
-	// Keys from another app's Play Console open nothing.
 	other := attesttest.NewPlayConsole(t)
 	challenge = f.appChallenge(clientID)
 	if status, started := f.startAttested(clientID, map[string]any{
@@ -160,8 +151,6 @@ func TestLiveAnAndroidAppProvesItselfWithPlayIntegrity(t *testing.T) {
 	}
 }
 
-// An iOS app attests its App Attest key once, and after asserts with it:
-// each assertion over a new challenge, its counter past the last.
 func TestLiveAnIOSAppAttestsOnceThenAsserts(t *testing.T) {
 	t.Parallel()
 
@@ -218,8 +207,6 @@ func TestLiveAnIOSAppAttestsOnceThenAsserts(t *testing.T) {
 	}
 }
 
-// Monitoring checks what comes and refuses nothing, so an application can
-// see how many sign-ins would pass before it requires them to.
 func TestLiveMonitoredAttestationRefusesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +228,6 @@ func TestLiveMonitoredAttestationRefusesNothing(t *testing.T) {
 	}
 }
 
-// A challenge is the application's own: another app cannot spend it, and
-// with attestation off there is none.
 func TestLiveAChallengeIsForItsApplicationOnly(t *testing.T) {
 	t.Parallel()
 
@@ -282,8 +267,6 @@ func TestLiveAChallengeIsForItsApplicationOnly(t *testing.T) {
 	}
 }
 
-// The panel refuses attestation it could never satisfy, and keys that are
-// not the Play Console's.
 func TestLivePanelHoldsAttestationSettingsTogether(t *testing.T) {
 	t.Parallel()
 
@@ -315,8 +298,6 @@ func TestLivePanelHoldsAttestationSettingsTogether(t *testing.T) {
 	}
 }
 
-// A native start is refused, as an OAuth error, for a disabled application
-// and for parameters past what is kept, never failing inside.
 func TestLiveANativeStartRefusesWhatItCannotKeep(t *testing.T) {
 	t.Parallel()
 

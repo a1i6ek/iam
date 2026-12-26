@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// A list is held to exactly the form a sign-in compares, so nothing listed
-// can match more, or other, than it says.
 func TestTestNumbersAndAddressesAreWhatASignInCompares(t *testing.T) {
 	tooMany := make([]string, MaxTestIdentifiers+1)
 	for i := range tooMany {

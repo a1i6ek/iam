@@ -18,15 +18,12 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// fakePhone stands in for Telegram and WhatsApp: it keeps every code it is
-// given, and fails a channel when told to.
 type fakePhone struct {
 	mu       sync.Mutex
 	channels []model.PhoneChannel
 	fail     map[model.PhoneChannel]error
 	sent     []sentCode
-	// tried is every channel asked to send, in turn, whether it could or not.
-	tried []model.PhoneChannel
+	tried    []model.PhoneChannel
 }
 
 type sentCode struct {
@@ -49,7 +46,6 @@ func (f *fakePhone) Send(_ context.Context, channel model.PhoneChannel, msg phon
 	return nil
 }
 
-// last is the code most recently sent, and by which channel.
 func (f *fakePhone) last(t *testing.T) sentCode {
 	t.Helper()
 	f.mu.Lock()
@@ -66,8 +62,6 @@ func (f *fakePhone) count() int {
 	return len(f.sent)
 }
 
-// phoneService is a sign-in service on a fresh database whose default flow
-// offers phone numbers, sending through fake channels.
 func phoneService(t *testing.T, change func(*model.LoginFlow), resend time.Duration) (*Service, *store.Store, *fakePhone) {
 	t.Helper()
 	ctx := context.Background()
@@ -106,7 +100,6 @@ func phoneService(t *testing.T, change func(*model.LoginFlow), resend time.Durat
 
 const number = "+996555123456"
 
-// start sends a code to the number by Telegram, as the page asks for one.
 func start(t *testing.T, s *Service, typed string) *PhoneChallenge {
 	t.Helper()
 	challenge, err := s.StartPhoneSignIn(context.Background(), PhoneStart{Phone: typed, Channel: model.PhoneTelegram}, authreq.Client{IP: "203.0.113.7"})
@@ -120,9 +113,6 @@ func submit(s *Service, handle, code string) (*SignInResult, error) {
 	return s.SubmitPhoneCode(context.Background(), PhoneCompletion{Handle: handle, Code: code}, authreq.Client{IP: "203.0.113.7"})
 }
 
-// A number nobody has signs up by its code: the account has the number,
-// proved, and no address and no password, and its session says a one-time
-// code made it.
 func TestLivePhoneSignUp(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -163,14 +153,11 @@ func TestLivePhoneSignUp(t *testing.T) {
 		t.Errorf("sessions = %+v, want one made by a one-time code", sessions)
 	}
 
-	// The code is spent.
 	if _, err := submit(s, challenge.Handle, sent.message.Code); !errors.Is(err, authreq.ErrCodeExpired) {
 		t.Errorf("the same code again = %v, want %v", err, authreq.ErrCodeExpired)
 	}
 }
 
-// A number an administrator gave an account signs in to that account, and is
-// proved by it; no second account is made.
 func TestLivePhoneSignsInToTheAccountWithTheNumber(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -201,15 +188,12 @@ func TestLivePhoneSignsInToTheAccountWithTheNumber(t *testing.T) {
 	}
 }
 
-// What a right code is refused for, and what it leaves behind: a refusal
-// before the code is spent leaves it for a second try, and makes nothing.
 func TestLivePhoneRefusals(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name   string
 		change func(*model.LoginFlow)
-		// before is done to the store before the code is typed.
 		before func(t *testing.T, st *store.Store)
 		want   error
 	}{
@@ -272,8 +256,6 @@ func TestLivePhoneRefusals(t *testing.T) {
 	}
 }
 
-// A new account under an application with its own terms waits for them
-// with its code unspent, and is made once they are agreed to.
 func TestLivePhoneSignUpAgreesToTheApplicationsTerms(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -301,8 +283,6 @@ func TestLivePhoneSignUpAgreesToTheApplicationsTerms(t *testing.T) {
 	}
 }
 
-// With some countries ticked, a number from another is refused before any
-// code is sent, and the sign-in page is told which countries may.
 func TestLivePhoneCountriesNotAllowedAreRefused(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -334,14 +314,12 @@ func TestLivePhoneCountriesNotAllowedAreRefused(t *testing.T) {
 		t.Errorf("%d codes were sent to numbers not allowed", sender.count())
 	}
 
-	// +7 is Russia's and Kazakhstan's: the plan tells them apart.
 	kazakh, err := s.StartPhoneSignIn(ctx, PhoneStart{Phone: "+77011234567", Channel: model.PhoneTelegram}, authreq.Client{IP: "203.0.113.9"})
 	if err != nil {
 		t.Fatalf("a Kazakh number = %v, want it sent", err)
 	}
 	start(t, s, number)
 
-	// Narrowed while a code waits: no other goes to a country now left out.
 	if _, err := st.UpdatePhoneSettings(ctx, func(settings *model.PhoneSettings) (bool, error) {
 		settings.Countries = []string{"KG"}
 		settings.DefaultCountry = "KG"
@@ -358,8 +336,6 @@ func TestLivePhoneCountriesNotAllowedAreRefused(t *testing.T) {
 	}
 }
 
-// Wrong codes are counted; once they are used up even the right one is
-// refused.
 func TestLivePhoneCodeGuessesAreCounted(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -392,8 +368,6 @@ func TestLivePhoneCodeGuessesAreCounted(t *testing.T) {
 	}
 }
 
-// Within the resend wait a number gets no second code, from a second
-// sign-in or the first; a resend by the other channel replaces the code.
 func TestLivePhoneResend(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -412,7 +386,6 @@ func TestLivePhoneResend(t *testing.T) {
 		t.Fatalf("%d codes were sent, want 1", sender.count())
 	}
 
-	// The wait over, the code goes by WhatsApp instead.
 	if _, err := st.UpdateOTPSettings(ctx, func(settings *model.OTPSettings) (bool, error) {
 		settings.ResendSeconds = 0
 		return true, nil
@@ -438,8 +411,6 @@ func TestLivePhoneResend(t *testing.T) {
 	}
 }
 
-// A number a channel cannot reach is said at once, leaves nothing waiting,
-// and may be tried by the other channel straight away.
 func TestLivePhoneUndeliverableTriesTheOtherChannel(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -460,9 +431,6 @@ func TestLivePhoneUndeliverableTriesTheOtherChannel(t *testing.T) {
 	}
 }
 
-// With no channel named, a code goes by WhatsApp where it can, and by
-// Telegram where WhatsApp is not set up, cannot reach the number or fails;
-// what could not go leaves nothing waiting.
 func TestLivePhoneCodeGoesByWhatsAppThenTelegram(t *testing.T) {
 	t.Parallel()
 
@@ -533,7 +501,6 @@ func TestLivePhoneCodeGoesByWhatsAppThenTelegram(t *testing.T) {
 				if !errors.Is(err, test.err) {
 					t.Fatalf("StartPhoneSignIn() = %v, want %v", err, test.err)
 				}
-				// Nothing waits, so the number may start again at once.
 				sender.fail = nil
 				if _, err := s.StartPhoneSignIn(ctx, PhoneStart{Phone: number}, authreq.Client{}); err != nil {
 					t.Fatalf("starting again once a channel can = %v", err)
@@ -557,8 +524,6 @@ func TestLivePhoneCodeGoesByWhatsAppThenTelegram(t *testing.T) {
 	}
 }
 
-// A resend with no channel named follows the same order: WhatsApp, then
-// Telegram, and the code that went first still works when neither can.
 func TestLivePhoneResendGoesByWhatsAppThenTelegram(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -604,16 +569,14 @@ func TestLivePhoneResendGoesByWhatsAppThenTelegram(t *testing.T) {
 	}
 }
 
-// What a start is refused for before anything is sent.
 func TestLivePhoneStartRefusals(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		change  func(*model.LoginFlow)
-		phone   string
-		channel model.PhoneChannel
-		// channels are those set up; nil is both.
+		name     string
+		change   func(*model.LoginFlow)
+		phone    string
+		channel  model.PhoneChannel
 		channels []model.PhoneChannel
 		fail     error
 		want     error
@@ -666,8 +629,6 @@ func TestLivePhoneStartRefusals(t *testing.T) {
 	}
 }
 
-// Every start costs the number, whether or not it has an account: past the
-// free ones, no more codes go to it.
 func TestLivePhoneStartsAreThrottled(t *testing.T) {
 	t.Parallel()
 	s, _, sender := phoneService(t, nil, 0)
@@ -691,8 +652,6 @@ func TestLivePhoneStartsAreThrottled(t *testing.T) {
 	}
 }
 
-// pendingRequest is an application's sign-in waiting at the pages: the
-// handle they hold for it.
 func pendingRequest(t *testing.T, st *store.Store, change func(*model.Application)) string {
 	t.Helper()
 	ctx := context.Background()

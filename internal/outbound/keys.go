@@ -17,10 +17,6 @@ import (
 // for forged tokens to make it fetch on each one.
 const KeyRefetchEvery = time.Minute
 
-// KeySets holds the key sets published at addresses someone else controls
-// (an identity provider's, a client's jwks_uri) while they are fresh.
-// forced is when each was last fetched again because a token did not verify,
-// which anyone can cause by sending a bad one.
 type KeySets struct {
 	lifetime time.Duration
 	timeout  time.Duration
@@ -35,7 +31,6 @@ type fetchedKeys struct {
 	fetched time.Time
 }
 
-// NewKeySets keeps each key set for lifetime, and gives a fetch timeout.
 func NewKeySets(lifetime, timeout time.Duration) *KeySets {
 	return &KeySets{
 		lifetime: lifetime,
@@ -94,9 +89,6 @@ func (k *KeySets) Verify(ctx context.Context, client *http.Client, now func() ti
 	return nil
 }
 
-// Keys is the key set published at jwksURI, from what is held while it is
-// fresh. refresh asks for it to be fetched again, which happens at most once
-// a KeyRefetchEvery per address; in between, the keys held are the answer.
 func (k *KeySets) Keys(ctx context.Context, client *http.Client, now func() time.Time, jwksURI string, refresh bool) ([]jose.Key, error) {
 	k.mu.Lock()
 	hit, ok := k.keys[jwksURI]

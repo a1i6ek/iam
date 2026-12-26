@@ -78,8 +78,6 @@ func TestOTPSettingsValidate(t *testing.T) {
 	}
 }
 
-// A code is the length that was asked for, all digits, and stored as a hash
-// rather than as itself.
 func TestNewOTP(t *testing.T) {
 	for _, length := range []int{MinOTPLength, 6, MaxOTPLength} {
 		code, hash, err := NewOTP(length)

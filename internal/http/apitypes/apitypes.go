@@ -15,16 +15,12 @@ import (
 	"testing"
 )
 
-// The apps whose types answers are held to.
 const (
 	Admin = "admin"
 	Auth  = "auth"
 	My    = "my"
 )
 
-// Match fails the test when the app's type `name` and the JSON that `value`
-// encodes to do not have the same fields. `serverOnly` names fields the
-// server sends that the type deliberately leaves out.
 func Match(t *testing.T, app, name string, value any, serverOnly ...string) {
 	t.Helper()
 
@@ -45,8 +41,6 @@ func Match(t *testing.T, app, name string, value any, serverOnly ...string) {
 	}
 }
 
-// read is the app's types.ts. Tests run in their package's folder, which may
-// be at any depth, so the repository's root is found by its go.mod.
 func read(t *testing.T, app string) string {
 	t.Helper()
 
@@ -76,13 +70,10 @@ func repoRoot(t *testing.T) string {
 	}
 }
 
-// field is one of a type's own: one tab in, as Prettier writes it, where
-// those of an object inside it are further.
 var field = regexp.MustCompile(`(?m)^\t(\w+)\??:`)
 
-// fieldsOf are the fields of the object type `name` in a types.ts.
 func fieldsOf(source, name string) ([]string, error) {
-	_, body, found := strings.Cut(source, "\nexport type "+name+" = {\n")
+	_, body, found := strings.Cut("\n"+source, "\nexport type "+name+" = {\n")
 	if !found {
 		return nil, fmt.Errorf("there is no object type %s", name)
 	}
@@ -98,7 +89,6 @@ func fieldsOf(source, name string) ([]string, error) {
 	return names, nil
 }
 
-// jsonFields are the fields a struct of this type is encoded with.
 func jsonFields(typ reflect.Type) []string {
 	for typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()

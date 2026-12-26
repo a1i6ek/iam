@@ -23,7 +23,6 @@ type Service struct {
 
 	backchannel *backchannelLogout
 
-	// requirePushed is IAM_REQUIRE_PAR, which discovery publishes.
 	requirePushed bool
 
 	authreq *authreq.Service

@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// LogoutStatus is where a back-channel logout notice stands.
 type LogoutStatus string
 
 const (
@@ -26,8 +25,6 @@ const (
 	LogoutKept = LogoutRetryFor + 7*24*time.Hour
 )
 
-// LogoutRetryAfter is the wait before the next try once `tries` have
-// failed: five seconds, doubling, at most an hour.
 func LogoutRetryAfter(tries int) time.Duration {
 	wait := 5 * time.Second
 	for range max(tries-1, 0) {
@@ -52,8 +49,7 @@ type LogoutDelivery struct {
 	Application   *Application `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	SessionID     uuid.UUID    `gorm:"type:uuid;not null" json:"session_id"`
 	UserID        uuid.UUID    `gorm:"type:uuid;not null" json:"user_id"`
-	// Email is the user's, for the activity log should the notice fail.
-	Email string `gorm:"size:255;not null;default:''" json:"-"`
+	Email         string       `gorm:"size:255;not null;default:''" json:"-"`
 
 	Status      LogoutStatus `gorm:"size:16;not null;check:chk_logout_deliveries_status,status IN ('pending','delivered','failed');index:idx_logout_deliveries_due,priority:1" json:"status"`
 	Attempts    int          `gorm:"not null" json:"tries"`

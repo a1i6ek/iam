@@ -26,8 +26,6 @@ var (
 	registry   = map[string]Problem{}
 )
 
-// Define registers a problem from a package-level var beside its handler. A
-// duplicate code stops the server at startup.
 func Define(status int, code string, apps []i18n.App) Problem {
 	registryMu.Lock()
 	defer registryMu.Unlock()

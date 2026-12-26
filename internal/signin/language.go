@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// PublicLanguage is one language in the picker: its code and its English and
-// native names.
 type PublicLanguage struct {
 	Code       string `json:"code"`
 	Name       string `json:"name"`
@@ -39,9 +37,6 @@ func (s *Service) Languages(ctx context.Context) ([]PublicLanguage, string, erro
 	return languages, fallback.Code, nil
 }
 
-// pageLanguage is the language the sign-in page is shown in for a reader
-// whose choice is code: theirs where it is offered, else the default the
-// panel sets, as the id app picks it. "" only when the database cannot say.
 func (s *Service) pageLanguage(ctx context.Context, code string) string {
 	if language, err := s.store.Language(ctx, code); err == nil && language.IsEnabled {
 		return language.Code
@@ -52,9 +47,6 @@ func (s *Service) pageLanguage(ctx context.Context, code string) string {
 	return ""
 }
 
-// textIn is the sign-in pages' text in the language code names, or the
-// default when it is not offered, or the shipped English when the database
-// cannot say.
 func (s *Service) textIn(ctx context.Context, code string) *i18n.Catalog {
 	language, err := s.store.Language(ctx, code)
 	if err != nil || !language.IsEnabled {

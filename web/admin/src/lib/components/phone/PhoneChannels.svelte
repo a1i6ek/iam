@@ -30,7 +30,6 @@
 
 	type Props = {
 		settings: PhoneResponse;
-		/** The sign-in pages' languages, each of which may get its own template language. */
 		languages: Language[];
 	};
 
@@ -89,7 +88,6 @@
 		whatsapp_language: form.whatsapp_language.trim()
 	});
 
-	// Only the page languages given one: the rest get the template language.
 	const templateLanguages = $derived(
 		Object.fromEntries(
 			Object.entries(form.template_languages)
@@ -102,7 +100,6 @@
 		Object.entries(a).every(([page, language]) => b[page] === language);
 
 	const countries = $derived(form.limited ? form.countries : []);
-	// A default the list no longer has goes with it.
 	const defaultCountry = $derived(
 		countries.length === 0 || countries.includes(form.default_country) ? form.default_country : ''
 	);
@@ -110,7 +107,6 @@
 		countries.join() !== stored.countries.join() || defaultCountry !== stored.default_country
 	);
 
-	/** One per line; the server brings each to E.164 and refuses what is no number. */
 	const testNumbers = $derived(
 		form.test_numbers
 			.split('\n')
@@ -144,8 +140,6 @@
 		tokenInput(appSecret, forgetAppSecret, stored.has_whatsapp_app_secret)
 	);
 
-	// Meta posts only to a public https address, so a local one cannot get
-	// the webhook.
 	const callbackReachable = $derived.by(() => {
 		const callback = URL.parse(stored.whatsapp_callback_url);
 		return (

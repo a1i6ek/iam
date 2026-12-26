@@ -2,15 +2,11 @@ import type { Translate } from '#lib/i18n/index.js';
 
 export type SettingsPage = '' | 'security' | 'applications';
 
-/** One thing a person may look for: a section of a page, by the words it is found with. */
 type Entry = {
-	/** Its title, and the page it is on. */
 	title: string;
 	page: SettingsPage;
-	/** The section's id on that page; none for the page itself. */
 	section?: string;
 	icon: string;
-	/** What else it is found by: the fields in it. */
 	words: string[];
 };
 
@@ -85,15 +81,12 @@ const PAGE_NAMES: Record<SettingsPage, string> = {
 
 export type SettingsMatch = {
 	title: string;
-	/** The page it is on, said under it. */
 	where: string;
 	page: SettingsPage;
 	section?: string;
 	icon: string;
 };
 
-/** The sections whose title, page or fields hold every word typed, in the reader's language;
-    nothing for nothing typed. A title that starts with what was typed comes first. */
 export function searchSettings(query: string, t: Translate): SettingsMatch[] {
 	const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
 	if (words.length === 0) return [];

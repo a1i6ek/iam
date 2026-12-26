@@ -5,9 +5,7 @@
 	type Props = {
 		icon: IconName;
 		title: string;
-		/** `md` inside a panel or dialog; `lg` when it is all a page has to show. */
 		size?: 'md' | 'lg';
-		/** What would fill the space, and how to get there. */
 		children?: Snippet;
 		actions?: Snippet;
 	};

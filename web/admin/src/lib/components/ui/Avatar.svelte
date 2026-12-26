@@ -9,8 +9,6 @@
 	let { src, size = 'sm' }: Props = $props();
 </script>
 
-<!-- The picture where there is one, else the default every large site shows:
-     a head and shoulders in grey, the same for everyone. -->
 <Thumb {src} {size} shape="circle">
 	{#snippet fallback()}
 		<span class="person">

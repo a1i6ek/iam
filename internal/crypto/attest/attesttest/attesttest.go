@@ -35,8 +35,6 @@ var (
 	nonceOID = asn1.ObjectIdentifier{1, 2, 840, 113635, 100, 8, 2}
 )
 
-// AppleCA stands in for Apple's attestation CA: a root, and an
-// intermediate that signs the keys' certificates.
 type AppleCA struct {
 	Roots        *x509.CertPool
 	intermediate *x509.Certificate
@@ -44,7 +42,6 @@ type AppleCA struct {
 	now          time.Time
 }
 
-// NewAppleCA is a CA whose certificates hold around now.
 func NewAppleCA(t testing.TB, now time.Time) *AppleCA {
 	t.Helper()
 
@@ -77,7 +74,6 @@ func NewAppleCA(t testing.TB, now time.Time) *AppleCA {
 	return &AppleCA{Roots: roots, intermediate: intermediate, key: caKey, now: now}
 }
 
-// Device is an app's Secure Enclave key.
 type Device struct {
 	Key   *ecdsa.PrivateKey
 	KeyID []byte
@@ -94,12 +90,10 @@ func NewDevice(t testing.TB) Device {
 	return Device{Key: key, KeyID: id[:]}
 }
 
-// KeyName is the key id as the app sends it: standard base64.
 func (d Device) KeyName() string {
 	return base64.StdEncoding.EncodeToString(d.KeyID)
 }
 
-// Attestation is what an attestation says; a test changes one thing.
 type Attestation struct {
 	AppID          string
 	Counter        uint32
@@ -192,8 +186,6 @@ func ClientDataHash(challenge string) []byte {
 	return hash[:]
 }
 
-// PlayConsole is an app's response encryption keys, as the Play Console
-// makes them, and Google's side of them.
 type PlayConsole struct {
 	Decryption []byte
 	Signing    *ecdsa.PrivateKey
@@ -212,8 +204,6 @@ func NewPlayConsole(t testing.TB) PlayConsole {
 	return PlayConsole{Decryption: decryption, Signing: signing}
 }
 
-// DecryptionKey and VerificationKey are the keys as the Play Console shows
-// them.
 func (p PlayConsole) DecryptionKey() string {
 	return base64.StdEncoding.EncodeToString(p.Decryption)
 }
@@ -223,7 +213,6 @@ func (p PlayConsole) VerificationKey() string {
 	return base64.StdEncoding.EncodeToString(der)
 }
 
-// Verdict is an integrity token's payload as Google writes it.
 type Verdict struct {
 	Package      string
 	Nonce        string
@@ -247,13 +236,11 @@ func (v Verdict) payload() map[string]any {
 	}
 }
 
-// Token is an integrity token: the verdict signed, then encrypted.
 func (p PlayConsole) Token(t testing.TB, v Verdict) string {
 	t.Helper()
 	return p.TokenWith(t, v.payload(), p.Signing, "A256KW")
 }
 
-// TokenWith signs any payload with signer and encrypts it under alg.
 func (p PlayConsole) TokenWith(t testing.TB, payload any, signer *ecdsa.PrivateKey, alg string) string {
 	t.Helper()
 	encode := base64.RawURLEncoding.EncodeToString
@@ -311,8 +298,6 @@ func WrapKey(kek, key []byte) []byte {
 	return out
 }
 
-// Digest is a certificate's SHA-256 as Play reports it, and Fingerprint
-// the same as the panel lists it.
 func Digest(certificate []byte) string {
 	hash := sha256.Sum256(certificate)
 	return base64.RawURLEncoding.EncodeToString(hash[:])

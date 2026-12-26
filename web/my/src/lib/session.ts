@@ -24,7 +24,6 @@ export async function requireUser(fetch: typeof globalThis.fetch, url: URL): Pro
 	return user;
 }
 
-/** `call`, or the sign-in when the session ended in the meantime. */
 export async function asUser<T>(call: () => Promise<T>, url: URL): Promise<T> {
 	try {
 		return await call();
@@ -34,13 +33,10 @@ export async function asUser<T>(call: () => Promise<T>, url: URL): Promise<T> {
 	}
 }
 
-/** Where signing in starts, coming back to `path` once signed in. */
-export function signInHref(path: string): string {
+function signInHref(path: string): string {
 	return `/auth/login?next=${encodeURIComponent(path)}`;
 }
 
-/** Signs in at the issuer, coming back to the whole of `url` (its query too). A browser still
- *  signed in there comes straight back, with no page in between. */
 function toSignIn(url: URL): never {
 	redirect(303, signInHref(url.pathname + url.search));
 }

@@ -21,7 +21,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// OpenID Connect Back-Channel Logout 1.0.
 const (
 	backchannelLogoutEvent = "http://schemas.openid.net/event/backchannel-logout"
 	logoutTokenType        = "logout+jwt"
@@ -32,16 +31,12 @@ const (
 
 	backchannelTimeout = 5 * time.Second
 
-	// undelivered is the activity log's word for a logout no try got through.
 	undelivered = "application.logout_undelivered"
 	// backchannelSenders caps the posts under way at once, so signing one
 	// user out of many sessions does not open a connection for each.
 	backchannelSenders = 8
 )
 
-// backchannelLook is how often the worker looks for notices due when
-// nothing woke it; backchannelLease is how long a claimed notice is left to
-// its sender before another instance may take it again.
 const (
 	backchannelLook  = 2 * time.Second
 	backchannelLease = time.Minute
@@ -60,7 +55,6 @@ type backchannelLogout struct {
 	wake chan struct{}
 }
 
-// errRefused is an answer another try would not change.
 type errRefused struct{ status int }
 
 func (e errRefused) Error() string { return fmt.Sprintf("the application answered %d", e.status) }
@@ -77,7 +71,6 @@ func newBackchannelClient(allowLoopback bool) *http.Client {
 	return client
 }
 
-// wakeTeller is the store's OnLogout: notices were queued, send them now.
 func (s *Service) wakeTeller() {
 	select {
 	case s.backchannel.wake <- struct{}{}:
@@ -85,9 +78,6 @@ func (s *Service) wakeTeller() {
 	}
 }
 
-// KeepTelling sends the notices owed until ctx ends, then waits for the
-// posts under way. Safe on several instances at once: each claims its own
-// (store.ClaimLogouts).
 func (s *Service) KeepTelling(ctx context.Context) {
 	look := time.NewTicker(backchannelLook)
 	defer look.Stop()
@@ -107,8 +97,6 @@ func (s *Service) KeepTelling(ctx context.Context) {
 	}
 }
 
-// tellDue sends one batch of the notices due, and says whether it was full,
-// so more may be waiting.
 func (s *Service) tellDue(ctx context.Context) bool {
 	notices, err := s.store.ClaimLogouts(ctx, s.now(), backchannelLease, backchannelSenders)
 	if err != nil {
@@ -130,9 +118,6 @@ func (s *Service) tellDue(ctx context.Context) bool {
 	return len(notices) == backchannelSenders
 }
 
-// deliverLogout tries the notice once and records how it went: taken;
-// refused, or owed past model.LogoutRetryFor, and so given up and written
-// to the activity log; or put off, each time longer.
 func (s *Service) deliverLogout(ctx context.Context, notice store.LogoutNotice) {
 	now := s.now()
 	err := errNoLongerTold
@@ -178,8 +163,6 @@ func (s *Service) deliverLogout(ctx context.Context, notice store.LogoutNotice) 
 	}
 }
 
-// errNoLongerTold is a notice whose application has since been turned off or
-// stopped taking back-channel logouts.
 var errNoLongerTold = errors.New("the application no longer takes back-channel logouts")
 
 func (s *Service) sendLogout(ctx context.Context, notice store.LogoutNotice) error {
@@ -205,7 +188,6 @@ func (s *Service) sendLogout(ctx context.Context, notice store.LogoutNotice) err
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
 
-	// §2.8: 200 says the logout succeeded; 204 is common enough to accept.
 	switch {
 	case resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusNoContent:
 		return nil

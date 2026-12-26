@@ -16,13 +16,11 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// received is what a fake service was sent.
 type received struct {
 	path, authorization string
 	body                map[string]any
 }
 
-// fake answers every request with status and body, and keeps what it was sent.
 func fake(t *testing.T, status int, body string) (*httptest.Server, *received) {
 	t.Helper()
 
@@ -44,8 +42,6 @@ func fake(t *testing.T, status int, body string) (*httptest.Server, *received) {
 
 var msg = Message{To: "+996555123456", Code: "482913", TTL: 10 * time.Minute}
 
-// Telegram's gateway is asked to send our own code, so it is checked here
-// like any other, and to take the message away once the code is spent.
 func TestTelegramSendsOurOwnCode(t *testing.T) {
 	server, got := fake(t, http.StatusOK, `{"ok":true,"result":{"request_id":"r1","request_cost":0.01}}`)
 
@@ -65,8 +61,6 @@ func TestTelegramSendsOurOwnCode(t *testing.T) {
 	}
 }
 
-// WhatsApp's authentication template takes the code twice: in its text and
-// on its copy-code button.
 func TestWhatsAppSendsTheAuthenticationTemplate(t *testing.T) {
 	server, got := fake(t, http.StatusOK, `{"messaging_product":"whatsapp","messages":[{"id":"wamid.1"}]}`)
 
@@ -105,8 +99,6 @@ func TestWhatsAppSendsTheAuthenticationTemplate(t *testing.T) {
 	}
 }
 
-// A number a channel cannot reach is the person's to solve, by the other
-// channel; anything else is ours, and is logged rather than shown.
 func TestASendThatFailsSaysWhoseItIs(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -148,9 +140,6 @@ func TestASendThatFailsSaysWhoseItIs(t *testing.T) {
 	}
 }
 
-// The addresses the services document for their APIs: Telegram's dashboard,
-// gateway.telegram.org, answers 200 with a web page, so a send to it fails
-// with nothing to say why.
 func TestTheServicesAreReachedAtTheirAPIs(t *testing.T) {
 	for _, tt := range []struct{ name, got, want string }{
 		{"telegram", TelegramGatewayURL, "https://gatewayapi.telegram.org"}, // core.telegram.org/gateway/api
@@ -168,8 +157,6 @@ func (s settingsStore) PhoneSettings(context.Context) (*model.PhoneSettings, err
 	return &s.settings, nil
 }
 
-// The gateway sends only by a channel that is switched on, with its token
-// opened from where it was sealed.
 func TestTheGatewaySendsOnlyByChannelsSetUp(t *testing.T) {
 	sealer, err := jose.NewSealer("the-secret-key-for-phone-tests-0123456789abcdef")
 	if err != nil {
@@ -201,8 +188,6 @@ func TestTheGatewaySendsOnlyByChannelsSetUp(t *testing.T) {
 	}
 }
 
-// While developing, only the channels switched on are offered, and a code by
-// another is refused as it would be: the page never shows a channel that is off.
 func TestDevelopmentOffersOnlyTheChannelsSwitchedOn(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

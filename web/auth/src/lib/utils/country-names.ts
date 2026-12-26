@@ -1,9 +1,3 @@
-// Country names in the shipped languages, from CLDR (Node's full ICU): a
-// browser may have none for a language (Chrome has no Kyrgyz), and would
-// show English after the server drew the page in it. Held to CLDR, but
-// for OVERRIDES, by phone.spec.ts, which says what to change.
-
-/** Where CLDR's name is not the one people use. */
 export const OVERRIDES: Record<string, Record<string, string>> = {
 	ru: { KG: 'Кыргызстан' },
 	ky: { KG: 'Кыргызстан' }

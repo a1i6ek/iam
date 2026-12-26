@@ -2,9 +2,6 @@ package fields
 
 import "github.com/a1i6ek/iam/internal/model"
 
-// fieldResponse is one field as the panel sees it. Built-in fields are columns
-// with no id or timestamps, so this is built by hand rather than returning the
-// model.
 type fieldResponse struct {
 	ID string `json:"id,omitempty"`
 
@@ -43,8 +40,6 @@ func newFieldResponse(field model.UserField) fieldResponse {
 	return out
 }
 
-// listResponse is every field of a user record, built-ins first and marked,
-// plus the types a new field may have.
 type listResponse struct {
 	Fields []fieldResponse   `json:"fields"`
 	Types  []model.FieldType `json:"types"`

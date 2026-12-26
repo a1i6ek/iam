@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// The pair from RFC 7636 appendix B.
 func TestVerifyPKCEWithTheRFCExample(t *testing.T) {
 	verifier := "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	challenge := "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"

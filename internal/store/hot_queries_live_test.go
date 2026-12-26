@@ -10,12 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/database/databasetest"
 )
 
-// What every request, sign-in or token asks the database, and what the panel
-// asks of the tables that grow without bound, is answered through an index:
-// with sequential scans priced out, none of these plans reads a table whole.
-// A table of millions read whole on each request is the first thing to fail
-// at scale, and on the few rows a test has the planner would scan anyway, so
-// the price is what makes the test say anything.
 func TestLiveTheHotQueriesUseAnIndex(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	now := time.Now()

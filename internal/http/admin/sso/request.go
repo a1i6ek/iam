@@ -6,10 +6,8 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// targetType is what a connection is called in the activity log.
 const targetType = "sso_connection"
 
-// What these endpoints refuse, as the SSO page shows it.
 var (
 	slugTaken        = respond.Define(http.StatusConflict, "sso_slug_taken", respond.Admin)
 	domainTaken      = respond.Define(http.StatusConflict, "sso_domain_taken", respond.Admin)
@@ -74,8 +72,6 @@ type roleMapping struct {
 	RoleID string `json:"role_id"`
 }
 
-// testRequest is a connection's provider to try before saving: an issuer to
-// discover, or metadata to read.
 type testRequest struct {
 	Protocol    string   `json:"protocol" validate:"required,oneof=oidc saml"`
 	Issuer      string   `json:"issuer" validate:"max=512"`

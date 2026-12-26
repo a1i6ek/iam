@@ -50,13 +50,10 @@
 
 	/** A secret just made: shown here once. */
 	let secret = $state('');
-	/** The key file just saved, until the page is left. */
 	let savedFile = $state('');
 	let busy = $state(false);
-	/** A key pair being made, before anything is sent. */
 	let generating = $state(false);
 
-	/** The method chosen, until it is changed: the saved one again whenever that changes. */
 	let method = $derived<AuthMethod>(application.token_auth_method);
 
 	let confirmMethod = $state(false);
@@ -140,7 +137,6 @@
 		onSettled: () => (busy = false)
 	}));
 
-	/** A new key pair: the public half replaces the registered keys, the private half is saved. */
 	async function newKey() {
 		if (busy || generating) return;
 		generating = true;

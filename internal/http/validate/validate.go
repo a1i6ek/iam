@@ -15,8 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// instance is shared: building one is expensive, and it is safe to use from
-// every request at once.
 var instance = newValidator()
 
 var rules = map[string]respond.Problem{
@@ -109,10 +107,6 @@ func toSnake(name string) string {
 
 	return b.String()
 }
-
-// These read one PATCH field: the value sent, or `current` when it was not.
-// Requests carry pointers because a plain value cannot tell false, "" or 0 from
-// "not sent".
 
 func Flag(sent *bool, current bool) bool {
 	if sent == nil {

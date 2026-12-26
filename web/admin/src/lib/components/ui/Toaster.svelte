@@ -3,8 +3,6 @@
 	import { toaster } from './toast';
 </script>
 
-<!-- The look is components.css's .toast, the same as the sign-in pages';
-     what is here is Ark's placing and motion. -->
 <Toaster {toaster}>
 	{#snippet children(toast)}
 		<Toast.Root class="toast">

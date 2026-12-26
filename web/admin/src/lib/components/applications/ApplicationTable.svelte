@@ -59,7 +59,6 @@
 {/snippet}
 
 {#snippet clientIdCell(application: Application)}
-	<!-- Copying the ID is not opening the application. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span class="client" onclick={(event) => event.stopPropagation()}>
 		<Code tone="quiet" truncate title={application.client_id}>{application.client_id}</Code>

@@ -23,7 +23,6 @@
 
 	const t = useTranslator();
 
-	// Known only in the browser: the page is rendered on the server first.
 	let supported = $state(false);
 	let signingIn = $state(false);
 
@@ -32,8 +31,6 @@
 		if (supported && autofill) void offerInAutofill();
 	});
 
-	/** Waits, quietly, for the reader to pick a passkey from the address field's suggestions.
-	 *  The button's own request, when pressed, cancels this one. */
 	async function offerInAutofill() {
 		if (!(await browserSupportsWebAuthnAutofill())) return;
 
@@ -66,7 +63,6 @@
 			try {
 				response = await startAuthentication({ optionsJSON: offer.passkey });
 			} catch {
-				// Closed, timed out, or no passkey for this site on the device.
 				onerror(t('login.passkey_cancelled'));
 				signingIn = false;
 				return;

@@ -42,7 +42,6 @@
 		picked = on ? [...picked, id] : picked.filter((it) => it !== id);
 	}
 
-	/** Enter in the search box would submit the form around the panel. */
 	function stayPut(event: KeyboardEvent) {
 		if (event.key === 'Enter') event.preventDefault();
 	}

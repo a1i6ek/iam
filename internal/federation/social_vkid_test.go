@@ -14,7 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// fakeVKID answers as VK ID's OAuth 2.1 does, and keeps what it was sent.
 type fakeVKID struct {
 	token   *http.Request
 	tokenF  url.Values
@@ -58,8 +57,6 @@ func vkIDService(vk *fakeVKID) (*Service, *model.SocialProvider) {
 	return s, provider
 }
 
-// VK ID trades the code with the device_id its redirect carried, the
-// sign-in's state and PKCE verifier, and no secret: VK's own SDK sends none.
 func TestAVKIDCodeIsTradedTheWayVKIDAsks(t *testing.T) {
 	vk := &fakeVKID{}
 	s, provider := vkIDService(vk)
@@ -98,8 +95,6 @@ func TestAVKIDCodeIsTradedTheWayVKIDAsks(t *testing.T) {
 	}
 }
 
-// A redirect without its device_id cannot be traded, and is refused rather
-// than sent on.
 func TestAVKIDRedirectWithoutItsDeviceIsRefused(t *testing.T) {
 	vk := &fakeVKID{}
 	s, provider := vkIDService(vk)
@@ -115,9 +110,6 @@ func TestAVKIDRedirectWithoutItsDeviceIsRefused(t *testing.T) {
 	}
 }
 
-// The profile is posted for, the token in the form and never the address, and
-// read into who the person is; VK ID proves neither the address nor the
-// number, so neither is trusted.
 func TestAVKIDProfileIsPostedForAndRead(t *testing.T) {
 	vk := &fakeVKID{}
 	s, provider := vkIDService(vk)
@@ -153,7 +145,6 @@ func TestAVKIDProfileIsPostedForAndRead(t *testing.T) {
 	}
 }
 
-// VK's grey camera, its stand-in for no photo, is not taken as a picture.
 func TestVKIDsStandInIsNoPicture(t *testing.T) {
 	vk, _ := model.SocialSpecFor(model.SocialVK)
 
@@ -176,7 +167,6 @@ func TestVKIDsStandInIsNoPicture(t *testing.T) {
 	}
 }
 
-// The sign-in starts at VK ID with PKCE and the scopes VK ID names.
 func TestVKIDIsAskedForWithPKCE(t *testing.T) {
 	vk, _ := model.SocialSpecFor(model.SocialVK)
 

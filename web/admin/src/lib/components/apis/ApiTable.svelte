@@ -62,7 +62,6 @@
 {/snippet}
 
 {#snippet identifierCell(api: API)}
-	<!-- Copying the identifier is not opening the API. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span class="identifier" onclick={(event) => event.stopPropagation()}>
 		<Code tone="quiet" truncate title={api.identifier}>{api.identifier}</Code>

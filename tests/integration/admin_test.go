@@ -50,7 +50,6 @@ func TestLiveLoginResetsFailures(t *testing.T) {
 		t.Fatalf("login after four failures = %d, want 200", status)
 	}
 
-	// The count started again, so four more are not a wait either.
 	for range 4 {
 		c.login(superEmail, "wrong-password")
 	}
@@ -59,8 +58,6 @@ func TestLiveLoginResetsFailures(t *testing.T) {
 	}
 }
 
-// An administrator made to wait shows on the overview, and a password a
-// super admin sets is the way back in straight away.
 func TestLiveASuperAdminsPasswordEndsTheWait(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +97,6 @@ func TestLiveASuperAdminsPasswordEndsTheWait(t *testing.T) {
 	}
 }
 
-// An administrator changes their own account from the profile: a name
-// freely, a new address and a new password only with the one they have. A
-// new password signs every other browser out and keeps the one it came from.
 func TestLiveOwnAccount(t *testing.T) {
 	t.Parallel()
 
@@ -177,8 +171,6 @@ func TestLiveOwnAccount(t *testing.T) {
 	}
 }
 
-// An administrator of one application manages its roles, but cannot reach
-// the global roles or another application's through them.
 func TestLiveScopedAdminStaysInTheirApplication(t *testing.T) {
 	t.Parallel()
 
@@ -192,11 +184,9 @@ func TestLiveScopedAdminStaysInTheirApplication(t *testing.T) {
 
 	manager := s.appManager(super, shop)
 
-	// Their own application's roles are theirs to make.
 	viewer := manager.role("viewer", shop)
 	manager.role("editor", shop, viewer)
 
-	// Including a global role would hand it to everyone holding the role.
 	status := manager.do(http.MethodPost, "/user-roles", map[string]any{
 		"name": "staff", "application_id": shop, "inherits": []string{employee},
 	}, nil)
@@ -204,7 +194,6 @@ func TestLiveScopedAdminStaysInTheirApplication(t *testing.T) {
 		t.Errorf("app role including a global role = %d, want 403", status)
 	}
 
-	// Another application's roles are not even there.
 	status = manager.do(http.MethodPost, "/user-roles", map[string]any{
 		"name": "staff", "application_id": shop, "inherits": []string{blogWriter},
 	}, nil)
@@ -228,12 +217,9 @@ func TestLiveScopedAdminStaysInTheirApplication(t *testing.T) {
 		t.Errorf("administrators = %d, want 403", status)
 	}
 
-	// A super admin may still compose across scopes.
 	super.role("staff", shop, employee)
 }
 
-// An inclusion someone else made stays when a scoped administrator edits the
-// rest of the role.
 func TestLiveScopedAdminKeepsExistingInclusions(t *testing.T) {
 	t.Parallel()
 
@@ -295,15 +281,11 @@ func TestLiveAPIScopesCanTradeNames(t *testing.T) {
 		t.Errorf("scopes after trading names = %v, want the ids kept and the names swapped", names)
 	}
 
-	// A new scope may take the name of one removed in the same save: read is
-	// called orders:write by now.
 	super.must(http.StatusOK, http.MethodPatch, "/apis/"+created.API.ID, map[string]any{
 		"name": "Orders", "scopes": []apiScope{write, {Name: "orders:write"}},
 	}, nil)
 }
 
-// Deleting an application takes its roles with it, the API scopes they grant
-// included.
 func TestLiveDeleteApplicationWithRoleGrants(t *testing.T) {
 	t.Parallel()
 
@@ -411,8 +393,6 @@ func TestLiveOverview(t *testing.T) {
 	var got overviewBody
 	super.must(http.StatusOK, http.MethodGet, "/overview", nil, &got)
 
-	// Three applications: the test's, and admin-cli and the account app,
-	// which every installation starts with.
 	if got.Counts["applications"] != 3 || got.Counts["enabled_applications"] != 3 || got.Counts["user_roles"] != 1 || got.Counts["admins"] != 1 {
 		t.Errorf("counts = %v", got.Counts)
 	}
@@ -449,8 +429,6 @@ func TestLiveOverview(t *testing.T) {
 	}
 }
 
-// An administrator who may read the log but not a kind of record sees that
-// something happened to it, without what it is called.
 func TestLiveActivityHidesNamesAdministratorsCannotSee(t *testing.T) {
 	t.Parallel()
 
@@ -487,8 +465,6 @@ func TestLiveActivityHidesNamesAdministratorsCannotSee(t *testing.T) {
 	}
 }
 
-// A social provider is named in the log, like an SSO connection, for whoever
-// may read social providers, and for nobody else.
 func TestLiveActivityNamesSocialProviders(t *testing.T) {
 	t.Parallel()
 
@@ -543,8 +519,6 @@ func TestLiveActivityNamesSocialProviders(t *testing.T) {
 	}
 }
 
-// A panel with nothing done this week still answers with lists, not null,
-// which the dashboard counts the length of.
 func TestLiveOverviewListsAreNeverNull(t *testing.T) {
 	t.Parallel()
 
@@ -561,12 +535,6 @@ func TestLiveOverviewListsAreNeverNull(t *testing.T) {
 	}
 }
 
-// The organisation is one record of settings every installation starts with:
-// an update changes what it names and leaves the rest as it was, and the log
-// says which settings moved.
-// A stale organisation in the cache — cached before the database was reset,
-// or by another server sharing the Redis — is not what a save writes back:
-// the save reads the row itself, and succeeds.
 func TestLiveOrganizationSaveIgnoresAStaleCache(t *testing.T) {
 	t.Parallel()
 
@@ -576,7 +544,6 @@ func TestLiveOrganizationSaveIgnoresAStaleCache(t *testing.T) {
 	}
 	super := s.superAdmin()
 
-	// Something reads the organisation first, so the group is in use.
 	super.must(http.StatusOK, http.MethodGet, "/organization", nil, nil)
 
 	stale := model.DefaultOrganization()
@@ -607,8 +574,6 @@ func TestLiveOrganizationSaveIgnoresAStaleCache(t *testing.T) {
 	}
 }
 
-// Two administrators saving different settings at the same moment both keep
-// what they saved: neither save writes back a row the other has overtaken.
 func TestLiveOrganizationSavesAtOnceKeepEachOthersFields(t *testing.T) {
 	t.Parallel()
 
@@ -646,8 +611,6 @@ func TestLiveOrganizationSavesAtOnceKeepEachOthersFields(t *testing.T) {
 	}
 }
 
-// The one-time code settings are read from the cache everywhere else; a save
-// changes the stored row, so a stale cached copy cannot undo another setting.
 func TestLiveOTPSaveIgnoresAStaleCache(t *testing.T) {
 	t.Parallel()
 
@@ -692,7 +655,6 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		} `json:"organization"`
 	}
 
-	// The migration seeds the row, so the page has something to open on.
 	var seeded organizationBody
 	super.must(http.StatusOK, http.MethodGet, "/organization", nil, &seeded)
 
@@ -715,13 +677,11 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		t.Errorf("updated = %+v, want the values trimmed and lower cased", got)
 	}
 
-	// The name heads the emails, from the next one on, and nothing else.
 	settings, err := mail.FromStore(s.store, nil, s.cfg.SignInURL)(context.Background())
 	if err != nil || settings.Brand.Name != "Acme Inc" {
 		t.Errorf("the emails' name = %q, %v; want the saved name", settings.Brand.Name, err)
 	}
 
-	// A second update says nothing about the timezone, which therefore stays.
 	var kept organizationBody
 	super.must(http.StatusOK, http.MethodPatch, "/organization", map[string]any{
 		"support_phone": "+996 555 999888",
@@ -731,7 +691,6 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		t.Errorf("kept = %+v, want the timezone left alone and the new number", kept.Organization)
 	}
 
-	// A refused change writes nothing.
 	super.must(http.StatusBadRequest, http.MethodPatch, "/organization", map[string]any{
 		"slug": "acme inc",
 	}, nil)
@@ -742,7 +701,6 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		t.Errorf("slug = %q, want the stored one after a refused change", reread.Organization.Slug)
 	}
 
-	// The log says which settings moved, newest first.
 	var logs struct {
 		Logs []struct {
 			Action string `json:"action"`
@@ -771,15 +729,10 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		t.Errorf("the last change recorded %q, want the number alone", changed[0])
 	}
 
-	// A role scoped to one application grants nothing here: these are the
-	// whole installation's settings.
 	manager := s.appManager(super, super.application("shop"))
 	manager.must(http.StatusForbidden, http.MethodGet, "/organization", nil, nil)
 	manager.must(http.StatusForbidden, http.MethodPatch, "/organization", map[string]any{"name": "Theirs"}, nil)
 
-	// What an administrator saved is what the outside world is told. The
-	// agreements are the provider's own metadata, and the sign-in pages read
-	// the rest from the public API, which takes no session.
 	discovery := map[string]any{}
 	getJSON(t, s.root+"/.well-known/openid-configuration", &discovery)
 
@@ -808,7 +761,6 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	}
 }
 
-// getJSON reads a public endpoint, which needs no session and no cookie.
 func getJSON(t *testing.T, url string, out any) {
 	t.Helper()
 
@@ -826,8 +778,6 @@ func getJSON(t *testing.T, url string, out any) {
 	}
 }
 
-// Ready is a database that answers; a server whose database has gone is
-// taken out of service with a defined problem, not left to fail each request.
 func TestLiveReadyFollowsTheDatabase(t *testing.T) {
 	t.Parallel()
 
@@ -848,8 +798,6 @@ func TestLiveReadyFollowsTheDatabase(t *testing.T) {
 	}
 }
 
-// plant writes value as the group's cached settings at its current
-// generation, as a stale copy from another process would sit there.
 func plant(c *cache.Cache, group string, value any) {
 	ctx := context.Background()
 	var ignored json.RawMessage

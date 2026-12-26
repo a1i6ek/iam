@@ -9,8 +9,6 @@
 	let { label, size = 'sm' }: Props = $props();
 </script>
 
-<!-- A faint ring with an arc running round it, drawn in the text's colour so
-     it suits every variant and palette. -->
 <span
 	class="spinner"
 	data-size={size}

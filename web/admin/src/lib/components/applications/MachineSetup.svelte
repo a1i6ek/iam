@@ -6,9 +6,7 @@
 
 	type Props = {
 		application: Application;
-		/** Every API and what the application may do on it; undefined while loading. */
 		access: APIAccess[] | undefined;
-		/** Where the admin API answers: this panel's own address and its path. */
 		adminApiUrl: string;
 		/** A client secret just made: it exists outside the application this once. */
 		secret?: string;
@@ -16,7 +14,7 @@
 
 	let { application, access, adminApiUrl, secret = '' }: Props = $props();
 
-	/** It signs with its own key by default (ADR 0013), or proves itself with a secret (ADR 0012). */
+	/** It signs with its own key by default, or proves itself with a secret. */
 	const strict = $derived(application.token_auth_method === 'private_key_jwt');
 
 	/** The APIs it may call, with the scopes its tokens carry for each. */

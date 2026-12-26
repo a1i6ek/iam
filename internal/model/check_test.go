@@ -9,9 +9,6 @@ import (
 	"gorm.io/gorm/schema"
 )
 
-// Each enum-like column's CHECK lists exactly the values Go accepts, so the
-// database refuses what Go would and nothing Go writes; a value added in Go
-// without its migration fails here.
 func TestEachCheckListsWhatGoAccepts(t *testing.T) {
 	tests := []struct {
 		model  any

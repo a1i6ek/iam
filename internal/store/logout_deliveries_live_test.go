@@ -14,9 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Several instances send back-channel notices at once: each claims its own
-// (FOR UPDATE SKIP LOCKED), so no notice is taken twice, and a claimed one
-// is left alone until its lease runs out, when it is due again.
 func TestLiveEachLogoutNoticeIsClaimedOnce(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)

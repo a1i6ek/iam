@@ -14,10 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// WebhookVerifyToken is what Meta must send back when the webhook's callback
-// URL is saved in the app's dashboard. It is made from the installation's
-// own tag key, so nothing is stored and it stays the same across key
-// rotations.
 func WebhookVerifyToken(sealer *jose.Sealer) string {
 	return base64.RawURLEncoding.EncodeToString(sealer.Tag("whatsapp_webhook_verify", nil))
 }
@@ -41,8 +37,6 @@ func ValidSignature(secret, body []byte, header string) bool {
 	return hmac.Equal(got, mac.Sum(nil))
 }
 
-// Report is what Meta said of one message sent: sent, delivered, read or
-// failed, and why it failed.
 type Report struct {
 	Status string
 	At     time.Time
@@ -51,13 +45,8 @@ type Report struct {
 	Failure string
 }
 
-// ReportStatuses are the statuses a report may have; anything else Meta
-// adds is "other", so a metric's labels stay bounded.
 var ReportStatuses = []string{"sent", "delivered", "read", "failed", "other"}
 
-// ReadWebhook reads the reports in a webhook's body that are about messages
-// from our number (phoneNumberID). Incoming messages are not read: nobody
-// is expected to write to a number that sends codes.
 func ReadWebhook(body []byte, phoneNumberID string) ([]Report, error) {
 	var hook struct {
 		Entry []struct {
@@ -110,8 +99,6 @@ func ReadWebhook(body []byte, phoneNumberID string) ([]Report, error) {
 	return reports, nil
 }
 
-// unixTime reads Meta's timestamps, seconds as a string; the zero time where
-// there is none.
 func unixTime(seconds string) time.Time {
 	parsed, err := strconv.ParseInt(seconds, 10, 64)
 	if err != nil || parsed <= 0 {

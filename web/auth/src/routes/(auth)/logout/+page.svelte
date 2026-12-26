@@ -19,8 +19,6 @@
 	let error = $state('');
 	let submitting = $state(false);
 
-	// A link anyone could have sent lands here, so signing out waits for the
-	// click; the API checks what the link named again and says where to go.
 	async function signOut() {
 		error = '';
 		submitting = true;

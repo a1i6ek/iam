@@ -1,6 +1,3 @@
-/** A device code as it is typed: upper case, its letters and digits only, and
- *  the dash put back between the two groups of four, as the device shows it.
- *  The server compares it without the dash, in any case. */
 export function formatUserCode(typed: string): string {
 	const letters = typed
 		.toUpperCase()

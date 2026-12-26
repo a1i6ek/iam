@@ -12,8 +12,6 @@
 	const order = Object.keys(profiles) as ApplicationProfile[];
 </script>
 
-<!-- Native radios: the arrow keys move between them, and a screen reader
-     says how many there are and which is chosen. -->
 <fieldset class="picker">
 	<legend>What kind of application is it?</legend>
 	<p class="lead">

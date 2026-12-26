@@ -6,9 +6,6 @@ import { readChoice } from '#lib/utils/cookies.js';
 import { safeNext } from '#lib/utils/next.js';
 import type { RequestHandler } from './$types';
 
-// Signs in at the issuer: where the browser is already signed in there, it
-// comes straight back; `prompt=login` asks for the sign-in again, for a change
-// that wants one made just now.
 export const GET: RequestHandler = ({ cookies, url }) => {
 	const pending = newPending(safeNext(url.searchParams.get('next')));
 	writePending(cookies, url, pending);

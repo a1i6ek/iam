@@ -60,7 +60,6 @@
 
 	const form = new UserForm();
 
-	/** The user being edited: the one opened, or the one just created. */
 	let current = $state<UserRecord | null>(null);
 	let tab = $state('user');
 	let created = $state(false);
@@ -69,7 +68,6 @@
 	const editing = $derived(current !== null);
 	const extras = $derived(additional(fields));
 
-	/** Whether the user will have a password once saved: only a password can be temporary. */
 	const hasPassword = $derived(
 		!editing || form.password !== '' || (current?.has_password ?? false)
 	);
@@ -127,7 +125,6 @@
 				return;
 			}
 
-			// Created: stay open on its roles, which is what comes next.
 			current = result.user;
 			form.fill(result.user, extras);
 			created = true;
@@ -186,7 +183,6 @@
 								autocomplete="off"
 								placeholder="user@example.com"
 							/>
-							<!-- Drawn again for each user: the field reads the number once. -->
 							{#key current?.id}
 								<PhoneField label="Phone" bind:value={form.phone} />
 							{/key}

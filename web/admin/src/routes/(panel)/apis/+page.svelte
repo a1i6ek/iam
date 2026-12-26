@@ -26,8 +26,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	/** A search or a filter is narrowing the list: an empty one then says
-	    nothing matches, not that nothing exists. */
 	const narrowed = $derived(Boolean(data.search));
 
 	const queryClient = useQueryClient();
@@ -39,7 +37,6 @@
 
 	const canWrite = $derived(can(data.admin, 'apis.write'));
 
-	/** Only the server's own APIs: nothing of the organisation's yet, which is all most need. */
 	const onlyBuiltIn = $derived(!narrowed && apis.data.every((api) => api.system !== ''));
 
 	let search = $derived(data.search);

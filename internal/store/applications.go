@@ -165,8 +165,6 @@ func (s *Store) AppAssociations(ctx context.Context) ([]string, model.AndroidApp
 	return ios, android, nil
 }
 
-// ApplicationAuditLog is what was done to the application, newest first:
-// changes, credentials, API access.
 func (s *Store) ApplicationAuditLog(ctx context.Context, applicationID uuid.UUID, limit int) ([]model.AuditLog, error) {
 	var events []model.AuditLog
 	err := s.db.WithContext(ctx).
@@ -178,8 +176,6 @@ func (s *Store) ApplicationAuditLog(ctx context.Context, applicationID uuid.UUID
 	return events, err
 }
 
-// touchEvery is how stale an application's last use may get: often enough to
-// say when it last got a token, rarely enough not to write on every request.
 const touchEvery = time.Minute
 
 // TouchApplication records that the application just got a token, at most

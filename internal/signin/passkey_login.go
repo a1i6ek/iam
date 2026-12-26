@@ -15,18 +15,8 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Signing in with a passkey alone. The browser offers whichever passkey the
-// person picks — the passkey names the user, so nothing is typed — and the
-// device has to verify them (a fingerprint, a face, a PIN): possession and
-// that check together are both factors, so no second one is asked. Offered
-// where two-step verification is, since that is where passkeys are added.
-
-// ErrPasskeySignInFailed covers every way a passkey's answer is refused, so
-// it says nothing about which accounts or passkeys exist.
 var ErrPasskeySignInFailed = authreq.NewProblem("passkey_sign_in_failed")
 
-// PasskeyOffer is what the sign-in page hands navigator.credentials.get, and
-// the handle it sends back with the answer.
 type PasskeyOffer struct {
 	Handle  string                                      `json:"handle"`
 	Passkey *protocol.PublicKeyCredentialRequestOptions `json:"passkey"`
@@ -69,7 +59,6 @@ func (s *Service) BeginPasskeySignIn(ctx context.Context, request string) (*Pass
 	return &PasskeyOffer{Handle: handle, Passkey: &assertion.Response}, nil
 }
 
-// FinishPasskeySignIn checks the browser's answer and starts the session.
 func (s *Service) FinishPasskeySignIn(ctx context.Context, handle string, response []byte, client authreq.Client) (*SignInResult, error) {
 	now := s.now()
 
@@ -91,7 +80,6 @@ func (s *Service) FinishPasskeySignIn(ctx context.Context, handle string, respon
 		return nil, ErrPasskeySignInFailed
 	}
 
-	// The passkey names its user by the handle it was made with: the user's id.
 	var user *model.User
 	whose := func(_, userHandle []byte) (webauthn.User, error) {
 		id, err := uuid.FromBytes(userHandle)
@@ -120,7 +108,6 @@ func (s *Service) FinishPasskeySignIn(ctx context.Context, handle string, respon
 		return nil, ErrPasskeySignInFailed
 	}
 
-	// A counter that went backwards means two copies of the key.
 	if credential.Authenticator.CloneWarning {
 		s.log.Warn("a passkey's counter went backwards; refusing it", "user", user.ID)
 		return nil, ErrPasskeySignInFailed

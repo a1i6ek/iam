@@ -19,8 +19,6 @@ import (
 // parameters OWASP recommends. A bcrypt hash from before still verifies, and
 // is replaced by an Argon2id one at the next sign-in that proves it.
 
-// The lengths a password may be, in characters: a user's, an
-// administrator's (whose account opens the panel), and the longest either.
 const (
 	MinUserPasswordLength  = 12
 	MinAdminPasswordLength = 14

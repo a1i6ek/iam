@@ -39,11 +39,6 @@ func queueLogoutsIn(tx *gorm.DB, notices []LogoutNotice, at time.Time) error {
 	return nil
 }
 
-// ClaimLogouts takes up to `limit` notices due by `now`, each counted as
-// tried and put off by `lease`: another instance skips the rows this one
-// locked (SKIP LOCKED) and, once the lease is written, the rows themselves,
-// and a notice whose sender stopped mid-try is taken again when the lease
-// runs out.
 func (s *Store) ClaimLogouts(ctx context.Context, now time.Time, lease time.Duration, limit int) ([]LogoutNotice, error) {
 	var claimed []LogoutNotice
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -72,13 +67,11 @@ func (s *Store) ClaimLogouts(ctx context.Context, now time.Time, lease time.Dura
 	return claimed, err
 }
 
-// LogoutDelivered records that the application took the notice.
 func (s *Store) LogoutDelivered(ctx context.Context, id uuid.UUID, at time.Time) error {
 	return s.db.WithContext(ctx).Model(&model.LogoutDelivery{}).Where("id = ? AND status = ?", id, model.LogoutPending).
 		Updates(map[string]any{"status": model.LogoutDelivered, "delivered_at": at, "last_error": "", "updated_at": at}).Error
 }
 
-// RetryLogout puts the notice off to `next`, saying why this try failed.
 func (s *Store) RetryLogout(ctx context.Context, id uuid.UUID, next time.Time, reason string, at time.Time) error {
 	return s.db.WithContext(ctx).Model(&model.LogoutDelivery{}).Where("id = ? AND status = ?", id, model.LogoutPending).
 		Updates(map[string]any{"next_try_at": next, "last_error": model.Truncate(reason, 255), "updated_at": at}).Error
@@ -98,7 +91,6 @@ func (s *Store) LogoutFailed(ctx context.Context, id uuid.UUID, reason string, e
 	})
 }
 
-// LogoutDeliveries lists an application's notices, newest first.
 func (s *Store) LogoutDeliveries(ctx context.Context, applicationID uuid.UUID, limit int) ([]model.LogoutDelivery, error) {
 	var deliveries []model.LogoutDelivery
 	err := s.db.WithContext(ctx).Where("application_id = ?", applicationID).

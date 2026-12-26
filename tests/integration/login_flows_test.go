@@ -7,10 +7,6 @@ import (
 	"time"
 )
 
-// A login flow decides how people sign in, not only what the page offers: a
-// flow without a password refuses one, a flow that requires a verified
-// address sends a link instead of a session, and a session lasts as long as
-// the flow says.
 func TestLiveLoginFlowsDecideSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -46,15 +42,12 @@ func TestLiveLoginFlowsDecideSignIn(t *testing.T) {
 		return status, out
 	}
 
-	// Without a password step, a password is refused before it is checked,
-	// and nobody is sent a reset link.
 	change(map[string]any{"steps": []string{"identifier", "social"}})
 	if status, out := signIn(s.browser()); status != http.StatusForbidden || out.Code != "password_not_offered" {
 		t.Errorf("a password at a flow without one = %d %+v, want password_not_offered", status, out)
 	}
 	s.browser().account(http.MethodPost, "/forgot-password", map[string]string{"email": "ada@example.com"}, nil)
 
-	// A flow that requires a verified address sends a link, not a session.
 	change(map[string]any{"steps": []string{"identifier", "password"}, "require_verified_email": true, "session_lifetime_hours": 2})
 	b := s.browser()
 	if status, out := signIn(b); status != http.StatusForbidden || out.Code != "email_not_verified" {
@@ -67,8 +60,6 @@ func TestLiveLoginFlowsDecideSignIn(t *testing.T) {
 	}
 	token := tokenIn(t, sent.Body, "/verify-email")
 
-	// Proving the address for the first time takes the account's password
-	// too: the inbox alone does not show who chose it.
 	var asked problemBody
 	if status := b.account(http.MethodPost, "/verify-email", map[string]string{"token": token}, &asked); status != http.StatusForbidden || asked.Code != "verification_password_required" {
 		t.Fatalf("verifying without the password = %d %+v, want verification_password_required", status, asked)
@@ -81,7 +72,6 @@ func TestLiveLoginFlowsDecideSignIn(t *testing.T) {
 		t.Errorf("a verification link used twice = %d %+v, want verification_invalid", status, reused)
 	}
 
-	// Verified, Ada signs in — for as long as the flow says.
 	if status, out := signIn(b); status != http.StatusOK {
 		t.Fatalf("signing in once verified = %d %+v", status, out)
 	}
@@ -100,7 +90,6 @@ func TestLiveLoginFlowsDecideSignIn(t *testing.T) {
 		t.Errorf("the session lasts %v, want the flow's two hours", lasts)
 	}
 
-	// A flow cannot be saved that nobody could get through today.
 	var refused problemBody
 	if status := super.do(http.MethodPatch, "/login-flows/"+flow, map[string]any{"steps": []string{"identifier", "totp"}}, &refused); status != http.StatusBadRequest {
 		t.Errorf("a flow of steps not run yet = %d %+v, want 400", status, refused)

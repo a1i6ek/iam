@@ -39,32 +39,24 @@ const (
 	MyClientSecret = "integration-test-my-client-secret-0123456789"
 )
 
-// Options says what a server starts on. With no DB it makes a throwaway
-// database, and a cache when the tests have Redis.
 type Options struct {
-	DB       *gorm.DB
-	DBConfig config.DB
-	Cache    *cache.Redis
-	Mailer   mail.Sender
-	// Issuer is the address tokens name; "" is the server's own.
-	Issuer string
-	// Configure changes the configuration before the server is built.
+	DB        *gorm.DB
+	DBConfig  config.DB
+	Cache     *cache.Redis
+	Mailer    mail.Sender
+	Issuer    string
 	Configure func(*config.Config)
 	// Seed writes what a fresh installation writes before serving: only the
 	// first server on a database does.
 	Seed bool
 }
 
-// Server is a running server.
 type Server struct {
-	// Root is the auth API's address: the issuer, unless one was given.
-	Root string
-	// My and Admin are the My API's and the admin API's addresses.
-	My    string
-	Admin string
-	DB    *gorm.DB
-	Cache *cache.Redis
-	// Store is the server's own, for a test that checks what it keeps.
+	Root   string
+	My     string
+	Admin  string
+	DB     *gorm.DB
+	Cache  *cache.Redis
 	Store  *store.Store
 	Config config.Config
 	// Provider is the server's services, for a test that runs what a
@@ -72,7 +64,6 @@ type Server struct {
 	Provider *services.Provider
 }
 
-// Start serves each API on a listener of its own, closed when the test ends.
 func Start(t *testing.T, o Options) *Server {
 	t.Helper()
 
@@ -152,8 +143,6 @@ func Start(t *testing.T, o Options) *Server {
 	return &Server{Root: root, My: my.URL, Admin: adminServer.URL, DB: o.DB, Cache: o.Cache, Store: st, Config: serverCfg, Provider: provider}
 }
 
-// seed writes what the server writes before serving that the tests rely on:
-// the administrators' sign-in settings and the server's own APIs.
 func seed(t *testing.T, st *store.Store, cfg config.Config) {
 	t.Helper()
 

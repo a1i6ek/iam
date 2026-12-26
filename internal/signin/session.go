@@ -73,10 +73,6 @@ func (s *Service) SessionFor(ctx context.Context, token string) (*Session, error
 	return &Session{Record: *record, User: user}, nil
 }
 
-// BlockedSession says whether the token names a session, ended or not, of a
-// user who is blocked. Blocking ends sessions, so this is how a browser that
-// was signed in learns why: having the token, it had proved whose account it
-// is. One that has expired says nothing any more.
 func (s *Service) BlockedSession(ctx context.Context, token string) (bool, error) {
 	if token == "" {
 		return false, nil
@@ -192,9 +188,6 @@ func (s *Service) SignIn(ctx context.Context, email, password, request string, c
 	return s.StartSession(ctx, user, flow, request, []string{model.AMRPassword}, client, "user.login")
 }
 
-// StartSession is where every way of signing in ends: the flow's checks, the
-// user's second factor if they have one (or setting one up, when the flow
-// requires one), then the session.
 func (s *Service) StartSession(
 	ctx context.Context,
 	user *model.User,
@@ -270,8 +263,6 @@ func (s *Service) ssoSecondFactorFellBack(ctx context.Context, user *model.User,
 	})
 }
 
-// Admit is what the flow asks of everyone, checked here because every way in
-// ends here.
 func (s *Service) Admit(ctx context.Context, user *model.User, flow *model.LoginFlow, request string, client authreq.Client) error {
 	if !flow.AllowSignIn {
 		s.authreq.Record(ctx, user, user.Identifier(), "user.login_blocked", client, map[string]any{"reason": "sign-in is closed"})
@@ -337,7 +328,6 @@ func (s *Service) openSession(
 
 	s.authreq.Record(ctx, user, user.Identifier(), action, client, nil)
 
-	// Known to the address it signs in with, or the number when it has none.
 	known, err := model.NewKnownBrowser(s.sealer, knownBrowserPurpose, model.NormalizeEmail(user.Identifier()), now)
 	if err != nil {
 		return nil, err

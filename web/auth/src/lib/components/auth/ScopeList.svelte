@@ -1,8 +1,6 @@
 <script module lang="ts">
 	import type { IconName } from '../ui/index.js';
 
-	/** The standard scopes, each with how the list draws it. An API's scope takes the API's own
-	    words instead. */
 	const standard: Record<string, IconName> = {
 		openid: 'ri-user-line',
 		profile: 'ri-profile-line',
@@ -18,7 +16,6 @@
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { sharedValue } from '#lib/utils/scopes.js';
 
-	/** user, when known, shows beside each scope what allowing it shares from the account. */
 	type Props = { scopes: RequestedScope[]; user?: SignedInUser | null };
 
 	let { scopes, user = null }: Props = $props();

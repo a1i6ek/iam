@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/database/migrations"
 )
 
-// migrateCommand applies, rolls back, lists and resets the database
-// migrations, and writes the next changelog.
 func migrateCommand(args []string) int {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
@@ -26,7 +24,6 @@ func migrateCommand(args []string) int {
 const migrateUsage = "usage: %s migrate up|down|status, reset -yes, or new <name>"
 
 func migrate(log *slog.Logger, args []string) error {
-	// Writing a new, empty changelog needs no database and no configuration.
 	if len(args) == 2 && args[0] == "new" {
 		path, err := migrations.NewChangelog(migrations.ChangelogsDir, args[1])
 		if err != nil {

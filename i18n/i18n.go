@@ -27,13 +27,10 @@ var files embed.FS
 type App string
 
 const (
-	// IAM is the sign-in pages: the one app a language is translated for.
-	IAM App = "iam"
-	// Admin is the admin API's English; the panel itself is not translated.
+	IAM   App = "iam"
 	Admin App = "admin"
 )
 
-// Apps are the apps a language added in the panel is translated for.
 var Apps = []App{IAM}
 
 var catalogued = []App{IAM, Admin}
@@ -48,26 +45,20 @@ func ParseApp(name string) (App, bool) {
 	return "", false
 }
 
-// Base is the language every other falls back to.
 const Base = "en"
 
-// ShippedLanguage is a language whose text comes with the server: it is
-// installed everywhere (the setup's seed) and cannot be removed.
 type ShippedLanguage struct {
 	Code       string
 	Name       string
 	NativeName string
 }
 
-// Shipped are the languages the sign-in pages come with, English first.
 var Shipped = []ShippedLanguage{
 	{Code: Base, Name: "English", NativeName: "English"},
 	{Code: "ru", Name: "Russian", NativeName: "Русский"},
 	{Code: "ky", Name: "Kyrgyz", NativeName: "Кыргызча"},
 }
 
-// shippedFor are the languages an app's text ships in: the panel, and so the
-// admin API, is English only.
 func shippedFor(app App) []ShippedLanguage {
 	if app == Admin {
 		return Shipped[:1]
@@ -75,19 +66,14 @@ func shippedFor(app App) []ShippedLanguage {
 	return Shipped
 }
 
-// IsShipped says whether a language's text comes with the server.
 func IsShipped(code string) bool {
 	return slices.ContainsFunc(Shipped, func(one ShippedLanguage) bool { return one.Code == code })
 }
 
-// Translation is the text a shipped language comes with for an app, or nil
-// for a language that does not ship. Callers must not change it.
 func Translation(app App, code string) Messages {
 	return load().text[app][code]
 }
 
-// Own is a language's own text: what was stored for it over what it ships
-// with, without the English that fills the rest.
 func Own(app App, code string, stored Messages) Messages {
 	out := Messages{}
 	for _, layer := range []Messages{Translation(app, code), stored} {
@@ -101,8 +87,6 @@ func Own(app App, code string, stored Messages) Messages {
 	return out
 }
 
-// Overrides is what of a language's text differs from what it ships with:
-// all that is worth storing, so the shipped text can improve underneath.
 func Overrides(app App, code string, messages Messages) Messages {
 	shipped := Translation(app, code)
 	out := Messages{}
@@ -117,24 +101,20 @@ func Overrides(app App, code string, messages Messages) Messages {
 
 type Messages = map[string]string
 
-// Keys are the keys an app has, sorted.
 func Keys(app App) []string {
 	return load().keys[app]
 }
 
-// Text is the shipped English of one key, unformatted.
 func Text(app App, key string) (string, bool) {
 	text, ok := load().english[app][key]
 
 	return text, ok
 }
 
-// English is the shipped English of an app as a Catalog.
 func English(app App) *Catalog {
 	return load().catalogs[app][Base]
 }
 
-// Coverage is how much of an app's keys messages translates.
 func Coverage(app App, messages Messages) (percent, missing int) {
 	keys := Keys(app)
 	if len(keys) == 0 {
@@ -151,8 +131,6 @@ func Coverage(app App, messages Messages) (percent, missing int) {
 	return translated * 100 / len(keys), len(keys) - translated
 }
 
-// Resolve is every key of an app, from the first layer that has it, else the
-// shipped English.
 func Resolve(app App, layers ...Messages) Messages {
 	english := load().english[app]
 	out := make(Messages, len(english))
@@ -171,9 +149,6 @@ func Resolve(app App, layers ...Messages) Messages {
 	return out
 }
 
-// Known keeps the keys an app has and are filled in, and counts the ones it
-// does not have. A file the panel exports names its language in `$name` and
-// `$native`, which are passed over without being counted.
 func Known(app App, messages Messages) (Messages, int) {
 	english := load().english[app]
 	out := make(Messages, len(messages))
@@ -192,13 +167,10 @@ func Known(app App, messages Messages) (Messages, int) {
 	return out, dropped
 }
 
-// Catalog is one language's text, formatted by go-i18n.
 type Catalog struct {
 	localizer *goi18n.Localizer
 }
 
-// NewCatalog is a catalog of messages in the language code names. A code
-// go-i18n cannot read is taken as English, which only changes plural rules.
 func NewCatalog(code string, messages Messages) *Catalog {
 	tag, err := language.Parse(code)
 	if err != nil {
@@ -213,15 +185,12 @@ func NewCatalog(code string, messages Messages) *Catalog {
 	return &Catalog{localizer: goi18n.NewLocalizer(bundle, tag.String())}
 }
 
-// Has says whether the catalog has a key.
 func (c *Catalog) Has(key string) bool {
 	_, err := c.localizer.Localize(&goi18n.LocalizeConfig{MessageID: key, TemplateParser: placeholders})
 
 	return err == nil
 }
 
-// Localize is a key's text with params filled in, or the key itself when the
-// catalog lacks it.
 func (c *Catalog) Localize(key string, params map[string]any) string {
 	text, err := c.localizer.Localize(&goi18n.LocalizeConfig{
 		MessageID:      key,
@@ -244,8 +213,6 @@ type shipped struct {
 	catalogs map[App]map[string]*Catalog
 }
 
-// load reads the embedded files once. They are compiled in, so one that does
-// not parse is a broken build: the tests fail on it before anything ships.
 var load = sync.OnceValue(func() *shipped {
 	out := &shipped{
 		english: map[App]Messages{}, keys: map[App][]string{},
@@ -290,8 +257,6 @@ var load = sync.OnceValue(func() *shipped {
 	return out
 })
 
-// readApp parses an app's files in one language with go-i18n, which flattens
-// nested groups to dotted keys. A key given in two files is refused.
 func readApp(app App, code string) (Messages, error) {
 	paths, err := fs.Glob(files, string(app)+"/*."+code+".json")
 	if err != nil {

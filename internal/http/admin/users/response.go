@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// pageResponse is a page of users, with enough about the page for the panel
-// to say "1 of 4" without asking again.
 type pageResponse struct {
 	Users  []model.User `json:"users"`
 	Total  int64        `json:"total"`
@@ -29,16 +27,13 @@ func newPageResponse(users []model.User, total int64, query store.UserQuery) pag
 	}
 }
 
-// heldRoles is what a user holds in one scope.
 type heldRoles struct {
-	// Roles are the roles given to the user directly.
 	Roles []string `json:"roles"`
 	// EffectiveRoles are those plus every role of the scope they include,
 	// sorted by name. This is the list a token carries.
 	EffectiveRoles []string `json:"effective_roles"`
 }
 
-// applicationRoles is what a user holds in one application.
 type applicationRoles struct {
 	ID       uuid.UUID `json:"id"`
 	ClientID string    `json:"client_id"`
@@ -46,8 +41,6 @@ type applicationRoles struct {
 	heldRoles
 }
 
-// rolesResponse is the roles a user holds as tokens would carry them, listing
-// every application even when empty.
 type rolesResponse struct {
 	Global       heldRoles          `json:"global"`
 	Applications []applicationRoles `json:"applications"`
@@ -80,7 +73,6 @@ func newRolesResponse(user *model.User, apps []model.Application, graph model.Ro
 	return out
 }
 
-// appRef names an application a role belongs to.
 type appRef struct {
 	ID       uuid.UUID `json:"id"`
 	Name     string    `json:"name"`
@@ -92,7 +84,6 @@ type roleRef struct {
 	Name string    `json:"name"`
 }
 
-// mappedRole is one role a user holds, as the role mapping tab lists it.
 type mappedRole struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
@@ -100,8 +91,7 @@ type mappedRole struct {
 	// Application is the application the role belongs to, or null for a
 	// global role.
 	Application *appRef `json:"application"`
-	// Composite says the role includes other roles.
-	Composite bool `json:"composite"`
+	Composite   bool    `json:"composite"`
 
 	// Assigned means given directly; Via lists the direct roles it also comes
 	// through. With both, removing it leaves the user holding it.
@@ -109,8 +99,6 @@ type mappedRole struct {
 	Via      []roleRef `json:"via"`
 }
 
-// mappingsResponse is every role a user holds: global roles first, then each
-// application's, each sorted by name.
 type mappingsResponse struct {
 	Roles []mappedRole `json:"roles"`
 }
@@ -177,11 +165,7 @@ func sortKey(role mappedRole) string {
 	return "1\x00" + strings.ToLower(role.Application.Name) + "\x00" + role.Name
 }
 
-// deletionResponse is where a user's deletion stands after an administrator
-// marked or restored it.
 type deletionResponse struct {
-	// DeleteAfter is when the sweep deletes the account; nil once restored.
 	DeleteAfter *time.Time `json:"delete_after"`
-	// IsBlocked stays true after a restore, until the block is lifted.
-	IsBlocked bool `json:"is_blocked"`
+	IsBlocked   bool       `json:"is_blocked"`
 }

@@ -156,7 +156,6 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string, cli
 	if err != nil {
 		return err
 	}
-	// The block used the link up; one mailed as it happened is refused here.
 	if user.IsBlocked {
 		return authreq.ErrAccountBlocked
 	}

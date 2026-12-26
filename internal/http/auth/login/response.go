@@ -16,7 +16,6 @@ var (
 	noSSOConnection = respond.Define(http.StatusNotFound, "no_sso_connection", respond.Public)
 )
 
-// requestResponse is a sign-in under way, as the sign-in page shows it.
 type requestResponse struct {
 	Application authreq.PublicApplication `json:"application"`
 	LoginHint   string                    `json:"login_hint"`
@@ -40,13 +39,10 @@ type signedInResponse struct {
 	ResetToken             string `json:"reset_token,omitempty"`
 	// SecondFactor says the sign-in waits for the user's second factor, on
 	// the second-factor page; the cookie set with it names the sign-in.
-	SecondFactor bool `json:"second_factor,omitempty"`
-	// RecoveryCodes come once, with a first factor set up while signing in.
+	SecondFactor  bool     `json:"second_factor,omitempty"`
 	RecoveryCodes []string `json:"recovery_codes,omitempty"`
 }
 
-// meResponse is the little the sign-in pages show of who is signed in: a
-// name to greet, and the address or number they signed in with.
 type meResponse struct {
 	ID        uuid.UUID `json:"id"`
 	Username  string    `json:"username"`

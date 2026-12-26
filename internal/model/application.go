@@ -27,9 +27,8 @@ type Application struct {
 
 	Name        string `gorm:"size:100;not null" json:"name"`
 	Description string `gorm:"size:255;not null;default:''" json:"description"`
-	// Profile is the kind of client (ADR 0005), and decides what the
-	// application may use: Normalize applies it and Validate refuses what it
-	// forbids, on every save.
+	// Profile is the kind of client, and decides what the application may use:
+	// Normalize applies it and Validate refuses what it forbids, on every save.
 	Profile Profile `gorm:"type:varchar(16);not null;index;check:chk_applications_profile,profile IN ('web','spa','native','desktop','machine')" json:"profile"`
 
 	// LogoURL and ClientURI are shown on the sign-in pages, and on the
@@ -86,9 +85,9 @@ type Application struct {
 	// browser's address.
 	RequirePushedRequests bool `gorm:"not null" json:"require_pushed_authorization_requests"`
 
-	// NativeSignIn lets the application sign people in from its own
-	// screens, through the native sign-in API, under its login flow (ADR
-	// 0027): a first-party mobile or desktop app only.
+	// NativeSignIn lets the application sign people in from its own screens,
+	// through the native sign-in API, under its login flow: a first-party mobile
+	// or desktop app only.
 	NativeSignIn bool `gorm:"not null;default:false" json:"native_sign_in"`
 	// AppAttestation holds a native sign-in to proof that it comes from a
 	// genuine build of the app on a genuine device: App Attest against
@@ -106,9 +105,9 @@ type Application struct {
 	AccessTokenLifetime int `gorm:"not null" json:"access_token_lifetime"`
 	IDTokenLifetime     int `gorm:"not null" json:"id_token_lifetime"`
 	// RefreshTokenIdleLifetime is how long people stay signed in to the
-	// application unused (ADR 0037): an application with the refresh_token
-	// grant gets a refresh token at every sign-in, and each lasts this long
-	// from its issue, so a family in use goes on until it is revoked.
+	// application unused: an application with the refresh_token grant gets a
+	// refresh token at every sign-in, and each lasts this long from its issue,
+	// so a family in use goes on until it is revoked.
 	RefreshTokenIdleLifetime int `gorm:"not null" json:"refresh_token_idle_lifetime"`
 
 	// IDTokenSigningAlg signs the application's ID tokens and logout tokens
@@ -119,7 +118,6 @@ type Application struct {
 	AssertRoles           bool `gorm:"not null" json:"assert_roles"`
 	RequireRoleAssignment bool `gorm:"not null;default:false" json:"require_role_assignment"`
 
-	// A flow deleted leaves its applications on the default one.
 	LoginFlowID *uuid.UUID `gorm:"type:uuid;index" json:"login_flow_id"`
 	LoginFlow   *LoginFlow `gorm:"constraint:OnDelete:SET NULL" json:"-"`
 
@@ -134,14 +132,12 @@ func (Application) TableName() string {
 	return "applications"
 }
 
-// Profile is one of the five kinds of client the server serves (ADR 0005).
 type Profile string
 
 const (
 	// ProfileWeb is a confidential server-side application (a BFF):
 	// private_key_jwt, or a secret while it migrates.
 	ProfileWeb Profile = "web"
-	// ProfileSPA is a browser application with no backend: public.
 	ProfileSPA Profile = "spa"
 	// ProfileNative is a mobile app: public, redirecting to a claimed https
 	// address or a private-use scheme (RFC 8252).
@@ -150,9 +146,8 @@ const (
 	// redirecting to a loopback address on any port, or using the device
 	// grant.
 	ProfileDesktop Profile = "desktop"
-	// ProfileMachine is a service with no user: client_credentials, signing
-	// with its own key (private_key_jwt) or with a client secret (ADR 0012,
-	// 0013).
+	// ProfileMachine is a service with no user: client_credentials, signing with
+	// its own key (private_key_jwt) or with a client secret.
 	ProfileMachine Profile = "machine"
 )
 
@@ -162,9 +157,6 @@ func (p Profile) Valid() bool {
 	return slices.Contains(Profiles, p)
 }
 
-// Public is whether the profile is a client that cannot keep a credential.
-// SignsInNatively says applications of this profile may sign people in
-// from their own screens (ADR 0027): apps installed on the person's device.
 func (p Profile) SignsInNatively() bool {
 	return p == ProfileNative || p == ProfileDesktop
 }
@@ -187,14 +179,13 @@ const (
 
 var AuthMethods = []AuthMethod{AuthClientSecretBasic, AuthClientSecretPost, AuthPrivateKeyJWT, AuthNone}
 
-// MachineAuthMethods are how a machine client, or a web app, may
-// authenticate: a secret, or a signed assertion (ADR 0012, 0013).
+// MachineAuthMethods are how a machine client, or a web app, may authenticate: a
+// secret, or a signed assertion.
 var MachineAuthMethods = []AuthMethod{AuthClientSecretBasic, AuthClientSecretPost, AuthPrivateKeyJWT}
 
-// AuthMethods is how an application of the profile may authenticate at the
-// token endpoint: a public client never, a web app with a secret or a signed
-// assertion, a machine likewise (ADR 0012). Anything else is refused, not
-// changed.
+// AuthMethods is how an application of the profile may authenticate at the token
+// endpoint: a public client never, a web app with a secret or a signed
+// assertion, a machine likewise. Anything else is refused, not changed.
 func (p Profile) AuthMethods() []AuthMethod {
 	switch {
 	case p.Public():
@@ -205,12 +196,11 @@ func (p Profile) AuthMethods() []AuthMethod {
 	return nil
 }
 
-// NewApplication is an application of the profile with the settings it
-// starts with, so making one takes a name and, for one that signs users in,
-// where to send them back (ADR 0013). A web app and a machine get a secret
-// (ADR 0015), a public client nothing; every client uses PKCE, which needs
-// no setting. One that signs people in may ask for their address and their
-// number alike: an account has either, or both.
+// NewApplication is an application of the profile with the settings it starts
+// with, so making one takes a name and, for one that signs users in, where to
+// send them back. A web app and a machine get a secret, a public client nothing;
+// every client uses PKCE, which needs no setting. One that signs people in may
+// ask for their address and their number alike: an account has either, or both.
 func NewApplication(profile Profile) Application {
 	app := Application{
 		Profile:                    profile,
@@ -232,7 +222,6 @@ func NewApplication(profile Profile) Application {
 	case ProfileWeb:
 		app.TokenAuthMethod = AuthClientSecretBasic
 	case ProfileDesktop:
-		// A command line or a TV may have no browser of its own.
 		app.GrantTypes = append(app.GrantTypes, GrantDeviceCode)
 	case ProfileMachine:
 		app.TokenAuthMethod = AuthClientSecretBasic
@@ -248,7 +237,6 @@ func NewApplication(profile Profile) Application {
 // MaxAllowedOrigins is how many origins an application may list.
 const MaxAllowedOrigins = 20
 
-// MaxClientKeys is how many keys a client may register inline.
 const MaxClientKeys = 10
 
 // The grants an application may use. The implicit and resource owner password
@@ -286,8 +274,6 @@ const (
 	DefaultRefreshTokenIdleLifetime = 180 * 24 * 60 * 60
 )
 
-// MaxAccessTokenLifetime is the longest an access token lives, an
-// application's or an API's.
 const MaxAccessTokenLifetime = 60 * 60
 
 const (
@@ -305,8 +291,6 @@ func (a Application) ResponseTypes() []string {
 	return []string{}
 }
 
-// SignsUsersIn says the application has a grant that gets tokens for a user:
-// through a browser, or through a device the user allows elsewhere.
 func (a Application) SignsUsersIn() bool {
 	return slices.Contains(a.GrantTypes, GrantAuthorizationCode) || slices.Contains(a.GrantTypes, GrantDeviceCode)
 }
@@ -359,7 +343,6 @@ func (a *Application) Normalize() {
 	case a.Profile.Public():
 		a.TokenAuthMethod = AuthNone
 	case a.Profile == ProfileMachine:
-		// Decided below, from whether it brings keys.
 	case a.TokenAuthMethod == "" || a.TokenAuthMethod == AuthNone:
 		a.TokenAuthMethod = AuthClientSecretBasic
 	}
@@ -378,9 +361,9 @@ func (a *Application) Normalize() {
 	}
 
 	if a.Profile == ProfileMachine {
-		// A service signs its assertions with its key, or sends a secret (ADR
-		// 0012). It is never public, and never in a browser.
-		// One that names no way but brings keys signs with them.
+		// A service signs its assertions with its key, or sends a secret. It is
+		// never public, and never in a browser. One that names no way but brings
+		// keys signs with them.
 		if !slices.Contains(MachineAuthMethods, a.TokenAuthMethod) {
 			a.TokenAuthMethod = AuthClientSecretBasic
 			if len(a.JWKS) > 0 || strings.TrimSpace(a.JWKSURI) != "" {
@@ -625,9 +608,6 @@ func (a Application) checkRedirectURI(raw string) error {
 	}
 }
 
-// checkLogoutURI holds an address an application is told of a logout at:
-// absolute, https except on loopback, and without a fragment (Back-Channel
-// Logout 1.0 §2.2). A query is allowed.
 func checkLogoutURI(raw string) error {
 	parsed, err := url.Parse(raw)
 	if err != nil || !parsed.IsAbs() || parsed.Host == "" {
@@ -652,8 +632,6 @@ func loopback(host string) bool {
 	return host == "localhost" || loopbackAddress(host)
 }
 
-// loopbackAddress is a loopback address written out, which no resolver can
-// point anywhere else.
 func loopbackAddress(host string) bool {
 	return host == "127.0.0.1" || host == "::1"
 }
@@ -726,8 +704,6 @@ func (a *Application) EndPreviousSecret(now time.Time) bool {
 	return live
 }
 
-// SameKeys says whether the application verifies assertions with the same
-// keys as other: a change of keys is a credential change, recorded as one.
 func (a Application) SameKeys(other Application) bool {
 	return a.JWKSURI == other.JWKSURI && slices.EqualFunc(a.JWKS, other.JWKS, func(x, y jose.JWK) bool {
 		tx, errX := jose.Thumbprint(x)
@@ -736,14 +712,8 @@ func (a Application) SameKeys(other Application) bool {
 	})
 }
 
-// MaxMachineTokenLifetime is the longest a machine client's access token
-// lives: it asks again rather than refresh, and a service's token is the one
-// most likely to be copied into a log.
 const MaxMachineTokenLifetime = 15 * 60
 
-// AccessLifetimeFor is how long an access token for the API lives, in
-// seconds: the API's own lifetime when it sets one, the application's
-// otherwise, and never past a machine's limit either way.
 func (a Application) AccessLifetimeFor(api *API) int {
 	lifetime := a.AccessTokenLifetime
 	if api != nil && api.TokenLifetime > 0 {
@@ -759,10 +729,6 @@ func (a Application) maxAccessTokenLifetime() int {
 	return maxAccessTokenLifetime
 }
 
-// checkKeys holds a private_key_jwt client to one source of keys, each a
-// signing key this server can verify with, within the RSA bounds. A client
-// may have none yet, as admin-cli does when the server makes it: it cannot
-// authenticate until one is registered, since nothing verifies its assertion.
 func (a Application) checkKeys() error {
 	switch {
 	case len(a.JWKS) > 0 && a.JWKSURI != "":
@@ -813,12 +779,12 @@ func ordered(values, catalog []string) []string {
 	return out
 }
 
-// AllowsOrigin is whether a browser on origin may call the provider's
-// endpoints for this client (ADR 0012). A request with no Origin is not a
-// browser's and is not asked about. A machine's credential never belongs in
-// a browser; a web or SPA app allows the origins it lists, or its redirect
-// URIs' when it lists none; a mobile or desktop app, whose web views send
-// origins of their own, only what it lists, or any when it lists none.
+// AllowsOrigin is whether a browser on origin may call the provider's endpoints
+// for this client. A request with no Origin is not a browser's and is not asked
+// about. A machine's credential never belongs in a browser; a web or SPA app
+// allows the origins it lists, or its redirect URIs' when it lists none; a
+// mobile or desktop app, whose web views send origins of their own, only what it
+// lists, or any when it lists none.
 func (a Application) AllowsOrigin(origin string) bool {
 	origin = strings.ToLower(strings.TrimSpace(origin))
 	switch {
@@ -914,9 +880,6 @@ func tidyURIs(uris []string) []string {
 	return out
 }
 
-// AndroidApp is an Android build of a mobile app: its package and the
-// SHA-256 fingerprints of the certificates it is signed with, as
-// assetlinks.json names them.
 type AndroidApp struct {
 	PackageName  string   `json:"package_name"`
 	Fingerprints []string `json:"sha256_cert_fingerprints"`
@@ -924,8 +887,6 @@ type AndroidApp struct {
 
 type AndroidApps []AndroidApp
 
-// MaxAppBuilds caps the iOS app IDs, and the Android packages, one
-// application lists.
 const MaxAppBuilds = 10
 
 var (
@@ -934,9 +895,6 @@ var (
 	fingerprintPattern    = regexp.MustCompile(`^[0-9A-F]{2}(:[0-9A-F]{2}){31}$`)
 )
 
-// checkAppBuilds holds a mobile app's builds to the forms Apple and Google
-// read: an app ID is the team ID and the bundle ID, a package a Java name,
-// and a fingerprint 32 bytes in hex pairs.
 func (a Application) checkAppBuilds() error {
 	if len(a.IOSAppIDs) > MaxAppBuilds || len(a.AndroidApps) > MaxAppBuilds {
 		return fmt.Errorf("at most %d iOS app IDs and %d Android packages", MaxAppBuilds, MaxAppBuilds)

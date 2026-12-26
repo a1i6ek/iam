@@ -7,9 +7,6 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n/template"
 )
 
-// placeholders is go-i18n's template parser for ICU's `{name}`, so the text
-// svelte-i18n formats in the browser is the text formatted here. A name the
-// data lacks is left as written.
 var placeholders template.Parser = placeholderParser{}
 
 var placeholder = regexp.MustCompile(`\{(\w+)\}`)

@@ -18,18 +18,11 @@ import (
 	"github.com/a1i6ek/iam/internal/http/session"
 )
 
-// A single sign-on to an application whose flow requires a second factor:
-// the account's own (local), or the provider's when the connection trusts it
-// and the provider's signed answer shows one — falling back to the account's
-// own when it does not.
-
 const (
 	samlMFA      = "urn:example:ac:classes:mfa"
 	samlPassword = "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"
 )
 
-// ssoInto walks b through an OpenID Connect connection for an authorization
-// request, and returns where it landed.
 func (f *fakeOIDC) ssoInto(b *browser, slug, request string) *url.URL {
 	f.t.Helper()
 
@@ -38,8 +31,6 @@ func (f *fakeOIDC) ssoInto(b *browser, slug, request string) *url.URL {
 	return b.visit(callback.String())
 }
 
-// samlForm walks b to the provider for an authorization request and returns
-// the form its page would post back.
 func (f *fakeSAML) samlForm(t *testing.T, b *browser, slug, request string) url.Values {
 	t.Helper()
 
@@ -61,7 +52,6 @@ func (f *fakeSAML) samlForm(t *testing.T, b *browser, slug, request string) url.
 	return form
 }
 
-// classMaker has crewjam's provider say the sign-in was of one class.
 type classMaker struct{ class string }
 
 func (m classMaker) MakeAssertion(req *saml.IdpAuthnRequest, session *saml.Session) error {
@@ -74,9 +64,6 @@ func (m classMaker) MakeAssertion(req *saml.IdpAuthnRequest, session *saml.Sessi
 	return nil
 }
 
-// resigned is the provider's response with change made to it outside the
-// signed assertion, signed again as a whole by the provider's own key — a
-// response the provider vouches for, whose assertion is untouched.
 func (f *fakeSAML) resigned(t *testing.T, form url.Values, change func(response *etree.Element)) url.Values {
 	t.Helper()
 
@@ -121,15 +108,10 @@ func (f *fakeSAML) resigned(t *testing.T, form url.Values, change func(response 
 	return again
 }
 
-// fellBack reports whether a sign-in through a connection landed on the
-// second-factor page, as one falling back to the account's own factor does.
 func fellBack(at *url.URL) bool {
 	return strings.HasPrefix(at.String(), testSignInURL+"/second-factor")
 }
 
-// The connection's own word decides nothing in local mode: a requiring flow
-// holds the sign-in for the account's own factor (or its setup), whatever
-// the provider says it proved.
 func TestLiveALocalConnectionHoldsForTheAccountsOwnFactor(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +147,6 @@ func TestLiveALocalConnectionHoldsForTheAccountsOwnFactor(t *testing.T) {
 	back, _ := url.Parse(done.RedirectTo)
 	vault.exchange(codeBack(t, back, vaultRedirect), verifier)
 
-	// The next sign-in through the connection asks for that factor.
 	again := f.s.browser()
 	_, challenge = pkce(t)
 	if landed := idp.ssoInto(again, "acme", page(t, again.visit(vault.authorizeURL(challenge, nil)), "/login")); !fellBack(landed) {
@@ -177,11 +158,6 @@ func TestLiveALocalConnectionHoldsForTheAccountsOwnFactor(t *testing.T) {
 	}
 }
 
-// In provider mode an OpenID Connect provider's amr that holds an accepted
-// value marks the session as having passed a second factor: a requiring
-// application takes it, without an amr of this server's own, and its refresh
-// family goes on. One that does not falls back to the account's own factor,
-// and the fallback is logged.
 func TestLiveAProviderMayAnswerForTheSecondFactor(t *testing.T) {
 	t.Parallel()
 
@@ -259,15 +235,12 @@ func TestLiveAProviderMayAnswerForTheSecondFactor(t *testing.T) {
 				t.Errorf("refreshing under the requiring flow = %d %v", refreshed.status, refreshed.body)
 			}
 
-			// The session passed a second factor: the vault asks nothing more.
 			_, challenge = pkce(t)
 			codeBack(t, b.visit(vault.authorizeURL(challenge, nil)), vaultRedirect)
 		})
 	}
 }
 
-// Userinfo is unsigned, and fills in only what the id_token left out: an amr
-// it offers is not the provider's word, so it never counts.
 func TestLiveAnAMRFromUserinfoIsNotBelieved(t *testing.T) {
 	t.Parallel()
 
@@ -290,10 +263,6 @@ func TestLiveAnAMRFromUserinfoIsNotBelieved(t *testing.T) {
 	}
 }
 
-// A SAML connection in provider mode counts the authentication contexts it
-// lists, read from the assertion the provider signed and nowhere else: a
-// context elsewhere in the response, even one the provider signed, is not
-// believed.
 func TestLiveASAMLProviderAnswersOnlyInItsSignedAssertion(t *testing.T) {
 	t.Parallel()
 
@@ -335,7 +304,6 @@ func TestLiveASAMLProviderAnswersOnlyInItsSignedAssertion(t *testing.T) {
 	}{
 		{"a listed context in the signed assertion", samlMFA, nil, true},
 		{"a context it does not list", samlPassword, nil, false},
-		// The control: a response signed again as a whole is still taken.
 		{"a listed context, the response signed again", samlMFA, func(*etree.Element) {}, true},
 		{"a listed context outside the assertion, the response signed again", samlPassword, strayClass, false},
 	}
@@ -376,10 +344,6 @@ func TestLiveASAMLProviderAnswersOnlyInItsSignedAssertion(t *testing.T) {
 	}
 }
 
-// The first link of a connection to an existing account with a factor waits
-// for that factor under a requiring flow too, even when the provider's answer
-// shows one of its own: the link is held on the waiting sign-in, and made
-// only once the account's factor is answered.
 func TestLiveAFirstLinkStillWaitsForTheAccountsFactor(t *testing.T) {
 	t.Parallel()
 

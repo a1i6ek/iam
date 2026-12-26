@@ -20,9 +20,6 @@ import (
 	"github.com/fxamacker/cbor/v2"
 )
 
-// ErrInvalid is any attestation or assertion that does not prove what it
-// claims. Its message says why, for the log; the caller is told only that
-// it failed.
 var ErrInvalid = errors.New("attestation invalid")
 
 func invalid(format string, args ...any) error {
@@ -32,8 +29,6 @@ func invalid(format string, args ...any) error {
 //go:embed apple_app_attestation_root_ca.pem
 var appleRootPEM []byte
 
-// AppleRoots holds Apple's App Attestation Root CA, which every App Attest
-// key's certificate chains to.
 func AppleRoots() *x509.CertPool {
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(appleRootPEM) {
@@ -56,20 +51,15 @@ var (
 	appleDevelopment = []byte("appattestdevelop")
 )
 
-// Apple checks App Attest attestations and assertions against its roots.
 type Apple struct {
 	Roots *x509.CertPool
 	Now   func() time.Time
 }
 
-// AppleKey is an App Attest key an attestation proved: made in the Secure
-// Enclave of a genuine device, by one of the app's builds.
 type AppleKey struct {
-	// KeyID is SHA-256 of the public key, as the app names it.
 	KeyID     []byte
 	PublicKey *ecdsa.PublicKey
-	// AppID is the team ID and bundle ID it was attested for.
-	AppID string
+	AppID     string
 	// Development: made by a development build, which Apple attests in a
 	// separate environment.
 	Development bool
@@ -84,7 +74,6 @@ type appleAttestation struct {
 	AuthData []byte `cbor:"authData"`
 }
 
-// authData is WebAuthn's authenticator data as App Attest writes it.
 type authData struct {
 	rpIDHash     []byte
 	counter      uint32
@@ -226,9 +215,6 @@ type appleAssertion struct {
 	AuthenticatorData []byte `cbor:"authenticatorData"`
 }
 
-// VerifyAssertion checks an App Attest assertion made with an attested key:
-// signed over this client data, for its app, with a counter past the last
-// one seen. It answers the new counter, which the caller keeps.
 func (a Apple) VerifyAssertion(object, clientDataHash []byte, key *ecdsa.PublicKey, appID string, lastCounter uint32) (uint32, error) {
 	var assertion appleAssertion
 	if err := cbor.Unmarshal(object, &assertion); err != nil {

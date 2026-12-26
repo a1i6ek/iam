@@ -1,5 +1,4 @@
 <script module lang="ts">
-	/** The sentence and icon for each scope the server grants; any other is shown by name. */
 	const scopes: Record<string, { key: string; icon: string }> = {
 		openid: { key: 'apps.scope_openid', icon: 'ri-login-circle-line' },
 		profile: { key: 'apps.scope_profile', icon: 'ri-user-line' },
@@ -48,8 +47,6 @@
 	}
 </script>
 
-<!-- One application that can act for the person: its mark and name, what
-     it may do, since when, and a way to take it back, asked again first. -->
 <article class="app" aria-labelledby="app-{app.client_id}">
 	<header>
 		<AppMark name={app.name} logo={app.logo_url} size={48} />
@@ -116,7 +113,6 @@
 </ModalPage>
 
 <style>
-	/* The account's card: the profile's surface, radius and shadow. */
 	.app {
 		display: flex;
 		flex-direction: column;
@@ -170,8 +166,6 @@
 		font: var(--font-heading-xs);
 	}
 
-	/* Each permission a small block of its own, two to a row where there
-	   is room: its icon in a circle of the card's white, then what it allows. */
 	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));

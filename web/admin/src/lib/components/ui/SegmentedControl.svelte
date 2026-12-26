@@ -9,8 +9,6 @@
 	let { label, options, value, onChange }: Props = $props();
 
 	let group = $state<HTMLElement | null>(null);
-	/** Where the chosen tile is drawn, measured from the chosen option; null
-	    until measured, when the option paints its own tile instead. */
 	let thumb = $state<{ left: number; width: number } | null>(null);
 
 	function measure() {
@@ -29,8 +27,6 @@
 		return () => resized.disconnect();
 	});
 
-	/** The arrow keys, Home and End move the choice, as in any radio group,
-	    passing over an option that is turned off. */
 	function onKeydown(event: KeyboardEvent) {
 		const usable = options.filter((option) => !option.disabled);
 		const at = usable.findIndex((option) => option.value === value);
@@ -53,10 +49,6 @@
 	}
 </script>
 
-<!-- One choice of a few, shown together: a grey pill track, and a solid
-     brand pill under the chosen option that slides to the next. A radio group to
-     assistive technology and the keyboard: Tab reaches the chosen option, the
-     arrows move the choice. -->
 <div
 	class="segmented"
 	class:measured={thumb !== null}
@@ -96,10 +88,6 @@
 </div>
 
 <style>
-	/* A bordered track whose chosen option wears the Atlassian Design
-	   System's selected colours, on a block that slides under it. A radio
-	   group to assistive technology and the keyboard: Tab reaches the chosen
-	   option, the arrows move the choice. */
 	.segmented {
 		position: relative;
 		display: flex;
@@ -118,8 +106,6 @@
 		outline: none;
 	}
 
-	/* The chosen block, placed against the track's padding edge, so a left
-	   of 0 is the first option's left. */
 	.thumb {
 		position: absolute;
 		top: var(--nudge-2);
@@ -153,8 +139,6 @@
 		transition: color var(--speed-fast);
 	}
 
-	/* The bold label, laid out and hidden, so an option is as wide chosen as
-	   not and choosing one moves nothing beside it. */
 	button::after {
 		content: attr(data-label);
 		height: 0;
@@ -173,8 +157,6 @@
 		font-weight: var(--font-weight-semibold);
 	}
 
-	/* Before the pill is measured (the page as the server rendered it), the
-	   chosen option paints its own. */
 	.segmented:not(.measured) button[aria-checked='true'] {
 		background: var(--ds-background-selected);
 		box-shadow: inset 0 0 0 var(--ds-border-width) var(--ds-border-selected);

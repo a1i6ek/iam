@@ -14,7 +14,6 @@
 
 	type Props = {
 		challenge: CodeChallenge;
-		/** Whose terms a new account agrees to, when the address has none yet. */
 		application?: Application | null;
 		organization?: Organization | null;
 		onsignedin: (result: SignedIn) => void;
@@ -39,8 +38,6 @@
 	let notice = $state('');
 	let submitting = $state(false);
 	let resending = $state(false);
-	/** An address with no account yet: the code was right, and stays good
-	    while the terms are agreed to. */
 	let askTerms = $state(false);
 	let accepted = $state(false);
 
@@ -61,9 +58,6 @@
 
 	const canSubmit = $derived(code.trim() !== '' && !submitting && (!askTerms || accepted));
 
-	// A whole code, typed or filled in from a message, is sent at once:
-	// once per code, so a wrong one cleared and retyped goes again, and
-	// one waiting on the terms waits for the button.
 	let sentByItself = '';
 	$effect(() => {
 		const typed = code.trim();
@@ -102,7 +96,6 @@
 				return;
 			}
 
-			// Every try counts against the code, right or not.
 			waiting = { ...waiting, attempts_left: Math.max(waiting.attempts_left - 1, 0) };
 			submitting = false;
 

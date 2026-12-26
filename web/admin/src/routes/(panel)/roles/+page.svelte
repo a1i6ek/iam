@@ -39,8 +39,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	/** A search or a filter is narrowing the list: an empty one then says
-	    nothing matches, not that nothing exists. */
 	const narrowed = $derived(Boolean(data.search || data.isDefault));
 
 	const queryClient = useQueryClient();
@@ -78,7 +76,6 @@
 			: [])
 	]);
 
-	/** Each kind starts unfiltered: a search for one is rarely the search for the other. */
 	function showKind(kind: string) {
 		void setSearchParams({
 			tab: kind === 'global' ? '' : kind,
@@ -102,9 +99,6 @@
 
 	let selected = $state<string[]>([]);
 
-	/** The ticked rows that are actually on screen: a search can take a
-	    ticked row out of view, and deleting what nobody can see is not
-	    something a panel should offer. */
 	const visible = $derived(new Set(rows.map((role) => role.id)));
 	const chosen = $derived(selected.filter((id) => visible.has(id)));
 	let confirmingDelete = $state(false);

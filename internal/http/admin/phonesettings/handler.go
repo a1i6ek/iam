@@ -19,18 +19,14 @@ import (
 )
 
 type Handler struct {
-	store   *store.Store
-	sealer  *jose.Sealer
-	gateway *phone.Gateway
-	// callbackURL is where Meta posts the WhatsApp webhook.
+	store       *store.Store
+	sealer      *jose.Sealer
+	gateway     *phone.Gateway
 	callbackURL string
 	audit       audit.Recorder
 	log         *slog.Logger
 }
 
-// Deps are what the handler is built from. Gateway sends the test code, by
-// the addresses configuration gives; CallbackURL is where Meta posts the
-// WhatsApp webhook.
 type Deps struct {
 	Store       *store.Store
 	Sealer      *jose.Sealer
@@ -51,12 +47,10 @@ func New(deps Deps) *Handler {
 	}
 }
 
-// hook is what Meta's dashboard is given for the WhatsApp webhook.
 func (h *Handler) hook() webhook {
 	return webhook{callbackURL: h.callbackURL, verifyToken: phone.WebhookVerifyToken(h.sealer)}
 }
 
-// Get returns the phone settings, without their tokens.
 func (h *Handler) Get(c *gin.Context) {
 	settings, err := h.store.PhoneSettings(c.Request.Context())
 	if err != nil {
@@ -67,7 +61,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*settings, h.hook()))
 }
 
-// Update changes the settings; omitted fields stay, tokens included.
 func (h *Handler) Update(c *gin.Context) {
 	var req settingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -87,19 +80,14 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	if len(changed) > 0 {
-		// Which settings moved, never what to: tokens are among them.
 		h.audit.RecordWith(c, "phone.settings_updated", targetType, targetID, map[string]any{"fields": changed})
 	}
 
 	c.JSON(http.StatusOK, newResponse(*settings, h.hook()))
 }
 
-// testCodeLifetime is what the test message says its code lasts; nothing
-// accepts it.
 const testCodeLifetime = 5 * time.Minute
 
-// Test sends a code to a number by one channel with the form's settings, so
-// a channel can be tried before it is saved or switched on.
 func (h *Handler) Test(c *gin.Context) {
 	var req testRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -175,8 +163,6 @@ func (h *Handler) Test(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"sent": true, "to": masked, "channel": channel})
 }
 
-// complete says whether the channel has what it needs to send, counting a
-// token typed into the form.
 func complete(settings model.PhoneSettings, channel model.PhoneChannel, typed settingsRequest) bool {
 	has := func(typed *string, stored []byte) bool {
 		if typed != nil {
@@ -195,8 +181,6 @@ func complete(settings model.PhoneSettings, channel model.PhoneChannel, typed se
 	return false
 }
 
-// reason is what to show for a failed test: the service's own words where it
-// gave them.
 func reason(err error) string {
 	var failure *phone.Failure
 	switch {

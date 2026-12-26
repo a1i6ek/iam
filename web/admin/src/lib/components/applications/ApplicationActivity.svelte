@@ -2,7 +2,6 @@
 	import type { APILogEntry } from '#lib/api/index.js';
 	import { countOf } from '#lib/utils/format.js';
 
-	/** What an entry changed, in a few words, from what was recorded with it. */
 	export function detailOf(entry: APILogEntry): string {
 		const meta = entry.metadata ?? {};
 		switch (entry.action) {

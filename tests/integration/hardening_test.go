@@ -8,7 +8,6 @@ import (
 	api "github.com/a1i6ek/iam/internal/http"
 )
 
-// raw sends one request with exactly these headers, and returns the status.
 func raw(t *testing.T, method, url, body string, headers map[string]string) int {
 	t.Helper()
 
@@ -29,7 +28,6 @@ func raw(t *testing.T, method, url, body string, headers map[string]string) int 
 	return res.StatusCode
 }
 
-// Each API answers on its own address (ADR 0030).
 func TestLiveEachAddressServesItsAPI(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +45,6 @@ func TestLiveEachAddressServesItsAPI(t *testing.T) {
 	}
 }
 
-// A page on another origin — a sibling subdomain included — cannot change
-// anything with a session cookie, by script or by form.
 func TestLiveCookieAPIsRefuseOtherOrigins(t *testing.T) {
 	t.Parallel()
 
@@ -85,10 +81,6 @@ func TestLiveCookieAPIsRefuseOtherOrigins(t *testing.T) {
 	}
 }
 
-// The provider's own endpoints have a limit of their own, far looser than the
-// sign-in pages'. An application's backend may be exchanging codes for a whole
-// company from one address, so the two budgets are separate and this one is
-// generous; what it stops is a caller asking for ever, not a busy client.
 func TestLiveTokenEndpointHasItsOwnRateLimit(t *testing.T) {
 	t.Parallel()
 
@@ -107,14 +99,12 @@ func TestLiveTokenEndpointHasItsOwnRateLimit(t *testing.T) {
 		t.Errorf("attempt %d = %d, want 429", api.TokenLimitMultiple+1, status)
 	}
 
-	// Spending that budget did not spend the sign-in pages': they count apart.
 	signIn := `{"email":"nobody@example.com","password":"guess-password"}`
 	if status := raw(t, http.MethodPost, s.root+"/api/v1/auth/login", signIn, map[string]string{"Content-Type": "application/json"}); status != http.StatusUnauthorized {
 		t.Errorf("signing in after the token endpoint's limit = %d, want 401", status)
 	}
 }
 
-// One address guessing across accounts is slowed down, whatever the account.
 func TestLiveSignInIsRateLimited(t *testing.T) {
 	t.Parallel()
 
@@ -133,15 +123,11 @@ func TestLiveSignInIsRateLimited(t *testing.T) {
 		t.Errorf("fourth attempt = %d, want 429", status)
 	}
 
-	// Reading is not limited.
 	if status := raw(t, http.MethodGet, s.root+"/.well-known/openid-configuration", "", nil); status != http.StatusOK {
 		t.Errorf("discovery after the limit = %d, want 200", status)
 	}
 }
 
-// The provider callbacks are reached by anyone with any state and code, and
-// each one can make the server call out (a token exchange, a key fetch), so
-// they count against the same budget as the routes that start a sign-in.
 func TestLiveProviderCallbacksAreRateLimited(t *testing.T) {
 	t.Parallel()
 

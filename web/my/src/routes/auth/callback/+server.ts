@@ -16,7 +16,6 @@ export const GET: RequestHandler = async (event) => {
 
 	const code = url.searchParams.get('code');
 	if (!code) {
-		// The person turned the sign-in down at the issuer, or it could not go on.
 		error(400, 'The sign-in did not finish. Try again.');
 	}
 

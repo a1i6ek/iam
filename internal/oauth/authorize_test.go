@@ -10,21 +10,14 @@ import (
 	"github.com/a1i6ek/iam/internal/signin"
 )
 
-// A session made by one flow is accepted at /oauth2/authorize for an
-// application on another only when it would have been made by that one too;
-// when only a second factor is missing, it is asked for in the session.
 func TestSessionMeetsTheApplicationsFlow(t *testing.T) {
 	now := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 
 	type made struct {
-		verified bool
-		// byPhone is an account with a number and no address, verified
-		// meaning the number is proved.
-		byPhone bool
-		age     time.Duration // since the session began
-		methods []string
-		// steppedUp is how long ago a second factor was passed in it, 0 for
-		// never: a step-up renews authenticated_at, never created_at.
+		verified  bool
+		byPhone   bool
+		age       time.Duration // since the session began
+		methods   []string
 		steppedUp time.Duration
 	}
 	session := func(m made) *signin.Session {
@@ -115,7 +108,6 @@ func TestSessionMeetsTheApplicationsFlow(t *testing.T) {
 			want:    sessionSatisfied,
 		},
 		{
-			// The code is a way in like the password, not a check after it.
 			name:    "a flow with an emailed code, and a session made with a password",
 			change:  func(*model.LoginFlow) {},
 			session: made{verified: true, age: time.Minute, methods: password},
@@ -134,8 +126,6 @@ func TestSessionMeetsTheApplicationsFlow(t *testing.T) {
 			want:    sessionStepUp,
 		},
 		{
-			// Also a session from before sessions recorded the marker: its
-			// authenticator code reads the same, so it steps up once.
 			name:    "an emailed code is not a second factor",
 			change:  requiring,
 			session: made{verified: true, age: time.Hour, methods: []string{model.AMROneTimeCode}},
@@ -188,8 +178,6 @@ func TestSessionMeetsTheApplicationsFlow(t *testing.T) {
 	}
 }
 
-// prompt=none never shows a page: each page it would have needed is a
-// distinct error for the client.
 func TestSilentRefusalNamesWhatWasNeeded(t *testing.T) {
 	tests := []struct {
 		page string
@@ -214,8 +202,6 @@ func TestSilentRefusalNamesWhatWasNeeded(t *testing.T) {
 	}
 }
 
-// max_age is a limit only while it fits a duration: one past it would wrap
-// into a negative duration and send every session to sign in again.
 func TestMaxAgeTooLargeForADurationIsNoLimit(t *testing.T) {
 	tests := []struct {
 		name    string

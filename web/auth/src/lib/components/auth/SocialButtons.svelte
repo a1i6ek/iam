@@ -1,7 +1,6 @@
 <script module lang="ts">
 	import type { IconName } from '../ui/icon';
 
-	/** The mark drawn for each kind of provider the server knows (model.SocialSpecs). */
 	const marks: Record<string, IconName | undefined> = {
 		google: 'ri-google-fill',
 		apple: 'ri-apple-fill',
@@ -17,7 +16,6 @@
 
 	type Props = {
 		providers: SocialProvider[];
-		/** The divider's words above the buttons. */
 		label: string;
 		request?: string | null;
 		next?: string | null;

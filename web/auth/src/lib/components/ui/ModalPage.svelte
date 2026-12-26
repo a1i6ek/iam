@@ -5,9 +5,7 @@
 		/** Shown while true; closing it (the button, Escape, the backdrop) sets it false. */
 		open?: boolean;
 		title: string;
-		/** What the close buttons say to a screen reader. */
 		closeLabel: string;
-		/** VKUI's widths on a wide screen: s 430, m 680. */
 		size?: 's' | 'm';
 		children: Snippet;
 	};
@@ -20,7 +18,6 @@
 	let page = $state<HTMLDivElement>();
 	let closing = $state(false);
 
-	// The longest way out, the phone's slide down: the page leaves only once it is over.
 	const LEAVE_MS = 200;
 
 	$effect(() => {
@@ -60,15 +57,11 @@
 		dismiss();
 	}
 
-	// A press on the dimmed page around the modal closes it, as VKUI's does.
 	function backdrop(event: MouseEvent) {
 		if (event.target === dialog) dismiss();
 	}
 </script>
 
-<!-- VKUI's ModalPage: on a wide screen a page centred over the dimmed one,
-     on a phone a sheet that slides up from the bottom; its close button in
-     its header, at the end. -->
 <dialog
 	bind:this={dialog}
 	class="modal"
@@ -93,7 +86,6 @@
 </dialog>
 
 <style>
-	/* The dialog is only the frame: the page inside it is what shows. */
 	.modal {
 		width: min(100% - 2 * var(--space-4), 430px);
 		max-width: none;
@@ -110,9 +102,6 @@
 		width: min(100% - 2 * var(--space-4), 680px);
 	}
 
-	/* VKUI's backdrop: its overlay colour in light, a deeper black on a
-	   dark page (palette.css), no blur, fading in over 0.2 s and out over
-	   0.1 s. */
 	.modal::backdrop {
 		background: var(--vk-modal-backdrop);
 		animation: backdrop-in 200ms linear;
@@ -161,8 +150,6 @@
 		overscroll-behavior: contain;
 	}
 
-	/* The close button, in the header at its end: round and quiet, the
-	   cross in the secondary grey on the field grey, darker when pointed at. */
 	.dismiss-in {
 		display: grid;
 		flex: none;
@@ -196,9 +183,6 @@
 		display: flex;
 	}
 
-	/* On a phone (under 768, VKUI's tablet line) a sheet from the bottom:
-	   the screen's width up to 430, its top corners round, sliding up over
-	   0.5 s and down over 0.2 s, the backdrop over 0.4 s. */
 	@media (max-width: 47.99rem) {
 		.modal,
 		.modal[data-size='m'] {

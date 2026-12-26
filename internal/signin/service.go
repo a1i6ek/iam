@@ -69,8 +69,6 @@ func New(cfg config.Config, st *store.Store, sealer *jose.Sealer, mailer mail.Se
 	}, nil
 }
 
-// phoneSender sends codes through the channels set up in the panel, or,
-// while developing, through stand-ins for the same channels that only log.
 func phoneSender(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logger) phone.Sender {
 	if cfg.Development() {
 		return phone.Development{Store: st, Log: log}
@@ -78,8 +76,6 @@ func phoneSender(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *s
 	return phone.NewGateway(st, sealer, cfg.Phone.TelegramURL, cfg.Phone.WhatsAppURL)
 }
 
-// newOTP makes a sign-in code: a random one, or zeros while developing and
-// for a test number or address the panel lists (model/test_sign_in.go).
 func (s *Service) newOTP(length int, test bool) (code, hash string, err error) {
 	if s.development || test {
 		code, hash = model.DevelopmentOTP(length)
@@ -88,8 +84,6 @@ func (s *Service) newOTP(length int, test bool) (code, hash string, err error) {
 	return model.NewOTP(length)
 }
 
-// otpSettings are the panel's code settings, with no wait before another
-// code while developing, where one signs in and out all day.
 func (s *Service) otpSettings(ctx context.Context) (*model.OTPSettings, error) {
 	settings, err := s.store.OTPSettings(ctx)
 	if err != nil || !s.development {

@@ -2,9 +2,6 @@ package signin
 
 import "testing"
 
-// The address the code went to is shown back so somebody can tell which of
-// their addresses it was, and no more than that: an address they did not
-// already know is not one they can read off the page.
 func TestMaskEmail(t *testing.T) {
 	tests := []struct {
 		name  string

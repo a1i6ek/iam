@@ -27,13 +27,11 @@ type Handler struct {
 	signInURL string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
-	Store  *store.Store
-	Sealer *jose.Sealer
-	Audit  audit.Recorder
-	Log    *slog.Logger
-	// SignInURL is where the emails' logo is served from.
+	Store     *store.Store
+	Sealer    *jose.Sealer
+	Audit     audit.Recorder
+	Log       *slog.Logger
 	SignInURL string
 }
 
@@ -41,7 +39,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, sealer: deps.Sealer, audit: deps.Audit, log: deps.Log, signInURL: deps.SignInURL}
 }
 
-// Get returns the mail settings.
 func (h *Handler) Get(c *gin.Context) {
 	settings, err := h.store.MailSettings(c.Request.Context())
 	if err != nil {
@@ -52,8 +49,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*settings))
 }
 
-// Update changes the settings; omitted fields stay, including the password
-// unless a new one is typed.
 func (h *Handler) Update(c *gin.Context) {
 	var req settingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -86,8 +81,6 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*settings))
 }
 
-// Test sends one message with the form's settings, so a server can be tried
-// before saving. Without a typed password the stored one is used.
 func (h *Handler) Test(c *gin.Context) {
 	var req testRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -155,8 +148,6 @@ const testBody = "This is a test message from your sign-in service.\n\n" +
 	"If you are reading it, the mail settings on the Mail page work: " +
 	"password resets, address confirmations and one-time codes will reach people.\n"
 
-// Content returns every email's text in each offered language, with English
-// beside it.
 func (h *Handler) Content(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -182,8 +173,6 @@ func (h *Handler) Content(c *gin.Context) {
 	c.JSON(http.StatusOK, contentResponse{Messages: model.MailMessageSpecs, Languages: out})
 }
 
-// SaveContent writes one language's email text, merging only the email keys.
-// Any other key is refused as a client bug.
 func (h *Handler) SaveContent(c *gin.Context) {
 	language, err := h.store.Language(c.Request.Context(), c.Param("code"))
 	if errors.Is(err, store.ErrNotFound) {

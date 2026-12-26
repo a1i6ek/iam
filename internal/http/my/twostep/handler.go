@@ -20,7 +20,6 @@ type Handler struct {
 	log    *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	SignIn *signin.Service
 	Log    *slog.Logger
@@ -30,7 +29,6 @@ func New(deps Deps) *Handler {
 	return &Handler{signin: deps.SignIn, log: deps.Log}
 }
 
-// TwoStep is the user's two-step verification, as the account page shows it.
 func (h *Handler) TwoStep(c *gin.Context) {
 	status, err := h.signin.TwoStep(c.Request.Context(), signedin.Session(c))
 	if err != nil {

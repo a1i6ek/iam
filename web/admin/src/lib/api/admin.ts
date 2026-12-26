@@ -122,6 +122,12 @@ export const setupApi = {
 	create: (input: SetupInput) => api.post<{ admin: { id: string } }>('/admin/setup', input)
 };
 
+export type CollectionFormat = 'postman' | 'bruno';
+
+/** A link rather than a call: the browser saves the file itself. */
+export const collectionUrl = (format: CollectionFormat) =>
+	`/api/v1/admin/api-collection?format=${format}`;
+
 export const adminApi = {
 	login: (username: string, password: string) =>
 		api.post<LoginResult>('/admin/auth/login', { username, password }),
@@ -131,7 +137,6 @@ export const adminApi = {
 
 	verifyMfa: (code: string) => api.post<{ admin: Admin }>('/admin/auth/mfa', { code }),
 
-	/** Offers the waiting sign-in a passkey ceremony, for navigator.credentials.get. */
 	passkeyChallenge: () =>
 		api.post<{ passkey: PublicKeyCredentialRequestOptionsJSON }>('/admin/auth/mfa/passkey'),
 
@@ -196,7 +201,6 @@ export const usersApi = {
 
 	remove: (id: string) => api.delete<void>(`/admin/users/${id}`),
 
-	/** Blocks the user and deletes them in a week, unless restored first. */
 	markDeleted: (id: string) => api.put<UserDeletion>(`/admin/users/${id}/deletion`),
 
 	restore: (id: string) => api.delete<UserDeletion>(`/admin/users/${id}/deletion`),
@@ -229,7 +233,6 @@ export const organizationApi = {
 	logoUrl: (version: string) =>
 		version ? apiPath(`/admin/organization/logo?v=${encodeURIComponent(version)}`) : '',
 
-	/** The file goes as base64 in JSON: the API takes no other body for a change. */
 	uploadLogo: async (file: File) =>
 		api.put<{ organization: Organization }>('/admin/organization/logo', {
 			data: await base64Of(file)
@@ -426,7 +429,6 @@ export const mfaApi = {
 
 	disable: (code: string) => api.delete<void>('/admin/mfa/totp', { code }),
 
-	/** Starts adding a passkey, with a code from the authenticator. */
 	beginPasskey: (code: string) =>
 		api.post<{ passkey: PublicKeyCredentialCreationOptionsJSON }>('/admin/mfa/passkeys', { code }),
 
@@ -514,7 +516,6 @@ export const applicationsApi = {
 	create: (input: ApplicationInput) =>
 		api.post<ApplicationWithSecret>('/admin/applications', input),
 
-	/** A website, a mobile app and the API both call, made together. */
 	createStarter: (input: StarterInput) =>
 		api.post<StarterSet>('/admin/applications/starter', input),
 

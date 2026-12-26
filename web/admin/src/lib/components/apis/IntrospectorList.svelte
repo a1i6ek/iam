@@ -6,7 +6,6 @@
 	type Props = {
 		introspectors: APIIntrospector[];
 		editable: boolean;
-		/** The application being saved, whose switch and every other wait for it. */
 		saving: string | null;
 		onChange: (app: APIIntrospector, listed: boolean) => void;
 	};
@@ -63,7 +62,6 @@
 		list-style: none;
 	}
 
-	/* As the API's applications above are drawn, so the two lists read as one page. */
 	li {
 		display: flex;
 		align-items: center;

@@ -6,12 +6,6 @@ import (
 	"testing"
 )
 
-// Social sign-in with what each provider proves: an address, a number, both
-// or neither. Telegram gives a number and never an address; VK and Yandex an
-// address they never say they proved.
-
-// socialAccount is the account a provider's subject is connected to, read
-// from the database.
 type socialAccount struct {
 	ID              string
 	Email           string
@@ -58,9 +52,6 @@ func refused(t *testing.T, b *browser, start, reason string) {
 	}
 }
 
-// A provider that proves neither an address nor a number makes an account
-// that signs in through it alone, under the default flow that requires a
-// proved way in, and the same person lands on it again next time.
 func TestLiveSocialSignInWithoutAnAddressOrANumberMakesAnAccount(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +84,6 @@ func TestLiveSocialSignInWithoutAnAddressOrANumberMakesAnAccount(t *testing.T) {
 	}
 }
 
-// A provider that proves a number (Telegram) makes the account with it,
-// proved; one that only sends a number gives none.
 func TestLiveSocialSignInKeepsAProvedNumber(t *testing.T) {
 	t.Parallel()
 
@@ -135,10 +124,6 @@ func TestLiveSocialSignInKeepsAProvedNumber(t *testing.T) {
 	}
 }
 
-// A proved number already on an account links to it only where the
-// administrator allows linking by number and the account proved it too;
-// otherwise the person is told to sign in as they usually do, and no second
-// account is made with it.
 func TestLiveSocialSignInLinksAProvedNumberOnlyWhenAllowed(t *testing.T) {
 	t.Parallel()
 
@@ -190,9 +175,6 @@ func TestLiveSocialSignInLinksAProvedNumberOnlyWhenAllowed(t *testing.T) {
 	}
 }
 
-// An account that signs in only through a provider keeps that way in: the
-// panel may not disconnect it, delete the provider under it, or edit the
-// account into one that needs an address it does not have.
 func TestLiveAnAccountsOnlyWayInIsKept(t *testing.T) {
 	t.Parallel()
 
@@ -231,14 +213,12 @@ func TestLiveAnAccountsOnlyWayInIsKept(t *testing.T) {
 		t.Errorf("deleting the provider = %d %s, want 409 social_provider_only_way_in", status, problem.Code)
 	}
 
-	// Edited with neither, it stays as it is; a new account may not.
 	super.must(http.StatusOK, http.MethodPatch, "/users/"+account.ID, map[string]any{"first_name": "Renamed"}, nil)
 	problem = problemBody{}
 	if status := super.do(http.MethodPost, "/users", map[string]any{"first_name": "Nobody"}, &problem); status != http.StatusBadRequest || problem.Code != "user_contact_required" {
 		t.Errorf("a new account with neither = %d %s, want 400 user_contact_required", status, problem.Code)
 	}
 
-	// Given a number, its provider may go.
 	super.must(http.StatusOK, http.MethodPatch, "/users/"+account.ID, map[string]any{"phone": "+996555100003"}, nil)
 	super.must(http.StatusNoContent, http.MethodDelete, "/users/"+account.ID+"/social-accounts/"+got.User.SocialAccounts[0].ID, nil, nil)
 }

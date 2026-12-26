@@ -7,8 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The panel's list of applications narrows to one profile: every profile
-// answers, and with only its own applications.
 func TestLiveTheApplicationsListFiltersByProfile(t *testing.T) {
 	t.Parallel()
 
@@ -34,7 +32,6 @@ func TestLiveTheApplicationsListFiltersByProfile(t *testing.T) {
 		} `json:"applications"`
 		Total int `json:"total"`
 	}
-	// What each profile should hold: every application, counted by profile.
 	var all listed
 	f.super.must(http.StatusOK, http.MethodGet, "/applications?limit=100", nil, &all)
 	want := map[string]int{}

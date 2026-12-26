@@ -10,13 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// The scripts (make dev, make test-integration, the db targets) read .env with
-// load_env in scripts/lib.sh and export it before starting the server, which
-// then believes the environment over the file. If the two readings ever
-// differ, the server started by a script runs with a different value from the
-// one started by `make run` — for IAM_SECRET_KEY, a different key, and
-// signing keys one of them cannot open. So every way of writing a line is read
-// both ways here and has to come out the same.
 func TestTheScriptsReadDotEnvLikeTheServer(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {
@@ -86,9 +79,6 @@ func withoutPrefixedVariables(environ []string) []string {
 	return kept
 }
 
-// This machine's .env.local, when there is one, is read instead of .env.prod,
-// which is Docker's: by the server and the scripts alike, or `make dev` and the db
-// targets would work on one database and the server on another.
 func TestDotEnvLocalIsReadBeforeDotEnvProd(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {

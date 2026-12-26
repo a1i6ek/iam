@@ -4,7 +4,6 @@
 		{ value: 'deny', label: 'Refuse: it signs in the way it was made' }
 	];
 
-	/** The names each protocol usually carries them under, shown when none is given. */
 	const usual = {
 		oidc: { email: 'email', groups: 'groups', firstName: 'given_name', lastName: 'family_name' },
 		saml: { email: 'mail', groups: 'memberOf', firstName: 'givenName', lastName: 'surname' }

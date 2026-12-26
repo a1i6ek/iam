@@ -134,9 +134,6 @@ func TestProviderRequestApplyToCreating(t *testing.T) {
 	}
 }
 
-// An update says what it changes and nothing else. A request that mentions
-// one setting must leave the rest of the record alone — a caller turning a
-// provider off would otherwise empty the endpoints and keys around it.
 func TestProviderRequestUpdatesOnlyWhatItMentions(t *testing.T) {
 	seal := sealer(t)
 
@@ -180,8 +177,6 @@ func TestProviderRequestUpdatesOnlyWhatItMentions(t *testing.T) {
 	}
 }
 
-// The kind and the slug are in the address registered with the provider, so
-// an update may not move them.
 func TestProviderRequestKeepsKindAndSlug(t *testing.T) {
 	seal := sealer(t)
 
@@ -200,8 +195,6 @@ func TestProviderRequestKeepsKindAndSlug(t *testing.T) {
 	}
 }
 
-// A new secret replaces the old one, and an empty one clears it — which is
-// how a provider that changes what kind of credential it uses is corrected.
 func TestProviderRequestReplacesSecrets(t *testing.T) {
 	seal := sealer(t)
 	provider := model.SocialProvider{

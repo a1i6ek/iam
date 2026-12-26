@@ -10,9 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Every account made gets a username of its own: the address's part before
-// the @ where it is free, that with random digits where it is taken, and
-// "user" with digits for a number alone. One given stays as given.
 func TestLiveNewUsersAreGivenAFreeUsername(t *testing.T) {
 	t.Parallel()
 

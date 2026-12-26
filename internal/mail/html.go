@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Brand is what heads every email: the organisation's name and logo, as the
-// panel's General settings set them. These are their only use.
 type Brand struct {
 	Name string
 	// LogoURL is the logo's public address at the issuer, by its version, so
@@ -23,8 +21,6 @@ func (b Brand) empty() bool {
 	return b.Name == "" && b.LogoURL == ""
 }
 
-// BrandOf is the organisation's brand, its logo addressed under signInURL,
-// where the sign-in pages pass the auth API on.
 func BrandOf(organization *model.Organization, signInURL string) Brand {
 	brand := Brand{Name: organization.Name}
 	if path := organization.LogoPath(); path != "" {
@@ -33,11 +29,8 @@ func BrandOf(organization *model.Organization, signInURL string) Brand {
 	return brand
 }
 
-// block is one paragraph of a message's text, as the HTML sets it.
 type block struct {
-	// Code is a paragraph that is a code alone, set large to copy.
-	Code string
-	// Lines are a paragraph's lines, each text or a link.
+	Code  string
 	Lines []line
 }
 
@@ -51,8 +44,6 @@ var (
 	linkPattern = regexp.MustCompile(`^https?://\S+$`)
 )
 
-// blocksOf reads the plain text the way it is written: paragraphs apart by a
-// blank line, a code alone in its paragraph, a link alone on its line.
 func blocksOf(body string) []block {
 	var blocks []block
 	for _, paragraph := range strings.Split(strings.TrimSpace(body), "\n\n") {
@@ -79,8 +70,6 @@ func blocksOf(body string) []block {
 	return blocks
 }
 
-// The layout is tables with inline styles, what every mail client draws
-// alike; the type is the system's, as the sign-in pages fall back to.
 var page = template.Must(template.New("email").Parse(`<!DOCTYPE html>
 <html>
 <head>
@@ -120,7 +109,6 @@ var page = template.Must(template.New("email").Parse(`<!DOCTYPE html>
 </html>
 `))
 
-// htmlOf is the message's text set as a page headed by the brand.
 func htmlOf(brand Brand, msg Message) (string, error) {
 	var out bytes.Buffer
 	err := page.Execute(&out, struct {

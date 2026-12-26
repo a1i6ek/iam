@@ -122,8 +122,6 @@ func TestLoginFlowValidate(t *testing.T) {
 	}
 }
 
-// Every step a flow can name has to be in the catalog the panel builds its
-// step picker from, or it is a step nobody can add and nobody can explain.
 func TestLoginStepSpecsCoverEveryStep(t *testing.T) {
 	steps := []LoginStep{
 		StepIdentifier, StepPassword, StepSocial, StepEmailCode, StepPhoneCode, StepTOTP, StepTerms, StepConsent,
@@ -144,8 +142,6 @@ func TestLoginStepSpecsCoverEveryStep(t *testing.T) {
 	}
 }
 
-// The default flow is what the store falls back to and what the migration
-// seeds, so it has to pass the same rules as one an administrator writes.
 func TestDefaultLoginFlowIsValid(t *testing.T) {
 	flow := DefaultLoginFlow()
 
@@ -155,9 +151,6 @@ func TestDefaultLoginFlowIsValid(t *testing.T) {
 	if !flow.IsDefault || !flow.IsEnabled {
 		t.Error("the default flow has to be the default, and on")
 	}
-	// An emailed code or a phone code, a password instead, and the social
-	// providers beside them; sign-ups open, so a new address or number signs
-	// up by its code.
 	for _, step := range []LoginStep{StepEmailCode, StepPhoneCode, StepPassword, StepSocial} {
 		if !flow.Offers(step) {
 			t.Errorf("the default flow does not offer %s", step)
@@ -168,13 +161,7 @@ func TestDefaultLoginFlowIsValid(t *testing.T) {
 	}
 }
 
-// What the sign-in pages are told is what will happen to somebody signing in.
-// A flow may name a step as a plan — the panel draws those dashed and says so
-// — but the pages get a list to put on the screen, and a step nobody will be
-// asked for does not belong in it.
 func TestPublicOptionsLeaveOutTheStepsNobodyRunsYet(t *testing.T) {
-	// Every step in the catalog is run today, so a step the catalog does not
-	// know stands in for a planned one.
 	planned := LoginStep("planned")
 
 	flow := LoginFlow{
@@ -192,7 +179,6 @@ func TestPublicOptionsLeaveOutTheStepsNobodyRunsYet(t *testing.T) {
 		t.Error("the rest of the options did not come through")
 	}
 
-	// Every step left in is one the server runs, whatever the catalog gains.
 	for _, step := range options.Steps {
 		spec, known := LoginStepSpecOf(step)
 		if !known || !spec.Implemented {

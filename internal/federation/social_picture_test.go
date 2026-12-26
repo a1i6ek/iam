@@ -23,8 +23,6 @@ func pictureBytes(t *testing.T) []byte {
 	return out.Bytes()
 }
 
-// What a provider sends is read only as far as a picture may go, and only
-// from an answer that is one.
 func TestFetchPictureReadsOnlyAPicture(t *testing.T) {
 	picture := pictureBytes(t)
 
@@ -63,7 +61,6 @@ func TestFetchPictureReadsOnlyAPicture(t *testing.T) {
 	}
 }
 
-// A failed fetch never names the address: a provider's carries a signed query.
 func TestFetchPictureNeverReportsTheAddress(t *testing.T) {
 	server := httptest.NewTLSServer(http.NotFoundHandler())
 	server.Close()
@@ -74,8 +71,6 @@ func TestFetchPictureNeverReportsTheAddress(t *testing.T) {
 	}
 }
 
-// Only an https address with a host is a picture: a provider's own
-// stand-in for none is left out where its kind says so.
 func TestReadIdentityTakesThePicture(t *testing.T) {
 	vk, _ := model.SocialSpecFor(model.SocialVK)
 	google, _ := model.SocialSpecFor(model.SocialGoogle)

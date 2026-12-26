@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Every row gets its id from the BeforeCreate hook, not from the database.
 func TestBeforeCreateSetsID(t *testing.T) {
 	admin := &Admin{}
 
@@ -24,8 +23,6 @@ func TestBeforeCreateSetsID(t *testing.T) {
 	}
 }
 
-// An id set by the caller must survive, so a row can be created with a known
-// id.
 func TestBeforeCreateKeepsExistingID(t *testing.T) {
 	want := uuid.MustParse("11111111-2222-3333-4444-555555555555")
 	admin := &Admin{ID: want}
@@ -39,8 +36,6 @@ func TestBeforeCreateKeepsExistingID(t *testing.T) {
 	}
 }
 
-// Version 7 ids carry a timestamp in their leading bits, so ids made later
-// sort after ids made earlier.
 func TestIDsSortByCreationOrder(t *testing.T) {
 	var previous string
 
@@ -58,7 +53,6 @@ func TestIDsSortByCreationOrder(t *testing.T) {
 	}
 }
 
-// AuditLog does not embed Base, so it carries its own hook.
 func TestAuditLogBeforeCreateSetsID(t *testing.T) {
 	entry := &AuditLog{Action: "admin_users.create"}
 
@@ -71,18 +65,12 @@ func TestAuditLogBeforeCreateSetsID(t *testing.T) {
 	}
 }
 
-// All feeds both the migration generator and AutoMigrate; a model missing
-// from it silently never gets a table.
 func TestAllListsEveryModel(t *testing.T) {
 	if got, want := len(All()), 58; got != want {
 		t.Errorf("All() has %d models, want %d — was a new model added without listing it here?", got, want)
 	}
 }
 
-// A bool column must not default to true. GORM leaves a zero value out of an
-// INSERT when the column has a default, so false is silently stored as true:
-// an application created disabled comes out enabled, a user created inactive
-// comes out active. Callers set these explicitly instead.
 func TestNoBoolDefaultsToTrue(t *testing.T) {
 	for _, m := range All() {
 		typ := reflect.TypeOf(m).Elem()

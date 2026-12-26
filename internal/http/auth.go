@@ -1,7 +1,3 @@
-// The auth site: OAuth 2.0 and OpenID Connect, social and enterprise sign-in,
-// the sign-in pages' API (/api/v1/auth) and native sign-in, on IAM_AUTH_ADDR.
-// Everything about signing in and proving who someone is, and nothing else.
-
 package http
 
 import (
@@ -61,9 +57,6 @@ type authHandlers struct {
 	ready  gin.HandlerFunc
 }
 
-// registerAuthRoutes mounts every route of the auth site. What a path does is
-// in the handler, but that a path exists — and on which site — is only ever
-// here.
 func registerAuthRoutes(r *gin.Engine, h authHandlers) {
 	r.GET("/healthz", health)
 	r.GET("/readyz", h.ready)
@@ -149,7 +142,6 @@ func registerAuthRoutes(r *gin.Engine, h authHandlers) {
 		pages.POST("/verify-email", h.limit, h.login.VerifyEmail)
 		pages.POST("/logout", h.login.Logout)
 
-		// The steps of a sign-in that need the person signed in here.
 		signedIn := pages.Group("", h.login.RequireSession)
 		signedIn.GET("/me", h.login.Me)
 		signedIn.GET("/consent", h.steps.Consent)
@@ -159,9 +151,8 @@ func registerAuthRoutes(r *gin.Engine, h authHandlers) {
 		signedIn.POST("/device", h.limit, h.steps.AnswerDevice)
 		signedIn.POST("/step-up", h.limit, h.login.StepUp)
 
-		// Native sign-in (ADR 0027): an application's own screens, which
-		// send no Origin and no cookie; every call names its sign-in by a
-		// handle in the body.
+		// Native sign-in: an application's own screens, which send no Origin and
+		// no cookie; every call names its sign-in by a handle in the body.
 		apps := v1.Group("/native", h.native.NoStore, h.limit)
 		apps.POST("/challenge", h.native.Challenge)
 		apps.POST("/start", h.native.Start)

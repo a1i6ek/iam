@@ -13,20 +13,8 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// These tests put a reverse proxy in front of the server, as a deployment
-// does, and check what the server believes about who is calling.
-//
-// The proxy either throws away any X-Forwarded-For the client sent and writes
-// the address it was connected from, or, as many proxies do, appends that
-// address to whatever the client
-// sent. Every test client
-// connects from 127.0.0.1, so a test names the address it stands for in
-// testClientHeader and the proxy forwards that instead.
-
 const testClientHeader = "X-Test-Client"
 
-// behindProxy starts a server whose issuer is a reverse proxy in front of it,
-// and returns the proxy's address.
 func behindProxy(t *testing.T, appends bool, change func(*config.Config)) (*liveServer, string) {
 	t.Helper()
 
@@ -67,7 +55,6 @@ func behindProxy(t *testing.T, appends bool, change func(*config.Config)) (*live
 
 var loopback = []string{"127.0.0.1/32", "::1/128"}
 
-// viaProxy sends a JSON request to the proxy as `client`, with extra headers.
 func viaProxy(t *testing.T, c *http.Client, method, target, body, client string, headers map[string]string) (int, []byte) {
 	t.Helper()
 
@@ -95,9 +82,6 @@ func viaProxy(t *testing.T, c *http.Client, method, target, body, client string,
 
 const guess = `{"email":"nobody@example.com","password":"guess-password"}`
 
-// The provider describes itself at the proxy's address, and a browser signs
-// in through it: the cookie comes back, and the session records the address
-// the browser really called from.
 func TestLiveProxyServesTheProviderAtItsOwnAddress(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +110,6 @@ func TestLiveProxyServesTheProviderAtItsOwnAddress(t *testing.T) {
 		t.Fatalf("sign-in through the proxy = %d %s", status, raw)
 	}
 
-	// The session records the address the proxy named, as the account
-	// lists it.
 	var addresses []string
 	if err := s.db.Raw("SELECT ip FROM user_sessions").Scan(&addresses).Error; err != nil {
 		t.Fatal(err)
@@ -145,9 +127,7 @@ func TestLiveProxyRateLimit(t *testing.T) {
 		appends bool
 		trusted []string
 		// forged is what each client writes into its own X-Forwarded-For.
-		forged func(attempt int) string
-		// otherClient is what a different client is answered after the first
-		// has spent its budget.
+		forged      func(attempt int) string
 		otherClient int
 	}{
 		{
@@ -172,8 +152,6 @@ func TestLiveProxyRateLimit(t *testing.T) {
 			otherClient: http.StatusUnauthorized,
 		},
 		{
-			// Misconfigured, the limit fails closed: every client is the
-			// proxy, sharing its one budget, rather than none being limited.
 			name:        "an untrusted proxy is one client",
 			trusted:     nil,
 			forged:      func(int) string { return "" },
@@ -209,8 +187,6 @@ func TestLiveProxyRateLimit(t *testing.T) {
 	}
 }
 
-// With nothing trusted, a caller reaching the server directly cannot choose
-// its address either.
 func TestLiveForwardedForIsIgnoredWithoutAProxy(t *testing.T) {
 	t.Parallel()
 

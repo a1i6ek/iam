@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The Sessions page: who is signed in, found by the start of an address and
-// paged without counting, and signed out — one browser, or everywhere.
 func TestLiveSessions(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +56,6 @@ func TestLiveSessions(t *testing.T) {
 		}
 	}
 
-	// Paged by the last one shown, newest first, until there is no next.
 	first := list("?search=grace&limit=1")
 	if len(first.Sessions) != 1 || first.Next == "" {
 		t.Fatalf("the first page = %+v, want one session and a next", first)
@@ -73,7 +70,6 @@ func TestLiveSessions(t *testing.T) {
 		t.Errorf("one user's sessions = %d, want 2", got)
 	}
 
-	// Ending the newest session signs that browser out and no other.
 	var refused problemBody
 	if status := super.do(http.MethodDelete, "/user-sessions/00000000-0000-0000-0000-000000000000", nil, &refused); status != http.StatusNotFound || refused.Code != "session_not_found" {
 		t.Errorf("ending a session nobody has = %d %+v, want session_not_found", status, refused)
@@ -90,7 +86,6 @@ func TestLiveSessions(t *testing.T) {
 		t.Errorf("after ending one of two sessions, %d browsers are signed in, want 1", signedIn)
 	}
 
-	// Everywhere: every session of hers ends, and Alan's does not.
 	var out struct {
 		Sessions int64 `json:"sessions"`
 	}

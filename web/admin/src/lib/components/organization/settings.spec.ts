@@ -49,7 +49,6 @@ describe('the organization form', () => {
 				.map((it) => it.label);
 
 		expect(filled(saved)).toEqual(['Support email']);
-		// The logo heads the emails, never the sign-in pages.
 		expect(filled({ ...saved, logo_version: 'a1' })).toEqual(['Support email']);
 	});
 

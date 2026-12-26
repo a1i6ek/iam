@@ -12,22 +12,17 @@ import (
 // panel lists: every other number and address is sent a random code. The
 // code is still single use, counted and throttled.
 
-// MaxTestIdentifiers bounds each list: a few developers' accounts, not a way
-// round sending codes.
 const MaxTestIdentifiers = 20
 
-// IsTestNumber says whether a number in E.164 form is one the panel listed.
 func (p PhoneSettings) IsTestNumber(number string) bool {
 	return number != "" && slices.Contains(p.TestNumbers, number)
 }
 
-// IsTestAddress says whether an address is one the panel listed.
 func (m MailSettings) IsTestAddress(email string) bool {
 	email = NormalizeEmail(email)
 	return email != "" && slices.Contains(m.TestAddresses, email)
 }
 
-// TestNumberList is the list never nil, for the panel.
 func (p PhoneSettings) TestNumberList() []string {
 	if p.TestNumbers == nil {
 		return []string{}
@@ -35,7 +30,6 @@ func (p PhoneSettings) TestNumberList() []string {
 	return p.TestNumbers
 }
 
-// TestAddressList is the list never nil, for the panel.
 func (m MailSettings) TestAddressList() []string {
 	if m.TestAddresses == nil {
 		return []string{}
@@ -43,8 +37,6 @@ func (m MailSettings) TestAddressList() []string {
 	return m.TestAddresses
 }
 
-// checkTestIdentifiers holds a list to the form ParseIdentifier gives the
-// kind it names, so what is listed is exactly what a sign-in compares.
 func checkTestIdentifiers(field string, kind IdentifierKind, listed []string, example string) error {
 	if len(listed) > MaxTestIdentifiers {
 		return fmt.Errorf("%s holds at most %d", field, MaxTestIdentifiers)

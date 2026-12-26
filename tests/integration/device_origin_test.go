@@ -9,9 +9,6 @@ import (
 	"time"
 )
 
-// The person allowing a device is shown where it asked from: its address,
-// the user agent it sent, and when, so a code somebody else started, and
-// read out to them to allow, reads as somebody else's.
 func TestLiveADevicePageSaysWhereTheDeviceAskedFrom(t *testing.T) {
 	t.Parallel()
 

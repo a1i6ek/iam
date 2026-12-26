@@ -7,8 +7,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// AuditLog is one recorded action. The table is append-only: rows are never
-// updated or deleted, so it does not embed Base.
 type AuditLog struct {
 	ID        uuid.UUID `gorm:"type:uuid;primarykey" json:"id"`
 	CreatedAt time.Time `gorm:"not null" json:"created_at"`

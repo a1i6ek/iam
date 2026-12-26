@@ -10,9 +10,6 @@ import (
 	"time"
 )
 
-// receiver is an application's back-channel logout endpoint: it keeps every
-// logout token posted to it, and answers with what `answers` says, in turn,
-// then 200.
 type receiver struct {
 	url     string
 	tokens  chan string
@@ -48,8 +45,6 @@ func (r *receiver) wait(t *testing.T) string {
 	select {
 	case token := <-r.tokens:
 		return token
-	// A retry comes model.LogoutRetryAfter(1) later, found at the sender's
-	// next look.
 	case <-time.After(15 * time.Second):
 		t.Fatal("no logout token was posted")
 		return ""
@@ -66,9 +61,6 @@ func (r *receiver) none(t *testing.T) {
 	}
 }
 
-// An application with a back-channel logout URI is told, server to server,
-// whenever a session it signed the user in through ends — however it ends —
-// with a logout token naming the user and the session from its ID token.
 func TestLiveBackchannelLogout(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +134,6 @@ func TestLiveBackchannelLogout(t *testing.T) {
 			f := newOAuthFixture(t)
 			told := newReceiver(t)
 
-			// The fixture's own application has no URI and must not be told.
 			f.clientID, f.clientSecret, f.appID = f.register(map[string]any{
 				"name": "Back office", "profile": "web",
 				"grant_types":            []string{"authorization_code"},
@@ -191,8 +182,6 @@ func TestLiveBackchannelLogout(t *testing.T) {
 	}
 }
 
-// A session that ran out on its own is not a logout, and notifies nobody
-// (ADR 0008): ending it afterwards, with every other, tells no application.
 func TestLiveAnExpiredSessionTellsNobody(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +206,6 @@ func TestLiveAnExpiredSessionTellsNobody(t *testing.T) {
 	told.none(t)
 }
 
-// Only applications that were given an ID token in the session are told: one
-// with a URI that the user never signed in to hears nothing.
 func TestLiveBackchannelLogoutTellsOnlyTheSessionsApplications(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +228,6 @@ func TestLiveBackchannelLogoutTellsOnlyTheSessionsApplications(t *testing.T) {
 	told.none(t)
 }
 
-// A refresh keeps the session: the new ID token names the sid the first one
-// did, so the application can match the logout token to it.
 func TestLiveRefreshedIDTokenKeepsTheSid(t *testing.T) {
 	t.Parallel()
 
@@ -266,9 +251,6 @@ func TestLiveRefreshedIDTokenKeepsTheSid(t *testing.T) {
 	}
 }
 
-// A logout the application could not take is tried again; one it refuses is
-// not, and ends up in the activity log, where administrators see which
-// application missed it.
 func TestLiveBackchannelLogoutIsTriedAgainAndLogged(t *testing.T) {
 	t.Parallel()
 
@@ -326,9 +308,6 @@ func TestLiveBackchannelLogoutIsTriedAgainAndLogged(t *testing.T) {
 	}
 }
 
-// A notice is kept from the moment the session ends until the application
-// takes it: one that failed stays owed, saying why and when it is tried
-// next, and the panel shows each as delivered, owed or given up.
 func TestLiveALogoutNoticeIsKeptUntilDelivered(t *testing.T) {
 	t.Parallel()
 
@@ -378,7 +357,6 @@ func TestLiveALogoutNoticeIsKeptUntilDelivered(t *testing.T) {
 			told.wait(t)
 
 			if len(tt.answers) > 0 && tt.answers[0] >= 500 {
-				// Between the tries: owed, with the reason and the next try.
 				waitUntil(t, func() bool { d := deliveries(); return len(d) == 1 && d[0].LastError != "" })
 				d := deliveries()[0]
 				if d.Status != "pending" || d.Tries != 1 || d.NextTryAt == nil || !strings.Contains(d.LastError, "503") {
@@ -395,7 +373,6 @@ func TestLiveALogoutNoticeIsKeptUntilDelivered(t *testing.T) {
 	}
 }
 
-// waitUntil waits for a condition the server's workers make true.
 func waitUntil(t *testing.T, done func() bool) {
 	t.Helper()
 	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {

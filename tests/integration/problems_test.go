@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// problemBody is an error as the API answers it: problem details (RFC
-// 9457), with the code and its parameters as extension members.
 type problemBody struct {
 	Type   string         `json:"type"`
 	Title  string         `json:"title"`
@@ -18,10 +16,6 @@ type problemBody struct {
 	Params map[string]any `json:"params"`
 }
 
-// Every error an app shows comes with a code it can say in the reader's
-// language, the parameters that sentence needs, and the English beside them —
-// from the public server and the admin one, from a handler, the validator and
-// the middleware alike.
 func TestLiveErrorsCarryCodes(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +117,6 @@ func TestLiveErrorsCarryCodes(t *testing.T) {
 		})
 	}
 
-	// The rate limit says when to try again, as a number the app puts in
-	// its own sentence.
 	var limited problemBody
 	for range 5 {
 		b.account(http.MethodPost, "/login", map[string]string{"email": "nobody@example.com", "password": "x"}, &limited)
@@ -133,7 +125,6 @@ func TestLiveErrorsCarryCodes(t *testing.T) {
 		t.Errorf("over the limit = %+v, want rate_limited with the seconds to wait", limited)
 	}
 
-	// Sent as problem details, from either server.
 	for _, address := range []string{s.root + "/nothing-here", s.root + "/api/v1/admin/languages"} {
 		res, err := http.Get(address)
 		if err != nil {
@@ -146,15 +137,12 @@ func TestLiveErrorsCarryCodes(t *testing.T) {
 	}
 }
 
-// The reset email is written in the language the page was shown in, and in
-// the default language when that is one nobody offers.
 func TestLiveResetEmailIsInTheReadersLanguage(t *testing.T) {
 	t.Parallel()
 
 	s := newLiveServer(t)
 	super := s.superAdmin()
 
-	// A language added in the panel, with its own reset email.
 	super.must(http.StatusCreated, http.MethodPost, "/languages", map[string]any{
 		"code": "de", "name": "German", "native_name": "Deutsch", "is_enabled": true,
 	}, nil)
@@ -187,7 +175,6 @@ func TestLiveResetEmailIsInTheReadersLanguage(t *testing.T) {
 	}
 }
 
-// publicInto asks the public server's account API and decodes any answer.
 func (s *liveServer) publicInto(path string, out any) int {
 	s.t.Helper()
 

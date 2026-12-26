@@ -37,12 +37,8 @@ func Abort(c *gin.Context, problem Problem, pairs ...any) {
 // OAuth endpoint's own error, is sent as (RFC 9457).
 const ProblemMediaType = "application/problem+json"
 
-// problemsAt is the context key holding where problem types are named: the
-// issuer, so one engine's problems never borrow another's address.
 const problemsAt = "respond.problems_at"
 
-// ProblemsAt names the problem types of the requests it sees under base, as
-// base/problems/<code>. Each engine sets its own.
 func ProblemsAt(base string) gin.HandlerFunc {
 	base = strings.TrimRight(base, "/")
 	return func(c *gin.Context) {
@@ -75,16 +71,12 @@ func Write(c *gin.Context, fault Fault) {
 	c.JSON(fault.Status, body)
 }
 
-// Invalid passes on the sentence a model's own validation refused a value
-// with, which names the field and the rule; everything else is a Problem.
 func Invalid(message string) error {
 	return Fault{Status: http.StatusBadRequest, Message: message}
 }
 
 var Forbidden = NotAllowed.Fault(nil)
 
-// Failure passes a Fault through and logs anything else with `note`, answering
-// with the internal problem, so database errors never reach a browser.
 func Failure(c *gin.Context, log *slog.Logger, err error, note string) {
 	if fault, ok := errors.AsType[Fault](err); ok {
 		Write(c, fault)
@@ -95,9 +87,6 @@ func Failure(c *gin.Context, log *slog.Logger, err error, note string) {
 	Write(c, Internal.Fault(nil))
 }
 
-// Taken answers a failed write: with `taken` when the row clashed with a
-// unique value already in use (a name, an email, an identifier), and through
-// Failure otherwise.
 func Taken(c *gin.Context, log *slog.Logger, err error, taken Problem, note string) {
 	if errors.Is(err, store.ErrDuplicate) {
 		Fail(c, taken)
@@ -107,11 +96,6 @@ func Taken(c *gin.Context, log *slog.Logger, err error, taken Problem, note stri
 	Failure(c, log, err, note)
 }
 
-// Image sends a stored picture. Asked for by its current version, it is the
-// same bytes forever, so a browser keeps it (`private` behind a session, so no
-// shared cache does); asked for by any other, it is checked every time, and a
-// browser that already has it is told so without the bytes. The nosniff
-// header the API sends on everything keeps it an image.
 func Image(c *gin.Context, contentType string, data []byte, version string, private bool) {
 	cacheControl := "no-cache"
 	if c.Query("v") == version {

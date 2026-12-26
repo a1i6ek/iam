@@ -5,7 +5,6 @@ type profileRequest struct {
 	LastName  string `json:"last_name" validate:"max=100"`
 }
 
-// emailRequest is the body of POST /account/email: the address to move to.
 type emailRequest struct {
 	Email string `json:"email" validate:"required,email,max=255"`
 	// CurrentPassword proves the person at the session owns the account; a
@@ -25,7 +24,6 @@ type deleteRequest struct {
 	CurrentPassword string `json:"current_password" validate:"max=128"`
 }
 
-// avatarRequest is the body of PUT /avatar: the picture, base64, PNG or JPEG.
 type avatarRequest struct {
 	Data string `json:"data" validate:"required"`
 }

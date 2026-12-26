@@ -22,10 +22,7 @@ import (
 // The handle is the real secret: a six-digit code is guessable, so it only
 // works in the browser holding the handle.
 
-// CodeChallenge is a sign-in waiting for its emailed code, as the page shows
-// it.
 type CodeChallenge struct {
-	// Handle names the sign-in. The page keeps it and sends it back.
 	Handle string `json:"handle"`
 
 	// Email is masked: enough to recognise one's own address, not to learn
@@ -34,7 +31,6 @@ type CodeChallenge struct {
 
 	ExpiresAt time.Time `json:"expires_at"`
 
-	// ResendAfter is seconds until another code may be sent, for a countdown.
 	ResendAfter int `json:"resend_after"`
 
 	// AttemptsLeft is how many more codes may be typed before this sign-in
@@ -51,7 +47,6 @@ type codeContext struct {
 	settings *model.OTPSettings
 }
 
-// EmailStart is what the page sends to start an emailed-code sign-in.
 type EmailStart struct {
 	Request string
 	Email   string
@@ -129,8 +124,6 @@ func (s *Service) StartEmailSignIn(ctx context.Context, start EmailStart, client
 	return &answer, nil
 }
 
-// CodeCompletion is the emailed code typed back, and what a new account
-// needs.
 type CodeCompletion struct {
 	Handle string
 	Code   string
@@ -244,7 +237,6 @@ func (s *Service) SubmitLoginCode(ctx context.Context, done CodeCompletion, clie
 	return s.StartSession(ctx, user, flow, code.Request, methods, client, "user.login")
 }
 
-// registerByEmail makes the account an emailed code proved an address for.
 func (s *Service) registerByEmail(ctx context.Context, email string, account *newAccount, client authreq.Client) (*model.User, error) {
 	user := &model.User{
 		Email:           email,
@@ -355,12 +347,10 @@ func (s *Service) mailCode(
 	settings model.OTPSettings,
 	test bool,
 ) {
-	// Developing, the code is fixed: nothing needs a mail server.
 	if s.development {
 		s.log.Info("development: a sign-in code was not emailed", "to", maskEmail(email), "code", code)
 		return
 	}
-	// A test address's code is fixed too, and nothing is sent to it.
 	if test {
 		s.log.Info("a test address's sign-in code was not emailed", "to", maskEmail(email))
 		return
@@ -396,8 +386,6 @@ func (s *Service) mailCode(
 	}()
 }
 
-// isTestAddress says whether the panel lists the address as a test
-// address: its code is the fixed one, and nothing is sent.
 func (s *Service) isTestAddress(ctx context.Context, email string) (bool, error) {
 	settings, err := s.store.MailSettings(ctx)
 	if err != nil {
@@ -406,7 +394,6 @@ func (s *Service) isTestAddress(ctx context.Context, email string) (bool, error)
 	return settings.IsTestAddress(email), nil
 }
 
-// testDetail marks an activity entry for a test address's code.
 func testDetail(test bool) map[string]any {
 	if !test {
 		return nil

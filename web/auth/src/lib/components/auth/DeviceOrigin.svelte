@@ -10,8 +10,6 @@
 	const t = useTranslator();
 </script>
 
-<!-- Where the code was started, so one somebody else started — and read out
-     to the person to get them to allow it — reads as somebody else's. -->
 <section class="origin" aria-labelledby="origin-title">
 	<h2 id="origin-title">{t('device.origin_title')}</h2>
 	<dl>

@@ -3,7 +3,6 @@
 	import { Button, Form, PasswordField } from '../ui/index.js';
 
 	type Props = {
-		/** An account without a password is not asked for one. */
 		asksPassword: boolean;
 		confirm: string;
 		danger?: boolean;

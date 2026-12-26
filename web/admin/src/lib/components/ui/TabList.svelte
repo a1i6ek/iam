@@ -76,8 +76,6 @@
 </div>
 
 <style>
-	/* The Atlassian Design System's tabs: a 2px rule under the strip, subtle
-	   words, and the chosen tab's words and underline in the selected blue. */
 	.list {
 		display: flex;
 		gap: var(--ds-space-050);

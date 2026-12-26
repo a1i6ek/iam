@@ -11,7 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// TokenExchangeRules lists an API's exchange rules, oldest first.
 func (s *Store) TokenExchangeRules(ctx context.Context, apiID uuid.UUID) ([]model.TokenExchangeRule, error) {
 	var rules []model.TokenExchangeRule
 	err := s.db.WithContext(ctx).Where("api_id = ?", apiID).
@@ -19,7 +18,6 @@ func (s *Store) TokenExchangeRules(ctx context.Context, apiID uuid.UUID) ([]mode
 	return rules, err
 }
 
-// SetTokenExchangeRules makes `rules` the API's, in place of whatever were.
 func (s *Store) SetTokenExchangeRules(ctx context.Context, apiID uuid.UUID, rules []model.TokenExchangeRule, at time.Time) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("api_id = ?", apiID).Delete(&model.TokenExchangeRule{}).Error; err != nil {
@@ -35,10 +33,6 @@ func (s *Store) SetTokenExchangeRules(ctx context.Context, apiID uuid.UUID, rule
 	})
 }
 
-// TokenExchangeRule is the rule letting the application exchange the
-// subject application's tokens for the API's, with the API: ErrNotFound when
-// there is none. Read from the database every time: a removal ends what may
-// be exchanged at once.
 func (s *Store) TokenExchangeRule(ctx context.Context, identifier string, applicationID, subjectID uuid.UUID) (*model.TokenExchangeRule, *model.API, error) {
 	var api model.API
 	err := s.db.WithContext(ctx).Preload("Scopes").Where("identifier = ?", identifier).First(&api).Error

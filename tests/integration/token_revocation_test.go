@@ -8,13 +8,6 @@ import (
 	"time"
 )
 
-// Access tokens are JWTs an API checks on its own, but this server's own
-// endpoints — userinfo and introspection — stop vouching for one as soon as
-// what it was issued in ends: the session signed out, the application
-// disconnected, the refresh family caught being replayed, or the token
-// itself revoked.
-
-// userinfoStatus is what userinfo answers an access token.
 func (f *oauthFixture) userinfoStatus(token string) int {
 	f.s.t.Helper()
 
@@ -32,7 +25,6 @@ func (f *oauthFixture) userinfoStatus(token string) int {
 	return res.StatusCode
 }
 
-// active is what introspection says of a token.
 func (f *oauthFixture) active(token string) bool {
 	f.s.t.Helper()
 
@@ -73,8 +65,6 @@ func TestLiveAnAccessTokenEndsWithWhatItWasIssuedIn(t *testing.T) {
 			}
 		}},
 		{"an administrator signs the user out everywhere, after the session itself expired", func(t *testing.T, f *oauthFixture, _ *browser, _ tokenResult) {
-			// The refresh family outlives the session it began in; signing
-			// out reaches it even so.
 			if err := f.s.db.Exec("UPDATE user_sessions SET expires_at = now() - interval '1 second'").Error; err != nil {
 				t.Fatal(err)
 			}
@@ -111,7 +101,6 @@ func TestLiveAnAccessTokenEndsWithWhatItWasIssuedIn(t *testing.T) {
 	}
 }
 
-// A token another session issued is not ended by this one's sign-out.
 func TestLiveASignOutEndsOnlyItsOwnSessionsTokens(t *testing.T) {
 	t.Parallel()
 
@@ -133,11 +122,6 @@ func TestLiveASignOutEndsOnlyItsOwnSessionsTokens(t *testing.T) {
 	}
 }
 
-// A session ended on purpose — by its owner from another browser, or by an
-// administrator — takes the refresh families issued in it along: the device
-// it was on, a lost laptop, is shut out of its applications, not only of the
-// sign-in pages. An application's own logout leaves its offline_access be,
-// which outlives the browser's session (OpenID Connect Core §11).
 func TestLiveEndingASessionEndsItsRefreshFamilies(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +176,6 @@ func TestLiveEndingASessionEndsItsRefreshFamilies(t *testing.T) {
 	}
 }
 
-// currentSession is the id of the session the browser is signed in with.
 func currentSession(t *testing.T, b *browser) string {
 	t.Helper()
 	for _, s := range sessionsOf(t, b) {
@@ -204,8 +187,6 @@ func currentSession(t *testing.T, b *browser) string {
 	return ""
 }
 
-// otherSession is the id of the one session of the user's that is not the
-// browser's own.
 func otherSession(t *testing.T, b *browser) string {
 	t.Helper()
 	for _, s := range sessionsOf(t, b) {
@@ -233,9 +214,6 @@ func sessionsOf(t *testing.T, b *browser) []listedSession {
 	return list.Sessions
 }
 
-// An access token always names its audience: an API's, or, with none asked
-// for, the client's own (RFC 9068 §3). And it lives ten minutes unless the
-// application says otherwise.
 func TestLiveAnAccessTokenNamesItsAudience(t *testing.T) {
 	t.Parallel()
 
@@ -266,11 +244,6 @@ func TestLiveAnAccessTokenNamesItsAudience(t *testing.T) {
 	}
 }
 
-// Whatever ends a user's access ends every token they were issued, at once
-// and in the database: refresh families, and access tokens through the
-// user-wide revocation — those of a session that had already expired
-// included, which ending sessions alone would miss. Turning a user off and
-// on again brings none of it back.
 func TestLiveEverythingThatEndsAUsersAccessEndsTheirTokens(t *testing.T) {
 	t.Parallel()
 
@@ -299,7 +272,6 @@ func TestLiveEverythingThatEndsAUsersAccessEndsTheirTokens(t *testing.T) {
 			f.super.must(http.StatusOK, http.MethodPatch, "/users/"+f.userID, map[string]any{
 				"email": adaEmail, "first_name": "Ada", "last_name": "Lovelace", "is_active": false,
 			}, nil)
-			// On again: nothing issued before comes back with them.
 			f.super.must(http.StatusOK, http.MethodPatch, "/users/"+f.userID, map[string]any{
 				"email": adaEmail, "first_name": "Ada", "last_name": "Lovelace", "is_active": true,
 			}, nil)
@@ -316,9 +288,6 @@ func TestLiveEverythingThatEndsAUsersAccessEndsTheirTokens(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			f := newOAuthFixture(t)
 
-			// The tokens come from a browser whose session has since expired,
-			// so ending sessions does not reach them; only the user-wide
-			// revocation does. The person acts from another, live browser.
 			old := f.s.browser()
 			verifier, challenge := pkce(t)
 			tokens := f.exchange(f.signIn(old, challenge).Query().Get("code"), verifier)
@@ -360,17 +329,12 @@ func TestLiveEverythingThatEndsAUsersAccessEndsTheirTokens(t *testing.T) {
 	}
 }
 
-// A token issued just after its user's tokens were all ended, in the same
-// second, is live: iat is whole seconds, so it once read as issued before the
-// revocation and was refused for its whole life, as when somebody signs in
-// again at once after an administrator unblocks them.
 func TestLiveATokenIssuedInTheSecondAfterARevocationIsLive(t *testing.T) {
 	t.Parallel()
 
 	f := newOAuthFixture(t)
 	block := "/users/" + f.userID + "/block"
 
-	// Early in a second, so the revocation and the new token share it.
 	for time.Now().Nanosecond() > 300*int(time.Millisecond) {
 		time.Sleep(10 * time.Millisecond)
 	}

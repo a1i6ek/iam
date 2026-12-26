@@ -6,7 +6,6 @@
 	type Props = {
 		title: string;
 		description?: string;
-		/** `sm` for a sign-in form, `md` for one with more to read. */
 		width?: 'sm' | 'md';
 		children: Snippet;
 	};
@@ -14,8 +13,6 @@
 	let { title, description, width = 'sm', children }: Props = $props();
 </script>
 
-<!-- A page outside the panel: signing in, or setting up what signing in needs, under the
-     company's logo. -->
 <main>
 	<div class="corner"><ThemeToggle /></div>
 
@@ -69,7 +66,6 @@
 		padding: var(--space-2);
 	}
 
-	/* What the page holds — a form, a step — lays itself out the same way. */
 	.content > :global(form) {
 		display: flex;
 		flex-direction: column;

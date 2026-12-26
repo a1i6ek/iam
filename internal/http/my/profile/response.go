@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// userResponse is built by hand so new columns, roles and organisation fields
-// are never published to the user by accident.
 type userResponse struct {
 	ID            uuid.UUID  `json:"id"`
 	Email         string     `json:"email"`
@@ -27,8 +25,7 @@ type userResponse struct {
 	// DeleteAfter is when the account is deleted, as its person asked; nil
 	// for one that is kept.
 	DeleteAfter *time.Time `json:"delete_after"`
-	// HasPassword says whether asking to delete it takes the password.
-	HasPassword bool `json:"has_password"`
+	HasPassword bool       `json:"has_password"`
 }
 
 func newUserResponse(user *model.User, avatar string) userResponse {

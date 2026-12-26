@@ -2,7 +2,6 @@ import { error, fail, type RequestEvent } from '@sveltejs/kit';
 
 import { ApiError } from '#lib/api/client.js';
 
-/** What a refused action answers: the API's own problem, for the form to show. */
 export type ActionProblem = {
 	error: { status: number; message: string; code: string; params: Record<string, string | number> };
 };
@@ -42,11 +41,6 @@ function problem(error: ApiError): ActionProblem {
 	};
 }
 
-/**
- * A form action that calls one method of the typed client (`#lib/api/admin.js`), with the
- * arguments the form sends as its input, in order: `update: action(usersApi.update)` answers a
- * form whose input is `[id, changes]`. The path and the answer stay written once, in the client.
- */
 export function action<F extends (...args: never[]) => Promise<unknown>>(call: F) {
 	return (event: RequestEvent) => act(event, (args: Parameters<F>) => call(...args));
 }

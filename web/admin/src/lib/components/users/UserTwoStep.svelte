@@ -15,7 +15,6 @@
 	type Props = {
 		user: UserRecord;
 		editable: boolean;
-		/** Called once it is off, so the dialog can show it. */
 		onreset: () => void;
 	};
 

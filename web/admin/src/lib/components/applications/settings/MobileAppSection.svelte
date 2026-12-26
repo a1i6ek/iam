@@ -7,7 +7,6 @@
 
 	let { form }: Props = $props();
 
-	/** Advice, never a refusal: apps registered before it keep saving. */
 	const schemeWarning = $derived(
 		redirectSchemeWarning(lines(form.redirects), form.androidPackages, form.iosApps)
 	);

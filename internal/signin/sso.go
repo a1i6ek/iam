@@ -17,7 +17,6 @@ func (e *SSORequired) Error() string { return authreq.ErrSSORequired.Error() }
 
 func (e *SSORequired) Unwrap() error { return authreq.ErrSSORequired }
 
-// SSOButton is a connection as a sign-in page offers it.
 type SSOButton struct {
 	Slug     string `json:"slug"`
 	Name     string `json:"name"`

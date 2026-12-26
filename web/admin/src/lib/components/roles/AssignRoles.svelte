@@ -5,7 +5,6 @@
 	import { canAssign } from './roles';
 
 	type Props = {
-		/** The roles the user does not hold yet. */
 		roles: Role[];
 		applications: Application[];
 		admin: Admin;

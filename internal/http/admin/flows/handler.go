@@ -21,7 +21,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -32,8 +31,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log}
 }
 
-// List returns every flow, the steps one can be made of, and how many
-// applications each flow signs people in for.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -66,7 +63,6 @@ func (h *Handler) Get(c *gin.Context) {
 	h.answer(c, http.StatusOK, flow)
 }
 
-// Create adds a flow, disabled until an administrator enables it.
 func (h *Handler) Create(c *gin.Context) {
 	var req flowRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -101,8 +97,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, &flow)
 }
 
-// Update changes a flow. Its identifier is not among them: an application and
-// an export both name a flow by it.
 func (h *Handler) Update(c *gin.Context) {
 	flow, ok := h.find(c)
 	if !ok {
@@ -141,8 +135,6 @@ func (h *Handler) Update(c *gin.Context) {
 	h.answer(c, http.StatusOK, flow)
 }
 
-// Delete removes a flow. The applications signing people in with it fall back
-// to the default, which is why the default itself cannot go.
 func (h *Handler) Delete(c *gin.Context) {
 	flow, ok := h.find(c)
 	if !ok {

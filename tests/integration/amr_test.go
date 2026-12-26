@@ -13,7 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
-// amrOf is the amr claim of a token answer's ID token.
 func amrOf(t *testing.T, tokens tokenResult) []string {
 	t.Helper()
 
@@ -34,9 +33,6 @@ func amrOf(t *testing.T, tokens tokenResult) []string {
 	return claims.AMR
 }
 
-// An application can tell how the person signed in (RFC 8176): a password
-// alone, or a password and a second factor, which is multi-factor — and a
-// refresh says what the sign-in it came from did.
 func TestLiveTheIDTokenSaysHowSomeoneSignedIn(t *testing.T) {
 	t.Parallel()
 

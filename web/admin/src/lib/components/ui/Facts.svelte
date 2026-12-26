@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** A titled card of a thing's facts, each a Fact: its label, then its value. */
 	type Props = { title: string; children: Snippet };
 
 	let { title, children }: Props = $props();

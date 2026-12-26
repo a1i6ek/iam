@@ -14,9 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// The account a single sign-on lands on, and what the enterprise's provider
-// keeps up to date on it: the profile, and roles from its groups.
-
 func (s *Service) finishSSO(
 	ctx context.Context,
 	connection *model.SSOConnection,
@@ -48,7 +45,6 @@ func (s *Service) signInThroughSSO(
 	now := s.now()
 	email := strings.ToLower(strings.TrimSpace(person.Email))
 
-	// Check a closed flow first, before any account is created or roles synced.
 	if !flow.AllowSignIn {
 		return nil, authreq.ErrSignInClosed
 	}
@@ -137,8 +133,6 @@ func (s *Service) signInThroughSSO(
 	return result, nil
 }
 
-// ssoAccountFor is the account a person new to the connection lands on, and
-// whether it already existed: one with their address, linked, or a new one.
 func (s *Service) ssoAccountFor(
 	ctx context.Context,
 	connection *model.SSOConnection,
@@ -177,7 +171,6 @@ func (s *Service) ssoAccountFor(
 		return nil, false, ErrSSONoAccount
 	}
 
-	// The provider owns the domain, so the address is as verified as it gets.
 	user = &model.User{
 		Email:           email,
 		IsEmailVerified: true,
@@ -204,9 +197,6 @@ func (s *Service) ssoAccountFor(
 	return user, false, nil
 }
 
-// holdSSOLink keeps the first link to an account with a second factor
-// waiting for it, the identity to link held on the waiting sign-in; nil
-// when the account has none.
 func (s *Service) holdSSOLink(ctx context.Context, user *model.User, flow *model.LoginFlow, identity *model.SSOIdentity, request string, client authreq.Client) (*signin.SignInResult, error) {
 	if err := s.signin.Admit(ctx, user, flow, request, client); err != nil {
 		return nil, err

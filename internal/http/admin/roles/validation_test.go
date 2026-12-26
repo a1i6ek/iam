@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// TestRoleRequestValidate covers the name a role is checked for by, which is
-// why it is held to one shape.
 func TestRoleRequestValidate(t *testing.T) {
 	tests := []struct {
 		name    string

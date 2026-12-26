@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// raw asks for a path and returns its body as text, for an answer that is
-// not JSON — the export's CSV.
 func (c *client) raw(method, path string) (string, int) {
 	c.s.t.Helper()
 
@@ -39,9 +37,6 @@ type ownSessions struct {
 	} `json:"sessions"`
 }
 
-// An administrator sees where they are signed in, which of those is the
-// browser asking, and can end the others — one at a time or all at once —
-// but not the one they are using, and not anyone else's.
 func TestLiveOwnSessions(t *testing.T) {
 	t.Parallel()
 
@@ -79,7 +74,6 @@ func TestLiveOwnSessions(t *testing.T) {
 		t.Errorf("ending a session that is not one = %d, want 404", status)
 	}
 
-	// One of the others, by id: it is signed out, and the rest are not.
 	here.must(http.StatusNoContent, http.MethodDelete, "/sessions/"+others[0], nil, nil)
 	signedOut := 0
 	for _, c := range []*client{elsewhere, third} {
@@ -91,12 +85,10 @@ func TestLiveOwnSessions(t *testing.T) {
 		t.Errorf("after ending one session, %d of the other two were signed out, want 1", signedOut)
 	}
 
-	// Ending it again finds nothing to end.
 	if status := here.do(http.MethodDelete, "/sessions/"+others[0], nil, nil); status != http.StatusNotFound {
 		t.Errorf("ending an ended session = %d, want 404", status)
 	}
 
-	// Everywhere else: the last other browser goes, this one stays.
 	var ended struct {
 		Ended int `json:"ended"`
 	}
@@ -114,8 +106,6 @@ func TestLiveOwnSessions(t *testing.T) {
 	}
 }
 
-// An administrator's picture is saved with their profile, as a full address
-// or nothing, and comes back with who they are.
 func TestLiveAdminAvatar(t *testing.T) {
 	t.Parallel()
 
@@ -161,17 +151,12 @@ type logPage struct {
 	Capped bool   `json:"total_capped"`
 }
 
-// The log is read a page at a time, newest first, and narrowed on the
-// server: by kind of entry, by text, by day. Paging never repeats or skips
-// an entry, and the export writes what the filters match.
 func TestLiveLogFilters(t *testing.T) {
 	t.Parallel()
 
 	s := newLiveServer(t)
 	super := s.superAdmin()
 
-	// A few sign-ins that failed and one profile change, beside the sign-in
-	// the setup made.
 	for range 3 {
 		s.client().login(superEmail, "not-the-password")
 	}
@@ -185,7 +170,6 @@ func TestLiveLogFilters(t *testing.T) {
 		t.Fatalf("logs = %d entries, want at least five", len(all.Logs))
 	}
 
-	// Two to a page, followed to the end, is the whole log in order.
 	seen := []string{}
 	for path := "/logs?limit=2"; path != ""; {
 		var page logPage
@@ -225,14 +209,12 @@ func TestLiveLogFilters(t *testing.T) {
 		t.Errorf("search = %+v, want the one profile change", searched.Logs)
 	}
 
-	// A day long ago has nothing in it.
 	var old logPage
 	super.must(http.StatusOK, http.MethodGet, "/logs?from=2000-01-01&to=2000-01-02", nil, &old)
 	if len(old.Logs) != 0 {
 		t.Errorf("entries on a day in 2000 = %d, want none", len(old.Logs))
 	}
 
-	// The first page says how many entries match; a later one does not.
 	if all.Total == nil || *all.Total != int64(len(all.Logs)) || all.Capped {
 		t.Errorf("total = %v (capped %v), want %d", all.Total, all.Capped, len(all.Logs))
 	}
@@ -246,7 +228,6 @@ func TestLiveLogFilters(t *testing.T) {
 		t.Errorf("a second page counted again: total = %d", *second.Total)
 	}
 
-	// Every entry here is the administrator's own; none is a person's.
 	var byAdmins, byPeople logPage
 	super.must(http.StatusOK, http.MethodGet, "/logs?actor_type=admin&limit=200", nil, &byAdmins)
 	super.must(http.StatusOK, http.MethodGet, "/logs?actor_type=user&limit=200", nil, &byPeople)
@@ -277,10 +258,6 @@ func TestLiveLogFilters(t *testing.T) {
 	}
 }
 
-// What else an entry recorded names the records it is about, so it is
-// shown only to an administrator who may see those records: the
-// organisation's changed fields to one who may read the organisation, not
-// to an auditor who may only read the log.
 func TestLiveAnEntrysMetadataIsForWhoMaySeeItsRecord(t *testing.T) {
 	t.Parallel()
 
@@ -324,15 +301,12 @@ func TestLiveAnEntrysMetadataIsForWhoMaySeeItsRecord(t *testing.T) {
 	}
 }
 
-// An export whose first read fails answers with an error, not with an empty
-// file that would look like there was nothing to export.
 func TestLiveAnExportThatCannotReadAnswersAnError(t *testing.T) {
 	t.Parallel()
 
 	s := newLiveServer(t)
 	super := s.superAdmin()
 
-	// Signing in wrote to the log; only now is it taken away.
 	if err := s.db.Exec("ALTER TABLE audit_logs RENAME TO audit_logs_gone").Error; err != nil {
 		t.Fatal(err)
 	}
@@ -346,9 +320,6 @@ func TestLiveAnExportThatCannotReadAnswersAnError(t *testing.T) {
 	}
 }
 
-// The panel builds the addresses a provider is given (an SSO connection's
-// redirect URI, a client's token endpoint) before the record that would carry
-// them exists, so /me says where the provider answers.
 func TestLiveMeSaysWhereTheProviderAnswers(t *testing.T) {
 	t.Parallel()
 

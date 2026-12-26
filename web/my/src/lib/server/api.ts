@@ -22,15 +22,12 @@ const PUBLIC_AUTH_PATHS = [
 // Authorization of its own.
 const PASSED_ON = ['accept', 'accept-language', 'content-type', 'if-none-match', 'user-agent'];
 
-// The API's own write timeout (writeTimeout, in the server's serve.go): past
-// it the API has given up too, so waiting longer only holds a connection.
 const API_TIMEOUT_MS = 2 * 60 * 1000;
 
 function under(paths: string[], pathname: string): boolean {
 	return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-/** Whole segments only: `/api/v1/my` takes `/api/v1/my/me`, not `/api/v1/mystery`. */
 export function isApiPath(pathname: string): boolean {
 	return under(API_PATHS, pathname) || under(PUBLIC_AUTH_PATHS, pathname);
 }
@@ -54,7 +51,6 @@ function fromThisApp(request: Request, url: URL): boolean {
 	return type === null || type.split(';')[0].trim().toLowerCase() === 'application/json';
 }
 
-/** Passes a request on to the API at `base` and its answer back unchanged. */
 async function send(
 	event: RequestEvent,
 	base: string,
@@ -101,10 +97,6 @@ async function send(
 	});
 }
 
-/**
- * Answers a path isApiPath takes: the browser's own requests, and the ones a load makes while the
- * page is rendered here, which SvelteKit sends through the same hook.
- */
 export async function toApi(event: RequestEvent): Promise<Response> {
 	const { request, url } = event;
 

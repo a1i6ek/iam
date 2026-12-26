@@ -14,13 +14,10 @@ export const BRAND = {
 	    and digits, as the server's. */
 	slug: 'iam',
 
-	/** The company whose wordmark (BrandLogo) heads the account pages, as a screen reader names it. */
 	company: 'Avtotet',
 
-	/** The mark drawn where there is no logo: a Remix Icon class. */
 	icon: 'ri-shield-keyhole-line',
 
-	/** Imported, so Vite builds it into the app and the URL works in production. */
 	favicon
 } as const;
 

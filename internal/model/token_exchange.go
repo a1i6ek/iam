@@ -40,11 +40,6 @@ func (TokenExchangeRule) TableName() string {
 	return "token_exchange_rules"
 }
 
-// ExchangeScopes is the most an exchanged token may carry: the API's scopes
-// the rule lists and the subject token already holds, so an exchange never
-// widens what the subject could do. Where the API enforces roles, a user's
-// token keeps only what a role of theirs grants: a global one, or one of
-// the application the subject token was issued to.
 func ExchangeScopes(api API, rule TokenExchangeRule, held []string, user *User, roles []UserRole) []string {
 	granting := map[uuid.UUID]bool{}
 	for _, role := range roles {

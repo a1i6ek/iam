@@ -83,7 +83,6 @@
 	const debounced = debounce(() => setSearchParams({ q: search.trim() }), 300);
 
 	function pickRange(range: string) {
-		// A preset reads back from now; custom keeps any days already chosen.
 		void setSearchParams(range === 'custom' ? { range } : { range, from: '', to: '' });
 	}
 
@@ -108,7 +107,6 @@
 
 	const today = todayIso();
 
-	// The first page counts what matches, up to a limit the server stops at.
 	const total = $derived.by(() => {
 		if (first?.total === undefined) return '';
 		const words = `${first.total.toLocaleString('en')} ${first.total === 1 ? 'entry' : 'entries'}`;
@@ -210,7 +208,6 @@
 	{/if}
 </Toolbar>
 
-<!-- What the log is narrowed by, each taken away on its own. -->
 {#if filtered}
 	<div class="chips" role="list" aria-label="Filters in use">
 		{#if data.view.q}

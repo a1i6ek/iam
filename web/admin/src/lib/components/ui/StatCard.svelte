@@ -5,7 +5,6 @@
 
 	type Props = {
 		label: string;
-		/** A count, or a figure already written out ("92%"). */
 		value: number | string;
 		icon: IconName;
 		note?: string;

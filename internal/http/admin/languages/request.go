@@ -8,10 +8,8 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// targetType is what a language is called in the activity log.
 const targetType = "language"
 
-// What these endpoints refuse, as the Languages page shows it.
 var (
 	codeTaken          = respond.Define(http.StatusConflict, "language_code_taken", respond.Admin)
 	nothingToCopy      = respond.Define(http.StatusBadRequest, "language_copy_missing", respond.Admin)
@@ -29,8 +27,6 @@ func init() {
 	})
 }
 
-// createRequest adds a language. CopyFrom is an installed language to start
-// from, or empty to start untranslated.
 type createRequest struct {
 	Code       string `json:"code" validate:"required,max=16,languagetag"`
 	Name       string `json:"name" validate:"required,max=64"`
@@ -40,8 +36,6 @@ type createRequest struct {
 	CopyFrom   string `json:"copy_from"`
 }
 
-// languageRequest is a PATCH: nil leaves a setting alone. The code is in the
-// path and cannot change.
 type languageRequest struct {
 	Name       *string `json:"name" validate:"omitnil,min=1,max=64"`
 	NativeName *string `json:"native_name" validate:"omitnil,min=1,max=64"`
@@ -50,8 +44,6 @@ type languageRequest struct {
 	Position   *int    `json:"position" validate:"omitnil,min=0"`
 }
 
-// translationRequest replaces one language's text for one app. `$name` and
-// `$native` in an imported file are ignored.
 type translationRequest struct {
 	Messages map[string]string `json:"messages" validate:"required"`
 }

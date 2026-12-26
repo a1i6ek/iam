@@ -10,9 +10,6 @@ const (
 	secretBefore = "the-secret-used-before-0123456789abcdef"
 )
 
-// A sealed value opens only where it was sealed for: the SMTP password moved
-// into a refresh token's sealed successor — which would be handed out as a
-// refresh token — does not open there, nor in another row of its own column.
 func TestASealedValueOpensOnlyWhereItWasSealedFor(t *testing.T) {
 	sealer, err := NewSealer(secretNow)
 	if err != nil {
@@ -47,8 +44,6 @@ func TestASealedValueOpensOnlyWhereItWasSealedFor(t *testing.T) {
 	}
 }
 
-// The installation's tag key makes a keyed hash the same under any
-// IAM_SECRET_KEY; without it, a hash follows the secret.
 func TestATagFollowsTheTagKeyNotTheSecret(t *testing.T) {
 	tagKey := []byte("the installation's own tag key, 32b")
 
@@ -74,9 +69,6 @@ func mustSealer(t *testing.T, secret string) *Sealer {
 	return s
 }
 
-// A keyring seals under its first key and opens what any of its keys sealed,
-// each still bound to its place; Reseal moves a value under the current key,
-// after which the old key is no longer needed to open it.
 func TestAKeyringOpensWhatItsOlderKeysSealed(t *testing.T) {
 	const old, current = "the-old-secret-key-for-sealing-0123456789abcdef", "the-new-secret-key-for-sealing-0123456789abcdef"
 	where := Bind("social_providers", "client_secret", "row-1")

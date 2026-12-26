@@ -8,10 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserRole is a role users hold, global or one application's, its name
-// unique in that scope. It may inherit global roles and, for an application
-// role, its application's; a global role may inherit any. A default role is
-// given to every new user. Applications decide what a role allows.
 type UserRole struct {
 	Base
 
@@ -82,8 +78,6 @@ func (g RoleGraph) Effective(held []uuid.UUID) []UserRole {
 	return roles
 }
 
-// walk returns every role reached from these ids, each once, in no particular
-// order. A cycle stored by some other route does not make it loop.
 func (g RoleGraph) walk(from []uuid.UUID) []UserRole {
 	seen := map[uuid.UUID]bool{}
 	stack := append([]uuid.UUID(nil), from...)

@@ -46,8 +46,6 @@ func (s *Store) EnsureOTPSettings(ctx context.Context) error {
 	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Create(&settings).Error), cache.OTPSettings)
 }
 
-// UpdateOTPSettings changes the settings through updateSettings: OTPSettings
-// may answer from the cache, which must never be written back.
 func (s *Store) UpdateOTPSettings(ctx context.Context, change func(*model.OTPSettings) (bool, error)) (*model.OTPSettings, error) {
 	settings, err := updateSettings(ctx, s, model.DefaultOTPSettings, change)
 	if err != nil {
@@ -59,11 +57,6 @@ func (s *Store) UpdateOTPSettings(ctx context.Context, change func(*model.OTPSet
 	return settings, nil
 }
 
-// CreateLoginCode starts a sign-in waiting for a code emailed to an
-// address. An address is sent at most one code every `resend`, however many
-// sign-ins are started for it: false when the last went too recently. Other
-// sign-ins waiting for the address stay, so starting one cannot cancel
-// somebody else's (CreatePhoneCode).
 func (s *Store) CreateLoginCode(ctx context.Context, code *model.LoginCode, resend time.Duration) (bool, error) {
 	created := false
 
@@ -99,9 +92,6 @@ func (s *Store) LoginCodeByHash(ctx context.Context, hash string) (*model.LoginC
 	return &code, nil
 }
 
-// RecordLoginCodeAttempt counts a guess before it is compared, atomically and
-// only while under `max`, so parallel guesses are each counted and at most
-// `max` are ever compared. It returns the count and false when none are left.
 func (s *Store) RecordLoginCodeAttempt(ctx context.Context, code *model.LoginCode, max int) (int, bool, error) {
 	var rows []struct {
 		Attempts int
@@ -125,8 +115,6 @@ func (s *Store) RecordLoginCodeAttempt(ctx context.Context, code *model.LoginCod
 	return code.Attempts, true, nil
 }
 
-// ConsumeLoginCode marks a code used conditionally, so of two concurrent right
-// answers only one makes a session.
 func (s *Store) ConsumeLoginCode(ctx context.Context, code *model.LoginCode, now time.Time) (bool, error) {
 	result := s.db.WithContext(ctx).
 		Model(&model.LoginCode{}).
@@ -145,9 +133,6 @@ func (s *Store) ConsumeLoginCode(ctx context.Context, code *model.LoginCode, now
 	return true, nil
 }
 
-// ResendLoginCode replaces a waiting sign-in's code, under the same rule as
-// starting one: at most one email to the address every `resend`. expires_at
-// stays, so a code asked for again and again still expires.
 func (s *Store) ResendLoginCode(ctx context.Context, code *model.LoginCode, hash string, sentAt time.Time, resend time.Duration) (bool, error) {
 	sent := false
 
@@ -184,11 +169,6 @@ func (s *Store) ResendLoginCode(ctx context.Context, code *model.LoginCode, hash
 	return true, nil
 }
 
-// ProveEmail marks the account's address proved, by a code emailed to it,
-// and spends the verification links waiting for it, which have nothing left
-// to prove. When the account had nothing proved before (it registered with
-// a password and never followed its link), whatever was left on it before
-// goes, as with a link's first proof (clearBeforeProofIn).
 func (s *Store) ProveEmail(ctx context.Context, user *model.User, at time.Time, proved model.AuditLog) error {
 	var ended endedSessions
 

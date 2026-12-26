@@ -42,7 +42,6 @@
 		onChange
 	}: Props = $props();
 
-	// The part does not link its own text: the error, or else the hint.
 	const uid = $props.id();
 	const describedBy = $derived(error ? `${uid}-error` : hint ? `${uid}-hint` : undefined);
 

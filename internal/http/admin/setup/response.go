@@ -2,12 +2,10 @@ package setup
 
 import "github.com/a1i6ek/iam/internal/model"
 
-// statusResponse says whether the panel still needs an administrator.
 type statusResponse struct {
 	Required bool `json:"required"`
 }
 
-// adminResponse is the account that was just made, as the panel sees it.
 type adminResponse struct {
 	ID       string `json:"id"`
 	Email    string `json:"email"`

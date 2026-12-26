@@ -24,8 +24,6 @@
 		mappings = [...mappings, { group: '', role_id: roles[0]?.id ?? '' }];
 	}
 
-	// Each edit replaces the list rather than changing a row inside it, so the
-	// change reaches whoever owns the list through the binding.
 	function update(index: number, change: Partial<SSORoleMapping>) {
 		mappings = mappings.map((mapping, i) => (i === index ? { ...mapping, ...change } : mapping));
 	}

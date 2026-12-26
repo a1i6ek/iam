@@ -15,7 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// ClientAssertionAlgorithms are what a client assertion may be signed with.
 var ClientAssertionAlgorithms = []string{jose.ES256, jose.PS256, jose.RS256}
 
 // ClientAssertionType is the only client_assertion_type taken (RFC 7523 §2.2).
@@ -38,8 +37,6 @@ type assertionClaims struct {
 	ID        string          `json:"jti"`
 }
 
-// assertedClient is who an assertion says it is from, read before anything
-// is verified, only to find the client whose keys verify it.
 func assertedClient(assertion string) string {
 	parts := strings.Split(assertion, ".")
 	if len(parts) != 3 {

@@ -7,11 +7,9 @@
 	type Props = {
 		rows: ScopeRow[];
 		held: RoleMapping[];
-		/** How many are inherited, for the line shown when only they exist. */
 		inherited: number;
 		admin: Admin;
 		busy: boolean;
-		/** The role being removed, drawn faded until it goes. */
 		removing: string | null;
 		onremove: (role: RoleMapping) => void;
 	};

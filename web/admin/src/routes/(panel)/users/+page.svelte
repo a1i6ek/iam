@@ -39,8 +39,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	/** A search or a filter is narrowing the list: an empty one then says
-	    nothing matches, not that nothing exists. */
 	const narrowed = $derived(Boolean(data.search || data.verified || data.role));
 
 	const queryClient = useQueryClient();
@@ -70,10 +68,6 @@
 
 	let selected = $state<string[]>([]);
 
-	/**
-	 * Ticked rows that are actually on screen; the bulk bar acts only on these, never on rows a
-	 * filter hid.
-	 */
 	const visible = $derived(new Set(rows.map((user) => user.id)));
 	const chosen = $derived(selected.filter((id) => visible.has(id)));
 	let confirmingDelete = $state(false);

@@ -70,8 +70,7 @@ jobs:
       - run: make deps-web
       - run: make audit
 
-  # A vulnerability published in a dependency (crewjam/saml among them,
-  # ADR 0009) fails the build from the day it is known.
+  # A vulnerability published in a dependency fails the build from the day it is known.
   vuln:
     name: Go vulnerabilities
     runs-on: ubuntu-latest

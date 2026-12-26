@@ -9,9 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/outbound"
 )
 
-// A logout token goes to the URI the application registered and nowhere else:
-// a redirect is answered as it is, not followed, and loopback is refused in
-// production like every other outbound call.
 func TestBackchannelClient(t *testing.T) {
 	followed := false
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

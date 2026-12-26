@@ -7,8 +7,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// An avatar is held to what a logo is: a page or an SVG named avatar.png
-// would otherwise be served from the account's own origin.
 func TestNewUserAvatarTakesOnlyPictures(t *testing.T) {
 	owner := uuid.New()
 	picture := pngOf(t, 96, 96)

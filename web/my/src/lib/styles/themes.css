@@ -4,13 +4,10 @@
    own. */
 
 :root {
-	/* Inter (fonts.css), then the system's own faces while it loads. */
 	--font-family-sans: Inter, -apple-system, system-ui, 'Helvetica Neue', Roboto, sans-serif;
 	--font-family-mono:
 		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Roboto Mono', 'Liberation Mono', monospace;
 
-	/* VKUI's type scale: 13 footnote, 14 subhead, 16 text, 17 title 3,
-	   20 title 2, 24 title 1. */
 	--font-size-xs: 13px;
 	--font-size-sm: 14px;
 	--font-size-md: 16px;
@@ -31,7 +28,6 @@
 	--line-height-xl: 24px;
 	--line-height-2xl: 28px;
 
-	/* 20px on 16px text, in proportion on any other. */
 	--line-height-body: 1.25;
 
 	/* Typography roles, VKUI's vkBase tokens exactly (vkui-tokens, vk.ts):
@@ -62,7 +58,6 @@
 	--font-caption: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-xs)
 		var(--font-family-sans);
 
-	/* Radii, VKUI's: 4 a checkbox, 8 a field or a button, 12 a card. */
 	--radius-xs: 4px;
 	--radius-sm: 6px;
 	--radius-md: 8px;
@@ -77,7 +72,6 @@
 	--radius-box: var(--radius-xl);
 	--radius-popover: var(--radius-xl);
 
-	/* Spacing on a 4px grid: 4, 8, 12, 16, 24, 32, 40. */
 	--space-1: 4px;
 	--space-2: 8px;
 	--space-3: 12px;
@@ -95,8 +89,6 @@
 	--nudge-12: 12px;
 	--nudge-14: 14px;
 
-	/* VKUI's sizes, regular density: buttons 30, 36 and 44, a field 44;
-	   compact below. */
 	--control-height: 36px;
 	--control-height-sm: 30px;
 	--control-height-lg: 44px;
@@ -107,8 +99,6 @@
 	--field-label-gap: 8px;
 	--field-bottom-gap: 8px;
 
-	/* What is typed (VKUI's Input: Text), a field's label (Subhead) and a
-	   button's words (Headline 1 and 2, Subhead; medium at every size). */
 	--font-field: var(--font-weight-regular) var(--font-size-md) / var(--line-height-md)
 		var(--font-family-sans);
 	--font-field-label: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-sm)
@@ -124,17 +114,11 @@
 	--speed: 140ms;
 	--speed-slow: 200ms;
 
-	/* VKUI's platform easing, for a list or sheet opening (with --speed-slow,
-	   its 0.2 s). */
 	--ease-platform: cubic-bezier(0.4, 0, 0.2, 1);
 
-	/* Colours and elevation: VKUI's palette (palette.css), which switches
-	   with the theme itself. */
 	--color-brand: var(--vk-accent);
 	--color-brand-text: var(--vk-on-accent);
 
-	/* The mark in the logo and the browser's icon: the brand's blue, a step
-	   lighter on a dark page. */
 	--logo-mark: var(--vk-brand);
 	--logo-mark-letter: var(--vk-logo-letter);
 	--color-surface: var(--vk-card);
@@ -176,8 +160,6 @@
 	--popover-border: var(--vk-line);
 	--popover-row-hover: var(--vk-hover);
 
-	/* The sign-in shell and the account: the card's corner, the column a
-	   sign-in step takes, the account's reading width and its bars. */
 	--app-radius: var(--radius-xl);
 	--auth-width: 22.5rem;
 	--account-width: 64rem;
@@ -185,9 +167,6 @@
 	--bar-height: 56px;
 }
 
-/* VKUI's compact density, its own media query (--density-compact): a
-   mouse on a screen 768 wide and up, or a very short one. Fields 36,
-   buttons 28, 32 and 36, labels and buttons' words a size down. */
 @media (pointer: fine) and (min-width: 768px), (max-height: 414.9px) {
 	:root {
 		--control-height: 32px;

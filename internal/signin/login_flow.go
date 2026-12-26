@@ -42,9 +42,6 @@ func (s *Service) FlowFor(ctx context.Context, handle string) (*model.LoginFlow,
 	return s.store.EffectiveLoginFlow(ctx, app)
 }
 
-// flowOf is the login flow a waiting sign-in is held to: its authorization
-// request's application's, else the application it names (a device being
-// allowed), else the default.
 func (s *Service) flowOf(ctx context.Context, pending *model.PendingSignIn) (*model.LoginFlow, error) {
 	if pending.Request != "" || pending.ApplicationID == nil {
 		return s.FlowFor(ctx, pending.Request)

@@ -6,11 +6,9 @@
 
 	type Props = {
 		count: number;
-		/** What a row is, singular: "user" reads "3 users selected". */
 		noun?: string;
 		plural?: string;
 		onReset: () => void;
-		/** The actions on the selection; a destructive one goes last. */
 		children: Snippet;
 	};
 
@@ -108,8 +106,6 @@
 		gap: var(--space-2);
 	}
 
-	/* On a narrow screen the actions take a row of their own, under the
-	   count, with no divider between rows. */
 	@media (max-width: 40rem) {
 		.divider {
 			display: none;

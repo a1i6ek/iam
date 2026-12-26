@@ -38,8 +38,6 @@
 	disabled={disabled || loading}
 	{...rest}
 >
-	<!-- The label keeps its place while the spinner sits over it, so the
-	     button neither changes width nor jumps when it is done. -->
 	<span class="control-content">
 		{#if icon}
 			<i class={icon} aria-hidden="true"></i>

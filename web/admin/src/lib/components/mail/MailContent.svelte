@@ -54,8 +54,6 @@
 		return words;
 	}
 
-	/** What is being typed, by key. Filled in before the first render rather
-	    than in an effect: a field cannot bind to a key that is not there yet. */
 	// svelte-ignore state_referenced_locally
 	let drafts = $state(wordsOf(language));
 

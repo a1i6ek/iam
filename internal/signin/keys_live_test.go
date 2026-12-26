@@ -7,7 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// testStore is a store on a throwaway database of its own.
 func testStore(t *testing.T) *store.Store {
 	t.Helper()
 

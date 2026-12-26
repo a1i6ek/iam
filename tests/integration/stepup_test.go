@@ -15,9 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An application whose login flow requires a second factor, beside the
-// fixture's shop, whose default flow only offers one.
-
 const vaultRedirect = "https://vault.example.com/callback"
 
 type requiringApp struct {
@@ -87,7 +84,6 @@ func (a requiringApp) exchange(code, verifier string) tokenResult {
 	})
 }
 
-// cookieOf is the value of one of the browser's cookies at path, "" for none.
 func (b *browser) cookieOf(name, path string) string {
 	at, _ := url.Parse(b.s.root + path)
 	for _, cookie := range b.http.Jar.Cookies(at) {
@@ -98,14 +94,11 @@ func (b *browser) cookieOf(name, path string) string {
 	return ""
 }
 
-// setCookie puts a cookie in the browser, as one copied from another would be.
 func (b *browser) setCookie(name, path, value string) {
 	at, _ := url.Parse(b.s.root + path)
 	b.http.Jar.SetCookies(at, []*http.Cookie{{Name: name, Value: value, Path: path}})
 }
 
-// ageSession moves the start of the session the browser holds back by d,
-// leaving when it last authenticated alone.
 func (f *oauthFixture) ageSession(t *testing.T, b *browser, d time.Duration) {
 	t.Helper()
 
@@ -115,8 +108,6 @@ func (f *oauthFixture) ageSession(t *testing.T, b *browser, d time.Duration) {
 	}
 }
 
-// codeBack is the code in a redirect to the application, failing the test
-// when the browser went anywhere else.
 func codeBack(t *testing.T, at *url.URL, redirect string) string {
 	t.Helper()
 
@@ -126,10 +117,6 @@ func codeBack(t *testing.T, at *url.URL, redirect string) string {
 	return at.Query().Get("code")
 }
 
-// A person signed in with a password alone, who has an authenticator, is
-// asked for it before an application that requires one: in the session they
-// have, which keeps its id and gets a new cookie. A step-up's cookie alone,
-// in a browser without that session, upgrades nothing.
 func TestLiveAnApplicationCanRequireASecondFactor(t *testing.T) {
 	t.Parallel()
 
@@ -142,13 +129,11 @@ func TestLiveAnApplicationCanRequireASecondFactor(t *testing.T) {
 	shop := f.exchange(f.signIn(owner, challenge).Query().Get("code"), verifier)
 	_, shopClaims := f.verifyJWT(shop.str("id_token"))
 
-	// Another session of the same person, made with a password too.
 	other := f.s.browser()
 	f.signIn(other, challenge)
 
 	secret, _ := addAuthenticator(t, owner)
 
-	// prompt=none shows nothing, so the client is told what was needed.
 	silent := owner.visit(vault.authorizeURL(challenge, url.Values{"prompt": {"none"}}))
 	if got := silent.Query().Get("error"); !strings.HasPrefix(silent.String(), vaultRedirect+"?") || got != "interaction_required" {
 		t.Errorf("prompt=none before a step-up went to %s, want interaction_required", silent)
@@ -218,19 +203,14 @@ func TestLiveAnApplicationCanRequireASecondFactor(t *testing.T) {
 		t.Error("the cookie from before the step-up still names the session")
 	}
 
-	// What was issued in the session before goes on working.
 	if status := f.userinfoStatus(shop.str("access_token")); status != http.StatusOK {
 		t.Errorf("the shop's access token after the step-up = %d, want 200", status)
 	}
 
-	// The session has passed a second factor now: no step-up again.
 	_, challenge = pkce(t)
 	codeBack(t, owner.visit(vault.authorizeURL(challenge, nil)), vaultRedirect)
 }
 
-// A step-up renews auth_time, never how long a session may last: the flow's
-// lifetime runs from when the session began, and prompt=login is still a
-// whole new sign-in.
 func TestLiveAStepUpNeverStretchesASession(t *testing.T) {
 	t.Parallel()
 
@@ -249,22 +229,15 @@ func TestLiveAStepUpNeverStretchesASession(t *testing.T) {
 		t.Fatalf("the step-up = %d %s", status, to)
 	}
 
-	// prompt=login asks for everything again, the step-up notwithstanding.
 	page(t, owner.visit(vault.authorizeURL(challenge, url.Values{"prompt": {"login"}})), "/login")
 
-	// Half an hour into a one-hour session, a max_age of ten minutes is met
-	// by the step-up a moment ago.
 	f.ageSession(t, owner, 30*time.Minute)
 	codeBack(t, owner.visit(vault.authorizeURL(challenge, url.Values{"max_age": {"600"}})), vaultRedirect)
 
-	// Two hours in, the session is past the flow's lifetime, however
-	// recently it passed a second factor.
 	f.ageSession(t, owner, 90*time.Minute)
 	page(t, owner.visit(vault.authorizeURL(challenge, nil)), "/login")
 }
 
-// A sign-in to an application that requires a second factor passes one, or
-// sets one up when the account has none; an emailed code is not one.
 func TestLiveARequiredSecondFactorIsAskedAtSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -272,8 +245,6 @@ func TestLiveARequiredSecondFactorIsAskedAtSignIn(t *testing.T) {
 	f.withSteps("identifier", "email_code", "password", "totp")
 	vault := f.requiringApp(t)
 
-	// An emailed code: no mfa in the claim, and not enough for the
-	// application that requires a second factor.
 	owner := f.s.browser()
 	verifier, challenge := pkce(t)
 	login := owner.visit(f.authorizeURL(challenge, nil))
@@ -301,16 +272,12 @@ func TestLiveARequiredSecondFactorIsAskedAtSignIn(t *testing.T) {
 		t.Errorf("an emailed code: amr = %v, want %v", got, want)
 	}
 
-	// That session has passed no factor of the account's own, which has
-	// none: the requiring application has one set up in the session.
 	page(t, owner.visit(vault.authorizeURL(challenge, nil)), "/second-factor")
 	var offer enrolOffer
 	if owner.account(http.MethodGet, "/login/second-factor", nil, &offer); !offer.SecondFactor.Enrol || !offer.SecondFactor.StepUp {
 		t.Errorf("the emailed-code session at the requiring application = %+v, want a factor set up in it", offer.SecondFactor)
 	}
 
-	// Signing in to it without a factor waits for one to be set up, before
-	// any session.
 	fresh := f.s.browser()
 	at := fresh.visit(vault.authorizeURL(challenge, nil))
 	var setUp struct {
@@ -324,7 +291,6 @@ func TestLiveARequiredSecondFactorIsAskedAtSignIn(t *testing.T) {
 		t.Error("the sign-in waiting for a factor made a session")
 	}
 
-	// With a factor, the sign-in waits for it, then reaches the application.
 	secret, _ := addAuthenticator(t, owner)
 	withFactor := f.s.browser()
 	verifier, challenge = pkce(t)

@@ -9,7 +9,6 @@
 
 <svelte:head><title>{pageTitle(data.flow.name, 'Login flows')}</title></svelte:head>
 
-<!-- Keyed, so moving from one flow to another starts the form afresh. -->
 {#key data.flow.id}
 	<FlowSettings
 		flow={data.flow}

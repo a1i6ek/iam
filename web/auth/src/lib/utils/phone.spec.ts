@@ -51,8 +51,6 @@ describe('countryList', () => {
 	it.each(['en', 'ru', 'ky'])(
 		'names every country in %s without the browser, as CLDR does but for the overrides',
 		(language) => {
-			// Node carries all of CLDR. Should this fail after an update, regenerate
-			// country-names.ts from Intl.DisplayNames, keeping OVERRIDES.
 			const cldr = new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
 			for (const code of getCountries()) {
 				expect(COUNTRY_NAMES[language]?.[code], code).toBe(
@@ -64,7 +62,6 @@ describe('countryList', () => {
 
 	it('names countries in Kyrgyz where the browser has no Kyrgyz', () => {
 		const DisplayNames = Intl.DisplayNames;
-		// As Chrome: asked for Kyrgyz, it answers in English.
 		const english = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function (_, options) {
 			return new DisplayNames(['en'], options);
 		});

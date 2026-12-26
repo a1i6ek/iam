@@ -46,7 +46,6 @@ export class NavigationProgress {
 		}
 		this.#ready = ready.then(
 			() => {
-				// A newer navigation may have taken over while this one settled.
 				if (!this.#running || navigation !== this.#navigation) return;
 
 				this.instant = false;
@@ -76,7 +75,6 @@ export class NavigationProgress {
 
 		await this.#ready;
 
-		// Another navigation began while this one was being put in place.
 		if (this.#running || navigation !== this.#navigation) return;
 
 		this.value = 1;

@@ -13,7 +13,6 @@ const { freshTokens, readTokens, sessionCookie, sessionSetCookie, writeTokens } 
 const url = new URL('http://my.test/api/v1/my/me');
 const name = COOKIES.session;
 
-/** SvelteKit's cookies as a request sees them: what it came with, then what it set. */
 function jar(start: Record<string, string> = {}): Cookies {
 	const values = new Map(Object.entries(start));
 	return {

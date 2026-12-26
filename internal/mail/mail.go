@@ -53,7 +53,6 @@ type Settings struct {
 	FromAddress string
 	FromName    string
 
-	// Brand heads every message; none leaves it plain text.
 	Brand Brand
 }
 
@@ -137,8 +136,6 @@ const dialTimeout = 15 * time.Second
 
 const sendTimeout = 60 * time.Second
 
-// deliver connects itself rather than using smtp.SendMail, which cannot speak
-// implicit TLS on port 465.
 func deliver(settings Settings, from, to *mail.Address, body []byte) error {
 	conn, err := dial(settings)
 	if err != nil {
@@ -205,10 +202,6 @@ func dial(settings Settings) (net.Conn, error) {
 	return dialer.Dial("tcp", settings.Address())
 }
 
-// compose writes the message with the headers a mail client expects. The
-// subject is encoded, since it may carry an application's name in any script.
-// With a brand it is the text and, beside it, the same as a page headed by the
-// brand, for the clients that show one.
 func compose(from, to *mail.Address, brand Brand, msg Message) ([]byte, error) {
 	var b bytes.Buffer
 
@@ -252,7 +245,6 @@ func compose(from, to *mail.Address, brand Brand, msg Message) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Quoted-printable keeps every line of the page within SMTP's limit.
 		encoder := quotedprintable.NewWriter(w)
 		if _, err := encoder.Write([]byte(crlf(part.content))); err != nil {
 			return nil, err

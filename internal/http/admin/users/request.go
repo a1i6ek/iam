@@ -14,18 +14,12 @@ const targetType = "user"
 
 const maxPageSize = 200
 
-// maxApplications caps how many applications a user's roles are reported for.
 const maxApplications = 500
 
-// assignRequest is the body of the endpoint that gives a user roles: the ids
-// of the roles to add, global and application roles alike.
 type assignRequest struct {
 	Roles []uuid.UUID `json:"roles"`
 }
 
-// userRequest is the body of the create and update endpoints. Named fields are
-// built-in columns; Data holds additional fields, checked against user_fields
-// in validation.go.
 type userRequest struct {
 	// Email and Phone are the account's ways in: one of them at least, unless
 	// the account signs in through a social provider.
@@ -37,8 +31,7 @@ type userRequest struct {
 
 	// Phone is typed as people write it, with its country code, and kept in
 	// E.164 form.
-	Phone string `json:"phone" validate:"max=32"`
-	// Username is optional here: an administrator may leave one out.
+	Phone           string `json:"phone" validate:"max=32"`
 	Username        string `json:"username" validate:"max=64"`
 	IsPhoneVerified *bool  `json:"is_phone_verified"`
 

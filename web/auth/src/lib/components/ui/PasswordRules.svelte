@@ -13,8 +13,6 @@
 
 	const t = useTranslator();
 
-	// The longest a password may be is shown only once it is passed: a
-	// rule met from the first keystroke is noise.
 	const rules = $derived([
 		{
 			key: 'length',
@@ -32,9 +30,6 @@
 	]);
 </script>
 
-<!-- What a new password has to be, met or not as it is typed. The field
-     points here (aria-describedby), so a screen reader reads the rules with
-     it; each says whether it is met in words, not only by its icon. -->
 <ul {id} class="rules">
 	{#each rules as rule (rule.key)}
 		<li class:met={rule.met}>

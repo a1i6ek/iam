@@ -10,10 +10,8 @@
 
 	type Props = {
 		label: string;
-		/** Minutes, as typed; empty for the inherited lifetime. */
 		minutes: string;
 		maxMinutes: number;
-		/** What no lifetime of its own uses, offered first when given. */
 		inherited?: string;
 		readOnly?: boolean;
 	};
@@ -22,7 +20,6 @@
 
 	const choices = $derived(lifetimeChoices(maxMinutes, inherited));
 
-	// Custom stays chosen while its number is typed, even one that is a preset's.
 	let custom = $state(false);
 	const choice = $derived(custom ? CUSTOM_LIFETIME : lifetimeChoice(minutes, choices));
 

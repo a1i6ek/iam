@@ -21,7 +21,6 @@ type Handler struct {
 	secure bool
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Admin         *auth.Service // the administrators' service
 	Log           *slog.Logger
@@ -32,7 +31,6 @@ func New(deps Deps) *Handler {
 	return &Handler{auth: deps.Admin, log: deps.Log, secure: deps.SecureCookies}
 }
 
-// Status describes the administrator's second factor.
 func (h *Handler) Status(c *gin.Context) {
 	status, err := h.auth.Status(c.Request.Context(), session.Admin(c))
 	if err != nil {
@@ -61,8 +59,6 @@ func (h *Handler) Begin(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"enrolment": enrolment})
 }
 
-// Confirm finishes setting up with a code from the app, and answers the
-// recovery codes — the only time they are shown.
 func (h *Handler) Confirm(c *gin.Context) {
 	var req codeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -77,7 +73,6 @@ func (h *Handler) Confirm(c *gin.Context) {
 		h.fail(c, err, "confirming an authenticator failed")
 		return
 	}
-	// Confirmed while enrolling, it finishes the sign-in it was owed by.
 	if next != "" {
 		session.Set(c, next, h.secure)
 		if value, err := h.auth.KnownBrowser(session.Admin(c)); err == nil {
@@ -90,7 +85,6 @@ func (h *Handler) Confirm(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"recovery_codes": codes})
 }
 
-// Disable turns two-factor sign-in off.
 func (h *Handler) Disable(c *gin.Context) {
 	var req codeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -124,8 +118,6 @@ func (h *Handler) RecoveryCodes(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"recovery_codes": codes})
 }
 
-// BeginPasskey starts adding a passkey, with a code from the authenticator,
-// and answers what navigator.credentials.create needs.
 func (h *Handler) BeginPasskey(c *gin.Context) {
 	var req codeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -142,7 +134,6 @@ func (h *Handler) BeginPasskey(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"passkey": options})
 }
 
-// FinishPasskey keeps the passkey the browser made.
 func (h *Handler) FinishPasskey(c *gin.Context) {
 	var req passkeyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -163,8 +154,6 @@ func (h *Handler) FinishPasskey(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
-// RemovePasskey removes one of the administrator's passkeys, with a code from
-// the authenticator.
 func (h *Handler) RemovePasskey(c *gin.Context) {
 	var req codeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

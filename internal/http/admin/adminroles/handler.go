@@ -22,7 +22,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -33,14 +32,10 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log}
 }
 
-// Permissions returns the catalog roles pick from, in the order the panel
-// lists it.
 func (h *Handler) Permissions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"permissions": model.AdminPermissions})
 }
 
-// List returns every admin role matching the search, sorted by name, with how
-// many administrators hold each.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -59,7 +54,6 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, newListResponse(roles, counts))
 }
 
-// Create adds an admin role.
 func (h *Handler) Create(c *gin.Context) {
 	var req roleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -83,8 +77,6 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"role": h.withCount(c, role)})
 }
 
-// Update replaces an admin role's name, description and permissions. Every
-// administrator holding it has the new permissions on their next request.
 func (h *Handler) Update(c *gin.Context) {
 	role, ok := h.findEditable(c)
 	if !ok {
@@ -112,8 +104,6 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"role": h.withCount(c, role)})
 }
 
-// Delete removes an admin role. The administrators who held it keep their
-// other roles.
 func (h *Handler) Delete(c *gin.Context) {
 	role, ok := h.findEditable(c)
 	if !ok {

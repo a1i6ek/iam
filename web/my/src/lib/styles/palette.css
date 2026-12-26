@@ -1,11 +1,3 @@
-/* The sign-in pages' and the account's palette, after VKUI's (vkui.io,
-   its vkBase and vkBaseDark themes): a grey page, white cards, filled
-   fields and one blue. VKUI's own blue and greys are taken a step deeper
-   where text sits on them, so every pair of text and ground passes 4.5:1.
-   themes.css names what each part draws with from these. Light first,
-   then dark (VKUI's: white main buttons with black words), picked by the
-   reader (data-theme) or else the system. */
-
 :root {
 	--vk-brand: #2475d6;
 	--vk-accent: #2475d6;
@@ -17,7 +9,6 @@
 	--vk-accent-text: #1d6bcc;
 	--vk-on-accent: #fff;
 
-	/* The logo mark's letter: white on its blue in either theme, so never redefined. */
 	--vk-logo-letter: #fff;
 	--vk-page: #ebedf0;
 	--vk-card: #fff;
@@ -69,9 +60,6 @@
 	--vk-focus: #2475d6;
 	--vk-overlay: #2c2d2e80;
 
-	/* A picture not yet set: a white figure on a soft grey, as the large
-	   sites draw theirs; the veil a picture darkens under when pointed at,
-	   deeper while it uploads. */
 	--vk-avatar-fill: #c4cad3;
 	--vk-avatar-figure: #fff;
 	--vk-avatar-veil: #0000002e;
@@ -85,7 +73,6 @@
 	--vk-border-width-focus: 2px;
 	--vk-thumb: #fff;
 
-	/* VKUI's SegmentedControl: its track, and the chosen segment on it. */
 	--vk-segment-track: #f2f3f5;
 	--vk-segment-chosen: #fff;
 	--vk-text-subhead: #6d7885;

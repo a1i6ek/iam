@@ -6,13 +6,9 @@
 		title: string;
 		description?: string;
 		icon?: IconName;
-		/** At the header's right end: a count, a status, an action. */
 		meta?: Snippet;
-		/** A bar under the content for its actions, Save last. */
 		footer?: Snippet;
-		/** The content runs edge to edge: a list or a table. */
 		flush?: boolean;
-		/** Its id, for a link (the search's) to go to it. */
 		id?: string;
 		children: Snippet;
 	};
@@ -22,8 +18,6 @@
 	const uid = $props.id();
 </script>
 
-<!-- A flat surface with a hairline edge: a header saying what it is, the
-     content, and the actions in a quieter bar under it. -->
 <section class="panel" {id} aria-labelledby="panel-{uid}">
 	<header>
 		{#if icon}<i class={icon} aria-hidden="true"></i>{/if}
@@ -44,8 +38,6 @@
 </section>
 
 <style>
-	/* A section the search went to stops under the fixed header, and is
-	   outlined for a moment so the eye finds it. */
 	.panel {
 		scroll-margin-top: calc(var(--bar-height) + var(--space-4));
 		display: flex;
@@ -74,7 +66,6 @@
 		min-width: 0;
 	}
 
-	/* A long title, in any language, wraps: never cut short. */
 	h2 {
 		font: var(--font-heading-md);
 		margin: 0;
@@ -103,8 +94,6 @@
 		padding: var(--space-4);
 	}
 
-	/* A list or a table meets the edges, set off from the header by a
-	   hairline. */
 	.body.flush {
 		gap: 0;
 		margin-top: var(--space-4);

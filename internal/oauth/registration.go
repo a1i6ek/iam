@@ -51,14 +51,13 @@ type ClientMetadata struct {
 	IDTokenSignedResponseAlg string `json:"id_token_signed_response_alg,omitempty"`
 
 	// DPoPBoundAccessTokens asks for tokens bound to a key (RFC 9449 §5.2),
-	// which this server no longer issues (ADR 0014): asked for, it is
-	// refused, never quietly given bearer tokens instead.
+	// which this server no longer issues: asked for, it is refused, never
+	// quietly given bearer tokens instead.
 	DPoPBoundAccessTokens bool `json:"dpop_bound_access_tokens,omitempty"`
 
 	RequirePushedAuthorizationRequests bool `json:"require_pushed_authorization_requests,omitempty"`
 }
 
-// ClientJWKS is a JWK Set, as the jwks metadata carries it.
 type ClientJWKS struct {
 	Keys []jose.JWK `json:"keys"`
 }
@@ -73,8 +72,6 @@ type RegisteredClient struct {
 	ClientMetadata
 }
 
-// RegisterClient makes an application from a client's metadata. The token
-// is the initial access token; who registered is in the activity log.
 func (s *Service) RegisterClient(ctx context.Context, token string, m ClientMetadata) (*RegisteredClient, error) {
 	caller, err := s.AdminCaller(ctx, token)
 	if errors.Is(err, ErrTokenRefused) {
@@ -126,8 +123,6 @@ func (s *Service) RegisterClient(ctx context.Context, token string, m ClientMeta
 	}, nil
 }
 
-// applicationFrom turns registered metadata into an application, refusing
-// what the panel would refuse.
 func applicationFrom(m ClientMetadata) (*model.Application, error) {
 	grants := m.GrantTypes
 	if len(grants) == 0 {
@@ -200,10 +195,6 @@ func applicationFrom(m ClientMetadata) (*model.Application, error) {
 	return app, nil
 }
 
-// profileOf is the profile a client's metadata describes (ADR 0005). The
-// metadata has no word for it, so it is read from what the client says it
-// does; a combination no profile allows is refused, never quietly changed
-// into one that is.
 func profileOf(m ClientMetadata, grants []string) (model.Profile, error) {
 	refused := func(why string) (model.Profile, error) {
 		return "", authreq.OAuthError(ErrInvalidClientMetadata, why)

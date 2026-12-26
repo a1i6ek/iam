@@ -13,8 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// sealer is the one these tests seal tokens with. The key is only ever used
-// here.
 func sealer(t *testing.T) *jose.Sealer {
 	t.Helper()
 
@@ -28,9 +26,6 @@ func sealer(t *testing.T) *jose.Sealer {
 func text(s string) *string { return &s }
 func flag(b bool) *bool     { return &b }
 
-// A save keeps what it leaves out, seals what is typed to its own column,
-// says which settings moved, and refuses a channel switched on without what
-// it needs.
 func TestSettingsRequestApplyTo(t *testing.T) {
 	base := model.PhoneSettings{Base: model.Base{ID: uuid.New()}, WhatsAppLanguage: "en"}
 	telegramToken, err := sealer(t).SealFor(base.TelegramTokenWhere(), []byte("stored telegram token"))
@@ -48,7 +43,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 		changed  []string
 		invalid  bool
 		channels []model.PhoneChannel
-		// telegram is the Telegram token the saved settings open to.
 		telegram string
 	}{
 		{
@@ -157,8 +151,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 	}
 }
 
-// A test send counts a token typed into the form, and refuses a channel
-// that could not send.
 func TestComplete(t *testing.T) {
 	whatsApp := model.PhoneSettings{WhatsAppPhoneNumberID: "1065", WhatsAppTemplate: "sign_in_code"}
 

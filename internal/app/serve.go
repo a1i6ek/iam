@@ -12,9 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// Connection timeouts, so a slow client cannot hold a goroutine forever. Bodies
-// are small, so header and read limits are short; writes are long because a
-// response may wait on an identity provider's endpoints or a mail server.
 const (
 	readHeaderTimeout = 10 * time.Second
 	readTimeout       = 30 * time.Second
@@ -35,7 +32,6 @@ func newServer(addr string, handler http.Handler) *http.Server {
 
 const shutdownGrace = 15 * time.Second
 
-// newMetricsServer serves /metrics alone, or is nil with no address.
 func newMetricsServer(addr string) *http.Server {
 	if addr == "" {
 		return nil

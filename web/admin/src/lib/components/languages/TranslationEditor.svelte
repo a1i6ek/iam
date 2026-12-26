@@ -309,8 +309,6 @@
 		gap: var(--space-1);
 	}
 
-	/* The design system's text area, starting one line tall: most texts are
-	   a few words. */
 	.target textarea {
 		min-height: var(--field-height);
 	}

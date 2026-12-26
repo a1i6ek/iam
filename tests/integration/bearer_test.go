@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// formPost posts a form to a provider endpoint as a client: HTTP Basic when
-// a secret is given, the client id in the form otherwise.
 func formPost(t *testing.T, f *oauthFixture, path, clientID, secret string, form url.Values) tokenResult {
 	t.Helper()
 
@@ -35,8 +33,6 @@ func formPost(t *testing.T, f *oauthFixture, path, clientID, secret string, form
 	return result
 }
 
-// Every access token is a bearer token (ADR 0014): a DPoP header a client
-// still sends changes nothing, and nothing in the token names a key.
 func TestLiveEveryAccessTokenIsABearerToken(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +66,6 @@ func TestLiveEveryAccessTokenIsABearerToken(t *testing.T) {
 	}
 }
 
-// A token bound to a key, issued before DPoP was removed, is refused until it
-// expires: its key can no longer be checked, and taking it as a bearer token
-// would hand it to whoever copied it.
 func TestLiveATokenBoundToAKeyIsRefused(t *testing.T) {
 	t.Parallel()
 
@@ -99,8 +92,6 @@ func TestLiveATokenBoundToAKeyIsRefused(t *testing.T) {
 	}
 }
 
-// A client registering itself (RFC 7591) that asks for tokens bound to a key
-// is refused, never quietly given bearer tokens instead.
 func TestLiveRegistrationRefusesBoundTokens(t *testing.T) {
 	t.Parallel()
 

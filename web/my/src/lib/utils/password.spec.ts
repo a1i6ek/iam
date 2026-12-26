@@ -5,8 +5,6 @@ describe('longEnough', () => {
 	it.each([
 		['eleven ASCII characters', 'abcdefghijk', false],
 		['twelve ASCII characters', 'abcdefghijkl', true],
-		// The server counts runes: six emoji are six characters, though
-		// String.length says twelve.
 		['six emoji', '🔑'.repeat(6), false],
 		['twelve emoji', '🔑'.repeat(12), true],
 		['twelve accented letters', 'é'.repeat(12), true]

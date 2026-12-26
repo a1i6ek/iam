@@ -12,8 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// originPost sends a form to a provider endpoint as a browser on origin would,
-// with the client's secret in a Basic header when it has one.
 func originPost(t *testing.T, f *oauthFixture, origin, clientID, secret string, form url.Values) tokenResult {
 	t.Helper()
 
@@ -37,7 +35,6 @@ func originPost(t *testing.T, f *oauthFixture, origin, clientID, secret string, 
 	return result
 }
 
-// setOrigins lists an application's allowed origins, as the panel saves them.
 func (f *oauthFixture) setOrigins(appID string, origins []string) {
 	var current struct {
 		Application map[string]any `json:"application"`
@@ -47,11 +44,6 @@ func (f *oauthFixture) setOrigins(appID string, origins []string) {
 	f.super.must(http.StatusOK, http.MethodPatch, "/applications/"+appID, current.Application, nil)
 }
 
-// A server that chose a secret (ADR 0012; a key is the default, ADR 0013)
-// connects with its client ID and secret, as a bot does with its token: the
-// secret buys a short bearer token for one API, which calls it.
-// The same secret sent from a browser is refused: a secret in a page is
-// everybody's (ADR 0012).
 func TestLiveAServerConnectsWithItsIDAndSecret(t *testing.T) {
 	t.Parallel()
 
@@ -118,9 +110,6 @@ func TestLiveAServerConnectsWithItsIDAndSecret(t *testing.T) {
 	}
 }
 
-// A browser app is taken only from its own sites: by default its redirect
-// URIs' origins, or the ones it lists. Servers send no Origin and are not
-// asked about (ADR 0012).
 func TestLiveABrowserAppTakesRequestsOnlyFromItsOrigins(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +162,6 @@ func cloneForm(form url.Values) url.Values {
 	return out
 }
 
-// A server is given only what it was granted: a scope it asks for and was not
-// granted is left out of its token, never added (RFC 6749 §3.3).
 func TestLiveAServerGetsNoScopeItWasNotGranted(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +198,6 @@ func TestLiveAServerGetsNoScopeItWasNotGranted(t *testing.T) {
 	}
 }
 
-// A refresh is issued under the grant as it stands: a scope taken from the
-// application after sign-in does not come back with the refresh token.
 func TestLiveARefreshGetsOnlyWhatIsStillGranted(t *testing.T) {
 	t.Parallel()
 
@@ -226,7 +211,6 @@ func TestLiveARefreshGetsOnlyWhatIsStillGranted(t *testing.T) {
 		t.Fatalf("the first token's scope = %v, want orders:read with it", claims["scope"])
 	}
 
-	// orders:read is taken from the application; it keeps orders:write.
 	f.authorizeAPI(f.appID, "orders:write")
 
 	refreshed := f.token("/oauth2/token", f.clientID, f.clientSecret, url.Values{
@@ -239,7 +223,6 @@ func TestLiveARefreshGetsOnlyWhatIsStillGranted(t *testing.T) {
 		t.Errorf("the refreshed token's scope = %v, want orders:read gone", claims["scope"])
 	}
 
-	// Taken from the application altogether, the API refuses the refresh.
 	if status := f.super.do(http.MethodDelete, "/applications/"+f.appID+"/apis/"+f.apiID, nil, nil); status != http.StatusOK {
 		t.Fatalf("revoking the API = %d", status)
 	}

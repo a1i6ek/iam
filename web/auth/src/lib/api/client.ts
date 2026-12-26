@@ -12,8 +12,6 @@ export class ApiError extends Error {
 	}
 }
 
-/** Whether the API said the user is blocked, which it says only to somebody who has proved whose
- *  account it is. */
 export function isBlocked(err: unknown): boolean {
 	return err instanceof ApiError && err.code === 'account_blocked';
 }
@@ -65,11 +63,6 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 	return payload as T;
 }
 
-/** The API's answer to a failed call — problem details (RFC 9457), whose detail is the
- *  English sentence and code and params what to say it with — read only as far as it has the
- *  shape the API sends: a
- *  body from anything else in the way (a proxy's error page, a cut-off answer) gives the
- *  generic sentence rather than a broken one. */
 function failureOf(status: number, payload: unknown): ApiError {
 	const body = isRecord(payload) ? payload : {};
 	const params = isRecord(body.params) ? body.params : {};

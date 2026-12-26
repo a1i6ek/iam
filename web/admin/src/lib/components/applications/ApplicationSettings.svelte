@@ -35,7 +35,6 @@
 	const form = new ApplicationForm();
 
 	let saving = $state(false);
-	/** Developers' settings, folded away until wanted. */
 	let advanced = $state(false);
 	const machine = $derived(application.profile === 'machine');
 	const native = $derived(application.profile === 'native' || application.profile === 'desktop');
@@ -43,7 +42,6 @@
 	let confirmingDelete = $state(false);
 	let deleting = $state(false);
 
-	// Filled once per application: a refetch in the background leaves what is being typed alone.
 	const id = $derived(application.id);
 	$effect(() => {
 		void id;
@@ -82,10 +80,7 @@
 </script>
 
 <form method="POST" action="/actions/applications?/update" use:enhance={save}>
-	<!-- The fieldset is made again per application: Chrome does not lay a fieldset's container-query
-	     sections out again when siblings between them are removed. -->
 	{#key application.id}
-		<!-- What most people change, then what developers do, folded away: one page, one save. -->
 		<fieldset disabled={!editable}>
 			<GeneralSection {form} />
 			{#if !machine}

@@ -19,15 +19,11 @@ const (
 	livePassword = "root-password-1"
 )
 
-// clock is a time the test moves by hand.
 type clock struct{ at time.Time }
 
 func (c *clock) now() time.Time          { return c.at }
 func (c *clock) advance(d time.Duration) { c.at = c.at.Add(d) }
 
-// liveService is a Service on a throwaway database holding one active
-// administrator, on a clock the test moves. requireMFA is the panel's
-// setting.
 func liveService(t *testing.T, requireMFA bool) (*Service, *clock) {
 	t.Helper()
 	ctx := context.Background()
@@ -52,8 +48,6 @@ func liveService(t *testing.T, requireMFA bool) (*Service, *clock) {
 		t.Fatal(err)
 	}
 
-	// Whole seconds: Postgres keeps microseconds, and an expiry read back
-	// must be the one written.
 	c := &clock{at: time.Date(2030, 1, 1, 9, 0, 0, 0, time.UTC)}
 
 	s := New(st, sealer, slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
@@ -62,9 +56,6 @@ func liveService(t *testing.T, requireMFA bool) (*Service, *clock) {
 	return s, c
 }
 
-// A session ends at its lifetime and not a moment later, and which lifetime
-// it gets depends on what the administrator still owes: the whole of one
-// when signed in, a short one to enrol a second factor the panel requires.
 func TestLiveSessionsEndAtTheirLifetime(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -81,8 +72,6 @@ func TestLiveSessionsEndAtTheirLifetime(t *testing.T) {
 			ctx := context.Background()
 			s, c := liveService(t, tt.requireMFA)
 
-			// Nothing touches the session as the clock moves, so the longest
-			// idle timeout keeps it from ending sooner than its lifetime.
 			security, err := s.store.AdminSettings(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -110,8 +99,6 @@ func TestLiveSessionsEndAtTheirLifetime(t *testing.T) {
 	}
 }
 
-// Past the free wrong passwords an administrator waits, during which even the
-// right one is refused with the same answer, and after which it works again.
 func TestLiveAWaitEndsOnItsOwn(t *testing.T) {
 	ctx := context.Background()
 	s, c := liveService(t, false)

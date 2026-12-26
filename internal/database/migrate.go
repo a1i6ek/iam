@@ -20,7 +20,6 @@ import (
 	"github.com/a1i6ek/iam/internal/database/migrations"
 )
 
-// Migrate applies every migration that has not run.
 func Migrate(db *gorm.DB, log *slog.Logger) error {
 	ctx := context.Background()
 	if err := refuseSquashedHistory(db); err != nil {
@@ -51,22 +50,12 @@ func Migrate(db *gorm.DB, log *slog.Logger) error {
 	return nil
 }
 
-// VersionTable is where goose records which migrations have run.
 const VersionTable = "schema_migrations"
 
-// ErrSquashedHistory is a database migrated by a history this server no
-// longer has: the migrations before v0.0.1 kept their versions in
-// goose_db_version, and the changes after it were folded into the setup
-// before they shipped (ADRs 0022, 0023, 0025, 0029), so goose would either run nothing
-// on a schema it does not know or run the setup over tables that exist.
 var ErrSquashedHistory = errors.New("this database was made by migrations that have since been squashed " +
 	"into one setup, and cannot be stepped forward: back it up and start the server on a new, empty " +
 	"database (a development one: make db-reset)")
 
-// refuseSquashedHistory answers ErrSquashedHistory for a database from
-// before v0.0.1, one that has applied a version no migration here has, or
-// whose version 1 is from before the latest fold.
-// A new database has neither versions table, and goose's own row is 0.
 func refuseSquashedHistory(db *gorm.DB) error {
 	var before, exists bool
 	err := db.Raw(`SELECT to_regclass('goose_db_version') IS NOT NULL, to_regclass(?) IS NOT NULL`, VersionTable).
@@ -95,8 +84,8 @@ func refuseSquashedHistory(db *gorm.DB) error {
 	}
 
 	// A version 1 from before a fold is version 1 still, but lacks what the
-	// setup makes today: the providers' app client ids (ADR 0029), which no
-	// earlier setup has, tell them apart.
+	// setup makes today: the providers' app client ids, which no earlier setup
+	// has, tell them apart.
 	if slices.Contains(applied, 1) {
 		var folded bool
 		err = db.Raw(`SELECT EXISTS (SELECT 1 FROM information_schema.columns
@@ -112,7 +101,6 @@ func refuseSquashedHistory(db *gorm.DB) error {
 	return nil
 }
 
-// MigrateDown rolls back the newest migration.
 func MigrateDown(db *gorm.DB, log *slog.Logger) error {
 	ctx := context.Background()
 	provider, err := newProvider(db)
@@ -132,11 +120,6 @@ func MigrateDown(db *gorm.DB, log *slog.Logger) error {
 	return nil
 }
 
-// MigrateReset takes every migration down and up again: what is left is what
-// a new installation starts with, and every row that was there is gone. It
-// is for a development database (make db-reset). A database from before a
-// squash has downs this server does not have, so its tables are dropped
-// instead.
 func MigrateReset(db *gorm.DB, log *slog.Logger) error {
 	if err := refuseSquashedHistory(db); errors.Is(err, ErrSquashedHistory) {
 		if err := dropEveryTable(db); err != nil {
@@ -164,8 +147,6 @@ func MigrateReset(db *gorm.DB, log *slog.Logger) error {
 	return nil
 }
 
-// dropEveryTable drops every table in the database's schema, goose's own
-// included, for a reset that cannot go down migration by migration.
 func dropEveryTable(db *gorm.DB) error {
 	var tables []string
 	if err := db.Raw(`SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = current_schema()`).
@@ -178,14 +159,12 @@ func dropEveryTable(db *gorm.DB) error {
 	return db.Exec("DROP TABLE " + strings.Join(tables, ", ") + " CASCADE").Error
 }
 
-// MigrationState is one migration and whether it has run.
 type MigrationState struct {
 	Version   int64
 	Applied   bool
 	AppliedAt time.Time
 }
 
-// MigrateStatus says which migrations have run, oldest first.
 func MigrateStatus(db *gorm.DB) ([]MigrationState, error) {
 	provider, err := newProvider(db)
 	if err != nil {
@@ -208,12 +187,6 @@ func MigrateStatus(db *gorm.DB) ([]MigrationState, error) {
 	return states, nil
 }
 
-// newProvider is goose over the migrations compiled in, and nothing in its
-// global registry or on disk.
-//
-// Its lock makes instances started together, as replicas are, migrate one
-// at a time: the rest wait, then find nothing left to do. The lock is a
-// session's, held on a connection of its own while goose works.
 func newProvider(db *gorm.DB) (*goose.Provider, error) {
 	sqlDB, err := db.DB()
 	if err != nil {
@@ -252,7 +225,6 @@ func migrationLockID() int64 {
 	return int64(sum.Sum64() >> 1)
 }
 
-// String prints a state as `migrate status` lists it.
 func (s MigrationState) String() string {
 	if !s.Applied {
 		return fmt.Sprintf("%05d  pending", s.Version)

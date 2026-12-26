@@ -11,16 +11,12 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An installation from before the split has the account API the server
-// made; the changelog renames it to the My API, scopes and all, so the
-// server finds it at its next start rather than making a second one.
 func TestLiveTheAccountAPIBecomesTheMyAPI(t *testing.T) {
 	t.Parallel()
 
 	db, _ := databasetest.Open(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
-	// Back to the setup alone, as an installation from before the split is.
 	for {
 		var version int64
 		if err := db.Raw(`SELECT COALESCE(MAX(version_id), 0) FROM ` + database.VersionTable + ` WHERE is_applied`).Scan(&version).Error; err != nil {
@@ -63,7 +59,6 @@ func TestLiveTheAccountAPIBecomesTheMyAPI(t *testing.T) {
 		t.Errorf("scopes = %v, want my.read and my.write, under their old ids", names)
 	}
 
-	// Back to the setup alone, as an installation from before the split is.
 	for {
 		var version int64
 		if err := db.Raw(`SELECT COALESCE(MAX(version_id), 0) FROM ` + database.VersionTable + ` WHERE is_applied`).Scan(&version).Error; err != nil {

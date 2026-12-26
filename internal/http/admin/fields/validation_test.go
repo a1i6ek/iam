@@ -10,7 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// status is the status a fault carries, or 0 when the error is not one.
 func status(err error) int {
 	if fault, ok := errors.AsType[respond.Fault](err); ok {
 		return fault.Status
@@ -19,8 +18,6 @@ func status(err error) int {
 	return 0
 }
 
-// TestNewField covers what a create request has to say before a field is made
-// of it: the name is a column name, and the type is one we know.
 func TestNewField(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -87,8 +84,6 @@ func TestNewField(t *testing.T) {
 	}
 }
 
-// A field with no label of its own is called by its name, rather than being
-// left blank in the panel.
 func TestApplyToFallsBackToTheName(t *testing.T) {
 	field := &model.UserField{Name: "phone", Type: model.FieldText}
 
@@ -102,9 +97,6 @@ func TestApplyToFallsBackToTheName(t *testing.T) {
 	}
 }
 
-// An update carries the rules and nothing else: a field's name and type
-// belong to the records already stored under them, so they are not on the
-// request at all and cannot be moved by one.
 func TestApplyToLeavesNameAndType(t *testing.T) {
 	field := &model.UserField{Name: "phone", Type: model.FieldText, Label: "Phone"}
 
@@ -121,8 +113,6 @@ func TestApplyToLeavesNameAndType(t *testing.T) {
 	}
 }
 
-// Every type the model knows is a type the create endpoint accepts: the rule
-// is registered from model.FieldType, so the two cannot drift apart.
 func TestNewFieldAcceptsEveryKnownType(t *testing.T) {
 	for _, known := range model.FieldTypes {
 		t.Run(string(known), func(t *testing.T) {

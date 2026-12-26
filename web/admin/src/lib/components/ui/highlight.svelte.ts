@@ -16,7 +16,6 @@ function load(): Promise<HighlighterCore> {
 	return loading;
 }
 
-/** The grammars a code block may use, each loaded the first time it is shown. */
 const grammars = {
 	json: () => import('shiki/langs/json.mjs'),
 	shellscript: () => import('shiki/langs/shellscript.mjs')

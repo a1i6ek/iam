@@ -17,9 +17,7 @@
 	type Props = {
 		user: UserRecord;
 		editable: boolean;
-		/** Called once marked or restored, so the dialog shows where it stands. */
 		onchanged: (deletion: UserDeletion) => void;
-		/** Called once deleted for good: the dialog has nothing left to show. */
 		ondeleted: () => void;
 	};
 

@@ -17,8 +17,6 @@
 			: { y: 16, duration: 220 };
 </script>
 
-<!-- The look is components.css's .toast, the same as the panel's; what is
-     here is the stack and its motion. -->
 <section class="toaster" aria-live="polite" aria-label={t('toast.region')}>
 	{#each toasts as toast (toast.id)}
 		<div

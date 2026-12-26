@@ -4,13 +4,9 @@
 
 	type Props = {
 		icon: IconName;
-		/** What the row is: a name, an address, a date. */
 		label: string;
-		/** A sentence under the value, in the quiet grey. */
 		hint?: string;
-		/** The row's own action, at its end: a button or a link. */
 		after?: Snippet;
-		/** Under the row, the width of it: a form the row opened. */
 		below?: Snippet;
 		children: Snippet;
 	};
@@ -18,8 +14,6 @@
 	let { icon, label, hint, after, below, children }: Props = $props();
 </script>
 
-<!-- VKUI's SimpleCell, as an account page uses one: an icon in the accent,
-     what the row is above its value, and the row's action at its end. -->
 <div class="cell">
 	<div class="row">
 		<i class={['icon', icon]} aria-hidden="true"></i>
