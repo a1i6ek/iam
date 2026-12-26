@@ -135,7 +135,8 @@
     "placeholder": "Search settings",
     "empty": "Nothing found",
     "open": "Search",
-    "close": "Close search"
+    "close": "Close search",
+    "clear": "Clear the search"
   },
   "deletion": {
     "title": "Delete account",

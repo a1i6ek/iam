@@ -120,6 +120,11 @@
 		border-radius: var(--radius-round);
 	}
 
+	/* Room for a name and an address beside the larger avatar. */
+	.account :global(.list) {
+		width: 19rem;
+	}
+
 	.arrow {
 		display: flex;
 		color: var(--vk-icon-secondary);

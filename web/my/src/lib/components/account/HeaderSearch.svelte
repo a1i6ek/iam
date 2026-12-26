@@ -70,6 +70,12 @@
 		input?.focus();
 	}
 
+	/** Empties the field and leaves the caret in it, for the next search. */
+	function clear() {
+		query = '';
+		input?.focus();
+	}
+
 	function collapse() {
 		expanded = false;
 		query = '';
@@ -120,7 +126,13 @@
 			onblur={() => (focused = false)}
 			onkeydown={keydown}
 		/>
-		<kbd aria-hidden="true">/</kbd>
+		{#if query}
+			<button type="button" class="clear" aria-label={t('search.clear')} onclick={clear}>
+				<i class="ri-close-circle-fill" aria-hidden="true"></i>
+			</button>
+		{:else}
+			<kbd aria-hidden="true">/</kbd>
+		{/if}
 		<button type="button" class="close" aria-label={t('search.close')} onclick={collapse}>
 			<i class="ri-close-line" aria-hidden="true"></i>
 		</button>
@@ -232,10 +244,13 @@
 		border-color: var(--vk-field-line);
 	}
 
+	/* Typed in: the field lifts to the card's surface, its edge the accent. */
 	input:focus {
 		border-color: var(--vk-stroke-accent);
+		background: var(--color-surface);
 	}
 
+	/* The shortcut, as a key cap: on the card's surface, a firmer edge below. */
 	kbd {
 		position: absolute;
 		right: calc(var(--space-2) + var(--control-height) + var(--space-2));
@@ -243,10 +258,39 @@
 		min-width: 20px;
 		padding: 0 var(--space-1);
 		border: var(--vk-border-width) solid var(--vk-field-line);
+		border-bottom-width: var(--nudge-2);
 		border-radius: var(--radius-xs);
+		background: var(--color-surface);
 		color: var(--color-text-hint);
 		font: var(--font-caption);
+		font-family: var(--font-family-mono);
 		text-align: center;
+		pointer-events: none;
+	}
+
+	/* What was typed, taken away in one tap; on a phone before the close. */
+	.clear {
+		position: absolute;
+		right: calc(var(--space-2) + var(--control-height) + var(--space-1));
+		display: grid;
+		place-items: center;
+		width: var(--field-icon);
+		height: var(--field-icon);
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-round);
+		background: transparent;
+		color: var(--vk-icon-secondary);
+		font-size: var(--field-icon-sm);
+		cursor: pointer;
+	}
+
+	.clear:hover {
+		color: var(--color-text);
+	}
+
+	.clear:focus-visible {
+		outline: var(--nudge-2) solid var(--color-focus);
 	}
 
 	.close {
@@ -355,6 +399,10 @@
 		kbd {
 			right: var(--space-2);
 			display: block;
+		}
+
+		.clear {
+			right: var(--space-2);
 		}
 
 		input:focus ~ kbd {
