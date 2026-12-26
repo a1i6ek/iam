@@ -326,7 +326,7 @@ func (s *Service) openSession(
 		return nil, err
 	}
 
-	s.authreq.Record(ctx, user, user.Identifier(), action, client, nil)
+	s.authreq.Record(ctx, user, user.Identifier(), action, client, model.SignInRecord(methods))
 
 	known, err := model.NewKnownBrowser(s.sealer, knownBrowserPurpose, model.NormalizeEmail(user.Identifier()), now)
 	if err != nil {

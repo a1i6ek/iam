@@ -86,6 +86,7 @@ func (h *Handler) Overview(c *gin.Context) {
 		Previous:  numbers.Previous,
 		Daily:     numbers.Daily,
 		TopActors: numbers.TopActors,
+		Methods:   numbers.Methods,
 		Activity:  activity,
 	})
 }

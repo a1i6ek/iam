@@ -95,6 +95,6 @@
 
 <style>
 	.select {
-		min-width: 12rem;
+		min-width: 15rem;
 	}
 </style>

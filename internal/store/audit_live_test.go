@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"maps"
 	"strconv"
 	"strings"
 	"testing"
@@ -159,6 +160,107 @@ func TestLiveTheOverviewCountsTwoPeriods(t *testing.T) {
 	}
 	if len(numbers.Daily) != 7 {
 		t.Errorf("days = %d, want 7", len(numbers.Daily))
+	}
+}
+
+func TestLiveTheOverviewSaysHowPeopleSignInAndWhoIsIn(t *testing.T) {
+	t.Parallel()
+	db, _ := databasetest.Open(t)
+	st := New(db)
+	ctx := context.Background()
+	now := time.Now()
+	today := now.Add(-time.Minute)
+
+	signIn := func(methods ...string) model.AuditLog {
+		return model.AuditLog{
+			Action: "user.login", TargetType: "user", CreatedAt: today, Metadata: model.SignInRecord(methods),
+		}
+	}
+	for _, entry := range []model.AuditLog{
+		signIn(model.AMRPassword),
+		signIn(model.AMRPassword),
+		signIn(model.WithSecondFactor([]string{model.AMRPassword}, model.AMROneTimeCode)...),
+		signIn(model.AMROneTimeCode),
+		signIn(model.SocialMethod("vk")),
+		// Recorded before sign-ins kept their way in.
+		{Action: "user.login", TargetType: "user", CreatedAt: today},
+		{Action: "user.login_failed", TargetType: "user", CreatedAt: today},
+		// An administrator's sign-in is a sign-in, but not a person's way in.
+		{Action: "admin.login", CreatedAt: today},
+	} {
+		if err := st.WriteAudit(ctx, &entry); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	people := make([]model.User, 3)
+	for i := range people {
+		people[i] = model.User{Email: "in" + strconv.Itoa(i) + "@example.com", Username: "in" + strconv.Itoa(i), IsActive: true}
+		if err := db.Create(&people[i]).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, session := range []struct {
+		user    int
+		expires time.Time
+		revoked bool
+	}{
+		{0, now.Add(time.Hour), false},
+		{0, now.Add(time.Hour), false},
+		{1, now.Add(time.Hour), false},
+		{1, now.Add(-time.Hour), false},
+		{2, now.Add(time.Hour), true},
+	} {
+		record := model.UserSession{
+			TokenHash: strconv.Itoa(i) + strings.Repeat("0", 63), UserID: people[session.user].ID,
+			AuthenticatedAt: now, ExpiresAt: session.expires,
+		}
+		if session.revoked {
+			revokedAt := now
+			record.RevokedAt = &revokedAt
+		}
+		if err := db.Create(&record).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := st.SetUserBlocked(ctx, people[2].ID, true, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.ScheduleUserDeletion(ctx, &people[1], now.Add(model.AccountDeletionWait)); err != nil {
+		t.Fatal(err)
+	}
+
+	numbers, err := st.OverviewNumbers(ctx, now, 7, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	counts := numbers.Counts
+	for _, check := range []struct {
+		what      string
+		got, want int64
+	}{
+		{"people signed in", counts.SignedIn, 2},
+		{"live sessions", counts.LiveSessions, 3},
+		{"blocked accounts", counts.BlockedUsers, 1},
+		{"accounts waiting to be deleted", counts.DeletingUsers, 1},
+		{"sign-ins today", numbers.Daily[len(numbers.Daily)-1].SignIns, 7},
+		{"refused today", numbers.Daily[len(numbers.Daily)-1].Failures, 1},
+		{"new accounts today", numbers.Daily[len(numbers.Daily)-1].NewUsers, 3},
+		{"sign-ins with a second factor", numbers.Methods.TwoStep, 1},
+	} {
+		if check.got != check.want {
+			t.Errorf("%s = %d, want %d", check.what, check.got, check.want)
+		}
+	}
+
+	ways := map[string]int64{}
+	for _, way := range numbers.Methods.Ways {
+		ways[way.Method+":"+way.Provider] = way.SignIns
+	}
+	want := map[string]int64{"password:": 3, "code:": 1, "social:vk": 1, ":": 1}
+	if !maps.Equal(ways, want) {
+		t.Errorf("ways in = %v, want %v", ways, want)
 	}
 }
 

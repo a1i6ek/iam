@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Overview } from '#lib/api/index.js';
-	import { EmptyState, List, ListItem, Tag, Thumb } from '#lib/components/ui/index.js';
-	import { initials } from '#lib/utils/format.js';
+	import { Avatar, EmptyState, List, ListItem, Tag } from '#lib/components/ui/index.js';
 
 	type Props = {
 		actors: Overview['top_actors'];
@@ -11,10 +10,6 @@
 	let { actors, href }: Props = $props();
 
 	const most = $derived(Math.max(1, ...actors.map((actor) => actor.events)));
-
-	function actorInitials(actor: string): string {
-		return initials((actor.split('@')[0] ?? actor).replace(/[._-]+/g, ' '));
-	}
 </script>
 
 {#if actors.length === 0}
@@ -27,7 +22,7 @@
 	<List label="Most active administrators">
 		{#each actors as actor (actor.actor)}
 			<ListItem href={href?.(actor.actor)}>
-				{#snippet lead()}<Thumb text={actorInitials(actor.actor)} />{/snippet}
+				{#snippet lead()}<Avatar name={actor.actor} />{/snippet}
 
 				<span class="name" title={actor.actor}>{actor.actor}</span>
 				<span class="track">

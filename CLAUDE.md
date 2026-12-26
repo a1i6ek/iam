@@ -325,8 +325,8 @@ every new case.
   answer struct an `apitypes.Match` in `types_test.go`, which holds the two
   to the same fields. A new or changed JSON request type needs
   `go run ./internal/http/admin/collection/gen`: the admin panel's
-  API collection (`</>` in its header, `GET /api/v1/admin/api-collection`,
-  Postman or Bruno) shows each route's example body from it
+  Postman collection (the Postman button in its header,
+  `GET /api/v1/admin/api-collection`) shows each route's example body from it
   (`TestTheRequestBodiesAreCurrent`). `/endpoint` walks through it.
 - **An error:** `respond.Define(status, "code", respond.Admin|Public|Both)`
   beside the handler (or `respond/shared.go`), its sentence as
@@ -401,8 +401,8 @@ every new case.
   logo: each app's `BrandLogo`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
   and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
-  at the start, the search, the API collection menu, the theme and the
-  account at the end, and never changes with the sidebar (the menu button folds it, or
+  at the start, the search in the centre (an icon on a narrow screen), the
+  Postman collection button, the theme and the account at the end, and never changes with the sidebar (the menu button folds it, or
   opens it as a panel on a narrow screen; folded, it shows icons
   only, a rule between its groups and each name in a tooltip). It is drawn inline in
   `currentcolor`, so it follows the theme; never an `<img>` of the asset.
@@ -415,10 +415,11 @@ every new case.
   the same value.
 - **Styles:** plain CSS in each app's `src/lib/styles`; colours, spacing,
   radii, type and shadows only from tokens (Stylelint). Each app has its
-  own design system. The admin panel's is shadcn-svelte's (Nova, neutral,
-  with the brand blue `#2475d6` as its primary, ring and charts; links keep
-  the text's colour; every control a pill, `rounded-full`, cards and
-  dialogs shadcn's radius), on Tailwind 4 and bits-ui:
+  own design system. The admin panel's is shadcn-svelte's (Nova, neutral:
+  black on white, white on near-black, and no brand colour but the logo's;
+  every control a pill, `rounded-full`, cards and dialogs shadcn's radius;
+  charts in the ink with the reserved red for what was refused), on
+  Tailwind 4 and bits-ui:
   `tailwind.css` holds shadcn's theme (`:root`, dark under
   `[data-theme='dark']` or the system's) and imports shadcn-svelte's
   variants; `themes.css` maps the panel's names onto it; the CLI's
