@@ -17,9 +17,9 @@
 	const t = useTranslator();
 </script>
 
-<!-- The sign-in pages' header, fixed along the top as the account's is: the
-     company's logo at its start, a way home, and the language and the
-     theme as icon buttons at its end, held to the middle. -->
+<!-- The sign-in pages' header, fixed along the top and across the window as
+     the account's is: the company's logo at its start, a way home, and the
+     language and the theme as icon buttons at its end. -->
 <header>
 	<div class="bar">
 		<!-- "/" takes a signed-in person to their account, anybody else to sign in. -->
@@ -46,7 +46,7 @@
 		background: var(--color-header);
 	}
 
-	/* Held to the middle, as the account's: the logo at its left, the
+	/* Across the window, as the account's: the logo at its left, the
 	   buttons at its right, the gutters wider once there is room. */
 	.bar {
 		display: flex;
@@ -54,9 +54,7 @@
 		justify-content: space-between;
 		gap: var(--space-3);
 		width: 100%;
-		max-width: 64rem;
 		height: var(--bar-height);
-		margin: 0 auto;
 		padding: 0 var(--space-4);
 	}
 

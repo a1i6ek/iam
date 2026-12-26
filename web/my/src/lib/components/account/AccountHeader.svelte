@@ -19,9 +19,9 @@
 	const t = useTranslator();
 </script>
 
-<!-- The account's header, fixed along the top and as wide as the page's
-     column, its ends at the column's: the logo, the settings search, and
-     the language and the theme as icon buttons beside the account menu. -->
+<!-- The account's header, fixed along the top and across the whole window:
+     the logo, the settings search after it, and at the far end the language
+     and the theme as icon buttons beside the account menu. -->
 <header>
 	<div class="bar">
 		<a class="home" href={resolve('')} aria-label={t('account.your_account')}>
@@ -51,33 +51,44 @@
 		background: var(--color-header);
 	}
 
-	/* Wider than the page's column but held to the middle: the logo at its
-	   left, the menus at its right, the search centred between them. */
+	/* Across the window: the logo and the search at the start, the menus
+	   at the end. */
 	.bar {
-		display: grid;
-		grid-template-columns: minmax(max-content, 1fr) minmax(0, 32rem) minmax(max-content, 1fr);
+		display: flex;
 		align-items: center;
 		gap: var(--space-3);
 		width: 100%;
-		max-width: 64rem;
 		height: var(--bar-height);
-		margin: 0 auto;
 		padding: 0 var(--space-4);
+	}
+
+	/* On a phone the search is an icon, beside the menus at the end. */
+	.bar > :global(.search) {
+		justify-content: flex-end;
 	}
 
 	.home {
 		display: flex;
 		flex: none;
-		justify-self: start;
 		align-items: center;
+		border-radius: var(--radius-xs);
 		color: var(--color-text);
 		text-decoration: none;
+		transition: opacity var(--speed);
+	}
+
+	.home:hover {
+		opacity: 0.72;
+	}
+
+	.home:focus-visible {
+		outline: var(--nudge-2) solid var(--color-focus);
+		outline-offset: var(--space-1);
 	}
 
 	.end {
 		display: flex;
 		flex: none;
-		justify-self: end;
 		align-items: center;
 		gap: var(--nudge-2);
 	}
@@ -89,10 +100,33 @@
 		background: var(--color-border);
 	}
 
+	/* From 768 wide the field stands after the logo, as wide as a search
+	   needs, the menus pushed to the end. */
 	@media (min-width: 48rem) {
 		.bar {
 			gap: var(--space-4);
 			padding: 0 var(--space-6);
+		}
+
+		/* A little wider while it is being typed in, for longer words. */
+		.bar > :global(.search) {
+			flex: 0 1 20rem;
+			margin-left: var(--space-4);
+			transition: flex-basis var(--speed) var(--ease-platform);
+		}
+
+		.bar > :global(.search:focus-within) {
+			flex-basis: 26rem;
+		}
+
+		.end {
+			margin-left: auto;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bar > :global(.search) {
+			transition: none;
 		}
 	}
 </style>

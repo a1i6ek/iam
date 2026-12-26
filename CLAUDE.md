@@ -431,7 +431,7 @@ every new case.
   on a phone, its round close button in its header. The sign-in
   pages follow VK ID's, under a fixed header as the account's
   (`AppHeader`: the logo, a link to `/`, then the language and the
-  theme, held to 64rem in the middle as the account's), and no footer: the application's
+  theme, across the window as the account's), and no footer: the application's
   mark at the top of the step's box where it has one, the box a centred white card on the grey page from 768
   wide and the plain white screen on a phone; tabs for a number or an address
   where both are offered (`ui/SegmentedControl`, still one field the
@@ -441,8 +441,8 @@ every new case.
   Help button opening the support contacts (`SupportHelp`). Selects are `ui/Select`,
   VKUI's CustomSelect (a listbox, never a native `<select>`). The
   built-in account app is named in the reader's language
-  (`nameOf`, `account` on the public application). The account has a fixed header, its content held to 64rem in the
-  middle (the logo at the left, the settings search centred, then the language, the theme and the
+  (`nameOf`, `account` on the public application). The account has a fixed header across the whole window (the logo at
+  the left, the settings search after it, then at the far end the language, the theme and the
   account menu, signing out asked again in a `ui/ModalPage`, the language and the account each a `ui/Menu`, VKUI's ActionSheet as a menu, the
   theme a light/dark toggle); its pages are reached from the menu and the
   search, with no navigation in the page. A theme change spreads from its
