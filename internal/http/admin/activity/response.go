@@ -51,13 +51,14 @@ func actorType(event model.AuditLog) string {
 }
 
 type overviewResponse struct {
-	Days      int                `json:"days"`
-	Counts    store.Counts       `json:"counts"`
-	SignIns   store.SignIns      `json:"sign_ins"`
-	Previous  store.Previous     `json:"previous"`
-	Daily     []store.DayCount   `json:"daily"`
-	TopActors []store.ActorCount `json:"top_actors"`
-	Activity  []eventResponse    `json:"activity"`
+	Days      int                 `json:"days"`
+	Counts    store.Counts        `json:"counts"`
+	SignIns   store.SignIns       `json:"sign_ins"`
+	Previous  store.Previous      `json:"previous"`
+	Daily     []store.DayCount    `json:"daily"`
+	TopActors []store.ActorCount  `json:"top_actors"`
+	Methods   store.SignInMethods `json:"methods"`
+	Activity  []eventResponse     `json:"activity"`
 }
 
 func newEventResponse(event model.AuditLog) eventResponse {

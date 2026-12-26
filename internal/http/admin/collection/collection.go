@@ -1,10 +1,8 @@
 // Package collection exports every route of the three APIs as a Postman or
-// Bruno collection, for trying the API by hand.
+// collection, for trying the API by hand.
 package collection
 
 import (
-	"archive/zip"
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -284,151 +282,9 @@ func (c Catalog) Postman() ([]byte, error) {
 	}, "", "  ")
 }
 
-// Bruno is a Bruno collection: its folder, zipped.
-func (c Catalog) Bruno() ([]byte, error) {
-	var buf bytes.Buffer
-	archive := zip.NewWriter(&buf)
-	root := fileName(c.Name) + "/"
-
-	write := func(name, content string) error {
-		w, err := archive.Create(root + name)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write([]byte(content))
-		return err
-	}
-
-	config, err := json.MarshalIndent(map[string]any{"version": "1", "name": c.Name, "type": "collection", "ignore": []string{"node_modules", ".git"}}, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	if err := write("bruno.json", string(config)+"\n"); err != nil {
-		return nil, err
-	}
-
-	var env strings.Builder
-	env.WriteString("vars {\n")
-	for _, v := range c.variables() {
-		fmt.Fprintf(&env, "  %s: %s\n", v[0], v[1])
-	}
-	env.WriteString("}\n")
-	if err := write("environments/Default.bru", env.String()); err != nil {
-		return nil, err
-	}
-
-	for i, f := range c.folders() {
-		dir := fileName(f.name) + "/"
-		var meta strings.Builder
-		fmt.Fprintf(&meta, "meta {\n  name: %s\n  seq: %d\n}\n", f.name, i+1)
-		if v := bearerVariable(f.site.Auth); v != "" {
-			fmt.Fprintf(&meta, "\nauth {\n  mode: bearer\n}\n\nauth:bearer {\n  token: {{%s}}\n}\n", v)
-		} else {
-			meta.WriteString("\nauth {\n  mode: none\n}\n")
-		}
-		if f.site.Description != "" {
-			fmt.Fprintf(&meta, "\ndocs {\n%s\n}\n", indent(f.site.Description))
-		}
-		if err := write(dir+"folder.bru", meta.String()); err != nil {
-			return nil, err
-		}
-		for j, r := range f.requests {
-			if err := write(dir+fileName(r.name)+".bru", bruRequest(r, f.site, j+1)); err != nil {
-				return nil, err
-			}
-		}
-		for k, child := range f.children {
-			sub := dir + fileName(child.name) + "/"
-			if err := write(sub+"folder.bru", fmt.Sprintf("meta {\n  name: %s\n  seq: %d\n}\n\nauth {\n  mode: inherit\n}\n", child.name, k+len(f.requests)+1)); err != nil {
-				return nil, err
-			}
-			for j, r := range child.requests {
-				if err := write(sub+fileName(r.name)+".bru", bruRequest(r, f.site, j+1)); err != nil {
-					return nil, err
-				}
-			}
-		}
-	}
-
-	if err := archive.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
-}
-
-func bruRequest(r request, site Site, seq int) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "meta {\n  name: %s\n  type: http\n  seq: %d\n}\n\n", r.name, seq)
-
-	bodyMode := "none"
-	switch {
-	case r.form != nil:
-		bodyMode = "formUrlEncoded"
-	case r.body != "":
-		bodyMode = "json"
-	}
-	authMode := "inherit"
-	if r.basicAuth {
-		authMode = "basic"
-	}
-	url := "{{" + r.baseVariable(site) + "}}" + r.path
-	if r.query != nil {
-		var parts []string
-		for _, q := range r.query {
-			parts = append(parts, q[0]+"="+q[1])
-		}
-		url += "?" + strings.Join(parts, "&")
-	}
-	fmt.Fprintf(&b, "%s {\n  url: %s\n  body: %s\n  auth: %s\n}\n", strings.ToLower(r.method), url, bodyMode, authMode)
-
-	block := func(name string, items [][2]string) {
-		fmt.Fprintf(&b, "\n%s {\n", name)
-		for _, item := range items {
-			fmt.Fprintf(&b, "  %s: %s\n", item[0], item[1])
-		}
-		b.WriteString("}\n")
-	}
-	if r.query != nil {
-		block("params:query", r.query)
-	}
-	var params [][2]string
-	for _, segment := range strings.Split(r.path, "/") {
-		if name, ok := strings.CutPrefix(segment, ":"); ok {
-			params = append(params, [2]string{name, ""})
-		}
-	}
-	if params != nil {
-		block("params:path", params)
-	}
-	if r.basicAuth {
-		block("auth:basic", [][2]string{{"username", "{{client_id}}"}, {"password", "{{client_secret}}"}})
-	}
-	switch bodyMode {
-	case "formUrlEncoded":
-		block("body:form-urlencoded", r.form)
-	case "json":
-		fmt.Fprintf(&b, "\nbody:json {\n%s\n}\n", indent(r.body))
-	}
-	if r.storeToken != "" {
-		fmt.Fprintf(&b, "\nscript:post-response {\n  bru.setVar(%q, res.body.access_token);\n}\n", r.storeToken)
-	}
-	if r.description != "" {
-		fmt.Fprintf(&b, "\ndocs {\n%s\n}\n", indent(r.description))
-	}
-	return b.String()
-}
-
-func indent(text string) string {
-	lines := strings.Split(text, "\n")
-	for i, line := range lines {
-		lines[i] = "  " + line
-	}
-	return strings.Join(lines, "\n")
-}
-
-// fileName makes a request's or folder's name safe as a file name in the
-// archive: letters, digits, dashes and spaces only, so never a separator
-// or a parent directory.
+// fileName makes a request's or folder's name safe as a file name:
+// letters, digits, dashes and spaces only, so never a separator or a
+// parent directory.
 func fileName(name string) string {
 	var b strings.Builder
 	for _, r := range name {

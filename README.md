@@ -34,8 +34,8 @@ browser ─▶ web/auth  ─▶ API :8080   /oauth2, /.well-known, /api/v1/auth
   and rotating refresh tokens. Servers use `client_credentials`.
 - **Admin panel:** applications, APIs and scopes, users and roles, login
   flows, providers, mail and phone settings, languages, activity.
-- **Trying the API:** the `</>` button in the admin panel's header
-  downloads every endpoint as a Postman or Bruno collection. For the admin
+- **Trying the API:** the Postman button in the admin panel's header
+  downloads every endpoint as a Postman collection. For the admin
   API, make a machine application with a client secret, put its
   `client_id` and `client_secret` in the collection's variables, and run
   "Get an admin API token" first.

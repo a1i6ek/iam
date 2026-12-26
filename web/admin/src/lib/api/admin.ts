@@ -122,7 +122,7 @@ export const setupApi = {
 	create: (input: SetupInput) => api.post<{ admin: { id: string } }>('/admin/setup', input)
 };
 
-export type CollectionFormat = 'postman' | 'bruno';
+export type CollectionFormat = 'postman';
 
 /** A link rather than a call: the browser saves the file itself. */
 export const collectionUrl = (format: CollectionFormat) =>

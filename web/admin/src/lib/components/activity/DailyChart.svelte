@@ -1,79 +1,88 @@
-<script lang="ts">
+<script lang="ts" module>
+	export type Series<Day> = {
+		label: string;
+		/** A CSS colour, a token: the mark's, never its text's. */
+		color: string;
+		value: (day: Day) => number;
+	};
+</script>
+
+<script lang="ts" generics="Day extends { day: string }">
 	import { goto } from '$app/navigation';
-	import type { Overview } from '#lib/api/index.js';
 	import { countOf, formatShortDay } from '#lib/utils/format.js';
 	import { columnPath, countAxis, tickLabel } from './chart';
 
 	type Props = {
-		daily: Overview['daily'];
+		days: Day[];
+		/** Stacked from the baseline up, the first at the base. */
+		series: Series<Day>[];
+		/** What one counted thing is called, for the readout: "sign-in". */
+		noun: string;
+		label: string;
+		height?: number;
 		href?: (day: string) => string;
 	};
 
-	let { daily, href }: Props = $props();
+	let { days, series, noun, label, height = 200, href }: Props = $props();
 
 	let width = $state(0);
-	const height = 200;
-	const pad = { top: 16, right: 4, bottom: 26, left: 36 };
+	const pad = { top: 18, right: 4, bottom: 26, left: 36 };
 	// The surface between stacked parts, and the most a column is wide.
 	const gap = 2;
 	const widest = 24;
 
 	const plotWidth = $derived(Math.max(0, width - pad.left - pad.right));
-	const plotHeight = height - pad.top - pad.bottom;
-	const baseline = pad.top + plotHeight;
+	const plotHeight = $derived(height - pad.top - pad.bottom);
+	const baseline = $derived(pad.top + plotHeight);
 
-	const ticks = $derived(countAxis(Math.max(0, ...daily.map((day) => day.events))));
+	const totals = $derived(days.map((day) => series.reduce((sum, one) => sum + one.value(day), 0)));
+	const ticks = $derived(countAxis(Math.max(0, ...totals)));
 	const ceiling = $derived(ticks.at(-1) ?? 1);
 
-	const band = $derived(daily.length > 0 ? plotWidth / daily.length : 0);
+	const band = $derived(days.length > 0 ? plotWidth / days.length : 0);
 	const columnWidth = $derived(Math.max(2, Math.min(widest, band * 0.62)));
 	const scale = (value: number) => (value / ceiling) * plotHeight;
 	const centre = (index: number) => pad.left + band * index + band / 2;
 
-	const anyRefused = $derived(daily.some((day) => day.failures > 0));
-
-	// Each day: its refused sign-ins at the base, every other event above them.
+	// Each day's parts, bottom up, a surface gap between them; only the top
+	// one is rounded.
 	const columns = $derived(
-		daily.map((day, index) => {
+		days.map((day, index) => {
 			const x = centre(index) - columnWidth / 2;
-			const refused = Math.min(day.failures, day.events);
-			const refusedHeight = scale(refused);
-			const otherHeight = scale(day.events - refused);
-			const split = refusedHeight > 0 && otherHeight > 0;
-			const otherShown = split ? Math.max(0, otherHeight - gap) : otherHeight;
-
-			return {
-				day,
-				refused: columnPath(
-					x,
-					baseline - refusedHeight,
-					columnWidth,
-					refusedHeight,
-					otherShown <= 0
-				),
-				other: columnPath(x, baseline - refusedHeight - otherHeight, columnWidth, otherShown, true),
-				top: baseline - refusedHeight - otherHeight
-			};
+			let floor = baseline;
+			const shown = series.map((one) => scale(one.value(day)));
+			const top = shown.findLastIndex((size) => size > 0);
+			const parts = shown.map((size, part) => {
+				if (size <= 0) return '';
+				const drawn = part === 0 ? size : Math.max(0, size - gap);
+				const path = columnPath(x, floor - size, columnWidth, drawn, part === top);
+				floor -= size;
+				return path;
+			});
+			return { parts, top: floor };
 		})
 	);
 
 	// One number on the chart: the busiest day's, on its cap.
 	const peak = $derived.by(() => {
 		let best = -1;
-		daily.forEach((day, index) => {
-			if (day.events > 0 && (best === -1 || day.events > daily[best].events)) best = index;
+		totals.forEach((total, index) => {
+			if (total > 0 && (best === -1 || total > totals[best])) best = index;
 		});
 		return best;
 	});
 
 	const labelled = $derived.by(() => {
 		const room = Math.max(1, Math.floor(plotWidth / 64));
-		const every = Math.max(1, Math.ceil(daily.length / room));
+		const every = Math.max(1, Math.ceil(days.length / room));
 
 		return new Set(
-			daily.map((_, index) => index).filter((index) => (daily.length - 1 - index) % every === 0)
+			days.map((_, index) => index).filter((index) => (days.length - 1 - index) % every === 0)
 		);
 	});
+
+	const dayName = (index: number) =>
+		index === days.length - 1 ? 'Today' : formatShortDay(days[index].day);
 
 	let active = $state<number | null>(null);
 	let keyboard = $state(false);
@@ -83,20 +92,18 @@
 		const x = event.clientX - box.left - pad.left;
 		keyboard = false;
 		active =
-			x < 0 || x > plotWidth || band === 0
-				? null
-				: Math.min(daily.length - 1, Math.floor(x / band));
+			x < 0 || x > plotWidth || band === 0 ? null : Math.min(days.length - 1, Math.floor(x / band));
 	}
 
 	function open(index: number | null) {
 		if (index === null || !href) return;
 		// The caller resolved the address.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(href(daily[index].day));
+		void goto(href(days[index].day));
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		const last = daily.length - 1;
+		const last = days.length - 1;
 		if (last < 0) return;
 		const from = active ?? last;
 		const moves: Record<string, number> = {
@@ -118,19 +125,22 @@
 	}
 
 	const spoken = $derived.by(() => {
-		const day = daily[active ?? daily.length - 1];
-		if (!day) return 'No days';
-		return `${formatShortDay(day.day)}: ${countOf(day.events, 'event')}, ${countOf(day.failures, 'refused sign-in')}`;
+		const index = active ?? days.length - 1;
+		if (!days[index]) return 'No days';
+		const parts = series.map(
+			(one) => `${one.label}: ${one.value(days[index]).toLocaleString('en')}`
+		);
+		return `${formatShortDay(days[index].day)}: ${parts.join(', ')}`;
 	});
 
 	const tip = $derived.by(() => {
-		if (active === null || !daily[active]) return null;
-		const day = daily[active];
+		if (active === null || !days[active]) return null;
 		const half = 88;
 
 		return {
-			day,
-			name: active === daily.length - 1 ? 'Today' : formatShortDay(day.day),
+			day: days[active],
+			total: totals[active],
+			name: dayName(active),
 			left: Math.min(Math.max(centre(active), half), Math.max(half, width - half)),
 			top: Math.max(pad.top, columns[active].top)
 		};
@@ -138,28 +148,29 @@
 </script>
 
 <figure class="m-0 flex w-full flex-col gap-3">
-	<figcaption class="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-		<span class="inline-flex items-center gap-1.5">
-			<span class="size-2.5 rounded-[3px] bg-(--chart-events)" aria-hidden="true"></span>
-			Events
-		</span>
-		{#if anyRefused}
-			<span class="inline-flex items-center gap-1.5">
-				<span class="size-2.5 rounded-[3px] bg-(--chart-refused)" aria-hidden="true"></span>
-				Refused sign-ins
-			</span>
-		{/if}
-		{#if href}<span class="ml-auto hidden sm:inline">Choose a day to see its entries</span>{/if}
-	</figcaption>
+	{#if series.length > 1 || href}
+		<figcaption class="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+			{#if series.length > 1}
+				{#each series as one (one.label)}
+					<span class="inline-flex items-center gap-1.5">
+						<span class="size-2.5 rounded-[3px]" style:background={one.color} aria-hidden="true"
+						></span>
+						{one.label}
+					</span>
+				{/each}
+			{/if}
+			{#if href}<span class="ml-auto hidden sm:inline">Choose a day to see its entries</span>{/if}
+		</figcaption>
+	{/if}
 
 	<div
 		class="focus-visible:ring-ring/50 relative w-full rounded-md outline-none focus-visible:ring-3"
 		bind:clientWidth={width}
 		role="slider"
-		aria-label="Events per day{href ? ', Enter opens the day chosen' : ''}"
+		aria-label="{label}{href ? ', Enter opens the day chosen' : ''}"
 		aria-valuemin={0}
-		aria-valuemax={Math.max(0, daily.length - 1)}
-		aria-valuenow={active ?? Math.max(0, daily.length - 1)}
+		aria-valuemax={Math.max(0, days.length - 1)}
+		aria-valuenow={active ?? Math.max(0, days.length - 1)}
 		aria-valuetext={spoken}
 		tabindex="0"
 		onkeydown={onKeydown}
@@ -206,15 +217,16 @@
 					/>
 				{/if}
 
-				{#each columns as column, index (column.day.day)}
+				{#each columns as column, index (days[index].day)}
 					<g
 						class={[
 							'transition-opacity duration-150',
-							active !== null && active !== index && 'opacity-45'
+							active !== null && active !== index && 'opacity-40'
 						]}
 					>
-						{#if column.other}<path class="fill-(--chart-events)" d={column.other} />{/if}
-						{#if column.refused}<path class="fill-(--chart-refused)" d={column.refused} />{/if}
+						{#each column.parts as part, at (at)}
+							{#if part}<path style:fill={series[at].color} d={part} />{/if}
+						{/each}
 					</g>
 				{/each}
 
@@ -225,11 +237,11 @@
 						y={columns[peak].top - 6}
 						text-anchor="middle"
 					>
-						{daily[peak].events.toLocaleString('en')}
+						{totals[peak].toLocaleString('en')}
 					</text>
 				{/if}
 
-				{#each daily as day, index (day.day)}
+				{#each days as day, index (day.day)}
 					{#if labelled.has(index)}
 						<text
 							class={[
@@ -240,7 +252,7 @@
 							y={height - 6}
 							text-anchor="middle"
 						>
-							{index === daily.length - 1 ? 'Today' : formatShortDay(day.day)}
+							{dayName(index)}
 						</text>
 					{/if}
 				{/each}
@@ -253,25 +265,25 @@
 					style:top="{tip.top}px"
 					aria-hidden="true"
 				>
-					<div class="font-medium">{tip.name}</div>
-					<div class="grid gap-1">
-						<div class="flex items-center gap-2">
-							<span class="h-0.5 w-3 rounded-full bg-(--chart-events)"></span>
-							<span class="text-muted-foreground">Events</span>
-							<span class="ml-auto font-medium tabular-nums">
-								{tip.day.events.toLocaleString('en')}
-							</span>
-						</div>
-						{#if anyRefused}
-							<div class="flex items-center gap-2">
-								<span class="h-0.5 w-3 rounded-full bg-(--chart-refused)"></span>
-								<span class="text-muted-foreground">Refused sign-ins</span>
-								<span class="ml-auto font-medium tabular-nums">
-									{tip.day.failures.toLocaleString('en')}
-								</span>
-							</div>
+					<div class="flex items-baseline gap-3 font-medium">
+						{tip.name}
+						{#if series.length === 1}
+							<span class="ml-auto tabular-nums">{tip.total.toLocaleString('en')}</span>
 						{/if}
 					</div>
+					{#if series.length > 1}
+						<div class="grid gap-1">
+							{#each [...series].reverse() as one (one.label)}
+								<div class="flex items-center gap-2">
+									<span class="h-0.5 w-3 rounded-full" style:background={one.color}></span>
+									<span class="text-muted-foreground">{one.label}</span>
+									<span class="ml-auto font-medium tabular-nums">
+										{one.value(tip.day).toLocaleString('en')}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
 					{#if href}
 						<div class="text-muted-foreground border-t pt-1.5">
 							{keyboard ? 'Press Enter' : 'Click'} to see the entries
@@ -283,16 +295,15 @@
 	</div>
 
 	<table class="sr-only">
-		<caption>Events per day</caption>
+		<caption>{label}</caption>
 		<thead>
 			<tr>
 				<th scope="col">Day</th>
-				<th scope="col">Events</th>
-				<th scope="col">Refused sign-ins</th>
+				{#each series as one (one.label)}<th scope="col">{one.label}</th>{/each}
 			</tr>
 		</thead>
 		<tbody>
-			{#each daily as day (day.day)}
+			{#each days as day (day.day)}
 				<tr>
 					<th scope="row">
 						{#if href}
@@ -302,8 +313,9 @@
 							{formatShortDay(day.day)}
 						{/if}
 					</th>
-					<td>{countOf(day.events, 'event')}</td>
-					<td>{countOf(day.failures, 'refused sign-in')}</td>
+					{#each series as one (one.label)}
+						<td>{countOf(one.value(day), noun)}</td>
+					{/each}
 				</tr>
 			{/each}
 		</tbody>

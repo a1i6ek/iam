@@ -408,6 +408,15 @@ export type LogFilter = {
 
 export type OverviewDays = 7 | 14 | 30 | 90;
 
+/** A way in, as a sign-in recorded it; '' for one recorded before the way was kept. */
+export type SignInWay = {
+	method: 'password' | 'code' | 'passkey' | 'social' | '';
+	/** The social provider's slug, and its name while it is configured. */
+	name: string;
+	provider: string;
+	sign_ins: number;
+};
+
 export type Overview = {
 	activity: ActivityEvent[];
 	counts: {
@@ -417,9 +426,13 @@ export type Overview = {
 		api_scopes: number;
 		apis: number;
 		applications: number;
+		blocked_users: number;
+		deleting_users: number;
 		enabled_applications: number;
+		live_sessions: number;
 		locked_admins: number;
 		new_users: number;
+		signed_in: number;
 		user_roles: number;
 		users: number;
 	};
@@ -427,8 +440,14 @@ export type Overview = {
 		day: string;
 		events: number;
 		failures: number;
+		new_users: number;
+		sign_ins: number;
 	}[];
 	days: OverviewDays;
+	methods: {
+		two_step: number;
+		ways: SignInWay[];
+	};
 	previous: {
 		new_users: number;
 		sign_ins: {

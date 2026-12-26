@@ -81,7 +81,7 @@ func TestTheMyAPIIsNamedByALoopbackAddress(t *testing.T) {
 
 func TestTheAPICollectionNeedsAnAdministratorsSession(t *testing.T) {
 	r := testAdminEngine(testConfig("http://localhost:5173", "http://localhost:5174", "http://localhost:5175"))
-	for _, query := range []string{"", "?format=bruno"} {
+	for _, query := range []string{"", "?format=postman"} {
 		w := do(r, http.MethodGet, "/api/v1/admin/api-collection"+query, nil)
 		if w.Code != http.StatusUnauthorized {
 			t.Errorf("without a session: %d", w.Code)

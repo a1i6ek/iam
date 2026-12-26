@@ -266,7 +266,7 @@
 				</FilterChip>
 			</span>
 		{/if}
-		<Button variant="link" icon="ri-filter-off-line" onclick={clear}>Clear all</Button>
+		<Button variant="ghost" size="sm" icon="ri-filter-off-line" onclick={clear}>Clear all</Button>
 	</div>
 {/if}
 

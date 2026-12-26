@@ -8,7 +8,7 @@ import {
 	expectAccessibleWithQueries,
 	expectDescribed
 } from '#lib/testing/a11y.js';
-import ApiCollectionMenu from './layout/ApiCollectionMenu.svelte';
+import ApiCollectionButton from './layout/ApiCollectionButton.svelte';
 import CountryChecklist from './phone/CountryChecklist.svelte';
 import PhoneField from './ui/PhoneField.svelte';
 import PhoneChannels from './phone/PhoneChannels.svelte';
@@ -50,7 +50,11 @@ import DomainProofList from './sso/DomainProofList.svelte';
 import SSOSignInTab from './sso/SSOSignInTab.svelte';
 import { SSOForm } from './sso/form.svelte';
 import Avatar from './ui/Avatar.svelte';
-import ActivityChart from './activity/ActivityChart.svelte';
+import ChartSkeleton from './activity/ChartSkeleton.svelte';
+import DailyChart from './activity/DailyChart.svelte';
+import Inventory from './activity/Inventory.svelte';
+import NeedsAttention from './activity/NeedsAttention.svelte';
+import SignInMethods from './activity/SignInMethods.svelte';
 import Card from './ui/Card.svelte';
 import Code from './ui/Code.svelte';
 import FilterChip from './ui/FilterChip.svelte';
@@ -89,6 +93,8 @@ import Textarea from './ui/Textarea.svelte';
 
 const everyCountry = 30_000;
 
+type ChartDay = { day: string; sign_ins: number; failures: number };
+
 const text = (words: string) => createRawSnippet(() => ({ render: () => `<span>${words}</span>` }));
 
 const admin = {
@@ -108,7 +114,8 @@ const admin = {
 } satisfies Admin;
 
 describe('the panel is usable without seeing it', () => {
-	it('the API collection menu in the header', () => expectAccessible(ApiCollectionMenu, {}));
+	it('the Postman collection button in the header', () =>
+		expectAccessible(ApiCollectionButton, {}));
 
 	it('the company logo: named, and as decoration', async () => {
 		await expectAccessible(BrandLogo, { label: 'Avtotet' });
@@ -508,13 +515,74 @@ describe('the panel is usable without seeing it', () => {
 			actions: text('New user')
 		}));
 
-	it('a chart of events per day, its days a slider and a table', () =>
-		expectAccessible(ActivityChart, {
-			daily: [
-				{ day: '2026-12-26', events: 3, failures: 0 },
-				{ day: '2026-12-27', events: 6, failures: 1 }
+	it('a chart of sign-ins per day, its days a slider and a table', () =>
+		expectAccessible(DailyChart<ChartDay>, {
+			days: [
+				{ day: '2026-12-26', sign_ins: 3, failures: 0 },
+				{ day: '2026-12-27', sign_ins: 6, failures: 1 }
 			],
+			series: [
+				{ label: 'Refused', color: 'red', value: (day: ChartDay) => day.failures },
+				{ label: 'Signed in', color: 'black', value: (day: ChartDay) => day.sign_ins }
+			],
+			noun: 'sign-in',
+			label: 'Sign-ins per day',
 			href: (day: string) => `/logs?day=${day}`
+		}));
+
+	it('a chart loading', () => expectAccessible(ChartSkeleton, {}));
+
+	it('a figure loading, its label kept', () =>
+		expectAccessible(StatCard, {
+			label: 'Sign-ins',
+			value: 0,
+			icon: 'ri-login-circle-line',
+			loading: true
+		}));
+
+	it('the ways people sign in, one not recorded', () =>
+		expectAccessible(SignInMethods, {
+			methods: {
+				two_step: 2,
+				ways: [
+					{ method: 'password', provider: '', name: '', sign_ins: 5 },
+					{ method: 'social', provider: 'vk', name: 'VK ID', sign_ins: 2 },
+					{ method: '', provider: '', name: '', sign_ins: 1 }
+				]
+			}
+		}));
+
+	it.each([
+		['something to see to', 3],
+		['nothing to see to', 0]
+	])('what needs attention, %s', (_case, count) =>
+		expectAccessible(NeedsAttention, {
+			items: [
+				{
+					label: 'Refused sign-ins',
+					detail: 'wrong passwords',
+					count,
+					icon: 'ri-error-warning-line',
+					tone: 'danger',
+					href: '/logs'
+				},
+				{
+					label: 'Blocked accounts',
+					detail: 'frozen',
+					count: 0,
+					icon: 'ri-forbid-line',
+					tone: 'neutral'
+				}
+			]
+		})
+	);
+
+	it('what this installation holds', () =>
+		expectAccessible(Inventory, {
+			items: [
+				{ label: 'Users', value: 4, detail: '4 active', icon: 'ri-group-line', href: '/users' },
+				{ label: 'Roles', value: 0, icon: 'ri-shield-user-line' }
+			]
 		}));
 
 	it('a token lifetime, a preset', () =>

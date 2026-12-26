@@ -1,6 +1,7 @@
 package model
 
 import (
+	"maps"
 	"slices"
 	"testing"
 )
@@ -114,6 +115,34 @@ func TestASessionSaysWhichSocialProviderSignedItIn(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := SocialProviderOf(tt.methods); got != tt.want {
 				t.Errorf("SocialProviderOf(%v) = %q, want %q", tt.methods, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestASignInRecordsItsWayInAndNothingElse(t *testing.T) {
+	tests := []struct {
+		name    string
+		methods []string
+		want    map[string]any
+	}{
+		{"a password", []string{AMRPassword}, map[string]any{"method": SignInByPassword}},
+		{"an emailed or phone code", []string{AMROneTimeCode}, map[string]any{"method": SignInByCode}},
+		{"a synced passkey", PasskeyAMR(true, true), map[string]any{"method": SignInByPasskey}},
+		{"a device-bound passkey", PasskeyAMR(false, false), map[string]any{"method": SignInByPasskey}},
+		{"a social provider", []string{SocialMethod("vk")}, map[string]any{"method": SignInBySocial, "provider": "vk"}},
+		{
+			"a password, then a second factor",
+			WithSecondFactor([]string{AMRPassword}, AMROneTimeCode),
+			map[string]any{"method": SignInByPassword, "two_step": true},
+		},
+		{"nothing proved", nil, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SignInRecord(tt.methods); !maps.Equal(got, tt.want) {
+				t.Errorf("SignInRecord(%v) = %v, want %v", tt.methods, got, tt.want)
 			}
 		})
 	}

@@ -82,3 +82,43 @@ func WithSecondFactor(methods []string, proved ...string) StringList {
 	}
 	return out
 }
+
+// The ways in a sign-in is counted under, by the first method it proved.
+const (
+	SignInByPassword = "password"
+	SignInByCode     = "code"
+	SignInByPasskey  = "passkey"
+	SignInBySocial   = "social"
+)
+
+// SignInRecord is what the activity log keeps of how a sign-in proved
+// itself: the way in, the social provider's slug for that way, and whether
+// a second factor was met. Names only, never what was typed or sent.
+func SignInRecord(methods []string) map[string]any {
+	record := map[string]any{}
+	for _, method := range methods {
+		way := ""
+		switch {
+		case method == AMRPassword:
+			way = SignInByPassword
+		case method == AMROneTimeCode:
+			way = SignInByCode
+		case method == AMRHardwareKey || method == AMRSoftwareKey:
+			way = SignInByPasskey
+		case strings.HasPrefix(method, methodSocialPrefix):
+			way = SignInBySocial
+			record["provider"] = strings.TrimPrefix(method, methodSocialPrefix)
+		}
+		if way != "" {
+			record["method"] = way
+			break
+		}
+	}
+	if ProvedSecondFactor(methods) {
+		record["two_step"] = true
+	}
+	if len(record) == 0 {
+		return nil
+	}
+	return record
+}

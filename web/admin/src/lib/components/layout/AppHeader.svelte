@@ -6,7 +6,7 @@
 	import { Separator } from '#lib/components/shadcn/separator/index.js';
 	import { BrandLogo, IconButton, ThemeToggle } from '#lib/components/ui/index.js';
 	import AccountMenu from './AccountMenu.svelte';
-	import ApiCollectionMenu from './ApiCollectionMenu.svelte';
+	import ApiCollectionButton from './ApiCollectionButton.svelte';
 	import CommandPalette from './CommandPalette.svelte';
 
 	type Props = { admin: Admin };
@@ -38,9 +38,18 @@
 		<BrandLogo height={26} />
 	</a>
 
-	<div class="ml-auto flex flex-none items-center gap-1">
-		<CommandPalette />
-		<ApiCollectionMenu />
+	<!-- The search, centred on the window whatever stands either side of it;
+	     between them on a narrow screen. -->
+	<div
+		class="pointer-events-none flex min-w-0 flex-1 justify-center md:absolute md:inset-x-0 md:px-56"
+	>
+		<div class="pointer-events-auto flex w-full max-w-md min-w-0 justify-center">
+			<CommandPalette />
+		</div>
+	</div>
+
+	<div class="flex flex-none items-center gap-1 md:ml-auto">
+		<ApiCollectionButton />
 		<ThemeToggle variant="ghost" />
 		<Separator orientation="vertical" class="mx-1 h-5!" />
 		<AccountMenu {admin} />

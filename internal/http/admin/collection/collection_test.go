@@ -1,13 +1,11 @@
 package collection
 
 import (
-	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path"
 	"strings"
 	"testing"
 
@@ -105,55 +103,6 @@ func TestPostmanHasEveryRoute(t *testing.T) {
 	}
 }
 
-func TestBrunoIsAFolderOfRequests(t *testing.T) {
-	raw, err := testCatalog().Bruno()
-	if err != nil {
-		t.Fatal(err)
-	}
-	archive, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := map[string]bool{}
-	files := map[string]string{}
-	for _, f := range archive.File {
-		if names[f.Name] {
-			t.Errorf("%s is in the archive twice", f.Name)
-		}
-		names[f.Name] = true
-		if path.Clean(f.Name) != f.Name || strings.Contains(f.Name, "..") || !strings.HasPrefix(f.Name, "IAM API/") {
-			t.Errorf("%s leaves the collection's folder", f.Name)
-		}
-		r, _ := f.Open()
-		var b bytes.Buffer
-		_, _ = b.ReadFrom(r)
-		files[f.Name] = b.String()
-	}
-	for _, want := range []string{"IAM API/bruno.json", "IAM API/environments/Default.bru", "IAM API/Admin API/folder.bru", "IAM API/Admin API/users/POST api v1 admin users.bru"} {
-		if _, ok := files[want]; !ok {
-			t.Errorf("no %s in %v", want, names)
-		}
-	}
-	create := files["IAM API/Admin API/users/POST api v1 admin users.bru"]
-	for _, want := range []string{"post {", "url: {{admin_url}}/api/v1/admin/users", "body: json", "body:json {", `"email": ""`, "auth: inherit"} {
-		if !strings.Contains(create, want) {
-			t.Errorf("the create request has no %q:\n%s", want, create)
-		}
-	}
-	token := files["IAM API/Admin API/Get an admin API token.bru"]
-	for _, want := range []string{"auth: basic", "auth:basic {", "grant_type: client_credentials", "resource: urn:iam:admin-api", `bru.setVar("admin_token"`} {
-		if !strings.Contains(token, want) {
-			t.Errorf("the token request has no %q:\n%s", want, token)
-		}
-	}
-	if !strings.Contains(token, "url: {{auth_url}}/oauth2/token") {
-		t.Error("the token request is not sent to the issuer")
-	}
-	if !strings.Contains(files["IAM API/Admin API/folder.bru"], "token: {{admin_token}}") {
-		t.Error("the admin folder does not send the admin token")
-	}
-}
-
 func TestFileNamesStayInTheirFolder(t *testing.T) {
 	tests := map[string]string{
 		"GET /api/v1/admin/users/:id": "GET api v1 admin users id",
@@ -177,7 +126,7 @@ func TestExportAnswersInTheFormatAsked(t *testing.T) {
 	}{
 		{"", "200", "application/json", "IAM API.postman_collection.json"},
 		{"?format=postman", "200", "application/json", "IAM API.postman_collection.json"},
-		{"?format=bruno", "200", "application/zip", "IAM API bruno.zip"},
+		{"?format=bruno", "400", "application/problem+json", ""},
 		{"?format=openapi", "400", "application/problem+json", ""},
 	}
 	for _, test := range tests {

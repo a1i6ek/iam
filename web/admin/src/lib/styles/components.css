@@ -185,7 +185,7 @@ form[aria-busy='true'] :is(.field-root, [data-slot='switch'], [data-slot='checkb
 	gap: 0;
 	height: var(--control-height);
 	border: 1px solid var(--input);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-field);
 	box-shadow: var(--shadow-card);
 }
 
