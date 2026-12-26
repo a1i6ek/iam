@@ -96,7 +96,7 @@
 		place-items: center;
 		width: 26px;
 		height: 26px;
-		border-radius: var(--radius-control-sm);
+		border-radius: var(--radius-tile);
 		background: var(--color-field);
 		color: var(--color-text-hint);
 	}

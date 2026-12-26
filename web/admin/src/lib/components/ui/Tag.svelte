@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { badgeVariants } from '#lib/components/shadcn/badge/index.js';
+	import { cn } from '#lib/utils.js';
 	import type { ColorPalette } from './control';
 
 	type Props = {
@@ -25,132 +27,46 @@
 		removeLabel,
 		children
 	}: Props = $props();
+
+	const tones: Record<ColorPalette, string> = {
+		neutral: '',
+		success: 'bg-(--color-success)/10 text-(--color-success)',
+		danger: 'bg-destructive/10 text-destructive',
+		warning: 'bg-(--color-warning)/10 text-(--color-warning)',
+		info: 'bg-(--color-info)/10 text-(--color-info)'
+	};
+
+	const dots: Record<ColorPalette, string> = {
+		neutral: 'bg-muted-foreground',
+		success: 'bg-(--color-success)',
+		danger: 'bg-destructive',
+		warning: 'bg-(--color-warning)',
+		info: 'bg-(--color-info)'
+	};
 </script>
 
 <span
-	class="label {tone}"
-	class:dot
-	class:small
-	class:strong
-	class:mono
-	class:removable={onremove}
+	class={cn(
+		badgeVariants({ variant: dot ? 'outline' : 'secondary' }),
+		'max-w-full rounded-full font-normal',
+		!dot && tones[tone],
+		small ? 'h-4 px-1.5 text-[0.7rem]' : 'h-5',
+		strong && 'font-semibold',
+		mono && 'font-mono',
+		onremove && 'pr-0.5'
+	)}
 	{title}
 >
-	{@render children()}
+	{#if dot}<span class={['size-1.5 flex-none rounded-full', dots[tone]]}></span>{/if}
+	<span class="truncate">{@render children()}</span>
 	{#if onremove}
-		<button type="button" class="remove" aria-label={removeLabel} onclick={onremove}>
-			<i class="ri-close-line" aria-hidden="true"></i>
+		<button
+			type="button"
+			class="text-muted-foreground hover:bg-destructive/15 hover:text-destructive focus-visible:ring-ring/50 grid size-4 place-items-center rounded-full outline-none focus-visible:ring-2"
+			aria-label={removeLabel}
+			onclick={onremove}
+		>
+			<i class="ri-close-line text-xs leading-none" aria-hidden="true"></i>
 		</button>
 	{/if}
 </span>
-
-<style>
-	.label {
-		display: inline-flex;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-1);
-		max-width: 100%;
-		min-height: 20px;
-		padding: 0 var(--space-1);
-		border-radius: var(--radius-sm);
-		background: var(--secondary);
-		color: var(--color-text);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-regular);
-		line-height: var(--line-height-md);
-		white-space: nowrap;
-	}
-
-	.small {
-		min-height: 16px;
-		font-size: var(--font-size-sm);
-		line-height: var(--line-height-sm);
-	}
-
-	.mono {
-		font-family: var(--font-family-mono);
-	}
-
-	.removable {
-		padding-right: 0;
-	}
-
-	.remove {
-		display: grid;
-		place-items: center;
-		width: 20px;
-		height: 20px;
-		padding: 0;
-		border: none;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		color: var(--muted-foreground);
-		font-size: var(--font-size-md);
-		cursor: pointer;
-		transition:
-			background-color var(--speed-fast),
-			color var(--speed-fast);
-	}
-
-	.remove:hover {
-		background: color-mix(in oklch, var(--destructive) 15%, transparent);
-		color: var(--color-danger);
-	}
-
-	.remove:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: calc(-1 * 2px);
-	}
-
-	.strong {
-		font-size: 0.8em;
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.label:not(.dot).success {
-		background: var(--surface-success);
-		color: var(--color-success);
-	}
-
-	.label:not(.dot).danger {
-		background: var(--surface-danger);
-		color: var(--color-danger);
-	}
-
-	.label:not(.dot).warning {
-		background: var(--surface-warning);
-		color: var(--color-warning);
-	}
-
-	.label:not(.dot).info {
-		background: var(--surface-info);
-		color: var(--color-info);
-	}
-
-	.dot::before {
-		flex-shrink: 0;
-		width: 6px;
-		height: 6px;
-		border-radius: var(--radius-round);
-		background: var(--muted-foreground);
-		content: '';
-	}
-
-	.dot.success::before {
-		background: var(--color-success);
-	}
-
-	.dot.danger::before {
-		background: var(--color-danger);
-	}
-
-	.dot.warning::before {
-		background: var(--color-warning);
-	}
-
-	.dot.info::before {
-		background: var(--color-info);
-	}
-</style>

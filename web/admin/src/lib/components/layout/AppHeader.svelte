@@ -18,19 +18,20 @@
 </script>
 
 <header
-	class="bg-background/90 supports-backdrop-filter:bg-background/75 sticky top-0 z-20 flex h-14 w-full flex-none items-center gap-2 border-b px-3 backdrop-blur md:px-4"
+	class="bg-background/90 supports-backdrop-filter:bg-background/75 fixed inset-x-0 top-0 z-30 flex h-(--header-height) w-full flex-none items-center gap-2 border-b pr-3 pl-2 backdrop-blur md:pr-4"
 >
 	<IconButton
-		icon="ri-side-bar-line"
-		label="Menu"
+		icon="ri-menu-line"
+		label={expanded ? 'Hide the menu' : 'Show the menu'}
 		placement="right"
 		{expanded}
 		controls="sidebar"
+		class="aria-expanded:bg-transparent hover:aria-expanded:bg-muted dark:hover:aria-expanded:bg-muted/50"
 		onclick={() => sidebar.toggle()}
 	/>
 
 	<a
-		class="hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 items-center rounded-md p-1 outline-none focus-visible:ring-3"
+		class="focus-visible:ring-ring/50 flex min-w-0 items-center rounded-md outline-none focus-visible:ring-3"
 		href={resolve('/(panel)')}
 		aria-label="{BRAND.company}, admin panel"
 	>
@@ -41,7 +42,7 @@
 		<CommandPalette />
 		<ApiCollectionMenu />
 		<ThemeToggle variant="ghost" />
-		<Separator orientation="vertical" class="mx-1 h-5! md:mx-2" />
+		<Separator orientation="vertical" class="mx-1 h-5!" />
 		<AccountMenu {admin} />
 	</div>
 </header>

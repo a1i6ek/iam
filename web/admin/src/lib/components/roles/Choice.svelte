@@ -54,7 +54,7 @@
 		background: var(--row-hover);
 	}
 
-	.choice :global([data-scope='checkbox'][data-part='root']) {
+	.choice :global([data-slot='checkbox']) {
 		padding-top: var(--nudge-1);
 	}
 

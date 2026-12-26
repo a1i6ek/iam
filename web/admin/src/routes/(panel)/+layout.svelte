@@ -35,7 +35,8 @@
 >
 	<AppHeader admin={data.admin} />
 
-	<div class="flex flex-1">
+	<!-- Below the fixed header, --header-height tall. -->
+	<div class="flex flex-1 pt-(--header-height)">
 		<AppSidebar />
 
 		<Sidebar.Inset class="min-w-0">

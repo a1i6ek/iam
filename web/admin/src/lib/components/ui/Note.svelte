@@ -8,36 +8,20 @@
 		children: Snippet;
 	};
 
-	let { boxed = false, align = 'start', size = 'sm', children }: Props = $props();
+	let { boxed = false, align = 'start', children }: Props = $props();
 </script>
 
-<p class={['note', align, size, { boxed }]}>{@render children()}</p>
+<p
+	class={[
+		'note text-muted-foreground m-0 text-sm leading-relaxed',
+		align === 'center' && 'text-center',
+		boxed && 'bg-muted rounded-lg p-3'
+	]}
+>
+	{@render children()}
+</p>
 
 <style>
-	.note {
-		margin: 0;
-		color: var(--color-text-hint);
-		line-height: 1.5;
-	}
-
-	.sm {
-		font-size: var(--font-size-md);
-	}
-
-	.md {
-		font-size: var(--font-size-md);
-	}
-
-	.center {
-		text-align: center;
-	}
-
-	.boxed {
-		padding: var(--space-3);
-		border-radius: var(--radius-box);
-		background: var(--color-secondary-alt);
-	}
-
 	.note :global(a),
 	.note :global(strong) {
 		color: var(--color-text);

@@ -97,7 +97,7 @@
 			{#if canClear}
 				<button
 					type="button"
-					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-8 flex size-6 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3"
+					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-8 flex size-6 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-3"
 					aria-label="Clear {label}"
 					onclick={() => set('')}
 				>
@@ -109,7 +109,7 @@
 				<Popover.Trigger
 					disabled={locked}
 					aria-label="Choose {label}"
-					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 aria-expanded:text-foreground absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3 disabled:opacity-50"
+					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 aria-expanded:text-foreground absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-3 disabled:opacity-50"
 				>
 					<i class="ri-calendar-line" aria-hidden="true"></i>
 				</Popover.Trigger>

@@ -106,7 +106,7 @@
 			/>
 			<div class="avatar">
 				<span class="picture">
-					<Avatar src={preview} size="md" />
+					<Avatar src={preview} name={`${firstName} ${lastName}`.trim() || email} size="md" />
 				</span>
 				<Input
 					label="Avatar URL"

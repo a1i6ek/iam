@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import * as Shadcn from '#lib/components/shadcn/alert/index.js';
 
 	type Props = {
 		tone?: 'danger' | 'warning' | 'info' | 'success';
@@ -10,57 +11,28 @@
 
 	const icons = {
 		danger: 'ri-error-warning-line',
-		warning: 'ri-error-warning-line',
+		warning: 'ri-alert-line',
 		info: 'ri-information-line',
 		success: 'ri-checkbox-circle-line'
 	};
+
+	const tones = {
+		danger: '',
+		warning: 'text-(--color-warning)',
+		info: 'text-(--color-info)',
+		success: 'text-(--color-success)'
+	};
 </script>
 
-<div class="alert {tone}" role={tone === 'danger' ? 'alert' : 'status'}>
-	<i class={icons[tone]} aria-hidden="true"></i>
-	<div class="body">{@render children()}</div>
-</div>
-
-<style>
-	.alert {
-		--tone: var(--color-danger);
-		--tone-surface: var(--surface-danger);
-
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius-md);
-		background: var(--tone-surface);
-		color: var(--color-text);
-		font-size: var(--font-size-md);
-		line-height: var(--line-height-md);
-	}
-
-	.alert > i {
-		flex-shrink: 0;
-		color: var(--tone);
-		font-size: var(--icon-lg);
-		line-height: var(--line-height-md);
-	}
-
-	.body {
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.warning {
-		--tone: var(--color-warning);
-		--tone-surface: var(--surface-warning);
-	}
-
-	.info {
-		--tone: var(--color-info);
-		--tone-surface: var(--surface-info);
-	}
-
-	.success {
-		--tone: var(--color-success);
-		--tone-surface: var(--surface-success);
-	}
-</style>
+<Shadcn.Root
+	variant={tone === 'danger' ? 'destructive' : 'default'}
+	class="grid-cols-[auto_1fr] gap-x-2.5 px-3 py-2.5"
+	role={tone === 'danger' ? 'alert' : 'status'}
+>
+	<i class="{icons[tone]} {tones[tone]} row-span-2 text-base leading-5" aria-hidden="true"></i>
+	<Shadcn.Description
+		class="text-foreground min-w-0 text-sm [overflow-wrap:anywhere] {tone === 'danger'
+			? 'text-destructive'
+			: ''}">{@render children()}</Shadcn.Description
+	>
+</Shadcn.Root>

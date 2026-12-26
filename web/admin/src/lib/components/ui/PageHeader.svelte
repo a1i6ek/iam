@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import * as Breadcrumb from '#lib/components/shadcn/breadcrumb/index.js';
 
 	type Crumb = string | { label: string; href: string };
 
@@ -19,170 +20,48 @@
 	const trail = $derived(crumbs.slice(0, -1));
 </script>
 
-<header class="page-header">
+<header class="flex flex-col gap-1.5">
 	{#if trail.length > 0}
-		<nav class="trail" aria-label="Breadcrumb">
-			{#each trail as crumb, index (index)}
-				{#if index > 0}<span class="separator" aria-hidden="true">/</span>{/if}
-				{#if typeof crumb === 'string'}
-					<span class="crumb">{crumb}</span>
-				{:else}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-					<a class="crumb link" href={crumb.href}>{crumb.label}</a>
-				{/if}
-			{/each}
-		</nav>
+		<Breadcrumb.Root>
+			<Breadcrumb.List>
+				{#each trail as crumb, index (index)}
+					{#if index > 0}<Breadcrumb.Separator />{/if}
+					<Breadcrumb.Item>
+						{#if typeof crumb === 'string'}
+							<span>{crumb}</span>
+						{:else}
+							<Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
+						{/if}
+					</Breadcrumb.Item>
+				{/each}
+			</Breadcrumb.List>
+		</Breadcrumb.Root>
 	{/if}
 
-	<div class="title-row">
-		<div class="title">
-			<h1>{label(crumbs.at(-1) ?? '')}</h1>
+	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+			<h1 class="m-0 min-w-0 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+				{label(crumbs.at(-1) ?? '')}
+			</h1>
 			{#if count !== undefined}
-				<span class="count" title="{count} in total">{count.toLocaleString()}</span>
+				<span
+					class="bg-secondary text-secondary-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+					title="{count} in total">{count.toLocaleString()}</span
+				>
 			{/if}
-			{#if meta}<div class="meta">{@render meta()}</div>{/if}
+			{#if meta}<div class="flex flex-wrap items-center gap-2">{@render meta()}</div>{/if}
 		</div>
 
 		{#if secondary || actions}
-			<div class="tools">
-				{#if secondary}<div class="secondary">{@render secondary()}</div>{/if}
-				{#if actions}<div class="actions">{@render actions()}</div>{/if}
+			<div class="ml-auto flex flex-wrap items-center gap-2">
+				{#if secondary}<div class="flex items-center gap-1">{@render secondary()}</div>{/if}
+				{#if secondary && actions}<span class="bg-border h-5 w-px" aria-hidden="true"></span>{/if}
+				{#if actions}<div class="flex flex-wrap items-center gap-2">{@render actions()}</div>{/if}
 			</div>
 		{/if}
 	</div>
 
 	{#if description}
-		<p class="description">{description}</p>
+		<p class="text-muted-foreground m-0 max-w-3xl text-sm">{description}</p>
 	{/if}
 </header>
-
-<style>
-	.page-header {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		min-width: 0;
-	}
-
-	.trail {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--nudge-6);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	.separator {
-		color: var(--color-text-disabled);
-	}
-
-	.link {
-		color: inherit;
-		text-decoration: none;
-		transition: color var(--speed-fast);
-	}
-
-	.link:hover {
-		color: var(--color-text);
-	}
-
-	.title-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
-		min-height: var(--control-height);
-	}
-
-	.title {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	h1 {
-		font: var(--font-heading-xl);
-		overflow: hidden;
-		margin: 0;
-		color: var(--color-text);
-		letter-spacing: -0.01em;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.count {
-		padding: var(--nudge-2) var(--nudge-8);
-		border-radius: var(--radius-round);
-		background: var(--color-secondary);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-		font-variant-numeric: tabular-nums;
-		font-weight: var(--font-weight-semibold);
-		line-height: 1.5;
-	}
-
-	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.tools,
-	.secondary,
-	.actions {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.secondary + .actions {
-		padding-left: var(--space-2);
-		border-left: 1px solid var(--color-border);
-	}
-
-	.secondary :global(.total) {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		white-space: nowrap;
-	}
-
-	.description {
-		max-width: 75ch;
-		margin: 0;
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.55;
-	}
-
-	@media (max-width: 34rem) {
-		h1 {
-			font-size: var(--font-size-xl);
-		}
-
-		.title-row {
-			display: contents;
-		}
-
-		.title {
-			min-height: var(--control-height-sm);
-		}
-
-		.description {
-			order: 1;
-		}
-
-		.tools {
-			order: 2;
-			width: 100%;
-			margin-top: var(--space-2);
-		}
-
-		.actions {
-			margin-left: auto;
-		}
-	}
-</style>

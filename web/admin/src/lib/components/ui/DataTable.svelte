@@ -47,10 +47,39 @@
 		onSelect?.(checked ? choosable.map((item) => item.id) : []);
 	}
 
-	function tick(id: string, checked: boolean) {
-		const ids = selected ?? [];
+	// Shift-click ticks or clears every row from the last one clicked.
+	let anchor = $state<string | undefined>();
+	let extending = false;
 
-		onSelect?.(checked ? [...ids, id] : ids.filter((it) => it !== id));
+	function tick(id: string, checked: boolean) {
+		const from = anchor === undefined ? -1 : rows.findIndex((item) => item.id === anchor);
+		const to = rows.findIndex((item) => item.id === id);
+		const span =
+			extending && from !== -1 && to !== -1
+				? rows.slice(Math.min(from, to), Math.max(from, to) + 1).filter((item) => canSelect(item))
+				: rows.filter((item) => item.id === id);
+		const changed = span.map((item) => item.id);
+		const now = (rowId: string) =>
+			changed.includes(rowId) ? checked : (selected ?? []).includes(rowId);
+		anchor = id;
+		// A row ticked elsewhere, on another page of results, stays ticked.
+		const shown = rows.map((item) => item.id);
+		const elsewhere = (selected ?? []).filter((rowId) => !shown.includes(rowId));
+		onSelect?.([...elsewhere, ...shown.filter(now)]);
+	}
+
+	// A row opens on a click anywhere in it but its own controls: a copy
+	// button, a link or a box inside a cell does its own thing, and a drag
+	// that selects text opens nothing.
+	const ownControl =
+		'a, button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [role="menuitem"]';
+
+	function openFrom(event: MouseEvent, item: Row) {
+		if (!onOpen || event.button !== 0) return;
+		const target = event.target instanceof Element ? event.target : null;
+		if (target?.closest(ownControl) && !target.closest('.pin')) return;
+		if (window.getSelection()?.toString()) return;
+		onOpen(item);
 	}
 
 	const heading = $derived(columns.some((column) => column.label));
@@ -98,7 +127,10 @@
 					<tr role="row">
 						{#if selectable}
 							<th class="tick" role="columnheader">
-								<Checkbox checked={headerState} onChange={tickAll} label="Select every row" />
+								<span class="tick-all">
+									<Checkbox checked={headerState} onChange={tickAll} title="Select every row" />
+									<span class="tick-label" aria-hidden="true">Select every row</span>
+								</span>
 							</th>
 						{/if}
 
@@ -133,10 +165,16 @@
 						role="row"
 						class:clickable={onOpen !== undefined}
 						class:selected={ticked.has(item.id)}
-						onclick={() => onOpen?.(item)}
+						aria-selected={selectable ? ticked.has(item.id) : undefined}
+						onclick={(event) => openFrom(event, item)}
 					>
 						{#if selectable}
-							<td class="tick" role="cell" onclick={(event) => event.stopPropagation()}>
+							<td
+								class="tick"
+								role="cell"
+								onclickcapture={(event) => (extending = event.shiftKey)}
+								onclick={(event) => event.stopPropagation()}
+							>
 								<Checkbox
 									checked={ticked.has(item.id)}
 									onChange={(checked) => tick(item.id, checked)}
@@ -174,7 +212,7 @@
 	</div>
 
 	{#if rows.length === 0}
-		<div class="empty">
+		<div class="empty" role="status">
 			<span class="empty-icon"><i class="ri-inbox-2-line" aria-hidden="true"></i></span>
 			<strong>{empty}</strong>
 			{#if emptyHint}<span class="empty-hint">{emptyHint}</span>{/if}
@@ -188,7 +226,7 @@
 		position: relative;
 		overflow: hidden;
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-surface);
+		border-radius: var(--radius-lg);
 		background: var(--color-surface);
 		container: data-table / inline-size;
 	}
@@ -251,13 +289,16 @@
 		padding-right: var(--space-4);
 	}
 
+	/* shadcn's table: a quiet header in the text's colour, rows that tint
+	   on hover and when chosen. */
 	th {
-		font: var(--font-heading-xs);
+		font: var(--font-body-sm);
 		position: relative;
 		height: 40px;
 		border-bottom: 1px solid var(--color-border);
-		background: var(--muted);
-		color: var(--color-text-hint);
+		background: color-mix(in oklch, var(--muted) 50%, var(--color-surface));
+		color: var(--muted-foreground);
+		font-weight: var(--font-weight-medium);
 	}
 
 	th.grow {
@@ -275,7 +316,7 @@
 	}
 
 	td {
-		height: 48px;
+		height: 44px;
 		padding-top: var(--space-1);
 		padding-bottom: var(--space-1);
 		border-bottom: 1px solid var(--color-border);
@@ -292,20 +333,17 @@
 		cursor: pointer;
 	}
 
-	tr.clickable:hover {
-		--row-tint: var(--accent);
+	tr.clickable:hover,
+	tr.clickable:has(:focus-visible) {
+		--row-tint: color-mix(in oklch, var(--muted) 60%, transparent);
 	}
 
 	tr.selected {
-		--row-tint: var(--accent);
+		--row-tint: color-mix(in oklch, var(--primary) 7%, transparent);
 	}
 
 	tr.selected:hover {
-		--row-tint: var(--accent);
-	}
-
-	tr.selected > td:first-child {
-		box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
+		--row-tint: color-mix(in oklch, var(--primary) 11%, transparent);
 	}
 
 	.tick,
@@ -339,12 +377,18 @@
 			calc(-1 * var(--nudge-1)) 0 0 var(--color-border);
 	}
 
-	th.tick :global([data-part='label']) {
+	.tick-all {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.tick-label {
 		display: none;
 	}
 
 	tr.selected > .tick {
-		box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
+		box-shadow: inset var(--nudge-2) 0 0 var(--primary);
 	}
 
 	.pin :global(.control) {
@@ -357,7 +401,7 @@
 
 	tr.clickable:hover .pin :global(.control) {
 		color: var(--foreground);
-		transform: translateX(2px);
+		transform: translateX(var(--nudge-2));
 	}
 
 	.empty {
@@ -427,7 +471,7 @@
 			align-items: center;
 			min-height: 40px;
 			border-bottom: 1px solid var(--color-border);
-			background: var(--muted);
+			background: color-mix(in oklch, var(--muted) 50%, var(--color-surface));
 		}
 
 		thead th {
@@ -444,11 +488,11 @@
 			line-height: var(--line-height-md);
 		}
 
-		th.tick :global([data-part='label']) {
+		.tick-label {
 			display: inline;
-			color: var(--color-text-hint);
-			font-size: var(--font-size-sm);
-			font-weight: var(--font-weight-semibold);
+			color: var(--muted-foreground);
+			font: var(--font-body-sm);
+			font-weight: var(--font-weight-medium);
 		}
 
 		.table-card:not(.selectable) thead {
@@ -476,7 +520,7 @@
 		}
 
 		tr.selected {
-			box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
+			box-shadow: inset var(--nudge-2) 0 0 var(--primary);
 		}
 
 		td,

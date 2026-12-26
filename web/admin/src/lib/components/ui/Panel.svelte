@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import * as Card from '#lib/components/shadcn/card/index.js';
 	import type { IconName } from './icon';
 
 	type Props = {
@@ -17,118 +18,22 @@
 	const uid = $props.id();
 </script>
 
-<section class="panel" aria-labelledby="panel-{uid}">
-	<header>
-		{#if icon}<i class={icon} aria-hidden="true"></i>{/if}
-		<div class="heading">
-			<h2 id="panel-{uid}">{title}</h2>
-			{#if description}<p>{description}</p>{/if}
-		</div>
-		{#if meta}<div class="meta">{@render meta()}</div>{/if}
-	</header>
+<Card.Root class={['min-w-0', flush && !footer && 'pb-0']} aria-labelledby="panel-{uid}">
+	<Card.Header>
+		<Card.Title id="panel-{uid}" class="flex min-w-0 items-center gap-2">
+			{#if icon}<i class="{icon} text-muted-foreground text-base leading-none" aria-hidden="true"
+				></i>{/if}
+			<h2 class="m-0 truncate text-base font-medium">{title}</h2>
+		</Card.Title>
+		{#if description}<Card.Description>{description}</Card.Description>{/if}
+		{#if meta}<Card.Action class="flex items-center gap-1">{@render meta()}</Card.Action>{/if}
+	</Card.Header>
 
-	<div class={['body', { flush }]}>
+	<Card.Content class={flush ? 'flex flex-col border-t px-0' : 'flex min-w-0 flex-col gap-4'}>
 		{@render children()}
-	</div>
+	</Card.Content>
 
 	{#if footer}
-		<footer>{@render footer()}</footer>
+		<Card.Footer class="justify-end gap-2 max-[30rem]:*:flex-1">{@render footer()}</Card.Footer>
 	{/if}
-</section>
-
-<style>
-	.panel {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-surface);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-
-	header {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		padding: var(--space-4) var(--space-5) 0;
-	}
-
-	header > i {
-		margin-top: var(--nudge-2);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-lg);
-	}
-
-	.heading {
-		flex: 1;
-		min-width: 0;
-	}
-
-	h2 {
-		font: var(--font-heading-md);
-		margin: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.heading p {
-		margin: var(--space-1) 0 0;
-		color: var(--color-text-hint);
-	}
-
-	.meta {
-		display: inline-flex;
-		flex-shrink: 0;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.body {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: var(--space-4);
-		min-width: 0;
-		padding: var(--space-4) var(--space-5) var(--space-5);
-	}
-
-	.body.flush {
-		gap: 0;
-		margin-top: var(--space-4);
-		padding: 0;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.body.flush:last-child {
-		overflow: hidden;
-		border-radius: 0 0 var(--radius-surface) var(--radius-surface);
-	}
-
-	footer {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-5);
-		border-top: 1px solid var(--color-border);
-		border-radius: 0 0 var(--radius-surface) var(--radius-surface);
-		background: var(--color-surface-alt);
-	}
-
-	@media (max-width: 30rem) {
-		header,
-		.body:not(.flush) {
-			padding-right: var(--space-4);
-			padding-left: var(--space-4);
-		}
-
-		footer {
-			padding: var(--space-3) var(--space-4);
-		}
-
-		footer :global(.control) {
-			flex: 1;
-		}
-	}
-</style>
+</Card.Root>

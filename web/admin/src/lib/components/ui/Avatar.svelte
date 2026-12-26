@@ -1,37 +1,50 @@
+<script module lang="ts">
+	/** Up to two letters: a name's first and last word, else an address's first letter. */
+	export function initials(name: string | undefined): string {
+		const words = (name ?? '')
+			.trim()
+			.split('@')[0]
+			.split(/[\s._-]+/)
+			.filter(Boolean);
+		if (words.length === 0) return '';
+		const letters = words.length === 1 ? [words[0]] : [words[0], words.at(-1) ?? ''];
+		return letters
+			.map((word) => Array.from(word)[0] ?? '')
+			.join('')
+			.toLocaleUpperCase();
+	}
+</script>
+
 <script lang="ts">
-	import Thumb from './Thumb.svelte';
+	import * as Shadcn from '#lib/components/shadcn/avatar/index.js';
 
 	type Props = {
 		src?: string;
-		size?: 'xs' | 'sm' | 'md';
+		/** Whose picture: its initials stand in until the picture loads, or for none. */
+		name?: string;
+		size?: 'xs' | 'sm' | 'md' | 'lg';
 	};
 
-	let { src, size = 'sm' }: Props = $props();
+	let { src, name, size = 'sm' }: Props = $props();
+
+	const sizes = {
+		xs: 'size-6 text-[0.625rem]',
+		sm: 'size-8 text-xs',
+		md: 'size-10 text-sm',
+		lg: 'size-16 text-xl'
+	};
+	const glyphs = { xs: 'text-sm', sm: 'text-base', md: 'text-xl', lg: 'text-3xl' };
+
+	const letters = $derived(initials(name));
 </script>
 
-<Thumb {src} {size} shape="circle">
-	{#snippet fallback()}
-		<span class="person">
-			<svg viewBox="0 0 40 40" fill="currentcolor">
-				<circle cx="20" cy="15" r="7.5" />
-				<path d="M5 40c0-8.3 6.7-14 15-14s15 5.7 15 14z" />
-			</svg>
-		</span>
-	{/snippet}
-</Thumb>
-
-<style>
-	.person {
-		display: block;
-		width: 100%;
-		height: 100%;
-		background: var(--avatar-fill);
-		color: var(--avatar-figure);
-	}
-
-	svg {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+<Shadcn.Root class={['overflow-hidden', sizes[size]]}>
+	{#if src}<Shadcn.Image {src} alt="" class="aspect-square size-full object-cover" />{/if}
+	<Shadcn.Fallback class="bg-muted text-muted-foreground font-medium select-none">
+		{#if letters}
+			<span aria-hidden="true">{letters}</span>
+		{:else}
+			<i class="ri-user-3-fill leading-none {glyphs[size]}" aria-hidden="true"></i>
+		{/if}
+	</Shadcn.Fallback>
+</Shadcn.Root>

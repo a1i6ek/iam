@@ -400,10 +400,11 @@ every new case.
   name the company (`BRAND.company`), never a product name. The company's
   logo: each app's `BrandLogo`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
-  and `GateShell`; the admin header is the menu button and the logo
+  and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
   at the start, the search, the API collection menu, the theme and the
   account at the end, and never changes with the sidebar (the menu button folds it, or
-  opens it as a panel on a narrow screen). It is drawn inline in
+  opens it as a panel on a narrow screen; folded, it shows icons
+  only, a rule between its groups and each name in a tooltip). It is drawn inline in
   `currentcolor`, so it follows the theme; never an `<img>` of the asset.
   Before the wordmark stands the app mark: the browser icon
   (`favicon.svg`, Svelte's shape in the brand blue `#2475d6`, the same
@@ -414,14 +415,17 @@ every new case.
   the same value.
 - **Styles:** plain CSS in each app's `src/lib/styles`; colours, spacing,
   radii, type and shadows only from tokens (Stylelint). Each app has its
-  own design system. The admin panel's is shadcn-svelte's (Nova, neutral:
-  black on white, white on near-black), on Tailwind 4 and bits-ui:
+  own design system. The admin panel's is shadcn-svelte's (Nova, neutral,
+  with the brand blue `#2475d6` as its primary, ring and charts; links keep
+  the text's colour; every control a pill, `rounded-full`, cards and
+  dialogs shadcn's radius), on Tailwind 4 and bits-ui:
   `tailwind.css` holds shadcn's theme (`:root`, dark under
   `[data-theme='dark']` or the system's) and imports shadcn-svelte's
   variants; `themes.css` maps the panel's names onto it; the CLI's
   components live in `lib/components/shadcn/` (`components.json`; their
-  Lucide icons swapped for Remix, imports for `#lib/`; Stylelint leaves
-  them alone), and the panel's own primitives in `components/ui/` keep
+  Lucide icons swapped for Remix, imports for `#lib/`, controls made
+  `rounded-full`: redo all three after `shadcn-svelte add -o`; Stylelint
+  leaves them alone), and the panel's own primitives in `components/ui/` keep
   their props and draw with them (`controlClass` for every button shape).
   Its sidebar is shadcn's, its choice kept in the panel's own cookie. The sign-in
   pages' (`web/auth`, copied in `web/my`, the two kept identical) follows
@@ -462,8 +466,8 @@ every new case.
   (`focusOnShow`: the caret goes in as the step shows, and back after the
   form was sent; never the browser's attribute). Every icon is Remix Icon,
   the spinner too.
-  Every app ships Geist and Geist Mono, variable (`fonts.css`: Latin and
-  Cyrillic with their extensions, which hold Kyrgyz's letters; Geist's
+  Every app ships Inter, variable, with code in Consolas where it is installed (`fonts.css`: Latin and
+  Cyrillic with their extensions, which hold Kyrgyz's letters; Inter's
   Latin and Cyrillic preloaded, the system's faces behind it; held by each
   app's `fonts.spec.ts`). Code is
   set with `font-family: var(--font-family-mono)`, never a `font:`

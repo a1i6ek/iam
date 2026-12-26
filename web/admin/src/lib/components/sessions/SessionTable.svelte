@@ -159,7 +159,7 @@
 		place-items: center;
 		width: 32px;
 		height: 32px;
-		border-radius: var(--radius-control-sm);
+		border-radius: var(--radius-tile);
 		background: var(--color-field);
 		color: var(--color-text-hint);
 		font-size: var(--icon-md);

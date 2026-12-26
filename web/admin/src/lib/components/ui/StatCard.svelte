@@ -16,25 +16,50 @@
 	let { label, value, icon, note, tone = 'neutral', href, delta }: Props = $props();
 
 	const arrows = { up: 'ri-arrow-up-line', down: 'ri-arrow-down-line', flat: 'ri-subtract-line' };
+
+	const notes: Record<ColorPalette, string> = {
+		neutral: 'text-muted-foreground',
+		success: 'text-(--color-success)',
+		warning: 'text-(--color-warning)',
+		danger: 'text-destructive',
+		info: 'text-(--color-info)'
+	};
 </script>
 
-<svelte:element this={href ? 'a' : 'div'} class="stat" class:link={href} {href} data-tone={tone}>
-	<span class="head">
-		<i class={icon} style:font-size="15px" aria-hidden="true"></i>
-		<span class="label">{label}</span>
+<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves it -->
+<svelte:element
+	this={href ? 'a' : 'div'}
+	{href}
+	data-tone={tone}
+	class={[
+		'group/stat bg-card text-card-foreground ring-foreground/10 flex min-w-0 flex-col gap-1 rounded-xl px-4 py-3 ring-1 outline-none',
+		href &&
+			'hover:bg-accent/50 focus-visible:ring-ring/50 transition-colors focus-visible:ring-[3px]'
+	]}
+>
+	<span class="text-muted-foreground flex items-center gap-1.5 text-sm">
+		<i class="{icon} text-[15px] leading-none" aria-hidden="true"></i>
+		<span class="truncate">{label}</span>
 		{#if href}
-			<span class="go" aria-hidden="true"
-				><i class="ri-arrow-right-s-line" style:font-size="13px" aria-hidden="true"></i></span
-			>
+			<i
+				class="ri-arrow-right-s-line ml-auto text-sm leading-none opacity-60 transition-transform group-hover/stat:translate-x-0.5"
+				aria-hidden="true"
+			></i>
 		{/if}
 	</span>
 
-	<span class="figure">
-		<strong>{typeof value === 'number' ? value.toLocaleString() : value}</strong>
+	<span class="flex items-baseline gap-2">
+		<strong class="text-2xl font-semibold tracking-tight tabular-nums"
+			>{typeof value === 'number' ? value.toLocaleString() : value}</strong
+		>
 		{#if delta}
 			<span
-				class="delta"
-				data-good={delta.good === null ? undefined : String(delta.good)}
+				class={[
+					'inline-flex items-center gap-0.5 text-xs font-medium',
+					delta.good === true && 'text-(--color-success)',
+					delta.good === false && 'text-destructive',
+					delta.good === null && 'text-muted-foreground'
+				]}
 				title={delta.title}
 			>
 				<i class={arrows[delta.direction]} aria-hidden="true"></i>{delta.text}
@@ -43,120 +68,5 @@
 		{/if}
 	</span>
 
-	{#if note}<span class="note" title={note}>{note}</span>{/if}
+	{#if note}<span class={['truncate text-xs', notes[tone]]} title={note}>{note}</span>{/if}
 </svelte:element>
-
-<style>
-	.stat {
-		display: flex;
-		flex-direction: column;
-		gap: var(--nudge-2);
-		min-width: 0;
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-surface);
-		background: var(--color-surface);
-		color: var(--color-text);
-		text-decoration: none;
-		transition:
-			background-color var(--speed),
-			border-color var(--speed);
-	}
-
-	.link:hover,
-	.link:focus-visible {
-		outline: 0;
-		border-color: var(--ring);
-		background: var(--accent);
-	}
-
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-width: 0;
-		color: var(--color-text-hint);
-	}
-
-	.label {
-		overflow: hidden;
-		font-size: var(--font-size-md);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.go {
-		margin-left: auto;
-		color: var(--color-text-disabled);
-		transition: color var(--speed);
-	}
-
-	.link:hover .go {
-		color: var(--color-text);
-	}
-
-	.figure {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	strong {
-		flex: none;
-		font-size: var(--font-size-xl);
-		font-weight: var(--font-weight-semibold);
-		line-height: 1.25;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.delta {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: var(--nudge-1);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-		font-weight: var(--font-weight-semibold);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.delta[data-good='true'] {
-		color: var(--color-success);
-	}
-
-	.delta[data-good='false'] {
-		color: var(--color-danger);
-	}
-
-	.note {
-		min-width: 0;
-		overflow: hidden;
-		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.stat[data-tone='success'] .note {
-		color: var(--color-success);
-	}
-
-	.stat[data-tone='warning'] .note {
-		color: var(--color-warning);
-	}
-
-	.stat[data-tone='danger'] .note {
-		color: var(--color-danger);
-	}
-
-	.stat[data-tone='info'] .note {
-		color: var(--color-info);
-	}
-
-	@media (max-width: 34rem) {
-		.stat {
-			padding: var(--space-2);
-		}
-	}
-</style>

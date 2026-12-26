@@ -8,8 +8,9 @@
 	--font-family-system-mono:
 		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
 
-	--font-family-sans: 'Geist', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
-	--font-family-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+	--font-family-sans: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+	--font-family-mono:
+		Consolas, ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Liberation Mono', monospace;
 
 	--font-size-xs: 11px;
 	--font-size-sm: 12px;
@@ -54,9 +55,11 @@
 	--radius-round: 9999px;
 	--radius-key: var(--radius-xs);
 	--radius-tile: var(--radius-md);
-	--radius-field: var(--radius-md);
-	--radius-control: var(--radius-md);
-	--radius-control-sm: var(--radius-sm);
+
+	/* Every control is a pill; surfaces keep the rounding of shadcn's cards. */
+	--radius-field: var(--radius-round);
+	--radius-control: var(--radius-round);
+	--radius-control-sm: var(--radius-round);
 	--radius-surface: var(--radius-lg);
 	--radius-box: var(--radius-lg);
 	--radius-popover: var(--radius-md);
@@ -95,7 +98,7 @@
 	--color-brand: var(--primary);
 	--color-brand-hover: color-mix(in oklch, var(--primary) 85%, transparent);
 	--color-brand-text: var(--primary-foreground);
-	--color-brand-subtle: var(--accent);
+	--color-brand-subtle: color-mix(in oklch, var(--primary) 10%, transparent);
 
 	--logo-mark: #2475d6;
 	--logo-mark-letter: #fff;

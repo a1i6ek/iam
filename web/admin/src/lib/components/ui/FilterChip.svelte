@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { badgeVariants } from '#lib/components/shadcn/badge/index.js';
+	import { cn } from '#lib/utils.js';
 
 	type Props = {
 		title: string;
@@ -10,36 +12,15 @@
 	let { title, onclear, children }: Props = $props();
 </script>
 
-<button type="button" class="chip" {title} onclick={onclear}>
-	<span>{@render children()}</span>
-	<i class="ri-close-line" aria-hidden="true"></i>
+<button
+	type="button"
+	class={cn(
+		badgeVariants({ variant: 'outline' }),
+		'hover:bg-muted h-6 cursor-pointer gap-1 rounded-full pr-1 font-normal'
+	)}
+	{title}
+	onclick={onclear}
+>
+	<span class="truncate">{@render children()}</span>
+	<i class="ri-close-line text-muted-foreground text-sm leading-none" aria-hidden="true"></i>
 </button>
-
-<style>
-	.chip {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: var(--space-1);
-		height: var(--control-height);
-		padding: 0 var(--space-3);
-		border: none;
-		border-radius: var(--radius-round);
-		background: var(--surface-info);
-		color: var(--color-text);
-		font: inherit;
-		font-size: var(--font-size-md);
-		white-space: nowrap;
-		cursor: pointer;
-		transition: filter var(--speed-fast);
-	}
-
-	.chip:hover {
-		filter: brightness(0.96);
-	}
-
-	.chip :global(strong) {
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-	}
-</style>
