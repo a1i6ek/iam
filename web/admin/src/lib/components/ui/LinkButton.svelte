@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
-	import type { ControlProps } from './control';
+	import { controlClass, type ControlProps } from './control';
 
 	type Props = HTMLAnchorAttributes &
 		Omit<ControlProps, 'loading'> & {
@@ -18,6 +18,7 @@
 		disabled = false,
 		block = false,
 		icon,
+		class: className,
 		children,
 		...rest
 	}: Props = $props();
@@ -26,11 +27,11 @@
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
 	href={disabled ? undefined : href}
-	class="control"
-	data-size={size ?? (block ? 'lg' : 'md')}
-	data-variant={variant}
-	data-palette={colorPalette}
-	data-block={block || undefined}
+	class={[
+		controlClass({ variant, colorPalette, size: size ?? (block ? 'lg' : 'md'), block }),
+		disabled && 'pointer-events-none opacity-50',
+		className
+	]}
 	aria-disabled={disabled || undefined}
 	role={disabled ? 'link' : undefined}
 	{...rest}

@@ -8,9 +8,6 @@ export type Shell = {
 
 	isOpen: (id: string) => boolean;
 	toggleGroup: (id: string) => void;
-
-	readonly menuOpen: boolean;
-	setMenu: (open: boolean) => void;
 };
 
 const [getShell, setShell, hasShell] = createContext<Shell>();
@@ -21,8 +18,6 @@ export function provideShell(initial: SidebarState, closedGroups: string[]): She
 	// The closed ones are held, not the open ones, so a section a release adds
 	// arrives open rather than hidden from whoever had folded the others.
 	const closed = new SvelteSet(closedGroups);
-
-	let menuOpen = $state(false);
 
 	const shell: Shell = {
 		get collapsed() {
@@ -46,14 +41,6 @@ export function provideShell(initial: SidebarState, closedGroups: string[]): She
 			}
 
 			rememberClosedGroups([...closed]);
-		},
-
-		get menuOpen() {
-			return menuOpen;
-		},
-
-		setMenu(open: boolean) {
-			menuOpen = open;
 		}
 	};
 

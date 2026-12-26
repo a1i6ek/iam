@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Switch } from '@ark-ui/svelte/switch';
-	import { onlyTheSwitch } from './switch';
+	import { Label } from '#lib/components/shadcn/label/index.js';
+	import { Switch } from '#lib/components/shadcn/switch/index.js';
 
 	type Props = {
 		label: string;
@@ -23,58 +23,29 @@
 	}: Props = $props();
 
 	const uid = $props.id();
+	const switchId = $derived(id ?? `${uid}-switch`);
 	const descriptionId = `${uid}-description`;
 </script>
 
-<Switch.Root
-	class="switch-field"
-	{id}
-	{name}
-	{checked}
-	{disabled}
-	onclick={onlyTheSwitch}
-	onCheckedChange={(details) => {
-		checked = details.checked;
-		onChange?.(details.checked);
-	}}
->
-	<span class="text">
-		<Switch.Label>{label}</Switch.Label>
+<div class="switch-field flex items-center justify-between gap-4 py-3">
+	<span class="flex min-w-0 flex-col gap-0.5">
+		<Label for={switchId}>{label}</Label>
 		{#if description}
-			<span id={descriptionId} class="description">{description}</span>
+			<span id={descriptionId} class="text-muted-foreground text-sm">{description}</span>
 		{/if}
 	</span>
-	<Switch.Control><Switch.Thumb /></Switch.Control>
-	<Switch.HiddenInput aria-describedby={description ? descriptionId : undefined} />
-</Switch.Root>
+	<Switch
+		id={switchId}
+		{name}
+		{disabled}
+		bind:checked
+		aria-describedby={description ? descriptionId : undefined}
+		onCheckedChange={(value) => onChange?.(value)}
+	/>
+</div>
 
 <style>
-	:global([data-scope='switch'][data-part='root'].switch-field) {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-4);
-		padding: var(--space-3) 0;
-	}
-
 	:global(.switch-field + .switch-field) {
 		border-top: 1px solid var(--color-border);
-	}
-
-	.text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--nudge-2);
-		min-width: 0;
-	}
-
-	.text :global([data-part='label']) {
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.description {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.4;
 	}
 </style>

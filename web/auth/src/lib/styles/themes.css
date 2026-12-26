@@ -4,9 +4,8 @@
    own. */
 
 :root {
-	--font-family-sans: Inter, -apple-system, system-ui, 'Helvetica Neue', Roboto, sans-serif;
-	--font-family-mono:
-		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Roboto Mono', 'Liberation Mono', monospace;
+	--font-family-sans: 'Geist', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+	--font-family-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 
 	--font-size-xs: 13px;
 	--font-size-sm: 14px;

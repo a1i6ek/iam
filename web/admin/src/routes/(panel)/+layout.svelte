@@ -4,8 +4,9 @@
 	import { COOKIES } from '#lib/brand.js';
 	import { ADMIN_DEPENDENCY } from '#lib/constants.js';
 	import { rememberChoice } from '#lib/utils/cookies.js';
+	import * as Sidebar from '#lib/components/shadcn/sidebar/index.js';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
-	import Sidebar from '#lib/components/layout/Sidebar.svelte';
+	import AppSidebar from '#lib/components/layout/Sidebar.svelte';
 	import { provideShell } from '#lib/state/shell.svelte.js';
 	import type { LayoutData } from './$types';
 
@@ -25,62 +26,28 @@
 	});
 </script>
 
-<div class="shell" class:mini={shell.collapsed}>
+<Sidebar.Provider
+	open={!shell.collapsed}
+	onOpenChange={(open) => {
+		if (open === shell.collapsed) shell.toggle();
+	}}
+	class="flex-col"
+>
 	<AppHeader admin={data.admin} />
 
-	<main>
-		<div class="dashboard">
-			<Sidebar />
+	<div class="flex flex-1">
+		<AppSidebar />
 
+		<Sidebar.Inset class="min-w-0">
 			<div class="content">
 				{@render children()}
 			</div>
-		</div>
-	</main>
-</div>
+		</Sidebar.Inset>
+	</div>
+</Sidebar.Provider>
 
 <style>
-	@property --sidebar-width {
-		syntax: '<length>';
-		inherits: true;
-		initial-value: 240px;
-	}
-
-	.shell {
-		--sidebar-width: 240px;
-
-		height: 100dvh;
-		overflow: hidden;
-		transition: --sidebar-width var(--speed-slow) cubic-bezier(0.4, 0, 0.2, 1);
-	}
-
-	.shell.mini {
-		--sidebar-width: 56px;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.shell {
-			transition: none;
-		}
-	}
-
-	main {
-		position: relative;
-		height: 100%;
-		overflow-y: auto;
-		overscroll-behavior-y: auto;
-		padding: var(--header-height) 0 0;
-		scrollbar-gutter: stable;
-	}
-
-	.dashboard {
-		display: grid;
-		grid-template-columns: var(--sidebar-width) 1fr;
-		align-items: start;
-	}
-
 	.content {
-		grid-column: 2;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
@@ -90,15 +57,5 @@
 		max-width: calc(var(--content-max-width) + var(--page-gutter) * 2);
 		margin-inline: auto;
 		padding: var(--space-5) var(--page-gutter) var(--space-6);
-	}
-
-	@media (max-width: 55rem) {
-		.dashboard {
-			grid-template-columns: 1fr;
-		}
-
-		.content {
-			grid-column: auto;
-		}
 	}
 </style>

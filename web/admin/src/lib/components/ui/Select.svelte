@@ -1,9 +1,8 @@
 <script lang="ts" generics="Value extends string">
-	import { createListCollection, Select as ArkSelect } from '@ark-ui/svelte/select';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import * as Shadcn from '#lib/components/shadcn/select/index.js';
 	import type { IconName } from './icon';
-	import FieldText from './FieldText.svelte';
-	import { listPositioning, openFromBox, openFromLabel, type SelectOption } from './select';
+	import Field from './Field.svelte';
+	import { optionsOf, type SelectOption } from './select';
 
 	type Props = {
 		label: string;
@@ -41,117 +40,84 @@
 		onChange
 	}: Props = $props();
 
-	const uid = $props.id();
-	const describedBy = $derived(error ? `${uid}-error` : hint ? `${uid}-hint` : undefined);
-
-	const items = $derived(
-		options.map((option) => (typeof option === 'string' ? { value: option } : option))
-	);
-
-	const collection = $derived(
-		createListCollection({
-			items,
-			itemToValue: (item) => item.value,
-			itemToString: (item) => item.label ?? item.value,
-			isItemDisabled: (item) => item.disabled === true
-		})
-	);
-
+	const items = $derived(optionsOf(options));
 	const chosen = $derived(items.find((item) => item.value === value));
-
 	const gutter = $derived(items.some((item) => item.icon));
-
 	const canClear = $derived(clearable && value !== '' && !disabled && !readOnly);
 
 	let open = $state(false);
+
+	function choose(next: string) {
+		value = next as Value;
+		onChange?.(value);
+	}
 </script>
 
-<ArkSelect.Root
-	class="field-root"
-	data-disabled={disabled || undefined}
-	{id}
-	{collection}
-	{name}
-	{required}
-	{disabled}
-	{readOnly}
-	invalid={error !== undefined}
-	value={value === '' ? [] : [value]}
-	positioning={listPositioning}
-	onOpenChange={(details) => (open = details.open)}
-	onValueChange={(details) => {
-		value = (details.value[0] ?? '') as Value;
-		onChange?.(value);
-	}}
->
-	<div
-		class="field-box"
-		role="presentation"
-		data-open={open || undefined}
-		data-compact={compact || undefined}
-		onclick={openFromBox}
-	>
-		<ArkSelect.Label onclick={openFromLabel}
-			><FieldText {label} {icon} {required} /></ArkSelect.Label
+<Field {label} {icon} {hint} {error} {required} {disabled} {readOnly} {compact} {open} {id}>
+	{#snippet children(control)}
+		<Shadcn.Root
+			type="single"
+			{name}
+			{required}
+			disabled={disabled || readOnly}
+			{value}
+			bind:open
+			onValueChange={choose}
+			items={items.map((item) => ({
+				value: item.value,
+				label: item.label ?? item.value,
+				disabled: item.disabled
+			}))}
 		>
-
-		<ArkSelect.Control>
-			<ArkSelect.Trigger aria-describedby={describedBy}>
-				{#if chosen?.icon}
-					<i class={chosen.icon} aria-hidden="true"></i>
+			<div class="relative flex min-w-0">
+				<Shadcn.Trigger
+					id={control.id}
+					aria-describedby={control['aria-describedby']}
+					aria-invalid={control['aria-invalid']}
+					data-readonly={readOnly || undefined}
+					class={['w-full min-w-0', canClear && 'pr-14', readOnly && 'disabled:opacity-100']}
+				>
+					<span data-slot="select-value" class:text-muted-foreground={!chosen}>
+						{#if chosen?.icon}<i class={chosen.icon} aria-hidden="true"></i>{/if}
+						<span class="truncate">{chosen ? (chosen.label ?? chosen.value) : placeholder}</span>
+					</span>
+				</Shadcn.Trigger>
+				{#if canClear}
+					<button
+						type="button"
+						class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-7 flex size-6 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3"
+						aria-label="Clear {label}"
+						onclick={() => choose('')}
+					>
+						<i class="ri-close-line" aria-hidden="true"></i>
+					</button>
 				{/if}
-				<ArkSelect.ValueText {placeholder} />
-				<ArkSelect.Indicator>
-					<i class="ri-arrow-down-s-line" aria-hidden="true"></i>
-				</ArkSelect.Indicator>
-			</ArkSelect.Trigger>
+			</div>
 
-			{#if canClear}
-				<ArkSelect.ClearTrigger aria-label="Clear {label}">
-					<i class="ri-close-line" aria-hidden="true"></i>
-				</ArkSelect.ClearTrigger>
-			{/if}
-		</ArkSelect.Control>
-	</div>
-
-	<Portal>
-		<ArkSelect.Positioner>
-			<ArkSelect.Content>
-				<ArkSelect.List>
-					{#each items as item (item.value)}
-						<ArkSelect.Item {item}>
-							{#if item.icon}
-								<i class={item.icon} aria-hidden="true"></i>
-							{:else if gutter}
-								<span data-part="item-gutter"></span>
+			<Shadcn.Content class="max-h-72 w-(--bits-select-anchor-width) min-w-48">
+				{#each items as item (item.value)}
+					<Shadcn.Item
+						value={item.value}
+						label={item.label ?? item.value}
+						disabled={item.disabled}
+						class="items-start py-1.5"
+					>
+						{#if item.icon}
+							<i class="{item.icon} mt-0.5 text-base leading-none" aria-hidden="true"></i>
+						{:else if gutter}
+							<span class="w-4 flex-none"></span>
+						{/if}
+						<span class="flex min-w-0 flex-col">
+							<span>{item.label ?? item.value}</span>
+							{#if item.description}
+								<span class="text-muted-foreground text-xs">{item.description}</span>
 							{/if}
-
-							<span data-part="item-body">
-								<ArkSelect.ItemText>{item.label ?? item.value}</ArkSelect.ItemText>
-								{#if item.description}
-									<span data-part="item-description">{item.description}</span>
-								{/if}
-							</span>
-
-							<ArkSelect.ItemIndicator>
-								<i class="ri-check-line" aria-hidden="true"></i>
-							</ArkSelect.ItemIndicator>
-						</ArkSelect.Item>
-					{:else}
-						<p data-part="empty">Nothing to choose from</p>
-					{/each}
-				</ArkSelect.List>
-			</ArkSelect.Content>
-		</ArkSelect.Positioner>
-	</Portal>
-
-	<ArkSelect.HiddenSelect />
-
-	{#if error}
-		<span id="{uid}-error" data-part="error-text"
-			><i class="ri-error-warning-fill" aria-hidden="true"></i><span>{error}</span></span
-		>
-	{:else if hint}
-		<span id="{uid}-hint" data-part="helper-text">{hint}</span>
-	{/if}
-</ArkSelect.Root>
+						</span>
+					</Shadcn.Item>
+				{:else}
+					<p class="text-muted-foreground px-2 py-1.5 text-sm">Nothing to choose from</p>
+				{/each}
+			</Shadcn.Content>
+		</Shadcn.Root>
+	{/snippet}
+</Field>

@@ -1,152 +1,93 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { MediaQuery } from 'svelte/reactivity';
+	import { resolve } from '$app/paths';
 	import type { Admin } from '#lib/api/index.js';
+	import * as Collapsible from '#lib/components/shadcn/collapsible/index.js';
+	import * as Sidebar from '#lib/components/shadcn/sidebar/index.js';
 	import { useShell } from '#lib/state/shell.svelte.js';
-	import SidebarGroup from './sidebar/SidebarGroup.svelte';
-	import { isCurrentSection, visibleGroups, type Section } from './sidebar/sections';
+	import { currentIcon, isCurrentSection, visibleGroups } from './sidebar/sections';
 
 	const shell = useShell();
-
-	const narrow = new MediaQuery('max-width: 55rem');
-
-	const folded = $derived(shell.collapsed && !narrow.current);
+	const sidebar = Sidebar.useSidebar();
 
 	const admin = $derived(page.data.admin as Admin | undefined);
 	const groups = $derived(visibleGroups(admin));
-
-	const isCurrent = (route: Section) => isCurrentSection(route, page.route.id);
+	const iconsOnly = $derived(sidebar.state === 'collapsed' && !sidebar.isMobile);
 
 	$effect(() => {
 		void page.url.pathname;
-		shell.setMenu(false);
+		sidebar.setOpenMobile(false);
 	});
-
-	$effect(() => {
-		if (!narrow.current) shell.setMenu(false);
-	});
-
-	$effect(() => {
-		if (!narrow.current || !shell.menuOpen) return;
-
-		const root = document.documentElement;
-		const before = root.style.overflow;
-		root.style.overflow = 'hidden';
-
-		return () => {
-			root.style.overflow = before;
-		};
-	});
-
-	// Escape closes it — listened for on the way down rather than on the way
-	// up, because the control that opens the panel carries a tooltip, and a
-	// tooltip takes Escape for itself before it reaches the window.
-	function dismiss(event: KeyboardEvent) {
-		if (event.key === 'Escape' && shell.menuOpen) shell.setMenu(false);
-	}
 </script>
 
-<svelte:window onkeydowncapture={dismiss} />
-
-{#if narrow.current && shell.menuOpen}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="backdrop" onclick={() => shell.setMenu(false)}></div>
-{/if}
-
-<aside id="sidebar" class:collapsed={folded} class:open={shell.menuOpen}>
-	<nav aria-label="Sections">
+<Sidebar.Root
+	id="sidebar"
+	collapsible="icon"
+	class="top-14 h-[calc(100svh-3.5rem)]"
+	aria-label="Sections"
+>
+	<Sidebar.Content class="gap-0 py-1">
 		{#each groups as group (group.id)}
-			<SidebarGroup
-				{group}
-				{isCurrent}
-				collapsed={folded}
-				open={shell.isOpen(group.id)}
-				onToggle={() => shell.toggleGroup(group.id)}
-			/>
+			{@const holdsCurrent = group.items.some((item) =>
+				isCurrentSection(item.route, page.route.id)
+			)}
+			<Collapsible.Root
+				open={iconsOnly || shell.isOpen(group.id)}
+				onOpenChange={() => shell.toggleGroup(group.id)}
+				class="group/collapsible"
+			>
+				<Sidebar.Group class="py-1">
+					<Sidebar.GroupLabel class="text-muted-foreground hover:text-sidebar-foreground">
+						{#snippet child({ props })}
+							<Collapsible.Trigger {...props}>
+								<span class="truncate">{group.label}</span>
+								{#if holdsCurrent && !shell.isOpen(group.id)}
+									<span
+										class="bg-sidebar-primary ml-1.5 size-1.5 flex-none rounded-full"
+										aria-label="Holds the page you are on"
+									></span>
+								{/if}
+								<i
+									class="ri-arrow-down-s-line ml-auto text-sm leading-none transition-transform group-data-[state=closed]/collapsible:-rotate-90"
+									aria-hidden="true"
+								></i>
+							</Collapsible.Trigger>
+						{/snippet}
+					</Sidebar.GroupLabel>
+					<Collapsible.Content>
+						<Sidebar.GroupContent>
+							<Sidebar.Menu>
+								{#each group.items as item (item.route)}
+									{@const current = isCurrentSection(item.route, page.route.id)}
+									<Sidebar.MenuItem>
+										<Sidebar.MenuButton
+											isActive={current}
+											tooltipContent={iconsOnly ? item.label : undefined}
+										>
+											{#snippet child({ props })}
+												<a
+													{...props}
+													href={resolve(item.route)}
+													aria-current={current ? 'page' : undefined}
+												>
+													<i
+														class="{current
+															? currentIcon(item.icon)
+															: item.icon} text-base leading-none"
+														aria-hidden="true"
+													></i>
+													<span>{item.label}</span>
+												</a>
+											{/snippet}
+										</Sidebar.MenuButton>
+									</Sidebar.MenuItem>
+								{/each}
+							</Sidebar.Menu>
+						</Sidebar.GroupContent>
+					</Collapsible.Content>
+				</Sidebar.Group>
+			</Collapsible.Root>
 		{/each}
-	</nav>
-</aside>
-
-<style>
-	aside {
-		position: fixed;
-		top: var(--header-height);
-		bottom: 0;
-		left: 0;
-		z-index: 9;
-		display: flex;
-		flex-direction: column;
-		width: var(--sidebar-width);
-		border-right: 1px solid var(--color-border);
-		background: var(--nav-surface);
-		overflow: hidden;
-	}
-
-	nav {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-2) var(--space-3);
-		overflow: hidden auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: transparent transparent;
-	}
-
-	nav:hover {
-		scrollbar-color: var(--scrollbar-thumb) transparent;
-	}
-
-	.collapsed nav {
-		gap: 0;
-		padding-inline: var(--nudge-8);
-	}
-
-	@media (max-width: 55rem) {
-		aside {
-			width: min(17rem, 82vw);
-			box-shadow: var(--shadow-md);
-			transform: translateX(-100%);
-			visibility: hidden;
-			transition:
-				transform var(--speed-slow) cubic-bezier(0.4, 0, 0.2, 1),
-				visibility var(--speed-slow);
-		}
-
-		aside.open {
-			transform: translateX(0);
-			visibility: visible;
-		}
-
-		.collapsed nav {
-			gap: var(--space-2);
-			padding-inline: var(--space-2);
-		}
-	}
-
-	.backdrop {
-		position: fixed;
-		inset: var(--header-height) 0 0 0;
-		z-index: 8;
-		background: var(--color-overlay);
-		animation: fade var(--speed) ease-out;
-	}
-
-	@keyframes fade {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		aside {
-			transition: none;
-		}
-
-		.backdrop {
-			animation: none;
-		}
-	}
-</style>
+	</Sidebar.Content>
+	<Sidebar.Rail />
+</Sidebar.Root>

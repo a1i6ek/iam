@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { theme } from '#lib/state/theme.svelte.js';
-	import type { Size } from './control';
+	import { controlClass, type Size } from './control';
 	import Tooltip from './Tooltip.svelte';
 
 	type Props = { size?: Size; variant?: 'ghost' | 'subtle' };
@@ -15,11 +15,8 @@
 		<button
 			{...trigger()}
 			type="button"
-			class="control"
+			class={controlClass({ variant, size, iconOnly: true })}
 			data-icon="true"
-			data-size={size}
-			data-variant={variant}
-			data-palette="neutral"
 			onclick={() => theme.toggle()}
 			aria-label="Switch between the light and dark theme"
 		>

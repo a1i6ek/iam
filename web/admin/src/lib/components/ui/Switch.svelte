@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Switch } from '@ark-ui/svelte/switch';
-	import { onlyTheSwitch } from './switch';
+	import { Label } from '#lib/components/shadcn/label/index.js';
+	import { Switch } from '#lib/components/shadcn/switch/index.js';
 
 	type Props = {
 		label: string;
@@ -12,20 +12,18 @@
 	};
 
 	let { label, checked = $bindable(false), onChange, disabled, id, name }: Props = $props();
+
+	const uid = $props.id();
+	const switchId = $derived(id ?? `${uid}-switch`);
 </script>
 
-<Switch.Root
-	{id}
-	{name}
-	{checked}
-	{disabled}
-	onclick={onlyTheSwitch}
-	onCheckedChange={(details) => {
-		checked = details.checked;
-		onChange?.(details.checked);
-	}}
->
-	<Switch.Control><Switch.Thumb /></Switch.Control>
-	<Switch.Label>{label}</Switch.Label>
-	<Switch.HiddenInput />
-</Switch.Root>
+<span class="inline-flex items-center gap-2">
+	<Switch
+		id={switchId}
+		{name}
+		{disabled}
+		bind:checked
+		onCheckedChange={(value) => onChange?.(value)}
+	/>
+	<Label for={switchId} class="font-normal">{label}</Label>
+</span>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import type { ControlProps } from './control';
+	import { controlClass, type ControlProps } from './control';
 	import Spinner from './Spinner.svelte';
 
 	type Props = HTMLButtonAttributes &
@@ -21,6 +21,7 @@
 		block = false,
 		icon,
 		type = 'button',
+		class: className,
 		children,
 		...rest
 	}: Props = $props();
@@ -28,24 +29,19 @@
 
 <button
 	{type}
-	class="control"
-	data-size={size ?? (block ? 'lg' : 'md')}
-	data-variant={variant}
-	data-palette={colorPalette}
-	data-block={block || undefined}
+	class={[
+		controlClass({ variant, colorPalette, size: size ?? (block ? 'lg' : 'md'), block }),
+		className
+	]}
 	data-loading={loading || undefined}
 	aria-busy={loading || undefined}
 	disabled={disabled || loading}
 	{...rest}
 >
-	<span class="control-content">
-		{#if icon}
-			<i class={icon} aria-hidden="true"></i>
-		{/if}
-		{@render children()}
-	</span>
-
 	{#if loading}
-		<span class="control-spinner"><Spinner /></span>
+		<Spinner />
+	{:else if icon}
+		<i class={icon} aria-hidden="true"></i>
 	{/if}
+	{@render children()}
 </button>

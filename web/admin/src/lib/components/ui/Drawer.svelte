@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Dialog } from '@ark-ui/svelte/dialog';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import * as Sheet from '#lib/components/shadcn/sheet/index.js';
 	import IconButton from './IconButton.svelte';
 
 	type Props = {
@@ -16,73 +15,29 @@
 	let { open = $bindable(false), title, subtitle, children, actions, onclose }: Props = $props();
 </script>
 
-<Dialog.Root
+<Sheet.Root
 	bind:open
-	lazyMount
-	unmountOnExit
-	onOpenChange={(details) => {
-		if (!details.open) onclose?.();
+	onOpenChange={(next) => {
+		if (!next) onclose?.();
 	}}
 >
-	<Portal>
-		<Dialog.Backdrop />
-		<Dialog.Positioner class="drawer">
-			<Dialog.Content class="drawer">
-				<header>
-					<div class="heading">
-						<Dialog.Title>{title}</Dialog.Title>
-						{#if subtitle}<Dialog.Description>{subtitle}</Dialog.Description>{/if}
-					</div>
-					<IconButton icon="ri-close-line" label="Close" onclick={() => (open = false)} />
-				</header>
+	<Sheet.Content side="right" showCloseButton={false} class="w-full gap-0 p-0 sm:max-w-lg">
+		<header class="flex items-start gap-3 border-b py-4 pr-4 pl-6">
+			<div class="min-w-0 flex-1">
+				<Sheet.Title class="text-base font-semibold [overflow-wrap:anywhere]">{title}</Sheet.Title>
+				{#if subtitle}
+					<Sheet.Description class="text-muted-foreground mt-0.5 text-sm"
+						>{subtitle}</Sheet.Description
+					>
+				{/if}
+			</div>
+			<IconButton icon="ri-close-line" label="Close" onclick={() => (open = false)} />
+		</header>
 
-				<div class="body">{@render children()}</div>
+		<div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">{@render children()}</div>
 
-				{#if actions}<footer>{@render actions()}</footer>{/if}
-			</Dialog.Content>
-		</Dialog.Positioner>
-	</Portal>
-</Dialog.Root>
-
-<style>
-	header {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-3);
-		padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5);
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	.heading {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.heading :global([data-scope='dialog'][data-part='title']) {
-		font: var(--font-heading-md);
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.heading :global([data-scope='dialog'][data-part='description']) {
-		margin: var(--nudge-2) 0 0;
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	.body {
-		flex: 1;
-		min-height: 0;
-		padding: var(--space-4) var(--space-5) var(--space-5);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-	}
-
-	footer {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-5);
-		border-top: 1px solid var(--color-border);
-	}
-</style>
+		{#if actions}
+			<footer class="flex justify-end gap-2 border-t px-6 py-3">{@render actions()}</footer>
+		{/if}
+	</Sheet.Content>
+</Sheet.Root>

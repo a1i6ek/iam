@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { IconName } from './icon';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
-	import { Field as ArkField } from '@ark-ui/svelte/field';
+	import { Textarea } from '#lib/components/shadcn/textarea/index.js';
 	import Field from './Field.svelte';
 
 	type Props = Omit<HTMLTextareaAttributes, 'value'> & {
@@ -24,10 +24,13 @@
 		required,
 		disabled,
 		rows = 4,
+		id,
 		...textarea
 	}: Props = $props();
 </script>
 
-<Field {label} {icon} {hint} {error} {required} {disabled}>
-	<ArkField.Textarea bind:value {rows} {...textarea} />
+<Field {label} {icon} {hint} {error} {required} {disabled} id={id ?? undefined}>
+	{#snippet children(control)}
+		<Textarea {...control} {...textarea} bind:value {rows} class="max-h-80" />
+	{/snippet}
 </Field>

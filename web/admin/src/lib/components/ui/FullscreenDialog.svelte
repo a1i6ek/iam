@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { Dialog } from '@ark-ui/svelte/dialog';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { Dialog } from 'bits-ui';
+	import * as Shadcn from '#lib/components/shadcn/dialog/index.js';
 	import Code from './Code.svelte';
 	import IconButton from './IconButton.svelte';
 
@@ -45,7 +45,7 @@
 		<span class="rule" aria-hidden="true"></span>
 
 		<div class="heading">
-			<Dialog.Title>{title}</Dialog.Title>
+			<Dialog.Title class="truncate text-base font-semibold">{title}</Dialog.Title>
 			{#if meta}<Code tone="quiet" truncate title={meta}>{meta}</Code>{/if}
 		</div>
 	</header>
@@ -53,7 +53,7 @@
 	<div class="body">
 		<div class="column">
 			{#if description}
-				<Dialog.Description>{description}</Dialog.Description>
+				<Dialog.Description class="text-muted-foreground text-sm">{description}</Dialog.Description>
 			{/if}
 
 			{@render children()}
@@ -68,30 +68,34 @@
 	{/if}
 {/snippet}
 
-<Dialog.Root bind:open lazyMount unmountOnExit initialFocusEl={() => sheet}>
-	<Portal>
-		<Dialog.Backdrop />
-		<Dialog.Positioner class="fullscreen">
-			<Dialog.Content class="fullscreen">
-				{#if action}
-					<form
-						class="sheet"
-						method="POST"
-						{action}
-						use:enhance={onsubmit}
-						bind:this={sheet}
-						tabindex="-1"
-					>
-						{@render sheetContent()}
-					</form>
-				{:else}
-					<div class="sheet" bind:this={sheet} tabindex="-1">
-						{@render sheetContent()}
-					</div>
-				{/if}
-			</Dialog.Content>
-		</Dialog.Positioner>
-	</Portal>
+<Dialog.Root bind:open>
+	<Dialog.Portal>
+		<Shadcn.Overlay />
+		<Dialog.Content
+			class="bg-background data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98] data-closed:animate-out data-closed:fade-out-0 fixed inset-0 z-50 outline-none duration-150 sm:inset-3 sm:rounded-xl sm:ring-1 sm:ring-foreground/10"
+			onOpenAutoFocus={(event) => {
+				event.preventDefault();
+				sheet?.focus();
+			}}
+		>
+			{#if action}
+				<form
+					class="sheet"
+					method="POST"
+					{action}
+					use:enhance={onsubmit}
+					bind:this={sheet}
+					tabindex="-1"
+				>
+					{@render sheetContent()}
+				</form>
+			{:else}
+				<div class="sheet" bind:this={sheet} tabindex="-1">
+					{@render sheetContent()}
+				</div>
+			{/if}
+		</Dialog.Content>
+	</Dialog.Portal>
 </Dialog.Root>
 
 <style>
@@ -147,7 +151,7 @@
 		min-width: 0;
 	}
 
-	.heading :global([data-scope='dialog'][data-part='title']) {
+	.heading :global([data-dialog-title]) {
 		font: var(--font-heading-md);
 		flex-shrink: 0;
 		max-width: 100%;
@@ -179,7 +183,7 @@
 		padding: var(--space-5) var(--space-4) var(--space-6);
 	}
 
-	.column > :global([data-scope='dialog'][data-part='description']) {
+	.column > :global([data-dialog-description]) {
 		max-width: 64ch;
 		margin: 0 0 var(--space-4);
 		font-size: var(--font-size-md);

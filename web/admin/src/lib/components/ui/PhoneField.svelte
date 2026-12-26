@@ -245,7 +245,7 @@
 		display: flex;
 		align-items: stretch;
 		height: var(--field-height);
-		border: var(--ds-border-width) solid var(--color-input-border);
+		border: 1px solid var(--color-input-border);
 		border-radius: var(--radius-field);
 		background: var(--color-field);
 		transition:
@@ -262,17 +262,17 @@
 	.phone[data-open] {
 		border-color: var(--color-focus);
 		background: var(--color-field-focus);
-		box-shadow: inset 0 0 0 var(--ds-border-width) var(--color-focus);
+		box-shadow: var(--shadow-focus);
 	}
 
 	[data-invalid] .phone {
 		border-color: var(--color-danger);
-		box-shadow: inset 0 0 0 var(--ds-border-width) var(--color-danger);
+		box-shadow: inset 0 0 0 var(--nudge-1) var(--color-danger);
 	}
 
 	[data-disabled] .phone {
-		border-color: var(--ds-background-disabled);
-		background: var(--ds-background-disabled);
+		border-color: var(--muted);
+		background: var(--muted);
 		color: var(--color-text-disabled);
 	}
 

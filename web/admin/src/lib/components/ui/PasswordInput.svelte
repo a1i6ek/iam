@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { PasswordInput } from '@ark-ui/svelte/password-input';
-	import FieldText from './FieldText.svelte';
+	import { Input } from '#lib/components/shadcn/input/index.js';
+	import Field from './Field.svelte';
 
 	type Props = {
 		label: string;
@@ -22,32 +22,34 @@
 		hint
 	}: Props = $props();
 
-	const uid = $props.id();
-	const hintId = `${uid}-hint`;
+	let visible = $state(false);
 </script>
 
-<PasswordInput.Root class="field-root" {disabled} {required}>
-	<div class="field-box">
-		<PasswordInput.Label><FieldText {label} {required} /></PasswordInput.Label>
-		<PasswordInput.Control>
-			<PasswordInput.Input
+<Field {label} {hint} {required} {disabled}>
+	{#snippet children(control)}
+		<div class="relative">
+			<Input
+				{...control}
 				{name}
+				type={visible ? 'text' : 'password'}
 				bind:value
 				{autocomplete}
-				aria-describedby={hint ? hintId : undefined}
+				class="pr-10"
 			/>
-			<PasswordInput.VisibilityTrigger aria-label="Show password">
-				<PasswordInput.Indicator>
-					{#snippet fallback()}
-						<i class="ri-eye-line" style:font-size="17px" aria-hidden="true"></i>
-					{/snippet}
-					<i class="ri-eye-off-line" style:font-size="17px" aria-hidden="true"></i>
-				</PasswordInput.Indicator>
-			</PasswordInput.VisibilityTrigger>
-		</PasswordInput.Control>
-	</div>
-
-	{#if hint}
-		<p id={hintId} data-part="helper-text">{hint}</p>
-	{/if}
-</PasswordInput.Root>
+			<button
+				type="button"
+				class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3 disabled:opacity-50"
+				aria-label={visible ? 'Hide password' : 'Show password'}
+				aria-pressed={visible}
+				{disabled}
+				onclick={() => (visible = !visible)}
+			>
+				<i
+					class={visible ? 'ri-eye-off-line' : 'ri-eye-line'}
+					style:font-size="17px"
+					aria-hidden="true"
+				></i>
+			</button>
+		</div>
+	{/snippet}
+</Field>

@@ -105,7 +105,7 @@
 		height: var(--search-height);
 		max-height: var(--search-height);
 		padding: 0 var(--space-2);
-		border: var(--ds-border-width) solid var(--color-input-border);
+		border: 1px solid var(--color-input-border);
 		border-radius: var(--radius-field);
 		background: var(--color-field);
 		color: var(--color-text-hint);
@@ -123,7 +123,7 @@
 	.search:focus-within {
 		border-color: var(--color-focus);
 		background: var(--color-field-focus);
-		box-shadow: inset 0 0 0 var(--ds-border-width) var(--color-focus);
+		box-shadow: var(--shadow-focus);
 	}
 
 	.search[data-size='sm'] {

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 export default defineConfig({
@@ -20,6 +21,8 @@ export default defineConfig({
 	},
 
 	plugins: [
+		// Tests mount components without their styles.
+		...(process.env.VITEST ? [] : [tailwindcss()]),
 		sveltekit({
 			// TypeScript in <script lang="ts">, stripped as Svelte compiles.
 			preprocess: vitePreprocess(),

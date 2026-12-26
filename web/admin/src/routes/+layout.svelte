@@ -8,7 +8,8 @@
 	import { createQueryClient } from '#lib/query/index.js';
 	import 'remixicon/fonts/remixicon.css';
 	import '#lib/styles/fonts.css';
-	import textFont from '#lib/assets/fonts/google-sans/google-sans-latin-400-normal.woff2';
+	import latinText from '#lib/assets/fonts/geist/geist-latin-wght-normal.woff2';
+	import cyrillicText from '#lib/assets/fonts/geist/geist-cyrillic-wght-normal.woff2';
 	import '#lib/styles/app.css';
 	import type { LayoutProps } from './$types';
 
@@ -22,8 +23,9 @@
 </script>
 
 <svelte:head>
+	<link rel="preload" href={latinText} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={cyrillicText} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="icon" href={BRAND.favicon} type="image/svg+xml" />
-	<link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
 <NavigationProgress />

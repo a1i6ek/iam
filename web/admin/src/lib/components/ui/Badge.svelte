@@ -52,27 +52,27 @@
 	}
 
 	.neutral {
-		background: var(--ds-background-neutral);
-		color: var(--ds-text-subtle);
+		background: var(--secondary);
+		color: var(--color-text-hint);
 	}
 
 	.success {
-		background: var(--ds-background-success);
-		color: var(--ds-text-success);
+		background: var(--surface-success);
+		color: var(--color-success);
 	}
 
 	.warning {
-		background: var(--ds-background-warning);
-		color: var(--ds-text-warning);
+		background: var(--surface-warning);
+		color: var(--color-warning);
 	}
 
 	.danger {
-		background: var(--ds-background-danger);
-		color: var(--ds-text-danger);
+		background: var(--surface-danger);
+		color: var(--color-danger);
 	}
 
 	.info {
-		background: var(--ds-background-information);
-		color: var(--ds-text-information);
+		background: var(--surface-info);
+		color: var(--color-info);
 	}
 </style>

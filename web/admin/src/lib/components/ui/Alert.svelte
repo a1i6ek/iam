@@ -23,16 +23,16 @@
 
 <style>
 	.alert {
-		--tone: var(--ds-icon-danger);
-		--tone-surface: var(--ds-background-danger);
+		--tone: var(--color-danger);
+		--tone-surface: var(--surface-danger);
 
 		display: flex;
 		align-items: flex-start;
-		gap: var(--ds-space-100);
-		padding: var(--ds-space-150) var(--ds-space-200);
-		border-radius: var(--ds-radius-medium);
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
 		background: var(--tone-surface);
-		color: var(--ds-text);
+		color: var(--color-text);
 		font-size: var(--font-size-md);
 		line-height: var(--line-height-md);
 	}
@@ -50,17 +50,17 @@
 	}
 
 	.warning {
-		--tone: var(--ds-icon-warning);
-		--tone-surface: var(--ds-background-warning);
+		--tone: var(--color-warning);
+		--tone-surface: var(--surface-warning);
 	}
 
 	.info {
-		--tone: var(--ds-icon-information);
-		--tone-surface: var(--ds-background-information);
+		--tone: var(--color-info);
+		--tone-surface: var(--surface-info);
 	}
 
 	.success {
-		--tone: var(--ds-icon-success);
-		--tone-surface: var(--ds-background-success);
+		--tone: var(--color-success);
+		--tone-surface: var(--surface-success);
 	}
 </style>

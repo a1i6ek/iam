@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
-	import { Tooltip } from '@ark-ui/svelte/tooltip';
+	import * as Tooltip from '#lib/components/shadcn/tooltip/index.js';
 
 	type Props = {
 		label: string;
@@ -13,21 +12,13 @@
 	let { label, placement = 'bottom', disabled = false, children }: Props = $props();
 </script>
 
-<Tooltip.Root
-	{disabled}
-	openDelay={250}
-	closeDelay={80}
-	positioning={{ placement, gutter: 6, strategy: 'fixed' }}
->
-	<Tooltip.Trigger>
-		{#snippet asChild(trigger)}
-			{@render children(trigger as () => Record<string, unknown>)}
-		{/snippet}
-	</Tooltip.Trigger>
-
-	<Portal>
-		<Tooltip.Positioner>
-			<Tooltip.Content>{label}</Tooltip.Content>
-		</Tooltip.Positioner>
-	</Portal>
-</Tooltip.Root>
+<Tooltip.Provider delayDuration={250} {disabled}>
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				{@render children(() => props)}
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content side={placement} sideOffset={6}>{label}</Tooltip.Content>
+	</Tooltip.Root>
+</Tooltip.Provider>

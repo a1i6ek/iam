@@ -214,7 +214,7 @@
 	}
 
 	.grid {
-		stroke: var(--ds-border);
+		stroke: var(--color-border);
 		stroke-width: 1;
 	}
 
@@ -225,27 +225,27 @@
 	}
 
 	.events-fill {
-		fill: var(--ds-background-brand-subtlest);
+		fill: var(--accent);
 	}
 
 	.events-line {
 		fill: none;
-		stroke: var(--ds-border-brand);
+		stroke: var(--foreground);
 		stroke-width: 2;
 	}
 
 	.failures-fill {
-		fill: var(--ds-background-danger);
+		fill: var(--surface-danger);
 	}
 
 	.failures-line {
 		fill: none;
-		stroke: var(--ds-border-danger);
+		stroke: var(--destructive);
 		stroke-width: 1.5;
 	}
 
 	.focus {
-		fill: var(--ds-background-neutral-subtle-hovered);
+		fill: var(--accent);
 	}
 
 	.tooltip {

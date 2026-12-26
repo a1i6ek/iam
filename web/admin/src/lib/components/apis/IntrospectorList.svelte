@@ -73,7 +73,7 @@
 	}
 
 	li.listed {
-		border-color: var(--ds-border-success);
+		border-color: var(--color-success);
 	}
 
 	li.busy {
