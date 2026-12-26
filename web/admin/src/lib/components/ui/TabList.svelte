@@ -78,9 +78,9 @@
 <style>
 	.list {
 		display: flex;
-		gap: var(--ds-space-050);
+		gap: var(--space-1);
 		overflow-x: auto;
-		box-shadow: inset 0 calc(-1 * var(--ds-border-width-selected)) 0 var(--ds-border);
+		box-shadow: inset 0 calc(-1 * var(--nudge-2)) 0 var(--color-border);
 		scrollbar-width: none;
 	}
 
@@ -92,14 +92,14 @@
 		position: relative;
 		display: inline-flex;
 		align-items: center;
-		gap: var(--ds-space-075);
+		gap: var(--nudge-6);
 		flex-shrink: 0;
 		height: 36px;
-		padding: 0 var(--ds-space-100);
+		padding: 0 var(--space-2);
 		border: none;
-		border-radius: var(--ds-radius-medium) var(--ds-radius-medium) 0 0;
+		border-radius: var(--radius-md) var(--radius-md) 0 0;
 		background: transparent;
-		color: var(--ds-text-subtle);
+		color: var(--color-text-hint);
 		font: inherit;
 		font-size: var(--font-size-md);
 		font-weight: var(--font-weight-medium);
@@ -110,40 +110,40 @@
 
 	button::after {
 		position: absolute;
-		right: var(--ds-space-100);
+		right: 8px;
 		bottom: 0;
-		left: var(--ds-space-100);
-		height: var(--ds-border-width-selected);
-		border-radius: var(--ds-radius-xsmall);
+		left: 8px;
+		height: 2px;
+		border-radius: var(--radius-xs);
 		background: transparent;
 		content: '';
 		transition: background-color var(--speed-fast);
 	}
 
 	button:hover:not(:disabled, .selected) {
-		color: var(--ds-text);
+		color: var(--color-text);
 	}
 
 	button:hover:not(:disabled, .selected)::after {
-		background: var(--ds-border-bold);
+		background: var(--ring);
 	}
 
 	button.selected {
-		color: var(--ds-text-selected);
+		color: var(--foreground);
 	}
 
 	button.selected::after {
-		background: var(--ds-border-selected);
+		background: var(--foreground);
 	}
 
 	button:disabled {
-		color: var(--ds-text-disabled);
+		color: var(--color-text-disabled);
 		cursor: not-allowed;
 	}
 
 	button:focus-visible {
-		outline: var(--ds-border-width-focused) solid var(--ds-border-focused);
-		outline-offset: calc(-1 * var(--ds-border-width-focused));
+		outline: 2px solid var(--ring);
+		outline-offset: calc(-1 * 2px);
 	}
 
 	.count {
@@ -152,15 +152,15 @@
 		min-width: 20px;
 		height: 16px;
 		padding: 0 var(--nudge-4);
-		border-radius: var(--ds-radius-small);
-		background: var(--ds-background-neutral);
-		color: var(--ds-text-subtle);
+		border-radius: var(--radius-sm);
+		background: var(--secondary);
+		color: var(--color-text-hint);
 		font-size: var(--font-size-sm);
 		font-weight: var(--font-weight-semibold);
 	}
 
 	button.selected .count {
-		background: var(--ds-background-selected);
-		color: var(--ds-text-selected);
+		background: var(--accent);
+		color: var(--foreground);
 	}
 </style>

@@ -137,7 +137,7 @@
 
 	.user:focus-visible {
 		border-radius: var(--radius-sm);
-		outline: var(--ds-border-width-focused) solid var(--ds-border-focused);
+		outline: 2px solid var(--ring);
 		outline-offset: var(--nudge-2);
 	}
 

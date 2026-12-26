@@ -1,9 +1,5 @@
-/* The panel's tokens: fonts, type scale, sizes, and the names every
-   component draws with, mapped onto the Atlassian Design System's tokens
-   (ads.css) for colours, elevation, radii and spacing. The page is #fff in
-   light and #0f0f0f in dark; dark's surfaces are stepped up from there,
-   dialogs stay near-black, and fields sit darker than what holds them,
-   ringed in a quiet grey that lightens under the pointer. */
+/* The panel's tokens, drawn from shadcn's neutral theme (tailwind.css): the
+   names every component's own styles use. */
 
 :root {
 	--font-family-system-sans:
@@ -12,8 +8,8 @@
 	--font-family-system-mono:
 		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
 
-	--font-family-sans: 'Google Sans', var(--font-family-system-sans);
-	--font-family-mono: 'Google Sans Code', var(--font-family-system-mono);
+	--font-family-sans: 'Geist', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+	--font-family-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 
 	--font-size-xs: 11px;
 	--font-size-sm: 12px;
@@ -51,11 +47,11 @@
 		var(--font-family-sans);
 	--font-body-sm: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-sm)
 		var(--font-family-sans);
-	--radius-xs: var(--ds-radius-xsmall);
-	--radius-sm: var(--ds-radius-small);
-	--radius-md: var(--ds-radius-medium);
-	--radius-lg: var(--ds-radius-large);
-	--radius-round: var(--ds-radius-full);
+	--radius-xs: 4px;
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-round: 9999px;
 	--radius-key: var(--radius-xs);
 	--radius-tile: var(--radius-md);
 	--radius-field: var(--radius-md);
@@ -64,12 +60,12 @@
 	--radius-surface: var(--radius-lg);
 	--radius-box: var(--radius-lg);
 	--radius-popover: var(--radius-md);
-	--space-1: var(--ds-space-050);
-	--space-2: var(--ds-space-100);
-	--space-3: var(--ds-space-150);
-	--space-4: var(--ds-space-200);
-	--space-5: var(--ds-space-300);
-	--space-6: var(--ds-space-400);
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
 	--nudge-1: 1px;
 	--nudge-2: 2px;
 	--nudge-3: 3px;
@@ -82,10 +78,9 @@
 	--control-height: 32px;
 	--control-height-sm: 24px;
 	--control-height-lg: 40px;
-	--field-height: 40px;
+	--field-height: 36px;
 	--nav-item-height: 34px;
-	--header-height: 55px;
-	--sidebar-width: 240px;
+	--header-height: 56px;
 	--content-max-width: 1400px;
 	--form-max-width: 760px;
 	--page-gutter: 16px;
@@ -97,93 +92,75 @@
 
 	--ease-out: cubic-bezier(0.15, 1, 0.3, 1);
 
-	/* Colours and elevation: the Atlassian Design System's tokens (ads.css),
-	   which switch with the theme themselves. */
-	--color-brand: var(--ds-background-brand-bold);
-	--color-brand-hover: var(--ds-background-brand-bold-hovered);
-	--color-brand-text: var(--ds-text-inverse);
-	--color-brand-subtle: var(--ds-background-selected);
+	--color-brand: var(--primary);
+	--color-brand-hover: color-mix(in oklch, var(--primary) 85%, transparent);
+	--color-brand-text: var(--primary-foreground);
+	--color-brand-subtle: var(--accent);
 
 	--logo-mark: #2475d6;
 	--logo-mark-letter: #fff;
-	--color-surface: var(--ds-surface);
-	--color-body: var(--ds-surface);
-	--color-surface-alt: var(--ds-surface-sunken);
-	--color-primary: var(--color-brand);
-	--color-primary-text: var(--color-brand-text);
-	--color-secondary: var(--ds-background-neutral);
-	--color-secondary-alt: var(--ds-background-neutral-hovered);
+	--color-surface: var(--background);
+	--color-body: var(--background);
+	--color-surface-alt: var(--muted);
+	--color-primary: var(--primary);
+	--color-primary-text: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-alt: color-mix(in oklch, var(--secondary), var(--foreground) 6%);
 
-	--avatar-fill: #c4c7cc;
-	--avatar-figure: #fff;
+	--avatar-fill: oklch(0.87 0 0);
+	--avatar-figure: oklch(1 0 0);
 
-	--color-accent: var(--color-brand);
-	--color-accent-text: var(--color-brand-text);
-	--color-text: var(--ds-text);
-	--color-text-hint: var(--ds-text-subtle);
-	--color-text-disabled: var(--ds-text-disabled);
-	--color-placeholder: var(--ds-text-subtlest);
-	--color-input: var(--ds-background-input);
-	--color-field: var(--ds-background-input);
-	--color-field-hover: var(--ds-background-input-hovered);
-	--color-field-focus: var(--ds-background-input-pressed);
-	--color-input-border: var(--ds-border-input);
-	--color-input-border-hover: var(--ds-border-input);
-	--color-border: var(--ds-border);
-	--color-link: var(--ds-link);
-	--color-focus: var(--ds-border-focused);
-	--color-border-strong: var(--ds-border-bold);
-	--color-success: var(--ds-text-success);
-	--color-danger: var(--ds-text-danger);
-	--color-warning: var(--ds-text-warning);
-	--color-info: var(--ds-text-information);
-	--surface-success: var(--ds-background-success);
-	--surface-danger: var(--ds-background-danger);
-	--surface-info: var(--ds-background-information);
-	--surface-warning: var(--ds-background-warning);
-	--shadow-toast: var(--ds-shadow-overlay);
+	--color-accent: var(--primary);
+	--color-accent-text: var(--primary-foreground);
+	--color-text: var(--foreground);
+	--color-text-hint: var(--muted-foreground);
+	--color-text-disabled: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
+	--color-placeholder: var(--muted-foreground);
+	--color-input: transparent;
+	--color-field: transparent;
+	--color-field-hover: transparent;
+	--color-field-focus: transparent;
+	--color-input-border: var(--input);
+	--color-input-border-hover: var(--ring);
+	--color-border: var(--border);
+	--color-link: var(--foreground);
+	--color-focus: var(--ring);
+	--color-border-strong: var(--ring);
+	--color-success: oklch(0.527 0.154 150.069);
+	--color-danger: var(--destructive);
+	--color-warning: oklch(0.555 0.163 48.998);
+	--color-info: oklch(0.488 0.243 264.376);
+	--surface-success: color-mix(in oklch, var(--color-success) 10%, transparent);
+	--surface-danger: color-mix(in oklch, var(--destructive) 10%, transparent);
+	--surface-info: color-mix(in oklch, var(--color-info) 10%, transparent);
+	--surface-warning: color-mix(in oklch, var(--color-warning) 12%, transparent);
+	--shadow-toast: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
 	--color-qr-background: #fff;
-	--shadow-card: none;
-	--shadow-panel: none;
-	--shadow-md: var(--ds-shadow-overlay);
-	--selection: var(--ds-background-selected-hovered);
-	--color-overlay: var(--ds-blanket);
-	--scrollbar-thumb: var(--ds-border-bold);
-	--scrollbar-thumb-hover: var(--ds-icon-subtle);
-	--tooltip-surface: var(--ds-background-neutral-bold);
-	--tooltip-text: var(--ds-text-inverse);
-	--toast-surface: var(--ds-surface-overlay);
-	--toast-text: var(--ds-text);
-	--toast-hint: var(--ds-text-subtle);
-	--toast-icon: var(--ds-icon-brand);
-	--row-hover: var(--ds-background-neutral-subtle-hovered);
-	--nav-surface: var(--ds-surface);
-	--nav-hover: var(--ds-background-neutral-subtle-hovered);
-	--nav-text: var(--ds-text-subtle);
-	--nav-icon: var(--ds-icon-subtle);
-	--nav-current: var(--ds-background-brand-bold);
-	--nav-current-hover: var(--ds-background-brand-bold-hovered);
-	--nav-current-text: var(--ds-text-inverse);
-	--popover-surface: var(--ds-surface-overlay);
-	--popover-surface-alt: var(--ds-surface-sunken);
-	--popover-secondary: var(--ds-background-neutral);
-	--popover-secondary-alt: var(--ds-background-neutral-hovered);
-	--popover-border: var(--ds-border);
-	--popover-input-border: var(--ds-border-input);
-	--popover-field: var(--ds-background-input);
-	--popover-field-hover: var(--ds-background-input-hovered);
-	--popover-field-focus: var(--ds-background-input-pressed);
-	--popover-row-hover: var(--ds-background-neutral-subtle-hovered);
-	--dialog-surface: var(--ds-surface-overlay);
-	--dialog-surface-alt: var(--ds-surface-sunken);
-	--dialog-secondary: var(--ds-background-neutral);
-	--dialog-secondary-alt: var(--ds-background-neutral-hovered);
-	--dialog-border: var(--ds-border);
-	--dialog-input-border: var(--ds-border-input);
-	--dialog-field: var(--ds-background-input);
-	--dialog-field-hover: var(--ds-background-input-hovered);
-	--dialog-field-focus: var(--ds-background-input-pressed);
-	--dialog-row-hover: var(--ds-background-neutral-subtle-hovered);
+	--shadow-card: 0 1px 2px 0 rgb(0 0 0 / 5%);
+	--shadow-panel: 0 1px 2px 0 rgb(0 0 0 / 5%);
+	--shadow-focus: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+	--shadow-edge: rgb(0 0 0 / 8%);
+	--shadow-md: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
+	--selection: var(--accent);
+	--color-overlay: rgb(0 0 0 / 50%);
+	--scrollbar-thumb: var(--border);
+	--scrollbar-thumb-hover: var(--ring);
+	--tooltip-surface: var(--foreground);
+	--tooltip-text: var(--background);
+	--toast-surface: var(--popover);
+	--toast-text: var(--popover-foreground);
+	--toast-hint: var(--muted-foreground);
+	--toast-icon: var(--foreground);
+	--row-hover: color-mix(in oklch, var(--muted) 50%, transparent);
+	--nav-surface: var(--sidebar);
+	--nav-hover: var(--sidebar-accent);
+	--nav-text: var(--sidebar-foreground);
+	--nav-icon: var(--sidebar-foreground);
+	--nav-current: var(--sidebar-accent);
+	--nav-current-hover: var(--sidebar-accent);
+	--nav-current-text: var(--sidebar-accent-foreground);
+	--popover-surface: var(--popover);
+	--dialog-surface: var(--background);
 	--syntax-foreground: var(--color-text);
 	--syntax-background: transparent;
 	--syntax-token-keyword: #0550ae;
@@ -212,61 +189,19 @@
 	}
 }
 
-[data-scope='menu'][data-part='content'],
-[data-scope='select'][data-part='content'],
-[data-scope='popover'][data-part='content'] {
-	--color-surface: var(--popover-surface);
-	--color-surface-alt: var(--popover-surface-alt);
-	--color-secondary: var(--popover-secondary);
-	--color-secondary-alt: var(--popover-secondary-alt);
-	--color-border: var(--popover-border);
-	--color-input-border: var(--popover-input-border);
-	--color-field: var(--popover-field);
-	--color-field-hover: var(--popover-field-hover);
-	--color-field-focus: var(--popover-field-focus);
-	--row-hover: var(--popover-row-hover);
-}
-
-[data-scope='dialog'][data-part='content'] {
-	--color-surface: var(--dialog-surface);
-	--color-surface-alt: var(--dialog-surface-alt);
-	--color-secondary: var(--dialog-secondary);
-	--color-secondary-alt: var(--dialog-secondary-alt);
-	--color-border: var(--dialog-border);
-	--color-input-border: var(--dialog-input-border);
-	--color-field: var(--dialog-field);
-	--color-field-hover: var(--dialog-field-hover);
-	--color-field-focus: var(--dialog-field-focus);
-	--row-hover: var(--dialog-row-hover);
-}
-
 :root[data-theme='dark'] {
 	--logo-mark: #529ef4;
-	--avatar-fill: var(--ds-background-accent-gray-subtlest);
-	--avatar-figure: var(--ds-background-accent-gray-subtle);
-	--ds-surface: #0f0f0f;
-	--ds-surface-hovered: #171718;
-	--ds-surface-pressed: #1f1f21;
-	--ds-surface-sunken: #0a0a0a;
-	--ds-surface-raised: #161617;
-	--ds-surface-raised-hovered: #1e1e20;
-	--ds-surface-raised-pressed: #262628;
-	--ds-surface-overlay: #1c1c1e;
-	--ds-surface-overlay-hovered: #242426;
-	--ds-surface-overlay-pressed: #2c2c2f;
-	--ds-elevation-surface-current: #0f0f0f;
-	--ds-background-input: #0b0b0c;
-	--ds-background-input-hovered: #121214;
-	--ds-background-input-pressed: #0b0b0c;
-	--color-input-border: #303036;
-	--color-input-border-hover: #46464e;
-	--popover-surface: #161618;
-	--popover-border: #2a2a2f;
-	--popover-input-border: #303036;
-	--dialog-surface: #121214;
-	--dialog-surface-alt: #0d0d0e;
-	--dialog-border: #26262b;
-	--dialog-input-border: #303036;
+	--avatar-fill: oklch(0.371 0 0);
+	--avatar-figure: oklch(0.556 0 0);
+	--color-input: color-mix(in oklch, var(--input) 30%, transparent);
+	--color-field: color-mix(in oklch, var(--input) 30%, transparent);
+	--color-field-hover: color-mix(in oklch, var(--input) 50%, transparent);
+	--color-field-focus: color-mix(in oklch, var(--input) 30%, transparent);
+	--color-success: oklch(0.723 0.219 149.579);
+	--color-warning: oklch(0.769 0.188 70.08);
+	--color-info: oklch(0.707 0.165 254.624);
+	--shadow-card: none;
+	--shadow-panel: none;
 	--syntax-token-keyword: #79c0ff;
 	--syntax-token-string: #7ee787;
 	--syntax-token-string-expression: #7ee787;
@@ -281,31 +216,17 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		--logo-mark: #529ef4;
-		--avatar-fill: var(--ds-background-accent-gray-subtlest);
-		--avatar-figure: var(--ds-background-accent-gray-subtle);
-		--ds-surface: #0f0f0f;
-		--ds-surface-hovered: #171718;
-		--ds-surface-pressed: #1f1f21;
-		--ds-surface-sunken: #0a0a0a;
-		--ds-surface-raised: #161617;
-		--ds-surface-raised-hovered: #1e1e20;
-		--ds-surface-raised-pressed: #262628;
-		--ds-surface-overlay: #1c1c1e;
-		--ds-surface-overlay-hovered: #242426;
-		--ds-surface-overlay-pressed: #2c2c2f;
-		--ds-elevation-surface-current: #0f0f0f;
-		--ds-background-input: #0b0b0c;
-		--ds-background-input-hovered: #121214;
-		--ds-background-input-pressed: #0b0b0c;
-		--color-input-border: #303036;
-		--color-input-border-hover: #46464e;
-		--popover-surface: #161618;
-		--popover-border: #2a2a2f;
-		--popover-input-border: #303036;
-		--dialog-surface: #121214;
-		--dialog-surface-alt: #0d0d0e;
-		--dialog-border: #26262b;
-		--dialog-input-border: #303036;
+		--avatar-fill: oklch(0.371 0 0);
+		--avatar-figure: oklch(0.556 0 0);
+		--color-input: color-mix(in oklch, var(--input) 30%, transparent);
+		--color-field: color-mix(in oklch, var(--input) 30%, transparent);
+		--color-field-hover: color-mix(in oklch, var(--input) 50%, transparent);
+		--color-field-focus: color-mix(in oklch, var(--input) 30%, transparent);
+		--color-success: oklch(0.723 0.219 149.579);
+		--color-warning: oklch(0.769 0.188 70.08);
+		--color-info: oklch(0.707 0.165 254.624);
+		--shadow-card: none;
+		--shadow-panel: none;
 		--syntax-token-keyword: #79c0ff;
 		--syntax-token-string: #7ee787;
 		--syntax-token-string-expression: #7ee787;

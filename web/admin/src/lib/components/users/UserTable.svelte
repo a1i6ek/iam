@@ -186,11 +186,11 @@
 	}
 
 	.yes {
-		color: var(--ds-icon-success);
+		color: var(--color-success);
 	}
 
 	.no {
-		color: var(--ds-icon-subtlest);
+		color: var(--muted-foreground);
 	}
 
 	.roles {

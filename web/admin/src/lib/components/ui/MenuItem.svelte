@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { Menu } from '@ark-ui/svelte/menu';
+	import * as Menu from '#lib/components/shadcn/dropdown-menu/index.js';
 	import type { IconName } from './icon';
 
 	type Props = {
+		/** Names the item; kept for the callers, the menu needs none. */
 		value: string;
 		icon: IconName;
 		label: string;
@@ -12,54 +13,31 @@
 		onSelect?: () => void;
 	};
 
-	let { value, icon, label, description, href, danger = false, onSelect }: Props = $props();
+	let { icon, label, description, href, danger = false, onSelect }: Props = $props();
 </script>
 
 {#snippet content()}
-	<i class={icon} aria-hidden="true"></i>
-	<span class="text">
+	<i class="{icon} text-base leading-none" aria-hidden="true"></i>
+	<span class="flex min-w-0 flex-1 flex-col leading-snug">
 		{label}
-		{#if description}<small>{description}</small>{/if}
+		{#if description}
+			<small class="text-muted-foreground truncate text-xs">{description}</small>
+		{/if}
 	</span>
-	{#if href}<span class="external"
-			><i class="ri-external-link-line" style:font-size="14px" aria-hidden="true"></i></span
-		>{/if}
+	{#if href}
+		<i class="ri-external-link-line text-muted-foreground ml-auto text-sm" aria-hidden="true"></i>
+	{/if}
 {/snippet}
 
 {#if href}
-	<Menu.Item {value}>
-		{#snippet asChild(item)}
+	<Menu.Item class="py-1.5">
+		{#snippet child({ props })}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a {...item()} {href} target="_blank" rel="noreferrer noopener">{@render content()}</a>
+			<a {...props} {href} target="_blank" rel="noreferrer noopener">{@render content()}</a>
 		{/snippet}
 	</Menu.Item>
 {:else}
-	<Menu.Item {value} data-palette={danger ? 'danger' : undefined} {onSelect}>
+	<Menu.Item class="py-1.5" variant={danger ? 'destructive' : 'default'} {onSelect}>
 		{@render content()}
 	</Menu.Item>
 {/if}
-
-<style>
-	.text {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-
-	small {
-		overflow: hidden;
-		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-		font-weight: var(--font-weight-regular);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.external {
-		display: inline-flex;
-		margin-left: auto;
-		color: var(--color-text-hint);
-	}
-</style>

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { IconName } from './icon';
 	import type { Snippet } from 'svelte';
-	import { Field } from '@ark-ui/svelte/field';
+	import { Label } from '#lib/components/shadcn/label/index.js';
+	import type { FieldControl } from './field';
 	import FieldText from './FieldText.svelte';
 
 	type Props = {
 		label: string;
-		children: Snippet;
+		children: Snippet<[FieldControl]>;
 		icon?: IconName;
 		hint?: string;
 		error?: string;
@@ -14,6 +15,8 @@
 		disabled?: boolean;
 		readOnly?: boolean;
 		compact?: boolean;
+		open?: boolean;
+		id?: string;
 	};
 
 	let {
@@ -25,21 +28,40 @@
 		required,
 		disabled,
 		readOnly,
-		compact = false
+		compact = false,
+		open = false,
+		id
 	}: Props = $props();
+
+	const uid = $props.id();
+	const controlId = $derived(id ?? `${uid}-control`);
+	const noteId = `${uid}-note`;
+
+	const control = $derived<FieldControl>({
+		id: controlId,
+		'aria-describedby': error || hint ? noteId : undefined,
+		'aria-invalid': error !== undefined ? 'true' : undefined,
+		required,
+		disabled
+	});
 </script>
 
-<Field.Root class="field-root" {required} {disabled} {readOnly} invalid={error !== undefined}>
-	<div class="field-box" data-compact={compact || undefined}>
-		<Field.Label><FieldText {label} {icon} {required} /></Field.Label>
-		{@render children()}
+<div
+	class="field-root"
+	data-invalid={error !== undefined || undefined}
+	data-disabled={disabled || undefined}
+	data-readonly={readOnly || undefined}
+>
+	<div class="field-box" data-compact={compact || undefined} data-open={open || undefined}>
+		<Label for={controlId}><FieldText {label} {icon} {required} /></Label>
+		{@render children(control)}
 	</div>
 
 	{#if error}
-		<Field.ErrorText
-			><i class="ri-error-warning-fill" aria-hidden="true"></i><span>{error}</span></Field.ErrorText
-		>
+		<p id={noteId} data-part="error-text">
+			<i class="ri-error-warning-fill" aria-hidden="true"></i><span>{error}</span>
+		</p>
 	{:else if hint}
-		<Field.HelperText>{hint}</Field.HelperText>
+		<p id={noteId} data-part="helper-text">{hint}</p>
 	{/if}
-</Field.Root>
+</div>

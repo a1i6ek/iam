@@ -7,9 +7,9 @@
 	import { provideTranslator, translator } from '#lib/i18n/index.js';
 	import 'remixicon/fonts/remixicon.css';
 	import '#lib/styles/fonts.css';
+	import latinText from '#lib/assets/fonts/geist/geist-latin-wght-normal.woff2';
+	import cyrillicText from '#lib/assets/fonts/geist/geist-cyrillic-wght-normal.woff2';
 	import '#lib/styles/app.css';
-	import cyrillicText from '#lib/assets/fonts/inter/inter-cyrillic-400-normal.woff2';
-	import latinText from '#lib/assets/fonts/inter/inter-latin-400-normal.woff2';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -31,9 +31,9 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={BRAND.favicon} type="image/svg+xml" />
-	<link rel="preload" href={cyrillicText} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={latinText} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={cyrillicText} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="icon" href={BRAND.favicon} type="image/svg+xml" />
 </svelte:head>
 
 <NavigationProgress />

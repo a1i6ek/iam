@@ -215,7 +215,7 @@
 	}
 
 	section.authorized {
-		border-color: var(--ds-border-success);
+		border-color: var(--color-success);
 	}
 
 	section.busy {

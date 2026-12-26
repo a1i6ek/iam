@@ -180,7 +180,7 @@
 	dl {
 		margin: 0;
 		overflow: hidden;
-		border: var(--ds-border-width) solid var(--color-border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -193,7 +193,7 @@
 	}
 
 	.row + .row {
-		border-top: var(--ds-border-width) solid var(--color-border);
+		border-top: 1px solid var(--color-border);
 	}
 
 	dt {

@@ -414,11 +414,16 @@ every new case.
   the same value.
 - **Styles:** plain CSS in each app's `src/lib/styles`; colours, spacing,
   radii, type and shadows only from tokens (Stylelint). Each app has its
-  own design system. The admin panel's is the Atlassian Design System's:
-  `ads.css` holds its `--ds-*` tokens (generated, never edited),
-  `themes.css` maps the panel's names onto them (page #fff light, #0f0f0f
-  dark), and buttons (`.control`), fields, checkboxes, toggles, tabs,
-  tables, tags and lozenges follow its components' specs. The sign-in
+  own design system. The admin panel's is shadcn-svelte's (Nova, neutral:
+  black on white, white on near-black), on Tailwind 4 and bits-ui:
+  `tailwind.css` holds shadcn's theme (`:root`, dark under
+  `[data-theme='dark']` or the system's) and imports shadcn-svelte's
+  variants; `themes.css` maps the panel's names onto it; the CLI's
+  components live in `lib/components/shadcn/` (`components.json`; their
+  Lucide icons swapped for Remix, imports for `#lib/`; Stylelint leaves
+  them alone), and the panel's own primitives in `components/ui/` keep
+  their props and draw with them (`controlClass` for every button shape).
+  Its sidebar is shadcn's, its choice kept in the panel's own cookie. The sign-in
   pages' (`web/auth`, copied in `web/my`, the two kept identical) follows
   VKUI (vkui.io): `palette.css` holds its vkBase colours as `--vk-*` (light
   and dark; its blue and greys a step deeper where text sits on them, for
@@ -457,10 +462,10 @@ every new case.
   (`focusOnShow`: the caret goes in as the step shows, and back after the
   form was sent; never the browser's attribute). Every icon is Remix Icon,
   the spinner too.
-  The admin panel ships Google Sans and Google Sans Code (`fonts.css`,
-  checked by `fonts.spec.ts`); the sign-in pages and the account ship Inter
-  (400/500/600, Latin and Cyrillic, `fonts.css`, its Regular preloaded,
-  the system's faces behind it; held by their `fonts.spec.ts`). Code is
+  Every app ships Geist and Geist Mono, variable (`fonts.css`: Latin and
+  Cyrillic with their extensions, which hold Kyrgyz's letters; Geist's
+  Latin and Cyrillic preloaded, the system's faces behind it; held by each
+  app's `fonts.spec.ts`). Code is
   set with `font-family: var(--font-family-mono)`, never a `font:`
   shorthand after it. Type is set by role: `font: var(--font-heading-xl…xs)`
   (24/32 to 12/16 in the panel; VKUI's titles, 24/28 to 14/18, on the

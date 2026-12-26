@@ -106,9 +106,12 @@ pre {
 	font-size: var(--font-size-md);
 }
 
-:focus-visible {
-	outline: 2px solid var(--color-focus);
-	outline-offset: 1px;
+/* In the base layer, so a component's own focus style (shadcn's ring) wins. */
+@layer base {
+	:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 1px;
+	}
 }
 
 [class^='ri-'],

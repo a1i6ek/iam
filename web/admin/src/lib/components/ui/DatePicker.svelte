@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { DatePicker as ArkDatePicker } from '@ark-ui/svelte/date-picker';
-	import { fieldAnchor } from './field';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import type { DateValue } from '@internationalized/date';
+	import { Calendar } from '#lib/components/shadcn/calendar/index.js';
+	import { Input } from '#lib/components/shadcn/input/index.js';
+	import * as Popover from '#lib/components/shadcn/popover/index.js';
 	import type { IconName } from './icon';
-	import { formatDay, parseDay, timeZone, toDate, toIso } from './date';
-	import FieldText from './FieldText.svelte';
+	import { formatDay, parseDay, toDate, toIso } from './date';
+	import Field from './Field.svelte';
 
 	type Props = {
 		label: string;
@@ -42,167 +43,93 @@
 		onChange
 	}: Props = $props();
 
-	const uid = $props.id();
-	const describedBy = $derived(error ? `${uid}-error` : hint ? `${uid}-hint` : undefined);
-
 	const selected = $derived(toDate(value));
+	const minValue = $derived(toDate(min));
+	const maxValue = $derived(toDate(max));
 	const canClear = $derived(clearable && value !== '' && !disabled && !readOnly);
+	const locked = $derived(disabled || readOnly);
 
 	let open = $state(false);
-</script>
+	let typed = $state<string | undefined>();
+	const text = $derived(typed ?? (selected ? formatDay(selected) : ''));
 
-<ArkDatePicker.Root
-	class="field-root"
-	data-invalid={error !== undefined || undefined}
-	{id}
-	{name}
-	{required}
-	{disabled}
-	{readOnly}
-	invalid={error !== undefined}
-	locale="en-GB"
-	{timeZone}
-	startOfWeek={1}
-	fixedWeeks
-	value={selected ? [selected] : []}
-	min={toDate(min)}
-	max={toDate(max)}
-	format={formatDay}
-	parse={parseDay}
-	placeholder="dd/mm/yyyy"
-	positioning={{ placement: 'bottom-start', gutter: 4, getAnchorRect: fieldAnchor }}
-	onOpenChange={(details) => (open = details.open)}
-	onValueChange={(details) => {
-		const [day] = details.value;
-		const next = day ? toIso(day) : '';
+	function outside(day: DateValue) {
+		return (minValue && day.compare(minValue) < 0) || (maxValue && day.compare(maxValue) > 0);
+	}
+
+	function set(next: string) {
+		typed = undefined;
 		if (next === value) return;
-
 		value = next;
 		onChange?.(next);
-	}}
->
-	<div class="field-box" data-open={open || undefined} data-compact={compact || undefined}>
-		<ArkDatePicker.Label><FieldText {label} {icon} {required} /></ArkDatePicker.Label>
+	}
 
-		<ArkDatePicker.Control>
-			<ArkDatePicker.Input aria-describedby={describedBy} />
+	// A typed day is taken when it is whole and allowed, else the field goes
+	// back to the day it held.
+	function commit() {
+		if (typed === undefined) return;
+		if (typed.trim() === '') return set(clearable || !required ? '' : value);
+		const day = parseDay(typed);
+		set(day && !outside(day) ? toIso(day) : value);
+	}
+</script>
+
+<Field {label} {icon} {hint} {error} {required} {disabled} {readOnly} {compact} {open} {id}>
+	{#snippet children(control)}
+		<div class="relative flex min-w-0">
+			<Input
+				{...control}
+				value={text}
+				placeholder="dd/mm/yyyy"
+				autocomplete="off"
+				inputmode="numeric"
+				readonly={readOnly}
+				class={canClear ? 'pr-16' : 'pr-9'}
+				data-held
+				oninput={(event) => (typed = event.currentTarget.value)}
+				onblur={commit}
+				onkeydown={(event) => {
+					if (event.key === 'Enter') commit();
+				}}
+			/>
+			{#if name}<input type="hidden" {name} {value} />{/if}
 
 			{#if canClear}
-				<ArkDatePicker.ClearTrigger aria-label="Clear {label}">
+				<button
+					type="button"
+					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-8 flex size-6 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3"
+					aria-label="Clear {label}"
+					onclick={() => set('')}
+				>
 					<i class="ri-close-line" aria-hidden="true"></i>
-				</ArkDatePicker.ClearTrigger>
+				</button>
 			{/if}
 
-			<ArkDatePicker.Trigger aria-label="Choose {label}">
-				<i class="ri-calendar-line" aria-hidden="true"></i>
-			</ArkDatePicker.Trigger>
-		</ArkDatePicker.Control>
-	</div>
-
-	<Portal>
-		<ArkDatePicker.Positioner>
-			<ArkDatePicker.Content>
-				<ArkDatePicker.View view="day">
-					<ArkDatePicker.Context>
-						{#snippet render(context)}
-							{@const api = context()}
-							{@render header()}
-							<ArkDatePicker.Table>
-								<ArkDatePicker.TableHead>
-									<ArkDatePicker.TableRow>
-										{#each api.weekDays as day (day.long)}
-											<ArkDatePicker.TableHeader abbr={day.long}>
-												{day.narrow}
-											</ArkDatePicker.TableHeader>
-										{/each}
-									</ArkDatePicker.TableRow>
-								</ArkDatePicker.TableHead>
-								<ArkDatePicker.TableBody>
-									{#each api.weeks as week, index (index)}
-										<ArkDatePicker.TableRow>
-											{#each week as day (day.toString())}
-												<ArkDatePicker.TableCell value={day}>
-													<ArkDatePicker.TableCellTrigger>{day.day}</ArkDatePicker.TableCellTrigger>
-												</ArkDatePicker.TableCell>
-											{/each}
-										</ArkDatePicker.TableRow>
-									{/each}
-								</ArkDatePicker.TableBody>
-							</ArkDatePicker.Table>
-						{/snippet}
-					</ArkDatePicker.Context>
-				</ArkDatePicker.View>
-
-				<ArkDatePicker.View view="month">
-					<ArkDatePicker.Context>
-						{#snippet render(context)}
-							{@const api = context()}
-							{@render header()}
-							<ArkDatePicker.Table>
-								<ArkDatePicker.TableBody>
-									{#each api.getMonthsGrid( { columns: 3, format: 'short' } ) as months, index (index)}
-										<ArkDatePicker.TableRow>
-											{#each months as month (month.value)}
-												<ArkDatePicker.TableCell value={month.value}>
-													<ArkDatePicker.TableCellTrigger
-														>{month.label}</ArkDatePicker.TableCellTrigger
-													>
-												</ArkDatePicker.TableCell>
-											{/each}
-										</ArkDatePicker.TableRow>
-									{/each}
-								</ArkDatePicker.TableBody>
-							</ArkDatePicker.Table>
-						{/snippet}
-					</ArkDatePicker.Context>
-				</ArkDatePicker.View>
-
-				<ArkDatePicker.View view="year">
-					<ArkDatePicker.Context>
-						{#snippet render(context)}
-							{@const api = context()}
-							{@render header()}
-							<ArkDatePicker.Table>
-								<ArkDatePicker.TableBody>
-									{#each api.getYearsGrid({ columns: 3 }) as years, index (index)}
-										<ArkDatePicker.TableRow>
-											{#each years as year (year.value)}
-												<ArkDatePicker.TableCell value={year.value}>
-													<ArkDatePicker.TableCellTrigger
-														>{year.label}</ArkDatePicker.TableCellTrigger
-													>
-												</ArkDatePicker.TableCell>
-											{/each}
-										</ArkDatePicker.TableRow>
-									{/each}
-								</ArkDatePicker.TableBody>
-							</ArkDatePicker.Table>
-						{/snippet}
-					</ArkDatePicker.Context>
-				</ArkDatePicker.View>
-			</ArkDatePicker.Content>
-		</ArkDatePicker.Positioner>
-	</Portal>
-
-	{#if error}
-		<span id="{uid}-error" data-part="error-text"
-			><i class="ri-error-warning-fill" aria-hidden="true"></i><span>{error}</span></span
-		>
-	{:else if hint}
-		<span id="{uid}-hint" data-part="helper-text">{hint}</span>
-	{/if}
-</ArkDatePicker.Root>
-
-{#snippet header()}
-	<ArkDatePicker.ViewControl>
-		<ArkDatePicker.PrevTrigger aria-label="Previous">
-			<i class="ri-arrow-left-s-line" aria-hidden="true"></i>
-		</ArkDatePicker.PrevTrigger>
-		<ArkDatePicker.ViewTrigger>
-			<ArkDatePicker.RangeText />
-		</ArkDatePicker.ViewTrigger>
-		<ArkDatePicker.NextTrigger aria-label="Next">
-			<i class="ri-arrow-right-s-line" aria-hidden="true"></i>
-		</ArkDatePicker.NextTrigger>
-	</ArkDatePicker.ViewControl>
-{/snippet}
+			<Popover.Root bind:open>
+				<Popover.Trigger
+					disabled={locked}
+					aria-label="Choose {label}"
+					class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 aria-expanded:text-foreground absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3 disabled:opacity-50"
+				>
+					<i class="ri-calendar-line" aria-hidden="true"></i>
+				</Popover.Trigger>
+				<Popover.Content class="w-auto p-0" align="end">
+					<Calendar
+						type="single"
+						value={selected}
+						{minValue}
+						{maxValue}
+						locale="en-GB"
+						weekStartsOn={1}
+						fixedWeeks
+						captionLayout="dropdown"
+						onValueChange={(day) => {
+							set(day ? toIso(day) : '');
+							open = false;
+						}}
+					/>
+				</Popover.Content>
+			</Popover.Root>
+		</div>
+	{/snippet}
+</Field>

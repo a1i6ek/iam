@@ -53,7 +53,7 @@
 		gap: var(--nudge-2);
 		min-width: 0;
 		padding: var(--space-2) var(--space-3);
-		border: var(--ds-border-width) solid var(--ds-border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
 		color: var(--color-text);
@@ -66,8 +66,8 @@
 	.link:hover,
 	.link:focus-visible {
 		outline: 0;
-		border-color: var(--ds-border-bold);
-		background: var(--ds-surface-hovered);
+		border-color: var(--ring);
+		background: var(--accent);
 	}
 
 	.head {

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Menu } from '@ark-ui/svelte/menu';
-	import { Portal } from '@ark-ui/svelte/portal';
-	import { Tooltip } from '@ark-ui/svelte/tooltip';
-	import { mergeProps } from '@ark-ui/svelte/utils';
+	import * as Menu from '#lib/components/shadcn/dropdown-menu/index.js';
+	import * as Tooltip from '#lib/components/shadcn/tooltip/index.js';
+	import { cn } from '#lib/utils.js';
+	import { controlClass } from './control';
 
 	type Props = {
 		label: string;
@@ -14,85 +14,43 @@
 	};
 
 	let { label, trigger, children, shape = 'icon', width = '17rem' }: Props = $props();
-
-	const uid = $props.id();
-	const id = `${uid}-trigger`;
 </script>
 
-<Menu.Root positioning={{ placement: 'bottom-end', gutter: 6 }} ids={{ trigger: id }}>
-	<Tooltip.Root
-		disabled={shape === 'labelled'}
-		openDelay={250}
-		closeDelay={80}
-		positioning={{ placement: 'bottom', gutter: 6, strategy: 'fixed' }}
-		ids={{ trigger: id }}
+<Menu.Root>
+	<Tooltip.Provider delayDuration={250} disabled={shape === 'labelled'}>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props: tooltip })}
+					<Menu.Trigger {...tooltip}>
+						{#snippet child({ props })}
+							<button
+								{...props}
+								type="button"
+								class={cn(
+									controlClass({ variant: 'ghost', iconOnly: shape !== 'labelled' }),
+									'aria-expanded:bg-accent',
+									shape === 'avatar' && 'rounded-full',
+									shape === 'labelled' && 'max-w-64 font-semibold'
+								)}
+								data-icon={shape === 'labelled' ? undefined : 'true'}
+								aria-label={label}
+							>
+								{@render trigger()}
+							</button>
+						{/snippet}
+					</Menu.Trigger>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="bottom" sideOffset={6}>{label}</Tooltip.Content>
+		</Tooltip.Root>
+	</Tooltip.Provider>
+
+	<Menu.Content
+		align="end"
+		sideOffset={6}
+		class="w-(--menu-width) max-w-[calc(100vw-2rem)]"
+		style={`--menu-width: ${width}`}
 	>
-		<Tooltip.Trigger>
-			{#snippet asChild(tooltip)}
-				<Menu.Trigger>
-					{#snippet asChild(menu)}
-						<button
-							{...mergeProps(tooltip(), menu())}
-							type="button"
-							class="control dropdown-trigger"
-							data-icon={shape === 'labelled' ? undefined : 'true'}
-							data-size="md"
-							data-variant="ghost"
-							data-palette="neutral"
-							data-shape={shape}
-							aria-label={label}
-						>
-							{@render trigger()}
-						</button>
-					{/snippet}
-				</Menu.Trigger>
-			{/snippet}
-		</Tooltip.Trigger>
-
-		<Portal>
-			<Tooltip.Positioner>
-				<Tooltip.Content>{label}</Tooltip.Content>
-			</Tooltip.Positioner>
-		</Portal>
-	</Tooltip.Root>
-
-	<Portal>
-		<Menu.Positioner>
-			<Menu.Content
-				class="dropdown-menu"
-				style="
-
---menu-width: {width}"
-			>
-				{@render children()}
-			</Menu.Content>
-		</Menu.Positioner>
-	</Portal>
+		{@render children()}
+	</Menu.Content>
 </Menu.Root>
-
-<style>
-	:global(.dropdown-trigger.control[data-state='open']) {
-		background: var(--palette-subtle);
-	}
-
-	:global(.dropdown-trigger.control[data-shape='labelled']) {
-		gap: var(--space-2);
-		max-width: 16rem;
-		padding: 0 var(--space-2) 0 var(--nudge-3);
-		border-radius: var(--radius-control);
-		color: var(--color-text);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	@media (max-width: 64rem) {
-		:global(.dropdown-trigger.control[data-shape='labelled']) {
-			width: var(--control-height-sm);
-			padding: 0;
-			gap: 0;
-		}
-	}
-
-	:global(.dropdown-menu) {
-		width: min(var(--menu-width), calc(100vw - var(--space-4)));
-	}
-</style>

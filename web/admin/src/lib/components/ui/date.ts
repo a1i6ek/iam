@@ -1,4 +1,4 @@
-import { parseDate, type DateValue } from '@ark-ui/svelte/date-picker';
+import { parseDate, type DateValue } from '@internationalized/date';
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 

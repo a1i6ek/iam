@@ -187,9 +187,9 @@
 	.table-card {
 		position: relative;
 		overflow: hidden;
-		border: var(--ds-border-width) solid var(--ds-border);
+		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
-		background: var(--ds-surface);
+		background: var(--color-surface);
 		container: data-table / inline-size;
 	}
 
@@ -208,12 +208,12 @@
 
 	.table-card::before {
 		left: 0;
-		background: linear-gradient(to right, var(--ds-surface), transparent);
+		background: linear-gradient(to right, var(--color-surface), transparent);
 	}
 
 	.table-card::after {
 		right: 0;
-		background: linear-gradient(to left, var(--ds-surface), transparent);
+		background: linear-gradient(to left, var(--color-surface), transparent);
 	}
 
 	.table-card.more-before:not(.selectable)::before,
@@ -255,9 +255,9 @@
 		font: var(--font-heading-xs);
 		position: relative;
 		height: 40px;
-		border-bottom: var(--ds-border-width) solid var(--ds-border);
-		background: var(--ds-surface-sunken);
-		color: var(--ds-text-subtle);
+		border-bottom: 1px solid var(--color-border);
+		background: var(--muted);
+		color: var(--color-text-hint);
 	}
 
 	th.grow {
@@ -278,9 +278,9 @@
 		height: 48px;
 		padding-top: var(--space-1);
 		padding-bottom: var(--space-1);
-		border-bottom: var(--ds-border-width) solid var(--ds-border);
-		background: linear-gradient(var(--row-tint), var(--row-tint)), var(--ds-surface);
-		color: var(--ds-text);
+		border-bottom: 1px solid var(--color-border);
+		background: linear-gradient(var(--row-tint), var(--row-tint)), var(--color-surface);
+		color: var(--color-text);
 		transition: background-color var(--speed-fast);
 	}
 
@@ -293,19 +293,19 @@
 	}
 
 	tr.clickable:hover {
-		--row-tint: var(--ds-background-neutral-subtle-hovered);
+		--row-tint: var(--accent);
 	}
 
 	tr.selected {
-		--row-tint: var(--ds-background-selected);
+		--row-tint: var(--accent);
 	}
 
 	tr.selected:hover {
-		--row-tint: var(--ds-background-selected-hovered);
+		--row-tint: var(--accent);
 	}
 
 	tr.selected > td:first-child {
-		box-shadow: inset var(--ds-border-width-selected) 0 0 var(--ds-border-selected);
+		box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
 	}
 
 	.tick,
@@ -329,15 +329,14 @@
 
 	.more-before .tick {
 		box-shadow:
-			var(--nudge-8) 0 var(--nudge-8) calc(-1 * var(--nudge-8)) var(--ds-shadow-overflow-spread),
-			var(--ds-border-width) 0 0 var(--ds-border);
+			var(--nudge-8) 0 var(--nudge-8) calc(-1 * var(--nudge-8)) var(--shadow-edge),
+			var(--nudge-1) 0 0 var(--color-border);
 	}
 
 	.more-after .pin {
 		box-shadow:
-			calc(-1 * var(--nudge-8)) 0 var(--nudge-8) calc(-1 * var(--nudge-8))
-				var(--ds-shadow-overflow-spread),
-			calc(-1 * var(--ds-border-width)) 0 0 var(--ds-border);
+			calc(-1 * var(--nudge-8)) 0 var(--nudge-8) calc(-1 * var(--nudge-8)) var(--shadow-edge),
+			calc(-1 * var(--nudge-1)) 0 0 var(--color-border);
 	}
 
 	th.tick :global([data-part='label']) {
@@ -345,19 +344,19 @@
 	}
 
 	tr.selected > .tick {
-		box-shadow: inset var(--ds-border-width-selected) 0 0 var(--ds-border-selected);
+		box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
 	}
 
 	.pin :global(.control) {
 		margin-left: auto;
-		color: var(--ds-icon-subtlest);
+		color: var(--muted-foreground);
 		transition:
 			color var(--speed-fast),
 			transform var(--speed);
 	}
 
 	tr.clickable:hover .pin :global(.control) {
-		color: var(--ds-icon);
+		color: var(--foreground);
 		transform: translateX(2px);
 	}
 
@@ -367,14 +366,14 @@
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-6) var(--space-4);
-		border-top: var(--ds-border-width) solid var(--ds-border);
-		color: var(--ds-text-subtle);
+		border-top: 1px solid var(--color-border);
+		color: var(--color-text-hint);
 		font-size: var(--font-size-md);
 		text-align: center;
 	}
 
 	.empty strong {
-		color: var(--ds-text);
+		color: var(--color-text);
 		font-size: var(--font-size-md);
 		font-weight: var(--font-weight-semibold);
 	}
@@ -393,9 +392,9 @@
 		justify-content: center;
 		width: 40px;
 		height: 40px;
-		border-radius: var(--ds-radius-medium);
-		background: var(--ds-background-neutral);
-		color: var(--ds-icon-subtle);
+		border-radius: var(--radius-md);
+		background: var(--secondary);
+		color: var(--muted-foreground);
 		font-size: var(--icon-lg);
 	}
 
@@ -427,8 +426,8 @@
 			display: flex;
 			align-items: center;
 			min-height: 40px;
-			border-bottom: var(--ds-border-width) solid var(--ds-border);
-			background: var(--ds-surface-sunken);
+			border-bottom: 1px solid var(--color-border);
+			background: var(--muted);
 		}
 
 		thead th {
@@ -447,7 +446,7 @@
 
 		th.tick :global([data-part='label']) {
 			display: inline;
-			color: var(--ds-text-subtle);
+			color: var(--color-text-hint);
 			font-size: var(--font-size-sm);
 			font-weight: var(--font-weight-semibold);
 		}
@@ -460,8 +459,8 @@
 			position: relative;
 			display: block;
 			padding: var(--space-3) var(--space-4);
-			border-bottom: var(--ds-border-width) solid var(--ds-border);
-			background: linear-gradient(var(--row-tint), var(--row-tint)), var(--ds-surface);
+			border-bottom: 1px solid var(--color-border);
+			background: linear-gradient(var(--row-tint), var(--row-tint)), var(--color-surface);
 		}
 
 		tbody tr:last-child {
@@ -477,7 +476,7 @@
 		}
 
 		tr.selected {
-			box-shadow: inset var(--ds-border-width-selected) 0 0 var(--ds-border-selected);
+			box-shadow: inset var(--nudge-2) 0 0 var(--foreground);
 		}
 
 		td,
@@ -501,7 +500,7 @@
 		td::before {
 			flex: none;
 			max-width: 45%;
-			color: var(--ds-text-subtle);
+			color: var(--color-text-hint);
 			font-size: var(--font-size-sm);
 			font-weight: var(--font-weight-semibold);
 			text-align: left;

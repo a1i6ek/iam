@@ -1,14 +1,15 @@
 <script lang="ts">
 	import type { IconName } from './icon';
-	import type { HTMLInputAttributes } from 'svelte/elements';
-	import { Field as ArkField } from '@ark-ui/svelte/field';
+	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from 'svelte/elements';
+	import { Input } from '#lib/components/shadcn/input/index.js';
 	import CopyButton from './CopyButton.svelte';
 	import Field from './Field.svelte';
 	import Spinner from './Spinner.svelte';
 
-	type Props = Omit<HTMLInputAttributes, 'value' | 'size'> & {
+	type Props = Omit<HTMLInputAttributes, 'value' | 'size' | 'type' | 'files'> & {
 		label: string;
 		value: string;
+		type?: Exclude<HTMLInputTypeAttribute, 'file'>;
 		icon?: IconName;
 		hint?: string;
 		error?: string;
@@ -34,73 +35,56 @@
 		suffix,
 		compact = false,
 		loading = false,
+		id,
+		class: className,
 		...input
 	}: Props = $props();
+
+	const adorned = $derived(copyable || suffix !== undefined || loading);
 </script>
 
-<Field {label} {icon} {hint} {error} {required} {disabled} {readOnly} {compact}>
-	{#if copyable || suffix || loading}
-		<div class="adorned" class:copyable class:loading class:suffixed={suffix !== undefined}>
-			<ArkField.Input bind:value readonly={readOnly} aria-busy={loading || undefined} {...input} />
+<Field
+	{label}
+	{icon}
+	{hint}
+	{error}
+	{required}
+	{disabled}
+	{readOnly}
+	{compact}
+	id={id ?? undefined}
+>
+	{#snippet children(control)}
+		<div class="relative">
+			<Input
+				{...control}
+				{...input}
+				bind:value
+				readonly={readOnly}
+				aria-busy={loading || undefined}
+				class={[
+					adorned && (copyable || loading) && 'pr-10',
+					suffix !== undefined && (copyable || loading ? 'pr-28' : 'pr-20'),
+					className
+				]}
+			/>
 			{#if suffix}
-				<span class="suffix">{suffix}</span>
+				<span
+					class={[
+						'text-muted-foreground pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm',
+						copyable || loading ? 'right-11' : 'right-3'
+					]}>{suffix}</span
+				>
 			{/if}
 			{#if loading}
-				<span class="action spinning"><Spinner /></span>
+				<span
+					class="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center"
+					><Spinner /></span
+				>
 			{:else if copyable}
-				<span class="action"><CopyButton {value} {label} /></span>
+				<span class="absolute top-1/2 right-1 -translate-y-1/2"><CopyButton {value} {label} /></span
+				>
 			{/if}
 		</div>
-	{:else}
-		<ArkField.Input bind:value readonly={readOnly} {...input} />
-	{/if}
+	{/snippet}
 </Field>
-
-<style>
-	.adorned {
-		position: relative;
-	}
-
-	.copyable :global([data-part='input']),
-	.loading :global([data-part='input']) {
-		padding-right: calc(var(--space-6) + var(--nudge-6));
-	}
-
-	.suffixed :global([data-part='input']) {
-		padding-right: 5.5rem;
-	}
-
-	.action {
-		position: absolute;
-		top: 50%;
-		right: 6px;
-		z-index: 2;
-		transform: translateY(-50%);
-	}
-
-	.spinning {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--control-height-sm);
-		height: var(--control-height-sm);
-		color: var(--color-text-hint);
-		pointer-events: none;
-	}
-
-	.suffix {
-		position: absolute;
-		top: 50%;
-		right: 14px;
-		z-index: 2;
-		transform: translateY(-50%);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		pointer-events: none;
-	}
-
-	.copyable.suffixed .suffix,
-	.loading.suffixed .suffix {
-		right: 46px;
-	}
-</style>
