@@ -27,7 +27,6 @@ type Handler struct {
 	issuer string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store  *store.Store
 	Audit  audit.Recorder
@@ -39,8 +38,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log, issuer: deps.Issuer}
 }
 
-// List returns every API matching the search, sorted by name, with its scopes
-// and how many applications may use it.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -68,7 +65,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"api": h.withCount(c, api)})
 }
 
-// Create registers an API with its scopes.
 func (h *Handler) Create(c *gin.Context) {
 	var req apiRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -92,8 +88,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, api.ID)
 }
 
-// Update replaces an API's name, description, role enforcement and scopes. The
-// identifier never changes.
 func (h *Handler) Update(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -136,8 +130,6 @@ func (h *Handler) Update(c *gin.Context) {
 
 var systemAPI = respond.Define(http.StatusConflict, "system_api", respond.Admin)
 
-// Delete removes an API with its scopes, application authorisations and role
-// grants. Issued tokens stay valid until they expire.
 func (h *Handler) Delete(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -169,8 +161,6 @@ func (h *Handler) answer(c *gin.Context, status int, id uuid.UUID) {
 	c.JSON(status, gin.H{"api": h.withCount(c, api)})
 }
 
-// Applications lists visible applications with their access to the API. Access
-// is changed through the application's endpoints.
 func (h *Handler) Applications(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -186,8 +176,6 @@ func (h *Handler) Applications(c *gin.Context) {
 	c.JSON(http.StatusOK, newApplicationsResponse(apps))
 }
 
-// Introspectors lists the visible applications, each saying whether it may
-// introspect the API's access tokens whichever client they were issued to.
 func (h *Handler) Introspectors(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -203,9 +191,6 @@ func (h *Handler) Introspectors(c *gin.Context) {
 	c.JSON(http.StatusOK, newIntrospectorsResponse(apps))
 }
 
-// SetIntrospectors replaces the applications that may introspect the API's
-// access tokens. Each has to be confidential; an empty list leaves the API's
-// tokens answered only to the clients they were issued to.
 func (h *Handler) SetIntrospectors(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -263,8 +248,6 @@ func (h *Handler) ExchangeRules(c *gin.Context) {
 	c.JSON(http.StatusOK, newExchangeRulesResponse(rules))
 }
 
-// SetExchangeRules replaces the API's exchange rules. Nothing may be
-// exchanged for the API's tokens but what a rule names.
 func (h *Handler) SetExchangeRules(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {
@@ -281,7 +264,6 @@ func (h *Handler) SetExchangeRules(c *gin.Context) {
 	for _, rule := range req.Rules {
 		named = append(named, rule.ApplicationID, rule.SubjectApplicationID)
 	}
-	// rules() refuses more rules than may be held before it reads these.
 	found, _, err := h.store.Applications(ctx, store.ApplicationQuery{Only: named, Limit: 2 * maxExchangeRules})
 	if err != nil {
 		respond.Failure(c, h.log, err, "loading the applications failed")
@@ -305,8 +287,6 @@ func (h *Handler) SetExchangeRules(c *gin.Context) {
 	c.JSON(http.StatusOK, newExchangeRulesResponse(rules))
 }
 
-// Logs lists changes to the API and applications gaining or losing access,
-// newest first.
 func (h *Handler) Logs(c *gin.Context) {
 	api, ok := h.find(c)
 	if !ok {

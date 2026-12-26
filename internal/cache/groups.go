@@ -138,8 +138,6 @@ func (c *Cache) incr(ctx context.Context, groups []string) error {
 	return err
 }
 
-// generationKey never expires, so memory pressure evicts values but never the
-// counter that says which may be read.
 func (c *Cache) generationKey(group string) string {
 	return c.key("cache", group, "generation")
 }
@@ -194,8 +192,6 @@ func (c *Cache) GetAt(ctx context.Context, group, entry string, dst any) (int64,
 	return generation, json.Unmarshal(raw, dst) == nil
 }
 
-// SetAt caches an entry in the generation GetAt read. If a write moved the
-// group on meanwhile, the value lands where nobody reads it.
 func (c *Cache) SetAt(ctx context.Context, group, entry string, value any, generation int64) {
 	c.SetAtFor(ctx, group, entry, value, generation, TTL)
 }

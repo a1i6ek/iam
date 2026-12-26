@@ -94,8 +94,6 @@ func (l *Limiter) allowLocally(key string) (bool, time.Duration) {
 	return true, 0
 }
 
-// bucketFor groups IPv6 clients by /64, since one client can rotate through a
-// whole /64.
 func bucketFor(address string) string {
 	ip := net.ParseIP(address)
 	if ip == nil || ip.To4() != nil {

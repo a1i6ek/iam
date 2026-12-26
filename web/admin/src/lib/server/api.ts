@@ -8,7 +8,6 @@ import { API_URL } from '$app/env/private';
  */
 const API_PATHS = ['/api/v1/admin'];
 
-// Headers about one connection rather than the request, which a proxy does not pass on.
 const HOP_BY_HOP = [
 	'connection',
 	'keep-alive',
@@ -19,8 +18,6 @@ const HOP_BY_HOP = [
 	'upgrade'
 ];
 
-// The API's own write timeout (writeTimeout, in the server's serve.go): past
-// it the API has given up too, so waiting longer only holds a connection.
 const API_TIMEOUT_MS = 2 * 60 * 1000;
 
 /** Whole segments only: `/oauth2` takes `/oauth2/token`, not a page at `/oauth2-help`. */
@@ -28,10 +25,6 @@ export function isApiPath(pathname: string): boolean {
 	return API_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-/**
- * Passes a request to the API and its answer back unchanged: the browser's own requests, and the
- * ones a load makes while the page is rendered here, which SvelteKit sends through the same hook.
- */
 export async function toApi(event: RequestEvent): Promise<Response> {
 	const { request, url } = event;
 

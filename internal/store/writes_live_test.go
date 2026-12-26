@@ -12,9 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A write that spans tables happens whole or not at all: a user whose role
-// cannot be given is not left behind without it, and likewise a role or an
-// API whose scopes cannot be stored.
 func TestLiveAWriteAcrossTablesIsWholeOrNothing(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)

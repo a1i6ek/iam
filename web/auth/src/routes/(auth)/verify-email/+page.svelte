@@ -25,14 +25,9 @@
 	let error = $state('');
 	let submitting = $state(false);
 	let done = $state(false);
-	// What the server asks for before it takes the link: the account's
-	// password, or a browser signed in to it.
 	let asks = $state<'' | 'password' | 'sign_in'>('');
 	let password = $state('');
 
-	// The link only opens this page; confirming is a button press. A mail
-	// scanner that opens every link in an inbox would otherwise use it up
-	// before its owner ever saw it.
 	async function confirm() {
 		error = '';
 		submitting = true;

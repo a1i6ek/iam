@@ -48,15 +48,12 @@ func IsMailEncryption(value MailEncryption) bool {
 	return slices.Contains(MailEncryptions, value)
 }
 
-// DefaultMailSettings sends nothing: a configured host that does not answer
-// would make every sign-up wait on a timeout.
 func DefaultMailSettings() MailSettings {
 	return MailSettings{
-		IsEnabled:   false,
-		Port:        587,
-		Encryption:  MailStartTLS,
-		FromAddress: "no-reply@localhost",
-		// Empty: mail is from the organisation, by its name in Settings.
+		IsEnabled:     false,
+		Port:          587,
+		Encryption:    MailStartTLS,
+		FromAddress:   "no-reply@localhost",
 		FromName:      "",
 		TestAddresses: []string{},
 	}
@@ -91,7 +88,6 @@ func (m MailSettings) Validate() error {
 		}
 	}
 
-	// Test addresses need no mail server: nothing is sent to them.
 	if err := checkTestIdentifiers("test_addresses", IdentifierEmail, m.TestAddresses, "a plain address such as dev@example.com"); err != nil {
 		return err
 	}
@@ -119,15 +115,11 @@ func joinEncryptions() string {
 	return strings.Join(names, ", ")
 }
 
-// MailMessageSpec is one email the server sends, for the panel to list. Its
-// text lives with the sign-in pages' translations, so it goes out in the
-// reader's language.
 type MailMessageSpec struct {
 	Kind        string `json:"kind"`
 	Label       string `json:"label"`
 	Description string `json:"description"`
 
-	// SubjectKey and BodyKey are the keys in the sign-in pages' catalog.
 	SubjectKey string `json:"subject_key"`
 	BodyKey    string `json:"body_key"`
 
@@ -136,7 +128,6 @@ type MailMessageSpec struct {
 	Params []MailParam `json:"params"`
 }
 
-// MailParam is one placeholder a message's text may use.
 type MailParam struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -219,14 +210,10 @@ func MailMessageKeys() []string {
 
 const MailTextPrefix = "email."
 
-// IsMailTextKey keeps translators' saves off email text, where {link} places a
-// live reset token.
 func IsMailTextKey(key string) bool {
 	return strings.HasPrefix(key, MailTextPrefix)
 }
 
-// IsMailMessageKey reports whether a key is one of them, so a write to the
-// Mail page cannot reach the rest of a language's text.
 func IsMailMessageKey(key string) bool {
 	return slices.Contains(MailMessageKeys(), key)
 }

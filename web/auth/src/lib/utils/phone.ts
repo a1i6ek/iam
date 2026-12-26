@@ -13,9 +13,7 @@ export type { CountryCode };
 
 export type Country = {
 	code: CountryCode;
-	/** In the page's language, from the browser's own data. */
 	name: string;
-	/** The country calling code with its +, such as +996. */
 	dial: string;
 	flag: string;
 };
@@ -26,17 +24,12 @@ function isCountry(code: string): code is CountryCode {
 	return KNOWN.has(code);
 }
 
-/** A region's flag, drawn from its two regional indicator letters. */
 export function flagOf(code: string): string {
 	return [...code.toUpperCase()]
 		.map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65))
 		.join('');
 }
 
-/**
- * The countries a number may be from: `only`, in its order, where the panel
- * listed some; otherwise every one, by name.
- */
 export function countryList(language: string, only: readonly string[] = []): Country[] {
 	let names: Intl.DisplayNames | null = null;
 	try {
@@ -56,7 +49,6 @@ export function countryList(language: string, only: readonly string[] = []): Cou
 	return only.length > 0 ? list : list.sort((a, b) => a.name.localeCompare(b.name, language));
 }
 
-/** Where the field starts: the panel's pick, else the language's country, else the first. */
 export function startingCountry(
 	list: readonly Country[],
 	preferred: string,
@@ -71,21 +63,12 @@ export function startingCountry(
 }
 
 export type Typed = {
-	/** What the field shows: the national number, grouped as the country writes it. */
 	display: string;
-	/** In E.164 form, such as +996555123456; "" while nothing is typed. */
 	e164: string;
-	/** Whether it has the length a number from the country can have. */
 	possible: boolean;
-	/** The country an international number typed with its + names, if any. */
 	country?: CountryCode;
 };
 
-/**
- * Reads what was typed or pasted. A number starting with + (or 00) is
- * international and may name another country; anything else is the chosen
- * country's national number.
- */
 export function readTyped(text: string, country: CountryCode): Typed {
 	const trimmed = text.trim();
 	const international = trimmed.startsWith('+') || trimmed.startsWith('00');
@@ -120,7 +103,6 @@ export function readTyped(text: string, country: CountryCode): Typed {
 	};
 }
 
-/** A stored E.164 number, as the field shows it. */
 export function readStored(e164: string): { country: CountryCode; display: string } | null {
 	const parsed = parsePhoneNumberFromString(e164);
 	if (!parsed?.country) return null;
@@ -130,7 +112,6 @@ export function readStored(e164: string): { country: CountryCode; display: strin
 	};
 }
 
-/** A number from the country, as an example of how one is written there. */
 export function exampleOf(country: CountryCode): string {
 	const example = getExampleNumber(country, examples);
 	return example

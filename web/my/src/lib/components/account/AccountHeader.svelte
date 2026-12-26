@@ -19,9 +19,6 @@
 	const t = useTranslator();
 </script>
 
-<!-- The account's header, fixed along the top and across the whole window:
-     the logo, the settings search after it, and at the far end the language
-     and the theme as icon buttons beside the account menu. -->
 <header>
 	<div class="bar">
 		<a class="home" href={resolve('')} aria-label={t('account.your_account')}>
@@ -51,8 +48,6 @@
 		background: var(--color-header);
 	}
 
-	/* Across the window: the logo and the search at the start, the menus
-	   at the end. */
 	.bar {
 		display: flex;
 		align-items: center;
@@ -62,7 +57,6 @@
 		padding: 0 var(--space-4);
 	}
 
-	/* On a phone the search is an icon, beside the menus at the end. */
 	.bar > :global(.search) {
 		justify-content: flex-end;
 	}
@@ -100,15 +94,12 @@
 		background: var(--color-border);
 	}
 
-	/* From 768 wide the field stands after the logo, as wide as a search
-	   needs, the menus pushed to the end. */
 	@media (min-width: 48rem) {
 		.bar {
 			gap: var(--space-4);
 			padding: 0 var(--space-6);
 		}
 
-		/* A little wider while it is being typed in, for longer words. */
 		.bar > :global(.search) {
 			flex: 0 1 20rem;
 			margin-left: var(--space-4);

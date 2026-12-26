@@ -5,14 +5,12 @@
 	import { publicDetails } from './settings';
 
 	type Props = {
-		/** What the form holds now, so the card follows the typing. */
 		input: OrganizationSettings;
 		saved: Organization;
 	};
 
 	let { input, saved }: Props = $props();
 
-	// As the emails are headed: the logo, or the name's first letter.
 	const logo = $derived(organizationApi.logoUrl(saved.logo_version));
 	const details = $derived(publicDetails(input));
 	const filled = $derived(details.filter((detail) => detail.filled).length);

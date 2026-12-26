@@ -14,8 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// app returns an application of the given type with everything a valid one
-// of that type needs, for a test to break one thing at a time.
 func app(kind Profile) Application {
 	a := Application{
 		Name:                     "Shop",
@@ -412,7 +410,6 @@ func TestApplicationValidate(t *testing.T) {
 	}
 }
 
-// testJWK is a fresh public key of an algorithm, as a client registers it.
 func testJWK(algorithm string) jose.JWK {
 	private, err := jose.Generate(algorithm)
 	if err != nil {
@@ -425,8 +422,6 @@ func testJWK(algorithm string) jose.JWK {
 	return jwk
 }
 
-// A client that signs assertions keeps no secret, and one that does not
-// keeps no keys: switching methods leaves nothing of the other behind.
 func TestApplicationKeepsOneKindOfCredential(t *testing.T) {
 	a := app(ProfileWeb)
 	a.ClientSecretHash, a.SecretHint = "hash", "hint"
@@ -443,9 +438,6 @@ func TestApplicationKeepsOneKindOfCredential(t *testing.T) {
 	}
 }
 
-// Normalize is where a type's rules are applied rather than refused: a public
-// client can never end up with a secret or without PKCE, and a service has
-// nothing to redirect to.
 func TestApplicationNormalize(t *testing.T) {
 	spa := app(ProfileSPA)
 	spa.TokenAuthMethod = AuthClientSecretPost
@@ -527,8 +519,6 @@ func TestApplicationSecret(t *testing.T) {
 		t.Error("the old secret still works after rotating")
 	}
 
-	// With an overlap, the one replaced works beside the new one until it
-	// ends, and not a moment after; a rotation with none ends it at once.
 	overlapped, _ := web.IssueSecret(now, time.Hour)
 	if !web.CheckSecret(rotated, now.Add(59*time.Minute)) || !web.CheckSecret(overlapped, now) {
 		t.Error("during the overlap, the replaced secret or the new one is refused")
@@ -570,10 +560,6 @@ func TestNewClientID(t *testing.T) {
 	}
 }
 
-// Redirect URIs match exactly, except that a desktop app's loopback one
-// matches on any port, since the app opens whichever is free (RFC 8252
-// §7.3). Nothing else about it may differ, no other kind of app gets it, and
-// localhost, which a resolver may point elsewhere (§8.3), never does.
 func TestApplicationAllowsRedirect(t *testing.T) {
 	registered := []string{
 		"http://127.0.0.1/callback",
@@ -619,9 +605,6 @@ func TestApplicationAllowsRedirect(t *testing.T) {
 	}
 }
 
-// Expo Go's exp:// is shared by every app it runs and names a developer's
-// machine, so no application registers one: a development build, of Expo,
-// Flutter or a native app, has the app's own scheme.
 func TestApplicationRefusesExpoGoRedirects(t *testing.T) {
 	tests := []struct {
 		name string
@@ -659,8 +642,6 @@ func TestApplicationRefusesExpoGoRedirects(t *testing.T) {
 	}
 }
 
-// A machine authenticates with a secret by default, or signs in strict mode,
-// which alone binds its tokens to a key (ADR 0012).
 func TestMachineAuthentication(t *testing.T) {
 	t.Parallel()
 
@@ -777,8 +758,6 @@ func TestAllowedOriginsAreOrigins(t *testing.T) {
 	}
 }
 
-// Every profile starts valid, with what it needs and nothing it may not have:
-// a secret for a web app, a key for a machine, nothing for a public client.
 func TestNewApplicationStartsWithItsProfile(t *testing.T) {
 	tests := []struct {
 		profile Profile

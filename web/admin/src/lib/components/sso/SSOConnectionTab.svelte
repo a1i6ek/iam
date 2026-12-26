@@ -38,18 +38,14 @@
 
 	type Props = {
 		form: SSOForm;
-		/** The saved connection; null while a new one is being made. */
 		current: SSOConnection | null;
 		canWrite: boolean;
 		onremove: () => void;
-		/** Where the provider answers: the base of the addresses given to the provider. */
 		issuer: string;
 	};
 
 	let { form, current, canWrite, onremove, issuer }: Props = $props();
 
-	/** What the provider is given, shown from the start: registering at the provider comes
-	    before its client ID or metadata can be copied here. */
 	const addresses = $derived(providerAddresses(issuer, form.identifier));
 
 	const readOnly = $derived(!canWrite);

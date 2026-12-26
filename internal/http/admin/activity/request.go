@@ -59,7 +59,6 @@ func parseFilter(c *gin.Context, limit int) (store.AuditFilter, error) {
 	}
 	filter.TargetTypes = targetTypes
 
-	// An address is compared whole, so anything longer than one cannot match.
 	if filter.IP = strings.TrimSpace(c.Query("ip")); len(filter.IP) > maxIPLength {
 		return filter, filterInvalid.With()
 	}

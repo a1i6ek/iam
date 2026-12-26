@@ -9,9 +9,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// TestTranslate covers the one piece of the store that is worth testing
-// without a database: turning what the driver says into the errors the rest
-// of the project handles.
 func TestTranslate(t *testing.T) {
 	tests := []struct {
 		name string
@@ -53,8 +50,6 @@ func TestTranslate(t *testing.T) {
 	}
 }
 
-// Anything the store does not recognise has to reach the caller unchanged: a
-// connection that dropped is not a missing row.
 func TestTranslateKeepsOtherErrors(t *testing.T) {
 	tests := []struct {
 		name string

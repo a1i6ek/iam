@@ -23,10 +23,8 @@
 	import { draftOf, freeSlug, problemsOf, slugFrom, withStep, type FlowDraft } from './steps';
 
 	type Props = {
-		/** The flow edited; none makes a new one from `initial`. */
 		flow: LoginFlow | null;
 		initial: FlowDraft;
-		/** Identifiers other flows have. */
 		taken: string[];
 		editable: boolean;
 	};
@@ -55,7 +53,6 @@
 
 	function toggle(step: LoginStep, on: boolean) {
 		draft.steps = withStep(draft.steps, step, on);
-		// A requirement nobody could meet goes with the step that meets it.
 		if (step === 'totp' && !on) draft.require_second_factor = false;
 	}
 
@@ -75,7 +72,6 @@
 		{ value: '8760', label: 'One year' }
 	];
 
-	// A length set some other way stays a choice rather than vanishing.
 	const lifetimeOptions = $derived(
 		lifetimes.some((one) => one.value === String(draft.session_lifetime_hours))
 			? lifetimes
@@ -113,8 +109,6 @@
 		}
 	}
 
-	// Dropped rather than marked stale: the list page seeds its query from
-	// what its load just read, which a cached list would otherwise win over.
 	function forgetFlows() {
 		queryClient.removeQueries({ queryKey: keys.flows.all });
 	}
@@ -139,7 +133,6 @@
 		}
 	}
 
-	// Changes not saved are not lost by a click elsewhere in the panel.
 	let leavingFor = $state<URL | null>(null);
 	let confirmingLeave = $state(false);
 
@@ -153,7 +146,6 @@
 	});
 
 	async function leave() {
-		// Saved as it stands, so the navigation it asked about goes through.
 		saved = JSON.stringify(draftOf(draft));
 		confirmingLeave = false;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- where the panel was going
@@ -219,7 +211,6 @@
 
 <form onsubmit={save}>
 	<fieldset disabled={!editable}>
-		<!-- A new flow starts with its name; an existing one with what people may do. -->
 		{#if creating}{@render about()}{/if}
 
 		<Panel title="Signing in" icon="ri-login-box-line">
@@ -414,7 +405,6 @@
 		border: 0;
 	}
 
-	/* Side by side where there is room: each panel is a handful of switches. */
 	@container (min-width: 60rem) {
 		fieldset {
 			display: grid;

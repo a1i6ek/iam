@@ -19,13 +19,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// A user's own two-step verification: an authenticator, passkeys, and
-// recovery codes, offered where a flow has the "totp" step. Once a user has a
-// factor, every sign-in waits for it, whatever the flow; a flow that requires
-// one has people set it up while signing in.
-
-// codeAMR is what a code proves (model.AMR); a passkey proves what its
-// answer's flags say (model.PasskeyAMR).
 var codeAMR = []string{model.AMROneTimeCode}
 
 const (
@@ -72,15 +65,11 @@ type SecondFactorChallenge struct {
 	Passkey *protocol.PublicKeyCredentialRequestOptions `json:"passkey,omitempty"`
 }
 
-// SecondFactorAnswer is a code (from the authenticator, or a recovery code)
-// or a passkey's response, as the browser sent it.
 type SecondFactorAnswer struct {
 	Code    string
 	Passkey []byte
 }
 
-// TwoStepStatus is what the account page shows of the user's two-step
-// verification.
 type TwoStepStatus struct {
 	// Offered is whether factors may be added here; one already on can always
 	// be removed.
@@ -101,20 +90,15 @@ type FactorInfo struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// AuthenticatorSetup is an authenticator being set up: what the app needs.
 type AuthenticatorSetup struct {
 	Secret string `json:"secret"`
 	URI    string `json:"uri"`
 }
 
-// holdForSecondFactor keeps a sign-in waiting when the user has a second
-// factor, and returns nil when they have none.
 func (s *Service) holdForSecondFactor(ctx context.Context, user *model.User, request string, methods []string) (*SignInResult, error) {
 	return s.Hold(ctx, user, request, methods, nil)
 }
 
-// Hold is holdForSecondFactor with, for a first single sign-on link, the
-// identity to link once the factor is answered.
 func (s *Service) Hold(ctx context.Context, user *model.User, request string, methods []string, link *model.SSOIdentity) (*SignInResult, error) {
 	has, err := s.store.HasUserFactor(ctx, user.ID)
 	if err != nil || !has {
@@ -124,10 +108,6 @@ func (s *Service) Hold(ctx context.Context, user *model.User, request string, me
 	return s.keepWaiting(ctx, user, request, methods, link)
 }
 
-// holdForEnrolment keeps a sign-in waiting while a person without a second
-// factor sets one up, for a flow that requires one. Only at a proved
-// address: otherwise the verification email goes first, since whoever
-// registered an address nobody proved may not be its owner.
 func (s *Service) holdForEnrolment(ctx context.Context, user *model.User, request string, methods []string, client authreq.Client) (*SignInResult, error) {
 	if !user.IsEmailVerified {
 		if err := s.SendVerification(ctx, user, request, client); err != nil {
@@ -189,9 +169,6 @@ func (s *Service) HoldStepUp(ctx context.Context, request string, session *Sessi
 	return authreq.WithQuery(s.signInURL+authreq.PageSecondFactor, url.Values{"request": {request}}), nil
 }
 
-// denyLeftDevice denies the device a step-up that was left was started to
-// allow, while it is still unanswered, so its next poll is told
-// access_denied rather than waiting it out.
 func (s *Service) denyLeftDevice(ctx context.Context, pending *model.PendingSignIn, client authreq.Client) error {
 	if pending.DeviceAuthorizationID == nil {
 		return nil
@@ -208,9 +185,6 @@ func (s *Service) denyLeftDevice(ctx context.Context, pending *model.PendingSign
 	return nil
 }
 
-// WaitForStepUp keeps a step-up of the session waiting, for an authorization
-// request or, with none, the application and device named, and returns its
-// handle.
 func (s *Service) WaitForStepUp(ctx context.Context, session *Session, request string, app, device *uuid.UUID) (string, error) {
 	handle, hash, err := model.NewSecret()
 	if err != nil {
@@ -260,7 +234,6 @@ func (s *Service) LeaveSignIn(ctx context.Context, handle string, current *Sessi
 		return s.signInURL + "/", nil
 	}
 
-	// A request that has run out has nobody waiting for its answer.
 	req, err := s.authreq.Pending(ctx, pending.Request)
 	if errors.Is(err, authreq.ErrRequestExpired) {
 		return s.signInURL + "/", nil
@@ -280,9 +253,6 @@ func (s *Service) LeaveSignIn(ctx context.Context, handle string, current *Sessi
 	return s.authreq.RedirectError(req.RedirectURI, req.State, authreq.ErrAccessDenied, "the person did not continue with two-step verification"), nil
 }
 
-// SecondFactorFor is what the second-factor page offers for a waiting
-// sign-in. Each call starts a fresh passkey ceremony, so the page always
-// answers the latest one.
 func (s *Service) SecondFactorFor(ctx context.Context, handle string) (*SecondFactorChallenge, error) {
 	pending, err := s.waitingSignIn(ctx, handle)
 	if err != nil {
@@ -475,8 +445,6 @@ func (s *Service) waitingSignIn(ctx context.Context, handle string) (*model.Pend
 	return pending, nil
 }
 
-// checkSecondFactor says which factor the answer proved, and the amr values
-// it proved, or "" for none.
 func (s *Service) checkSecondFactor(ctx context.Context, user *model.User, pending *model.PendingSignIn, answer SecondFactorAnswer) (string, []string, error) {
 	now := s.now()
 
@@ -516,7 +484,6 @@ func (s *Service) checkSecondFactor(ctx context.Context, user *model.User, pendi
 			continue
 		}
 
-		// Of two sign-ins racing with one code, only one takes its step.
 		claimed, err := s.store.ClaimUserFactorStep(ctx, factor.ID, time.Unix(step*int64(totp.Period/time.Second), 0))
 		if err != nil || !claimed {
 			return "", nil, err
@@ -527,8 +494,6 @@ func (s *Service) checkSecondFactor(ctx context.Context, user *model.User, pendi
 	return "", nil, nil
 }
 
-// linkHeld links the single sign-on identity a waiting sign-in held, now that
-// the account's own second factor has been answered.
 func (s *Service) linkHeld(ctx context.Context, user *model.User, pending *model.PendingSignIn, client authreq.Client) error {
 	if pending.LinkConnectionID == nil {
 		return nil

@@ -8,22 +8,12 @@ import (
 	"testing"
 )
 
-// Each application keeps its own brand: this package for the server, and
-// src/lib/brand.ts in each app. They build cookie names from one slug, and the
-// server reads back what the apps' cookies are called; and they show the
-// company's one logo and favicon. These tests keep those agreeing.
-
-// brands are the apps' brand files, and the cookies each one names that the
-// server reads back: the admin panel's session, the sign-in pages' user
-// session (under both names, plain http's and https's __Host- one) and
-// language. The account app's cookies are its own: the server reads none.
 var brands = map[string][]string{
 	"web/admin/src/lib/brand.ts": {AdminSessionCookie, HostPrefix + AdminSessionCookie},
 	"web/auth/src/lib/brand.ts":  {UserSessionCookie, HostPrefix + UserSessionCookie, LanguageCookie},
 	"web/my/src/lib/brand.ts":    {},
 }
 
-// The slug becomes cookie, Redis, URN, Postgres and environment names.
 func TestTheSlugIsAnIdentifier(t *testing.T) {
 	if !regexp.MustCompile(`^[a-z][a-z0-9]*$`).MatchString(Slug) {
 		t.Errorf("Slug = %q, want lower-case letters and digits, starting with a letter", Slug)
@@ -33,8 +23,6 @@ func TestTheSlugIsAnIdentifier(t *testing.T) {
 	}
 }
 
-// A change to one side that misses the other is caught here rather than by a
-// cookie that quietly stops being sent.
 func TestTheAppsBuildTheSameNames(t *testing.T) {
 	root := repoRoot(t)
 
@@ -46,8 +34,6 @@ func TestTheAppsBuildTheSameNames(t *testing.T) {
 				t.Errorf("%s has no slug: '%s', which the server has", file, Slug)
 			}
 
-			// Resolving the template literals first compares what a browser
-			// would hold against what the server would look for.
 			resolved := strings.ReplaceAll(source, "${BRAND.slug}", Slug)
 			for _, cookie := range cookies {
 				if !strings.Contains(resolved, "`"+cookie+"`") {
@@ -58,17 +44,12 @@ func TestTheAppsBuildTheSameNames(t *testing.T) {
 	}
 }
 
-// logoApps are the apps that show the company's logo, each with the component
-// that draws it inline.
 var logoApps = map[string]string{
 	"web/admin": "src/lib/components/ui/BrandLogo.svelte",
 	"web/auth":  "src/lib/components/layout/BrandLogo.svelte",
 	"web/my":    "src/lib/components/layout/BrandLogo.svelte",
 }
 
-// Every app ships the same logo and favicon, and draws the logo from its own
-// copy: a new logo dropped into one app and not the others, or into the asset
-// and not the component, is caught here rather than on a page.
 func TestTheAppsShowTheSameLogo(t *testing.T) {
 	root := repoRoot(t)
 	path := regexp.MustCompile(`<path[^>]*\sd="([^"]+)"`)
@@ -98,7 +79,6 @@ func TestTheAppsShowTheSameLogo(t *testing.T) {
 	}
 }
 
-// repoRoot is the module's directory, where the apps live.
 func repoRoot(t *testing.T) string {
 	t.Helper()
 

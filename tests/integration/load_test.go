@@ -16,13 +16,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// A load test of the endpoints applications call most, against two
-// instances sharing one database and Redis. It fails on any error and on a
-// latency far past what a healthy server shows, and logs the numbers:
-//
-//	IAM_LOAD_REQUESTS=20000 make test-integration
-//
-// runs it harder. The default keeps the suite quick.
 func TestLiveLoad(t *testing.T) {
 	f := newOAuthFixture(t)
 	nodes := []*oauthFixture{f, f.on(f.s.replica())}

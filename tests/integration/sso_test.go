@@ -27,31 +27,19 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// Enterprise single sign-on, end to end, against identity providers that are
-// real enough to be wrong in the ways real ones are: an OpenID Connect
-// provider that signs its id_tokens with a key it publishes, and a SAML one —
-// crewjam's own identity provider — that signs its assertions with the
-// certificate in its metadata. Each says whoever the test tells it is signing
-// in, so provisioning, domains and group-to-role mapping can all be seen.
-
-// fakeOIDC is an OpenID Connect provider with one client.
 type fakeOIDC struct {
 	t      *testing.T
 	server *httptest.Server
 	key    jose.Key
 	// forger signs with a key the provider does not publish, when set.
 	forger *jose.Key
-	// others are keys it publishes beside key, and never signs with.
 	others []jose.Key
 
-	mu     sync.Mutex
-	person map[string]any
-	codes  map[string]fakeCode
-	// userinfo, when set, is what its userinfo endpoint answers, unsigned.
+	mu       sync.Mutex
+	person   map[string]any
+	codes    map[string]fakeCode
 	userinfo map[string]any
 
-	// assertionKeys, when set, is the JWKS address its client's keys are
-	// at: it then takes only a signed client assertion (private_key_jwt).
 	assertionKeys string
 	// names is the issuer it puts in its authorization response (RFC 9207),
 	// "" for none; promises says in discovery that it always does.
@@ -65,7 +53,6 @@ type fakeCode struct {
 
 const fakeClientID, fakeClientSecret = "fake-client", "fake-client-secret"
 
-// fakeScopes are the scopes the fake provider knows.
 var fakeScopes = []string{"openid", "email", "profile"}
 
 func newFakeOIDC(t *testing.T) *fakeOIDC {
@@ -126,8 +113,6 @@ func newFakeOIDC(t *testing.T) *fakeOIDC {
 		values := back.Query()
 		values.Set("state", q.Get("state"))
 
-		// A scope it does not know refuses the whole sign-in, the way
-		// Keycloak does.
 		for scope := range strings.FieldsSeq(q.Get("scope")) {
 			if !slices.Contains(fakeScopes, scope) {
 				values.Set("error", "invalid_scope")
@@ -203,9 +188,6 @@ func newFakeOIDC(t *testing.T) *fakeOIDC {
 	return f
 }
 
-// assertionFromClient checks a private_key_jwt client assertion as a
-// provider would: by a key fetched from the client's JWKS address, from its
-// client, to its token endpoint.
 func (f *fakeOIDC) assertionFromClient(r *http.Request, keysAt string) bool {
 	if r.PostFormValue("client_assertion_type") != "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" ||
 		r.PostFormValue("client_id") != fakeClientID {
@@ -242,14 +224,12 @@ func (f *fakeOIDC) assertionFromClient(r *http.Request, keysAt string) bool {
 		claims.Audience == f.server.URL+"/token" && claims.Expiry > time.Now().Unix()
 }
 
-// signs says who the provider signs in next.
 func (f *fakeOIDC) signs(claims map[string]any) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.person = claims
 }
 
-// ssoResult is where a sign-in through a connection ended up.
 type ssoResult struct {
 	landed *url.URL
 }
@@ -261,8 +241,6 @@ func (r ssoResult) failed() (string, bool) {
 	return "", false
 }
 
-// signInOIDC walks a browser through a connection: to the provider, which
-// signs whoever it was told, and back.
 func (f *fakeOIDC) signInOIDC(b *browser, slug string) ssoResult {
 	f.t.Helper()
 
@@ -279,7 +257,6 @@ func (f *fakeOIDC) signInOIDC(b *browser, slug string) ssoResult {
 	return ssoResult{landed: b.visit(callback.String())}
 }
 
-// me is who a browser is signed in as.
 func (b *browser) me() (email, first, id string) {
 	b.t.Helper()
 
@@ -297,7 +274,6 @@ func (b *browser) me() (email, first, id string) {
 	return out.User.Email, out.User.FirstName, out.User.ID
 }
 
-// roleNames are the roles an administrator sees a user holding directly.
 func (c *client) roleNames(userID string) []string {
 	var out struct {
 		User struct {
@@ -348,8 +324,6 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 		t.Errorf("callback = %q, want %q", created.Connection.ServiceProvider.CallbackURL, want)
 	}
 
-	// Somebody new: an account is made, named by the provider, verified, and
-	// given the role their group maps to.
 	idp.signs(map[string]any{
 		"sub": "okta|ada", "email": "ada@acme.test", "email_verified": true,
 		"given_name": "Ada", "family_name": "Lovelace", "groups": []string{"engineering", "staff"},
@@ -369,8 +343,6 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 		t.Errorf("roles = %v, want the one the group maps to", roles)
 	}
 
-	// Again, out of the group and renamed at the provider: the same account,
-	// the new name, and the mapped role taken away.
 	idp.signs(map[string]any{
 		"sub": "okta|ada", "email": "ada@acme.test", "email_verified": true, "given_name": "Augusta", "groups": []string{"staff"},
 	})
@@ -441,7 +413,6 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 		t.Errorf("a replayed callback ended with %q, want sso_expired", reason)
 	}
 
-	// Enforced, the domain's password ways in point at the connection.
 	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{
 		"enforce_domains": true,
 	}, nil)
@@ -465,7 +436,6 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 		t.Errorf("discovering an address elsewhere = %d %+v, want no_sso_connection", status, refused)
 	}
 
-	// A domain belongs to one connection.
 	var taken problemBody
 	super.do(http.MethodPost, "/sso-connections", map[string]any{
 		"protocol": "oidc", "name": "Acme again", "issuer": idp.server.URL, "client_id": "x",
@@ -476,8 +446,6 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 	}
 }
 
-// The connection's matching and provisioning settings decide what happens to
-// somebody who already has an account, or none.
 func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 	t.Parallel()
 
@@ -513,9 +481,6 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 
 	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{"matching": "link"}, nil)
 
-	// Whoever registered an address before its owner arrived through the
-	// provider would keep the password they set, so an account that never
-	// verified its address is not linked.
 	idp.signs(map[string]any{"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true})
 	if reason, _ := idp.signInOIDC(s.browser(), "acme").failed(); reason != "sso_link_refused" {
 		t.Errorf("linking an account that never verified its address = %q, want sso_link_refused", reason)
@@ -525,7 +490,6 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 		"email": "grace@acme.test", "first_name": "Grace", "is_email_verified": true,
 	}, nil)
 
-	// Nor at a domain the connection has not proved it holds.
 	if reason, _ := idp.signInOIDC(s.browser(), "acme").failed(); reason != "sso_link_refused" {
 		t.Errorf("linking at a domain not proved = %q, want sso_link_refused", reason)
 	}
@@ -539,7 +503,6 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 		t.Errorf("linked to %s (%s), want Grace's own account, unrenamed", email, first)
 	}
 
-	// Off, a connection signs nobody in.
 	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{"is_enabled": false}, nil)
 	off := s.browser().visit(s.root + "/oauth2/sso/acme/start")
 	if off.Query().Get("reason") != "sso_unknown" {
@@ -547,8 +510,6 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 	}
 }
 
-// issuerless makes crewjam's own assertion and empties its Issuer before the
-// provider signs it, as a provider (or anyone holding its key) could.
 type issuerless struct{}
 
 func (issuerless) MakeAssertion(req *saml.IdpAuthnRequest, session *saml.Session) error {
@@ -559,15 +520,11 @@ func (issuerless) MakeAssertion(req *saml.IdpAuthnRequest, session *saml.Session
 	return nil
 }
 
-// fakeSAML is a SAML identity provider: crewjam's own, signing in whoever it
-// is told.
 type fakeSAML struct {
 	server *httptest.Server
 	idp    *saml.IdentityProvider
 	mu     sync.Mutex
 	person *saml.Session
-	// serves is what its /metadata answers instead of its own metadata:
-	// another provider's, or nothing, failing.
 	serves *string
 }
 
@@ -599,8 +556,7 @@ func newFakeSAML(t *testing.T) *fakeSAML {
 		SSOURL:                  *base.JoinPath("sso"),
 		ServiceProviderProvider: f,
 		SessionProvider:         f,
-		// crewjam's own default is SHA-1, which the ACS refuses.
-		SignatureMethod: dsig.RSASHA256SignatureMethod,
+		SignatureMethod:         dsig.RSASHA256SignatureMethod,
 	}
 
 	mux.HandleFunc("/sso", f.idp.ServeSSO)
@@ -628,8 +584,6 @@ func (f *fakeSAML) GetSession(w http.ResponseWriter, _ *http.Request, _ *saml.Id
 	return f.person
 }
 
-// GetServiceProvider reads our metadata the way a real provider is set up
-// from it: from its address.
 func (f *fakeSAML) GetServiceProvider(_ *http.Request, id string) (*saml.EntityDescriptor, error) {
 	res, err := http.Get(id)
 	if err != nil {
@@ -642,9 +596,6 @@ func (f *fakeSAML) GetServiceProvider(_ *http.Request, id string) (*saml.EntityD
 	return &descriptor, xml.Unmarshal(body, &descriptor)
 }
 
-// rollOver gives the provider a new key and certificate, as a provider
-// renewing its certificate does: what it signs from now on no longer
-// verifies against the metadata held for it.
 func (f *fakeSAML) rollOver(t *testing.T) {
 	t.Helper()
 
@@ -673,9 +624,6 @@ func (f *fakeSAML) metadata(t *testing.T) string {
 
 var formField = regexp.MustCompile(`name="(SAMLResponse|RelayState)" value="([^"]*)"`)
 
-// signInSAML walks a browser through a SAML connection: to the provider with
-// a request, back with the form it posts. It returns the form too, for a test
-// that wants to post it again.
 func (f *fakeSAML) signInSAML(t *testing.T, b *browser, slug string) (ssoResult, url.Values) {
 	t.Helper()
 
@@ -702,8 +650,6 @@ func (f *fakeSAML) signInSAML(t *testing.T, b *browser, slug string) (ssoResult,
 	return b.post(t, b.s.root+"/oauth2/sso/"+slug+"/acs", form), form
 }
 
-// providerForm walks a browser to the provider and returns the form the
-// provider's page would post back, without posting it.
 func (f *fakeSAML) providerForm(t *testing.T, b *browser, slug string) url.Values {
 	t.Helper()
 
@@ -726,9 +672,6 @@ func (f *fakeSAML) providerForm(t *testing.T, b *browser, slug string) url.Value
 	return form
 }
 
-// post sends a form as the provider's page would, and returns where it led,
-// following a 303 back to this server as a browser does (the SAML ACS holds
-// the post and finishes on the GET).
 func (b *browser) post(t *testing.T, target string, form url.Values) ssoResult {
 	t.Helper()
 
@@ -749,9 +692,6 @@ func (b *browser) post(t *testing.T, target string, form url.Values) ssoResult {
 	return ssoResult{landed: landed}
 }
 
-// postAcross sends a form as another site's page would over plain http: the
-// browser's SameSite=Lax cookies stay behind. It returns where it led, for
-// the browser itself to follow.
 func postAcross(t *testing.T, target string, form url.Values) *url.URL {
 	t.Helper()
 
@@ -810,7 +750,6 @@ func TestLiveSSOWithSAML(t *testing.T) {
 		t.Errorf("identity provider = %+v, want what its metadata says", created.Connection.IdentityProvider)
 	}
 
-	// The metadata our provider is set up from.
 	res, err := http.Get(sp.EntityID)
 	if err != nil {
 		t.Fatal(err)
@@ -845,26 +784,19 @@ func TestLiveSSOWithSAML(t *testing.T) {
 		t.Errorf("roles = %v, want the one the group maps to", roles)
 	}
 
-	// The same response, posted again, is refused: it answered a request that
-	// has already been answered.
 	if reason, _ := s.browser().post(t, sp.ACSURL, form).failed(); reason != "sso_expired" {
 		t.Errorf("a replayed response ended with %q, want sso_expired", reason)
 	}
 
-	// A response nobody asked for — IdP-initiated — is refused too.
 	unsolicited := url.Values{"SAMLResponse": {form.Get("SAMLResponse")}}
 	if reason, _ := s.browser().post(t, sp.ACSURL, unsolicited).failed(); reason != "sso_expired" {
 		t.Errorf("an unsolicited response ended with %q, want sso_expired", reason)
 	}
 
-	// A response signed by anybody but the provider in the metadata is
-	// refused: here, the metadata is swapped for another provider's.
 	other := newFakeSAML(t)
 	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{
 		"metadata": other.metadata(t),
 	}, nil)
-	// The request goes to the new provider's address; the answer comes from
-	// the old one, which still has the session.
 	intruder := s.browser()
 	atOther := intruder.visit(s.root + "/oauth2/sso/globex/start")
 	relay := atOther.Query().Get("RelayState")
@@ -873,8 +805,6 @@ func TestLiveSSOWithSAML(t *testing.T) {
 	}
 }
 
-// samlConnection makes a SAML connection to a fake provider that signs Hedy
-// in, and returns the provider.
 func samlConnection(t *testing.T, s *liveServer, super *client, slug string) *fakeSAML {
 	t.Helper()
 
@@ -894,10 +824,6 @@ func samlConnection(t *testing.T, s *liveServer, super *client, slug string) *fa
 	return idp
 }
 
-// Over plain http the provider's cross-site POST to the ACS carries none of
-// the browser's cookies (SameSite=Lax). The ACS holds it and sends the browser
-// back with a GET, which does carry the state cookie, and the sign-in
-// finishes there — for the browser that started it, and no other.
 func TestLiveSAMLWithoutCrossSiteCookies(t *testing.T) {
 	t.Parallel()
 
@@ -953,7 +879,6 @@ func TestLiveSAMLWithoutCrossSiteCookies(t *testing.T) {
 			t.Fatal("the other browser was signed in")
 		}
 
-		// Nor did the attempt spend it.
 		if reason, failed := (ssoResult{landed: starter.visit(acs)}).failed(); failed {
 			t.Errorf("the browser that started failed after another tried: %s", reason)
 		}
@@ -963,7 +888,6 @@ func TestLiveSAMLWithoutCrossSiteCookies(t *testing.T) {
 		b := s.browser()
 		form := idp.providerForm(t, b, "initech")
 
-		// Anyone can link a browser to the ACS before its provider answers.
 		if reason, _ := (ssoResult{landed: b.visit(acs)}).failed(); reason != "sso_expired" {
 			t.Errorf("a GET before the provider answered ended with %q", reason)
 		}
@@ -988,8 +912,6 @@ func TestLiveSAMLWithoutCrossSiteCookies(t *testing.T) {
 	})
 }
 
-// What the ACS refuses that the SAML library would let through, each logged
-// against the connection with its reason.
 func TestLiveSAMLRefusesWhatTheLibraryWouldTake(t *testing.T) {
 	t.Parallel()
 
@@ -1070,12 +992,6 @@ func TestLiveSAMLRefusesWhatTheLibraryWouldTake(t *testing.T) {
 	}
 }
 
-// Metadata that is not a provider's is refused with a reason, before it is
-// relied on.
-// An identity provider's answer signs in the browser that started the sign-in
-// and no other. The state goes to the provider and comes back in the address,
-// so whoever starts a sign-in of their own could otherwise hand the finished
-// address to somebody else's browser and leave it signed in as them.
 func TestLiveSSOCallbackOnlySignsInTheBrowserThatStarted(t *testing.T) {
 	t.Parallel()
 
@@ -1093,7 +1009,6 @@ func TestLiveSSOCallbackOnlySignsInTheBrowserThatStarted(t *testing.T) {
 		"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true, "given_name": "Grace",
 	})
 
-	// As far as the provider's answer, without going through the callback.
 	starter := s.browser()
 	atProvider := starter.visit(s.root + "/oauth2/sso/acme/start")
 	callback := starter.visit(atProvider.String())
@@ -1109,7 +1024,6 @@ func TestLiveSSOCallbackOnlySignsInTheBrowserThatStarted(t *testing.T) {
 		t.Error("the other browser was signed in by a callback it never started")
 	}
 
-	// Nor did the attempt spend the sign-in.
 	if reason, failed := (ssoResult{landed: starter.visit(callback.String())}).failed(); failed {
 		t.Fatalf("the browser that started the sign-in failed with %q", reason)
 	}
@@ -1140,8 +1054,6 @@ func TestLiveSSORefusesBadMetadata(t *testing.T) {
 	}
 }
 
-// A connection without domains is trusted with any address, as a source is in
-// authentik — and since no address leads to it, only its button does.
 func TestLiveSSOWithoutDomains(t *testing.T) {
 	t.Parallel()
 
@@ -1182,8 +1094,6 @@ func TestLiveSSOWithoutDomains(t *testing.T) {
 		t.Errorf("signed in as %q, want lin@anywhere.test", email)
 	}
 
-	// Its button is on the sign-in page, but "Sign in with SSO" is not: no
-	// address would lead anywhere.
 	var buttons struct {
 		Connections []struct{ Slug string } `json:"connections"`
 		Available   bool                    `json:"available"`
@@ -1194,9 +1104,6 @@ func TestLiveSSOWithoutDomains(t *testing.T) {
 	}
 }
 
-// kid is optional in a JWS. A provider that publishes several keys and names
-// none of them still signs people in, by whichever of its keys verifies; a key
-// it does not publish, or a kid naming another of its keys, still does not.
 func TestLiveSSOWithoutKeyIDs(t *testing.T) {
 	t.Parallel()
 
@@ -1243,9 +1150,6 @@ func TestLiveSSOWithoutKeyIDs(t *testing.T) {
 	}
 }
 
-// A connection without domains may sign in any address but one another
-// connection holds: a partner's provider asserting somebody at Acme must not
-// become them, past Acme's own connection, whether that is on or off.
 func TestLiveSSOWithoutDomainsLeavesOtherConnectionsDomainsAlone(t *testing.T) {
 	t.Parallel()
 
@@ -1299,9 +1203,6 @@ func TestLiveSSOWithoutDomainsLeavesOtherConnectionsDomainsAlone(t *testing.T) {
 	}
 }
 
-// What a provider said when it did not complete a sign-in goes to the
-// activity log against the connection, for whoever sets it up; the person
-// signing in is only told it failed.
 func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 	t.Parallel()
 
@@ -1309,7 +1210,6 @@ func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 	super := s.superAdmin()
 	idp := newFakeOIDC(t)
 
-	// Test connection warns about a scope the provider does not list.
 	var tested struct {
 		UnsupportedScopes []string `json:"unsupported_scopes"`
 	}
@@ -1381,7 +1281,6 @@ func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 			want:   "claims: the provider does not say it has verified ada@acme.test (no email_verified)",
 		},
 		{
-			// What was sent is named, so a missing mapper shows as one.
 			name:   "no address at all",
 			person: map[string]any{"sub": "okta|ada", "preferred_username": "ada"},
 			shown:  "sso_no_email",
@@ -1414,8 +1313,6 @@ func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 		}
 	}
 
-	// A refusal for a sign-in this server never started is somebody's link,
-	// not the provider's answer, and is not written down.
 	before := len(failures())
 	landed := s.browser().visit(s.root + "/oauth2/sso/acme/callback?error=access_denied&state=made-up")
 	if landed.Query().Get("reason") != "sso_expired" {
@@ -1426,9 +1323,6 @@ func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 	}
 }
 
-// A subject is only unique within the provider that issued it. A connection
-// pointed at another provider forgets the identities it held, so the new
-// provider's "1" is not taken for the old one's.
 func TestLiveSSOForgetsIdentitiesOfAnotherProvider(t *testing.T) {
 	t.Parallel()
 
@@ -1470,11 +1364,6 @@ func TestLiveSSOForgetsIdentitiesOfAnotherProvider(t *testing.T) {
 	}
 }
 
-// A provider vouches for an address only by saying so: one sent without
-// email_verified makes no account and signs in to none, unless the
-// connection trusts its provider's unlabelled addresses. An address the
-// provider says it has not verified is refused whatever the connection
-// says, and only an OpenID Connect connection may trust at all.
 func TestLiveSSOAddressWithoutEmailVerified(t *testing.T) {
 	t.Parallel()
 
@@ -1559,9 +1448,6 @@ func TestLiveSSOAddressWithoutEmailVerified(t *testing.T) {
 	}
 }
 
-// email_verified speaks for the email claim alone (OpenID Connect Core
-// §5.1). A connection that reads the address from another claim has it
-// unsaid, whatever the provider sends, until it trusts unlabelled addresses.
 func TestLiveSSOAddressFromAnotherClaim(t *testing.T) {
 	t.Parallel()
 
@@ -1594,9 +1480,6 @@ func TestLiveSSOAddressFromAnotherClaim(t *testing.T) {
 	}
 }
 
-// An OpenID Connect connection may prove itself to its provider with an
-// assertion signed by its own key (private_key_jwt), whose public half it
-// publishes for the provider; it keeps no client secret then.
 func TestLiveAnSSOConnectionMaySignItsClientAssertions(t *testing.T) {
 	t.Parallel()
 
@@ -1633,15 +1516,11 @@ func TestLiveAnSSOConnectionMaySignItsClientAssertions(t *testing.T) {
 		t.Errorf("signed in as %s", email)
 	}
 
-	// The keys are published only for a connection that signs with them.
 	if res, err := http.Get(s.root + "/oauth2/sso/nobody/jwks"); err != nil || res.StatusCode != http.StatusNotFound {
 		t.Errorf("an unknown connection's keys = %v %v, want 404", res.StatusCode, err)
 	}
 }
 
-// RFC 9207: a provider naming another issuer in its authorization response
-// is refused (a mix-up), and so is one that leaves out the issuer it
-// promised to name.
 func TestLiveAnSSOResponseMustNameItsIssuer(t *testing.T) {
 	t.Parallel()
 
@@ -1676,9 +1555,6 @@ func TestLiveAnSSOResponseMustNameItsIssuer(t *testing.T) {
 	}
 }
 
-// A SAML NameID is taken as the person's address only when its format says
-// it is one (emailAddress): a persistent identifier with an @ in it is no
-// promise about anybody's inbox.
 func TestLiveASAMLNameIDIsAnAddressOnlyByItsFormat(t *testing.T) {
 	t.Parallel()
 
@@ -1720,10 +1596,6 @@ func TestLiveASAMLNameIDIsAnAddressOnlyByItsFormat(t *testing.T) {
 	}
 }
 
-// A SAML connection read from an address reads it again every day, so a
-// provider's renewed certificate is picked up before sign-ins fail. A read
-// that fails, or that names another provider, keeps the last good copy,
-// says why, and is written to the activity log.
 func TestLiveSAMLMetadataIsReadAgainDaily(t *testing.T) {
 	t.Parallel()
 
@@ -1749,8 +1621,6 @@ func TestLiveSAMLMetadataIsReadAgainDaily(t *testing.T) {
 		}
 		return row.Metadata, row.MetadataError
 	}
-	// dayLater makes the connection due, as a day passing would, and runs
-	// the worker's pass.
 	dayLater := func() {
 		if err := s.db.Exec("UPDATE sso_connections SET metadata_checked_at = now() - interval '25 hours' WHERE id = ?", created.Connection.ID).Error; err != nil {
 			t.Fatal(err)

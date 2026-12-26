@@ -132,13 +132,7 @@ func (s *Service) Register(ctx context.Context, r Registration, client authreq.C
 	return s.StartSession(ctx, user, flow, r.Request, []string{model.AMRPassword}, client, "user.login")
 }
 
-// registeredAgain answers a registration for a taken address. Where a fresh
-// account is told to confirm its address, this one is told the same, in the
-// same time, and the owner is mailed a notice (at most once every
-// model.RegisteredAgainNoticeEvery), so the form reveals no accounts. A flow
-// that signs a new account in at once cannot hide it, and says it is taken.
 func (s *Service) registeredAgain(ctx context.Context, email string, app *model.Application, flow *model.LoginFlow, client authreq.Client) error {
-	// What a fresh account is answered in the same flow (Register).
 	switch {
 	case !flow.RequireVerifiedEmail:
 		return authreq.ErrEmailTaken
@@ -151,7 +145,6 @@ func (s *Service) registeredAgain(ctx context.Context, email string, app *model.
 	owner, err := s.store.UserByEmail(ctx, email)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		// Deleted between the insert and now: nobody to tell.
 		return authreq.ErrEmailNotVerified
 	case err != nil:
 		return err
@@ -172,8 +165,6 @@ func (s *Service) registeredAgain(ctx context.Context, email string, app *model.
 	return authreq.ErrEmailNotVerified
 }
 
-// afterAnswer runs work a request must not wait on, or be timed by: what one
-// address costs that another does not, done once the answer is on its way.
 func (s *Service) afterAnswer(work func(ctx context.Context)) {
 	background := context.WithoutCancel(context.Background())
 	go func() {
@@ -183,9 +174,6 @@ func (s *Service) afterAnswer(work func(ctx context.Context)) {
 	}()
 }
 
-// mailRegisteredAgain tells an account's owner that somebody tried to make
-// another account with their address. A failure is only logged: the answer
-// to the stranger must not change with it.
 func (s *Service) mailRegisteredAgain(ctx context.Context, owner *model.User, app *model.Application, client authreq.Client) {
 	text := s.textIn(ctx, client.Language)
 
@@ -208,8 +196,6 @@ func (s *Service) mailRegisteredAgain(ctx context.Context, owner *model.User, ap
 	}
 }
 
-// placeName is what an account was made for: the application signed in to,
-// or, on the account's own sign-in page, the organization.
 func (s *Service) placeName(ctx context.Context, app *model.Application) string {
 	if app != nil {
 		return app.Name

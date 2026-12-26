@@ -10,12 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// These tests run two servers on one database and one Redis, the way a
-// deployment scales out behind a load balancer. Nothing a request needs may
-// live in one process's memory: a token, a code, a session or a setting
-// written through one instance has to hold on the other at once.
-
-// on is the fixture with its requests sent to another instance.
 func (f *oauthFixture) on(node *liveServer) *oauthFixture {
 	moved := *f
 	moved.s = node
@@ -51,13 +45,11 @@ func TestLiveReplicasShareTokensKeysAndSessions(t *testing.T) {
 		t.Fatalf("refresh on the second instance = %d %v", refreshed.status, refreshed.body)
 	}
 
-	// The browser's session, started on the first, signs it in on the second.
 	elsewhere := &browser{t: t, s: other.s, http: b.http}
 	if status := elsewhere.account(http.MethodGet, "/me", nil, nil); status != http.StatusOK {
 		t.Fatalf("GET /me on the second instance = %d, want the session the first started", status)
 	}
 
-	// Signing out on the first ends it on the second at the next request.
 	if status := b.account(http.MethodPost, "/logout", nil, nil); status >= 300 {
 		t.Fatalf("logout = %d", status)
 	}
@@ -66,7 +58,6 @@ func TestLiveReplicasShareTokensKeysAndSessions(t *testing.T) {
 	}
 }
 
-// One code, presented to both instances at once, is spent exactly once.
 func TestLiveReplicasSpendACodeOnce(t *testing.T) {
 	t.Parallel()
 
@@ -91,10 +82,6 @@ func TestLiveReplicasSpendACodeOnce(t *testing.T) {
 	}
 }
 
-// One refresh token, presented to both instances at once, is one client
-// retrying: it rotates once, every request is given that same new token, and
-// once the grace is over the old one presented again is a replay that ends
-// the family.
 func TestLiveReplicasRotateARefreshTokenOnce(t *testing.T) {
 	t.Parallel()
 
@@ -139,8 +126,6 @@ func TestLiveReplicasRotateARefreshTokenOnce(t *testing.T) {
 	}
 }
 
-// A change made through one instance's admin API is what the other answers
-// with at its next request, cache or no cache.
 func TestLiveReplicasSeeEachOthersChanges(t *testing.T) {
 	t.Parallel()
 
@@ -180,9 +165,6 @@ func TestLiveReplicasSeeEachOthersChanges(t *testing.T) {
 	}
 }
 
-// What a token may carry is cached, so this is what proves the cache is
-// forgotten: an API taken away from an application, or a scope taken away
-// from a role, through one instance, is refused by the other at once.
 func TestLiveReplicasSeeGrantChanges(t *testing.T) {
 	t.Parallel()
 
@@ -230,8 +212,6 @@ func TestLiveReplicasSeeGrantChanges(t *testing.T) {
 	}
 }
 
-// Wrong passwords sent to both instances at once count against one account,
-// and the wait they set holds on both.
 func TestLiveReplicasShareTheThrottle(t *testing.T) {
 	t.Parallel()
 
@@ -254,8 +234,6 @@ func TestLiveReplicasShareTheThrottle(t *testing.T) {
 	}
 }
 
-// With Redis, the rate limit is one budget per address across every
-// instance, rather than one per instance.
 func TestLiveReplicasShareTheRateLimit(t *testing.T) {
 	t.Parallel()
 
@@ -280,8 +258,6 @@ func TestLiveReplicasShareTheRateLimit(t *testing.T) {
 	}
 }
 
-// setEnabled turns an application on or off the way the panel does: the
-// update replaces the settings, so it sends back what it read.
 func (f *oauthFixture) setEnabled(appID string, enabled bool) {
 	var read struct {
 		Application map[string]any `json:"application"`

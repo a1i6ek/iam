@@ -11,7 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// adminCookie is the administrator's session cookie this client holds.
 func (c *client) adminCookie() string {
 	c.s.t.Helper()
 
@@ -27,7 +26,6 @@ func (c *client) adminCookie() string {
 	return ""
 }
 
-// withAdminCookie is a fresh client holding only the given session cookie.
 func (s *liveServer) withAdminCookie(value string) *client {
 	s.t.Helper()
 
@@ -41,8 +39,6 @@ func (s *liveServer) withAdminCookie(value string) *client {
 	return &client{s: s, http: &http.Client{Jar: jar}}
 }
 
-// withAuthenticator gives the signed-in administrator an authenticator and
-// returns its secret.
 func (c *client) withAuthenticator(t *testing.T) string {
 	t.Helper()
 
@@ -61,9 +57,6 @@ func (c *client) withAuthenticator(t *testing.T) string {
 
 const totp30 = 30 * time.Second
 
-// The cookie a password alone set is not the one that is signed in: passing
-// the second factor issues a new session token and ends the old one, so a
-// token planted or seen before the second factor is worth nothing after it.
 func TestLiveTheAdminSessionTokenChangesWhenTheSecondFactorPasses(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +87,6 @@ func TestLiveTheAdminSessionTokenChangesWhenTheSecondFactorPasses(t *testing.T) 
 	}
 }
 
-// An administrator who walks away is signed out after the idle timeout, well
-// before the session's twelve hours are up; one who keeps working is not.
 func TestLiveAnIdleAdminSessionEnds(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +111,6 @@ func TestLiveAnIdleAdminSessionEnds(t *testing.T) {
 		if err := s.db.Exec("UPDATE admin_sessions SET last_seen_at = now() - make_interval(mins => ?)", minutes).Error; err != nil {
 			t.Fatal(err)
 		}
-		// The sessions are kept in Redis too, when there is one; what was
-		// written behind its back is read from the database again.
 		if s.cache != nil {
 			for _, db := range s.cache.Databases() {
 				if err := db.Flush(context.Background()); err != nil {
@@ -152,10 +141,6 @@ func TestLiveAnIdleAdminSessionEnds(t *testing.T) {
 	}
 }
 
-// An administrator may sign in with a passkey as well as an authenticator.
-// Adding one takes a code from the authenticator; signing in with it is one
-// answer to one ceremony, and the session token changes as it does for a
-// code.
 func TestLiveAnAdministratorSignsInWithAPasskey(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +200,6 @@ func TestLiveAnAdministratorSignsInWithAPasskey(t *testing.T) {
 		t.Errorf("after the passkey the session is %q, want signed_in", got)
 	}
 
-	// The same answer again, in another sign-in, is no use.
 	again := s.client()
 	again.loginAnswer(superEmail, superPassword)
 	again.must(http.StatusOK, http.MethodPost, "/auth/mfa/passkey", nil, nil)
@@ -223,7 +207,6 @@ func TestLiveAnAdministratorSignsInWithAPasskey(t *testing.T) {
 		t.Error("a passkey answer for another ceremony signed in")
 	}
 
-	// A key the account does not have is refused.
 	stranger := newVirtualKey(t)
 	stranger.origin = s.cfg.AdminURL
 	stranger.user = key.user

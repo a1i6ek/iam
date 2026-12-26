@@ -20,7 +20,6 @@ import (
 // credential and an authenticator's seed are both stored only as the Sealer
 // leaves them.
 
-// passkeyUser is a user as go-webauthn asks for one.
 type passkeyUser struct {
 	user        *model.User
 	credentials []webauthn.Credential
@@ -56,8 +55,6 @@ func (s *Service) passkeyCredentials(factors []model.UserFactor) ([]webauthn.Cre
 	return credentials, nil
 }
 
-// checkPasskey is what the answer to the ceremony proved (model.PasskeyAMR),
-// read from this answer's own flags, or nil when it is wrong.
 func (s *Service) checkPasskey(ctx context.Context, user *model.User, pending *model.PendingSignIn, response []byte, now time.Time) ([]string, error) {
 	// The ceremony is spent on its first answer, right or wrong: a retry
 	// answers the fresh one the page asks for.
@@ -166,9 +163,6 @@ func (s *Service) unsealJSON(factor uuid.UUID, stored string, into any) error {
 	return json.Unmarshal(plain, into)
 }
 
-// answerAMR is what an assertion proved, from its own authenticator data:
-// the stored credential keeps the flags it was registered with, not this
-// answer's.
 func answerAMR(parsed *protocol.ParsedCredentialAssertionData) []string {
 	flags := parsed.Response.AuthenticatorData.Flags
 	return model.PasskeyAMR(flags.HasBackupEligible(), flags.HasUserVerified())

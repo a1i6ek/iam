@@ -17,7 +17,6 @@ type scopeResponse struct {
 	IsDefault   bool      `json:"is_default"`
 }
 
-// apiResponse is an API as the panel sees it.
 type apiResponse struct {
 	ID           uuid.UUID       `json:"id"`
 	Name         string          `json:"name"`
@@ -48,7 +47,6 @@ type apiResponse struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// apiDetails is what a response needs beyond the API itself.
 type apiDetails struct {
 	applications map[uuid.UUID]int64
 	roles        map[uuid.UUID]int64
@@ -87,7 +85,6 @@ func newAPIResponse(api model.API, details apiDetails) apiResponse {
 	}
 }
 
-// listResponse is every API matching a search.
 type listResponse struct {
 	APIs  []apiResponse `json:"apis"`
 	Total int           `json:"total"`
@@ -102,7 +99,6 @@ func newListResponse(apis []model.API, details apiDetails) listResponse {
 	return listResponse{APIs: out, Total: len(out)}
 }
 
-// applicationAccess is one application, and what it may do with the API.
 type applicationAccess struct {
 	ID         uuid.UUID     `json:"id"`
 	Name       string        `json:"name"`
@@ -110,8 +106,7 @@ type applicationAccess struct {
 	ClientID   string        `json:"client_id"`
 	IsEnabled  bool          `json:"is_enabled"`
 	Authorized bool          `json:"authorized"`
-	// Allowed are the ids of the API's scopes the application may ask for.
-	Allowed []uuid.UUID `json:"allowed"`
+	Allowed    []uuid.UUID   `json:"allowed"`
 }
 
 func newApplicationsResponse(apps []store.APIApplication) gin.H {
@@ -131,7 +126,6 @@ func newApplicationsResponse(apps []store.APIApplication) gin.H {
 	return gin.H{"applications": out}
 }
 
-// logEntry is one thing that happened to or involving the API.
 type logEntry struct {
 	ID        uuid.UUID      `json:"id"`
 	Action    string         `json:"action"`
@@ -157,8 +151,6 @@ func newLogResponse(events []model.AuditLog) gin.H {
 	return gin.H{"logs": out}
 }
 
-// introspector is one application, and whether it may introspect the API's
-// tokens. Only a confidential one may be listed.
 type introspector struct {
 	ID           uuid.UUID     `json:"id"`
 	Name         string        `json:"name"`

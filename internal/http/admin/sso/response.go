@@ -37,8 +37,6 @@ type serviceProvider struct {
 	Certificate string `json:"certificate,omitempty"`
 }
 
-// identityProvider is what SAML metadata says, including when its certificate
-// expires (the usual cause of a sudden outage).
 type identityProvider struct {
 	EntityID           string     `json:"entity_id"`
 	SSOURL             string     `json:"sso_url"`
@@ -54,9 +52,7 @@ type response struct {
 	Connection connectionResponse `json:"connection"`
 }
 
-// testResponse is what trying a provider found.
 type testResponse struct {
-	// For OpenID Connect, the endpoints its discovery document gave.
 	Issuer                string `json:"issuer,omitempty"`
 	AuthorizationEndpoint string `json:"authorization_endpoint,omitempty"`
 	TokenEndpoint         string `json:"token_endpoint,omitempty"`
@@ -140,8 +136,6 @@ func certificateExpiry(data string) (time.Time, bool) {
 	return certificate.NotAfter, true
 }
 
-// domainProof is one of a connection's domains: whether it is proved, how,
-// and the TXT record that proves it.
 type domainProof struct {
 	Domain      string     `json:"domain"`
 	Proved      bool       `json:"proved"`

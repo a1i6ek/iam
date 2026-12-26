@@ -7,12 +7,9 @@
 	type Props = {
 		password: string;
 		confirm: string;
-		/** "Password" when there is none yet, "New password" when it replaces one. */
 		initial?: boolean;
-		/** Side by side, where the page is wide enough for it. */
 		row?: boolean;
 		disabled?: boolean;
-		/** The step's first field: the caret goes in when it shows (focusOnShow). */
 		autofocus?: boolean;
 	};
 

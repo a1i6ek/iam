@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// The mail settings are a super admin's, the password never comes back, and
-// the words of an email are the sign-in pages' text — so writing them on the
-// Mail page is what the next message says.
 func TestLiveMailSettingsAreSuperAdmins(t *testing.T) {
 	t.Parallel()
 
@@ -44,19 +41,16 @@ func TestLiveMailSettingsAreSuperAdmins(t *testing.T) {
 		t.Errorf("the password came back from the API: %q", settings.Mail.Password)
 	}
 
-	// Reading it again says one is stored and still does not say what it is.
 	super.must(http.StatusOK, http.MethodGet, "/mail", nil, &settings)
 	if settings.Mail.Password != "" || !settings.Mail.HasPassword {
 		t.Errorf("mail = %+v, want a stored password and no sight of it", settings.Mail)
 	}
 
-	// A host that could not work is refused rather than stored.
 	var refused problemBody
 	if status := super.do(http.MethodPatch, "/mail", map[string]any{"host": "smtp.example.com:465"}, &refused); status != http.StatusBadRequest {
 		t.Errorf("a host with a port in it = %d %+v, want 400", status, refused)
 	}
 
-	// The words of the emails, which are the sign-in pages' text.
 	var content struct {
 		Messages []struct {
 			Kind       string `json:"kind"`
@@ -80,7 +74,6 @@ func TestLiveMailSettingsAreSuperAdmins(t *testing.T) {
 		"messages": map[string]string{"email.reset.subject": "Choose a new password"},
 	}, nil)
 
-	// A key that is not an email's cannot be written through this page.
 	var unknown problemBody
 	if status := super.do(http.MethodPut, "/mail/content/en", map[string]any{
 		"messages": map[string]string{"login.title": "Sign in"},
@@ -88,7 +81,6 @@ func TestLiveMailSettingsAreSuperAdmins(t *testing.T) {
 		t.Errorf("a key that is not an email's = %d %+v, want mail_content_key_unknown", status, unknown)
 	}
 
-	// The words that were written are what the next message actually says.
 	super.must(http.StatusCreated, http.MethodPost, "/users", map[string]any{
 		"email": "alan@example.com", "password": "alan-password-1", "confirm_password": "alan-password-1",
 	}, nil)

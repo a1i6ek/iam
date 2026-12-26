@@ -62,17 +62,14 @@ type applicationResponse struct {
 	IsEnabled             bool `json:"is_enabled"`
 	AllowRegistration     bool `json:"allow_registration"`
 
-	// LoginFlowID is the application's flow, null for the default.
 	LoginFlowID *uuid.UUID `json:"login_flow_id"`
 
 	// Issuer is what the application is configured with to find this server
 	// (its discovery document is below it); the same for every application.
 	Issuer string `json:"issuer"`
 
-	// LastUsedAt is when it last got a token, to the minute; null if never.
 	LastUsedAt *time.Time `json:"last_used_at"`
 
-	// RoleCount is how many roles the application defines.
 	RoleCount int64     `json:"role_count"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -165,8 +162,6 @@ func nonNil(values []string) []string {
 	return values
 }
 
-// accessScope is one scope of an API, and whether the application may ask for
-// it.
 type accessScope struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
@@ -174,7 +169,6 @@ type accessScope struct {
 	Allowed     bool      `json:"allowed"`
 }
 
-// accessAPI is what an application may do with one API.
 type accessAPI struct {
 	ID           uuid.UUID     `json:"id"`
 	Name         string        `json:"name"`
@@ -184,7 +178,6 @@ type accessAPI struct {
 	Scopes       []accessScope `json:"scopes"`
 }
 
-// accessResponse is every API, with what the application may do with each.
 type accessResponse struct {
 	APIs []accessAPI `json:"apis"`
 }
@@ -217,7 +210,6 @@ func newAccessResponse(access []store.APIAccess) accessResponse {
 	return out
 }
 
-// jwksOf is the application's inline keys as a JWK Set, nil without any.
 func jwksOf(app model.Application) *jwkSet {
 	if len(app.JWKS) == 0 {
 		return nil
@@ -234,8 +226,6 @@ func previousSecretUntil(app model.Application) *time.Time {
 	return app.PreviousSecretExpiresAt
 }
 
-// logoutDelivery is one back-channel logout notice and how it went. The user
-// is named by id only: who they are is for whoever may read users.
 type logoutDelivery struct {
 	ID          uuid.UUID          `json:"id"`
 	SessionID   uuid.UUID          `json:"session_id"`
@@ -268,7 +258,6 @@ func newLogoutDeliveriesResponse(deliveries []model.LogoutDelivery) logoutDelive
 	return logoutDeliveriesResponse{Deliveries: out}
 }
 
-// androidApp is one Android build of a mobile app.
 type androidApp struct {
 	PackageName  string   `json:"package_name"`
 	Fingerprints []string `json:"sha256_cert_fingerprints"`
@@ -282,7 +271,6 @@ func androidAppsOf(apps model.AndroidApps) []androidApp {
 	return out
 }
 
-// logEntry is one change to the application, its credentials or its access.
 type logEntry struct {
 	ID        uuid.UUID      `json:"id"`
 	Action    string         `json:"action"`

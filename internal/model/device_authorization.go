@@ -50,7 +50,6 @@ type DeviceAuthorization struct {
 	Status   DeviceStatus `gorm:"type:varchar(16);not null;check:chk_device_authorizations_status,status IN ('pending','approved','denied')"`
 	Interval int          `gorm:"not null"`
 
-	// Who allowed it, from which session, set when it is approved.
 	UserID          *uuid.UUID   `gorm:"type:uuid;index"`
 	User            *User        `gorm:"constraint:OnDelete:CASCADE"`
 	SessionID       *uuid.UUID   `gorm:"type:uuid;index"`
@@ -72,7 +71,6 @@ func (DeviceAuthorization) TableName() string {
 // about 34 bits; entering codes is rate-limited and each lives ten minutes.
 const userCodeAlphabet = "BCDFGHJKLMNPQRSTVWXZ"
 
-// NewUserCode is a code to read off a screen: two groups of four.
 func NewUserCode() (string, error) {
 	const whole = 256 - 256%len(userCodeAlphabet)
 
@@ -93,8 +91,6 @@ func NewUserCode() (string, error) {
 	return string(code[:4]) + "-" + string(code[4:]), nil
 }
 
-// NormalizeUserCode is a typed code as it is compared: upper case, without
-// the dash or spaces.
 func NormalizeUserCode(code string) string {
 	return strings.NewReplacer("-", "", " ", "").Replace(strings.ToUpper(strings.TrimSpace(code)))
 }

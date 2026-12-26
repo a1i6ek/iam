@@ -27,10 +27,6 @@ var (
 	publicIntrospector   = respond.Define(http.StatusBadRequest, "api_introspector_public", respond.Admin)
 )
 
-// introspectors checks the applications named against the ones there are,
-// each once: every one must exist and be confidential, since what it may
-// read is the API's users' subject, scope and roles, and a public client is
-// anyone who knows its id.
 func (r *introspectorsRequest) introspectors(found []model.Application) ([]uuid.UUID, error) {
 	ids := slices.Compact(slices.SortedFunc(slices.Values(r.ApplicationIDs), func(a, b uuid.UUID) int {
 		return strings.Compare(a.String(), b.String())
@@ -51,10 +47,6 @@ func (r *introspectorsRequest) introspectors(found []model.Application) ([]uuid.
 	return ids, nil
 }
 
-// rules checks each rule against the applications there are and the API's
-// scopes: the acting application must be confidential, since a public
-// client is anyone who knows its id, and every rule names at least one of
-// the API's scopes, each pair of applications once.
 func (r *exchangeRulesRequest) rules(api *model.API, found []model.Application) ([]model.TokenExchangeRule, error) {
 	if len(r.Rules) > maxExchangeRules {
 		return nil, tooManyExchangeRules.With("max", maxExchangeRules)

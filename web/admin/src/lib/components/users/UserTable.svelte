@@ -41,8 +41,6 @@
 
 	const appNames = $derived(new Map(applications.map((app) => [app.id, app.name])));
 
-	/* Only what tells people apart and says where they stand; every field,
-	   way in and session is in the user's details, a click away. */
 	const columns: Column<UserRecord>[] = [
 		{ key: 'user', label: 'User', min: '14rem', grow: true, cell: userCell },
 		{ key: 'email', label: 'Email', min: '14rem', cell: emailCell },
@@ -145,7 +143,6 @@
 {/snippet}
 
 {#snippet idCell(user: UserRecord)}
-	<!-- Copying the ID is not opening the user. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span class="id" onclick={(event) => event.stopPropagation()}>
 		<Code tone="quiet" title={user.id}>{shortId(user.id)}</Code>

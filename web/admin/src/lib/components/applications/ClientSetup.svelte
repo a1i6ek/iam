@@ -8,7 +8,6 @@
 		/** A client secret just made. It exists outside the application this
 		    once: only its hash is kept. */
 		secret?: string;
-		/** Every API and what the application may do on it; undefined while loading. */
 		access?: APIAccess[];
 	};
 
@@ -27,7 +26,7 @@
 	);
 
 	/** The sites a browser may call from for it: those listed, or for a web or SPA app its
-	    redirect URIs' origins (ADR 0012). */
+	    redirect URIs' origins. */
 	const origins = $derived(
 		application.allowed_origins.length > 0
 			? application.allowed_origins
@@ -91,8 +90,6 @@
 			: [])
 	]);
 
-	/** What the client has to do that a library will not guess, in the order
-	    it meets them. */
 	const steps = $derived(
 		[
 			signsIn &&

@@ -11,10 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// The limit is what keeps a caller from having a body read into memory until
-// there is none left, which takes no account and no session to try. A body
-// that says its length is refused before any of it is read; one that does not
-// is cut short as the handler reads it.
 func TestBodyLimit(t *testing.T) {
 	const max = 64
 
@@ -52,8 +48,6 @@ func TestBodyLimit(t *testing.T) {
 			r.POST("/thing", func(c *gin.Context) {
 				reached = true
 				if _, err := io.ReadAll(c.Request.Body); err != nil {
-					// What a handler binding a body reports: it could not be
-					// read.
 					c.Status(http.StatusBadRequest)
 					return
 				}

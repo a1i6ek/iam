@@ -26,7 +26,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -37,7 +36,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log}
 }
 
-// List returns every language, with how much of each app it translates.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -66,7 +64,6 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, newListResponse(languages, text))
 }
 
-// Create adds a language, with the text it starts from (createRequest).
 func (h *Handler) Create(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -107,8 +104,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, language)
 }
 
-// startingText is the text of the installed language a new one copies, every
-// key filled in, or nothing when it starts untranslated.
 func (h *Handler) startingText(c *gin.Context, from string) (map[string]map[string]string, error) {
 	if from == "" {
 		return nil, nil
@@ -134,7 +129,6 @@ func (h *Handler) startingText(c *gin.Context, from string) (map[string]map[stri
 	return text, nil
 }
 
-// Update changes a language's names and whether and where it is offered.
 func (h *Handler) Update(c *gin.Context) {
 	language, ok := h.find(c)
 	if !ok {
@@ -173,8 +167,6 @@ func (h *Handler) Update(c *gin.Context) {
 	h.answer(c, http.StatusOK, language)
 }
 
-// Delete removes a language and its text. Anybody who had chosen it is shown
-// the default from their next page on.
 func (h *Handler) Delete(c *gin.Context) {
 	language, ok := h.find(c)
 	if !ok {
@@ -204,7 +196,6 @@ func (h *Handler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// Translation returns one language's text for one app, for the editor.
 func (h *Handler) Translation(c *gin.Context) {
 	language, app, ok := h.findWithApp(c)
 	if !ok {
@@ -247,8 +238,6 @@ func (h *Handler) Translation(c *gin.Context) {
 	})
 }
 
-// SaveTranslation replaces one language's text for one app. Unknown keys are
-// dropped and counted, so older files still import.
 func (h *Handler) SaveTranslation(c *gin.Context) {
 	language, app, ok := h.findWithApp(c)
 	if !ok {

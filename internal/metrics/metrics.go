@@ -15,7 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// Registry holds every metric here, with the Go runtime's and the process's.
 var Registry = newRegistry()
 
 var (
@@ -84,7 +83,6 @@ func histogram(name, help string, labels ...string) *prometheus.HistogramVec {
 	return vec
 }
 
-// SetVersion labels build_info with the running version, once at start.
 func SetVersion(version string) {
 	build.Reset()
 	build.WithLabelValues(version).Set(1)
@@ -92,9 +90,6 @@ func SetVersion(version string) {
 
 var watching sync.Mutex
 
-// Watch adds collectors of the app's own, such as its connection pools',
-// in place of any that describe the same metrics: the newest app started
-// in this process is the one measured.
 func Watch(collectors ...prometheus.Collector) error {
 	watching.Lock()
 	defer watching.Unlock()
@@ -107,7 +102,6 @@ func Watch(collectors ...prometheus.Collector) error {
 	return nil
 }
 
-// Handler serves every metric in Prometheus's text format.
 func Handler() http.Handler {
 	return promhttp.HandlerFor(Registry, promhttp.HandlerOpts{Registry: Registry})
 }

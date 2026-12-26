@@ -7,7 +7,6 @@
 		title: Snippet;
 		detail?: string;
 		actions?: Snippet;
-		/** Under the row, the width of it: a form the row opened. */
 		below?: Snippet;
 	};
 

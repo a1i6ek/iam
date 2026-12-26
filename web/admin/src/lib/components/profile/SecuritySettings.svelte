@@ -30,8 +30,6 @@
 	const loading = $derived(status.isPending || ownSessions.isPending);
 	const activeSessions = $derived(sessions.filter((session) => session.active).length);
 
-	/** Read out of the status here rather than inside the rows: a snippet is
-	    a closure of its own, so narrowing `mfa` above it does not reach in. */
 	const codesLeft = $derived(mfa?.recovery_codes_left ?? 0);
 
 	type Mode = 'reading' | 'enrolling' | 'replacing' | 'codes';

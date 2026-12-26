@@ -12,8 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// UserFactors are a user's second factors, confirmed or still being set up,
-// oldest first.
 func (s *Store) UserFactors(ctx context.Context, user uuid.UUID) ([]model.UserFactor, error) {
 	var factors []model.UserFactor
 	err := s.db.WithContext(ctx).Where("user_id = ?", user).Order("created_at").Find(&factors).Error
@@ -21,8 +19,6 @@ func (s *Store) UserFactors(ctx context.Context, user uuid.UUID) ([]model.UserFa
 	return factors, err
 }
 
-// HasUserFactor says whether a user has a confirmed second factor, which is
-// what makes their sign-ins ask for one.
 func (s *Store) HasUserFactor(ctx context.Context, user uuid.UUID) (bool, error) {
 	var count int64
 	err := s.db.WithContext(ctx).Model(&model.UserFactor{}).
@@ -32,8 +28,6 @@ func (s *Store) HasUserFactor(ctx context.Context, user uuid.UUID) (bool, error)
 	return count > 0, err
 }
 
-// StartUserFactor stores a factor being set up, in place of any other of its
-// kind left unfinished.
 func (s *Store) StartUserFactor(ctx context.Context, factor *model.UserFactor) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		err := tx.Where("user_id = ? AND method = ? AND confirmed_at IS NULL", factor.UserID, factor.Method).
@@ -46,15 +40,8 @@ func (s *Store) StartUserFactor(ctx context.Context, factor *model.UserFactor) e
 	})
 }
 
-// ErrHasFactor refuses a first factor to an account that has one by now.
 var ErrHasFactor = errors.New("the account already has a second factor")
 
-// ConfirmUserFactor finishes setting a factor up with what it holds from now
-// on. Only an unconfirmed one is changed, so a ceremony answered twice
-// confirms once: ErrAlreadyUsed otherwise. With onlyFirst, it is confirmed
-// only while the account has no other, ErrHasFactor otherwise: confirmations
-// for one account are taken one at a time, so two setups racing each see
-// what the other kept.
 func (s *Store) ConfirmUserFactor(ctx context.Context, factor *model.UserFactor, at time.Time, onlyFirst bool) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "user factors "+factor.UserID.String()).Error; err != nil {
@@ -95,8 +82,6 @@ func (s *Store) ConfirmUserFactor(ctx context.Context, factor *model.UserFactor,
 	})
 }
 
-// ClaimUserFactorStep takes an authenticator's step, once: of two sign-ins
-// with the same code only one gets it.
 func (s *Store) ClaimUserFactorStep(ctx context.Context, factor uuid.UUID, at time.Time) (bool, error) {
 	result := s.db.WithContext(ctx).Model(&model.UserFactor{}).
 		Where("id = ? AND confirmed_at IS NOT NULL AND (last_used_at IS NULL OR last_used_at < ?)", factor, at).
@@ -105,18 +90,12 @@ func (s *Store) ClaimUserFactorStep(ctx context.Context, factor uuid.UUID, at ti
 	return result.RowsAffected == 1, result.Error
 }
 
-// UsedPasskey keeps what a passkey sign-in changed about the credential (its
-// counter) and when it was used.
 func (s *Store) UsedPasskey(ctx context.Context, factor uuid.UUID, secret string, at time.Time) error {
 	return s.db.WithContext(ctx).Model(&model.UserFactor{}).
 		Where("id = ?", factor).
 		Updates(map[string]any{"secret": secret, "last_used_at": at}).Error
 }
 
-// RemoveUserFactor removes one of a user's factors. When it was their last
-// confirmed one, their recovery codes go too: with nothing to recover there
-// is nothing for them to stand in for. It reports whether anything was
-// removed.
 func (s *Store) RemoveUserFactor(ctx context.Context, user, factor uuid.UUID) (bool, error) {
 	removed := false
 
@@ -143,8 +122,6 @@ func (s *Store) RemoveUserFactor(ctx context.Context, user, factor uuid.UUID) (b
 	return removed, err
 }
 
-// ReplaceRecoveryCodes gives a user a new set of recovery codes; the old ones
-// stop working.
 func (s *Store) ReplaceRecoveryCodes(ctx context.Context, user uuid.UUID, hashes []string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("user_id = ?", user).Delete(&model.UserRecoveryCode{}).Error; err != nil {
@@ -160,9 +137,6 @@ func (s *Store) ReplaceRecoveryCodes(ctx context.Context, user uuid.UUID, hashes
 	})
 }
 
-// ConsumeUserRecoveryCode spends one of a user's recovery codes. It is one
-// UPDATE, so a code typed twice at once works once.
-// ConsumeUserRecoveryCode spends one of the user's recovery codes, once.
 func (s *Store) ConsumeUserRecoveryCode(ctx context.Context, user uuid.UUID, hash string, at time.Time) (bool, error) {
 	result := s.db.WithContext(ctx).Model(&model.UserRecoveryCode{}).
 		Where("user_id = ? AND code_hash = ? AND used_at IS NULL", user, hash).
@@ -171,7 +145,6 @@ func (s *Store) ConsumeUserRecoveryCode(ctx context.Context, user uuid.UUID, has
 	return result.RowsAffected == 1, result.Error
 }
 
-// RecoveryCodesLeft is how many of a user's recovery codes are unused.
 func (s *Store) RecoveryCodesLeft(ctx context.Context, user uuid.UUID) (int, error) {
 	var count int64
 	err := s.db.WithContext(ctx).Model(&model.UserRecoveryCode{}).
@@ -196,8 +169,6 @@ func (s *Store) PendingSignInByHash(ctx context.Context, hash string) (*model.Pe
 	return &pending, nil
 }
 
-// ConsumePendingSignIn spends a waiting sign-in, once: false if it was
-// already spent.
 func (s *Store) ConsumePendingSignIn(ctx context.Context, pending *model.PendingSignIn, at time.Time) (bool, error) {
 	result := s.db.WithContext(ctx).Model(&model.PendingSignIn{}).
 		Where("id = ? AND used_at IS NULL", pending.ID).
@@ -211,8 +182,6 @@ func (s *Store) ConsumePendingSignIn(ctx context.Context, pending *model.Pending
 	return result.RowsAffected == 1, nil
 }
 
-// OfferPasskey keeps the passkey ceremony a waiting sign-in now offers, in
-// place of any it offered before.
 func (s *Store) OfferPasskey(ctx context.Context, pending *model.PendingSignIn, ceremony string) error {
 	err := s.db.WithContext(ctx).Model(&model.PendingSignIn{}).
 		Where("id = ?", pending.ID).
@@ -241,9 +210,6 @@ func (s *Store) TakePasskey(ctx context.Context, pending uuid.UUID) (string, err
 	return taken[0], nil
 }
 
-// ResetTwoStep removes a user's every factor, recovery code and sign-in
-// waiting for one: an administrator's way back in for someone who lost them
-// all. It reports how many factors went.
 func (s *Store) ResetTwoStep(ctx context.Context, user uuid.UUID) (int64, error) {
 	var removed int64
 
@@ -264,7 +230,6 @@ func (s *Store) ResetTwoStep(ctx context.Context, user uuid.UUID) (int64, error)
 	return removed, err
 }
 
-// UsersWithTwoStep is which of these users have a confirmed second factor.
 func (s *Store) UsersWithTwoStep(ctx context.Context, users []uuid.UUID) (map[uuid.UUID]bool, error) {
 	var ids []uuid.UUID
 	err := s.db.WithContext(ctx).Model(&model.UserFactor{}).
@@ -284,9 +249,6 @@ func (s *Store) CreatePasskeyLogin(ctx context.Context, login *model.PasskeyLogi
 	return s.db.WithContext(ctx).Create(login).Error
 }
 
-// ClaimPasskeyLogin takes a passkey sign-in's ceremony, once: of two answers
-// sent at the same moment only one is checked. ErrNotFound when there is
-// none, ErrAlreadyUsed when it was taken or has expired.
 func (s *Store) ClaimPasskeyLogin(ctx context.Context, hash string, at time.Time) (*model.PasskeyLogin, error) {
 	var login model.PasskeyLogin
 	if err := s.db.WithContext(ctx).First(&login, "handle_hash = ?", hash).Error; err != nil {
@@ -306,7 +268,6 @@ func (s *Store) ClaimPasskeyLogin(ctx context.Context, hash string, at time.Time
 	return &login, nil
 }
 
-// UserFactorByCredential is the confirmed passkey with this credential id.
 func (s *Store) UserFactorByCredential(ctx context.Context, user uuid.UUID, credential string) (*model.UserFactor, error) {
 	var factor model.UserFactor
 	err := s.db.WithContext(ctx).

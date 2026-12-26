@@ -7,7 +7,6 @@
 
 	let { form }: Props = $props();
 
-	/** Where each profile may be sent back to, as the server holds it. */
 	const redirectHints: Record<ApplicationProfile, string> = {
 		web: 'One per line. https, or http on localhost.',
 		spa: 'One per line. https, or http on localhost.',

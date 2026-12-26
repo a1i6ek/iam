@@ -21,8 +21,6 @@ describe('safeNext', () => {
 	});
 
 	it('refuses what a browser would read as another host', () => {
-		// A browser drops tabs and newlines before parsing, and reads a
-		// backslash as a slash: each of these is //host to it.
 		for (const next of [
 			'/\t/evil.example',
 			'/\n/evil.example',

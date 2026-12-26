@@ -1,7 +1,3 @@
-/* The sign-in pages' stylesheet, imported once by the root layout: element
-   defaults, themes, then the layouts. Everything here is the sign-in
-   pages' own; the panel has its own (web/admin). Each component carries
-   its own styles. */
 @import './base.css';
 @import './palette.css';
 @import './themes.css';

@@ -41,11 +41,9 @@ type providerResponse struct {
 	AllowRegistration  bool `json:"allow_registration"`
 	Position           int  `json:"position"`
 
-	// CallbackURL is what the provider has to be told to send people back to.
-	CallbackURL string `json:"callback_url"`
-	// Identities is how many users sign in with this provider.
-	Identities int64     `json:"identities"`
-	CreatedAt  time.Time `json:"created_at"`
+	CallbackURL string    `json:"callback_url"`
+	Identities  int64     `json:"identities"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 func newProviderResponse(provider model.SocialProvider, issuer string, identities int64) providerResponse {
@@ -87,8 +85,6 @@ func newProviderResponse(provider model.SocialProvider, issuer string, identitie
 	}
 }
 
-// listResponse is every provider plus the kinds the form offers, with their
-// endpoints and registration details.
 type listResponse struct {
 	Providers []providerResponse `json:"providers"`
 	Kinds     []model.SocialSpec `json:"kinds"`

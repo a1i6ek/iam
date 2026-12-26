@@ -1,6 +1,4 @@
 <script module lang="ts">
-	/** The company's logo (src/lib/assets/app-logo.svg): the app mark, the browser icon's shape
-	    (favicon.svg) with its letter, then the wordmark, 489 by 128 in all. */
 	const MARK_SHAPE =
 		'M94.1566 22.8189C83.7566 7.9338 63.2166 3.5218 48.3652 12.9841L22.2825 29.6078C18.759 31.8245 15.7367 34.752 13.409 38.2032C11.0812 41.6544 9.49914 45.5532 8.76389 49.6506C7.51969 56.5524 8.61327 63.6721 11.8715 69.8824C9.63887 73.2691 8.11613 77.0734 7.39529 81.0653C6.65225 85.2452 6.75133 89.5314 7.68673 93.6725C8.62214 97.8137 10.375 101.726 12.8426 105.181C23.2448 120.067 43.7849 124.478 58.634 115.016L84.7167 98.3921C88.2404 96.1756 91.2628 93.2482 93.5906 89.797C95.9184 86.3458 97.5004 82.4468 98.2353 78.3493C99.4793 71.4475 98.3866 64.328 95.13 58.117C97.362 54.7303 98.8841 50.9262 99.6043 46.9346C100.348 42.7547 100.249 38.4684 99.3136 34.3272C98.3781 30.186 96.6246 26.2734 94.1566 22.8189Z';
 	const MARK_LETTER =
@@ -11,9 +9,7 @@
 
 <script lang="ts">
 	type Props = {
-		/** Height in pixels; the width follows. */
 		height?: number;
-		/** What a screen reader hears. Without it the logo is decoration, as beside a name. */
 		label?: string;
 	};
 
@@ -22,8 +18,6 @@
 	const width = $derived(Math.round((height * 489) / 128));
 </script>
 
-<!-- In the palette: the mark in the brand's blue with its letter white, the
-     wordmark in the text colour, so it reads on the light theme and the dark. -->
 <svg
 	class="logo"
 	{width}

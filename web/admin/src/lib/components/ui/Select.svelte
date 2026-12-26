@@ -41,7 +41,6 @@
 		onChange
 	}: Props = $props();
 
-	// The part does not link its own text: the error, or else the hint.
 	const uid = $props.id();
 	const describedBy = $derived(error ? `${uid}-error` : hint ? `${uid}-hint` : undefined);
 
@@ -85,7 +84,6 @@
 		onChange?.(value);
 	}}
 >
-	<!-- The box's padding opens it too; the trigger inside is what keyboards reach. -->
 	<div
 		class="field-box"
 		role="presentation"

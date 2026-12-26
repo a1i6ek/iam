@@ -14,8 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// A password hashed with bcrypt before the move to Argon2id still signs in,
-// and is hashed again with Argon2id as it does; a wrong one changes nothing.
 func TestLiveABcryptPasswordIsRehashedWhenItSignsIn(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +71,6 @@ func mustBcrypt(t *testing.T, password string) string {
 	return string(hash)
 }
 
-// pwnedAPI answers the range API with the given passwords among its suffixes,
-// and counts what it was asked.
 func pwnedAPI(t *testing.T, breached ...string) (*httptest.Server, *[]string) {
 	t.Helper()
 
@@ -96,9 +92,6 @@ func pwnedAPI(t *testing.T, breached ...string) (*httptest.Server, *[]string) {
 	return server, &asked
 }
 
-// A password known from a breach is refused where a person chooses one, and
-// only five characters of its hash ever leave the server. An API that does
-// not answer lets the password through.
 func TestLiveABreachedPasswordIsRefused(t *testing.T) {
 	t.Parallel()
 
@@ -154,7 +147,6 @@ func TestLiveABreachedPasswordIsRefused(t *testing.T) {
 	}
 }
 
-// A password shorter than the floor is refused before anything is made.
 func TestLiveAShortPasswordIsRefused(t *testing.T) {
 	t.Parallel()
 

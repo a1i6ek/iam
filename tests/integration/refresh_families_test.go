@@ -9,10 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An application with the refresh_token grant gives a refresh token at every
-// sign-in, offline_access asked or not, and its family has no fixed end:
-// each use moves it on by the idle lifetime (ADR 0037). Unused for that
-// long, replayed or revoked, it ends.
 func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 	t.Parallel()
 
@@ -63,8 +59,6 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 			t.Fatalf("the first token ends %v (idle %v), want a month from now", start.ExpiresAt, start.IdleExpiresAt)
 		}
 
-		// A family begun a month ago, still in use: its next token lasts a
-		// month from now, where a fixed lifetime would have ended it.
 		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() + interval '1 minute', idle_expires_at = now() + interval '1 minute' WHERE token_hash = ?",
 			model.HashSecret(first)).Error; err != nil {
 			t.Fatal(err)
@@ -77,7 +71,6 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 			t.Errorf("after a use the family ends %v, want a month from now in the same family", next.ExpiresAt)
 		}
 
-		// Unused for the idle lifetime, it ends.
 		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() - interval '1 second', idle_expires_at = now() - interval '1 second' WHERE token_hash = ?",
 			model.HashSecret(second.str("refresh_token"))).Error; err != nil {
 			t.Fatal(err)
@@ -106,10 +99,6 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		}
 	})
 
-	// Every application gets a refresh token, so signing the browser out
-	// signs out what was signed in through it, there and then. A token the
-	// application was granted offline_access for outlives it, as OpenID
-	// Connect intends (Core §11).
 	t.Run("signing out ends what was signed in through the browser, not offline access", func(t *testing.T) {
 		t.Parallel()
 		f := newOAuthFixture(t)

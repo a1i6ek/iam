@@ -39,7 +39,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Log   *slog.Logger
@@ -49,10 +48,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, log: deps.Log}
 }
 
-// Overview is the panel's front page for a range of days: totals, sign-in
-// outcomes and the period before them, daily activity, the busiest
-// administrators (all cached briefly, OverviewNumbers) and the latest
-// entries, read fresh and described for whoever asks.
 func (h *Handler) Overview(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -95,8 +90,6 @@ func (h *Handler) Overview(c *gin.Context) {
 	})
 }
 
-// Logs lists one page of the activity log, newest first, narrowed by the
-// filters parseFilter reads, with the cursor the next page starts from.
 func (h *Handler) Logs(c *gin.Context) {
 	filter, err := parseFilter(c, query.Int(c, "limit", defaultLimit, maxLimit))
 	if err != nil {
@@ -113,7 +106,6 @@ func (h *Handler) Logs(c *gin.Context) {
 		capped bool
 	)
 
-	// The first page also says how many entries match; a later one has said.
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() (err error) { events, next, err = h.store.AuditQuery(groupCtx, filter); return })
 	if filter.Before == nil {
@@ -142,11 +134,6 @@ func (h *Handler) Logs(c *gin.Context) {
 	})
 }
 
-// mayReadMetadata reports whether the administrator may see what else an
-// entry recorded. It names the records it is about (a connection, an API, the
-// fields that changed), so it is for whoever may see the target's name; an
-// entry about no record, or one of a kind maySeeName does not know, is for a
-// super administrator.
 func mayReadMetadata(c *gin.Context, event model.AuditLog) bool {
 	admin := session.Admin(c)
 	if admin == nil {
@@ -175,9 +162,6 @@ func mayReadMetadata(c *gin.Context, event model.AuditLog) bool {
 	return maySeeName(c, event.TargetType, name)
 }
 
-// Export writes matching entries as CSV, newest first, up to exportLimit,
-// hiding what the logs page hides. The first page is read before anything is
-// sent, so it fails as an error; a later failure only ends the file early.
 func (h *Handler) Export(c *gin.Context) {
 	filter, err := parseFilter(c, exportPage)
 	if err != nil {
@@ -223,7 +207,6 @@ func (h *Handler) Export(c *gin.Context) {
 			written++
 		}
 
-		// csv.Writer keeps its first error; one here is the connection.
 		out.Flush()
 		if err := out.Error(); err != nil {
 			h.log.Warn("the log export stopped: the client went away", "error", err)
@@ -298,8 +281,6 @@ func (h *Handler) describe(c *gin.Context, events []model.AuditLog) ([]eventResp
 	return out, nil
 }
 
-// maySeeName reports whether the administrator may see a target's name: that is
-// for whoever may read that kind of record.
 func maySeeName(c *gin.Context, targetType string, name store.TargetName) bool {
 	admin := session.Admin(c)
 	if admin == nil {

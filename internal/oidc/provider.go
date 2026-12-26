@@ -9,7 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/oauth"
 )
 
-// Discovery is the OpenID Connect Discovery 1.0 document.
 type Discovery struct {
 	Issuer                                    string   `json:"issuer"`
 	AuthorizationEndpoint                     string   `json:"authorization_endpoint"`
@@ -66,9 +65,6 @@ type Discovery struct {
 	RequestURIParameterSupported bool `json:"request_uri_parameter_supported"`
 }
 
-// Discovery describes the provider from the model, so it cannot claim anything
-// the server does not offer. Terms and privacy links come from the database; if
-// it is unreachable they are left out and the rest is still served.
 func (s *Service) Discovery(ctx context.Context) Discovery {
 	clientMethods := []string{string(model.AuthPrivateKeyJWT), string(model.AuthClientSecretBasic), string(model.AuthClientSecretPost)}
 
@@ -123,7 +119,6 @@ var claimsSupported = []string{
 	model.ClaimApplicationRoles, model.ClaimGlobalRoles,
 }
 
-// Ready says the server can answer: its database does.
 func (s *Service) Ready(ctx context.Context) error {
 	return s.store.Ready(ctx)
 }

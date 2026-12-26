@@ -28,8 +28,6 @@ func (s *Store) AdminsExist(ctx context.Context) (bool, error) {
 	return count > 0, nil
 }
 
-// CreateFirstAdmin makes the first administrator, a super admin, only while
-// nobody is an administrator yet.
 func (s *Store) CreateFirstAdmin(ctx context.Context, admin *model.Admin) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Without the lock, two concurrent setups would each count zero and
@@ -208,8 +206,6 @@ func (s *Store) SaveAdmin(ctx context.Context, admin *model.Admin) error {
 	})), cache.Admins)
 }
 
-// SaveOwnAccount writes only name, address and avatar, so a profile change
-// can never touch roles. A taken address is ErrDuplicate.
 func (s *Store) SaveOwnAccount(ctx context.Context, admin *model.Admin) error {
 	return s.forgetting(ctx, translate(s.db.WithContext(ctx).
 		Model(admin).

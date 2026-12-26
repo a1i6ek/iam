@@ -21,8 +21,6 @@ type MyApplication struct {
 	Secret string
 }
 
-// EnsureSystemAPIs makes the server's own APIs and applications: the admin
-// API with admin-cli, and the My API with the account app's application.
 func (s *Store) EnsureSystemAPIs(ctx context.Context, my MyApplication) error {
 	apis := map[string]*model.API{}
 
@@ -110,8 +108,8 @@ func (s *Store) ensureAdminCLI(ctx context.Context, admin *model.API) error {
 		Name:        model.AdminCLIClientID,
 		Description: "Calls the admin API as a service. Give it admin API scopes, and the public key of the tool that uses it.",
 		Profile:     model.ProfileMachine,
-		// The admin API's own client stays in strict mode: it signs with a
-		// key, and its tokens are bound to one (ADR 0012).
+		// The admin API's own client stays in strict mode: it signs with a key,
+		// and its tokens are bound to one.
 		TokenAuthMethod:          model.AuthPrivateKeyJWT,
 		ClientID:                 model.AdminCLIClientID,
 		IsEnabled:                true,

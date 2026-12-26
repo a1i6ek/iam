@@ -8,7 +8,6 @@
 
 	let { extras, values = $bindable({}) }: Props = $props();
 
-	/** Text-like fields one under another, then the checkboxes side by side. */
 	const details = $derived(extras.filter((field) => field.type !== 'bool'));
 	const flags = $derived(extras.filter((field) => field.type === 'bool'));
 </script>

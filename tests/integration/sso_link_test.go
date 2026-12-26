@@ -9,12 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
-// A single sign-on connection that links to existing accounts takes over
-// whichever accounts its provider names. It may only do so for domains it
-// lists and has proved it holds, and the first time it is linked to an
-// account that has a second factor, that factor is still asked for.
-
-// oidcConnection makes an OpenID Connect connection to idp and returns its id.
 func oidcConnection(t *testing.T, super *client, idp *fakeOIDC, extra map[string]any) string {
 	t.Helper()
 
@@ -35,8 +29,6 @@ func oidcConnection(t *testing.T, super *client, idp *fakeOIDC, extra map[string
 	return created.Connection.ID
 }
 
-// provedDomain marks a connection's domain as proved, as a DNS check that
-// found its record would.
 func (s *liveServer) provedDomain(t *testing.T, connection, domain string) {
 	t.Helper()
 
@@ -75,15 +67,12 @@ func TestLiveALinkingConnectionNeedsItsDomains(t *testing.T) {
 		}
 	}
 
-	// A connection that lists domains cannot lose them while it links.
 	id := oidcConnection(t, super, idp, nil)
 	var refused problemBody
 	if status := super.do(http.MethodPatch, "/sso-connections/"+id, map[string]any{"domains": []string{}, "show_on_login": true}, &refused); status != http.StatusBadRequest || refused.Code != "sso_link_needs_domains" {
 		t.Errorf("removing a linking connection's domains = %d %+v, want 400 sso_link_needs_domains", status, refused)
 	}
 
-	// Without a word about matching, a connection without domains does not
-	// link: it is made with deny.
 	var partners struct {
 		Connection struct {
 			Matching string `json:"matching"`
@@ -134,8 +123,6 @@ func TestLiveSSOLinksOnlyThroughAProvedDomain(t *testing.T) {
 		}
 	}
 
-	// Somebody new at an unproved domain may still be made an account: that
-	// takes nobody's over.
 	idp.signs(map[string]any{"sub": "okta|new", "email": "new@acme.test", "email_verified": true})
 	if reason, failed := idp.signInOIDC(s.browser(), "acme").failed(); failed {
 		t.Errorf("a new person at an unproved domain = %q, want an account made", reason)
@@ -178,8 +165,6 @@ func TestLiveTheFirstSSOLinkAsksForTheAccountsSecondFactor(t *testing.T) {
 	s.provedDomain(t, id, "acme.test")
 	idp.signs(map[string]any{"sub": "okta|ada", "email": email, "email_verified": true})
 
-	// The first link waits for Ada's authenticator, and without it there is
-	// no session and no link.
 	b := s.browser()
 	result := idp.signInOIDC(b, "acme")
 	if !strings.HasPrefix(result.landed.String(), testSignInURL+"/second-factor") {
@@ -196,7 +181,6 @@ func TestLiveTheFirstSSOLinkAsksForTheAccountsSecondFactor(t *testing.T) {
 		t.Fatalf("%d identities were linked before the second factor", links)
 	}
 
-	// A stranger who stops there has linked nothing: the next try asks again.
 	if again := idp.signInOIDC(s.browser(), "acme"); !strings.HasPrefix(again.landed.String(), testSignInURL+"/second-factor") {
 		t.Fatalf("a second try after an abandoned link landed at %s, want the second-factor page again", again.landed)
 	}
@@ -215,7 +199,6 @@ func TestLiveTheFirstSSOLinkAsksForTheAccountsSecondFactor(t *testing.T) {
 		t.Errorf("%d identities linked after the second factor, want 1", links)
 	}
 
-	// Linked, the provider answers for its people's second factor.
 	later := s.browser()
 	if reason, failed := idp.signInOIDC(later, "acme").failed(); failed {
 		t.Fatalf("a later sign-in through the link = %q", reason)
@@ -225,10 +208,6 @@ func TestLiveTheFirstSSOLinkAsksForTheAccountsSecondFactor(t *testing.T) {
 	}
 }
 
-// A connection turned off while its first link waits for the account's
-// second factor links nothing and signs nobody in, even with the right code:
-// an administrator may have turned it off because its provider can no
-// longer be trusted.
 func TestLiveAWaitingLinkEndsWhenItsConnectionIsTurnedOff(t *testing.T) {
 	t.Parallel()
 

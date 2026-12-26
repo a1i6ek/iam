@@ -11,7 +11,6 @@
 		shape?: 'square' | 'circle';
 		tone?: 'neutral' | 'accent';
 		bare?: boolean;
-		/** What stands in for a missing picture, before the icon or the text. */
 		fallback?: Snippet;
 	};
 

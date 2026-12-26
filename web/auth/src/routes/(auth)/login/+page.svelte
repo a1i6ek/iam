@@ -52,16 +52,12 @@
 	// The application may already know who is signing in (login_hint).
 	// svelte-ignore state_referenced_locally
 	let identifier = $state(data.signInRequest?.login_hint ?? '');
-	/** Where both are offered, tabs pick a number or an address, as VK ID's: the number
-	    first, unless the application named an address. */
 	const tabbed = $derived(ways.phone && ways.email);
 	// svelte-ignore state_referenced_locally
 	let method = $state<'phone' | 'email'>(identifier.includes('@') ? 'email' : 'phone');
-	/** What the field takes; the server reads it again and decides. */
 	const accepts = $derived(tabbed ? method : ways.phone ? 'phone' : 'email');
 	let kind = $state<IdentifierKind | null>(null);
 	let ready = $state(false);
-	/** The address, once the field holds one: what the password and SSO steps name. */
 	const email = $derived(kind === 'email' ? identifier : '');
 	let password = $state('');
 	let error = $state('');
@@ -72,25 +68,15 @@
 	const registerHref = $derived(authHref('/register', data.request));
 	let phoneWaiting = $state<PhoneChallenge | null>(null);
 
-	/** Identifier first: the address, then how that address signs in. Every
-	    address that is not at a single sign-on domain gets the same second
-	    step, so the page tells nothing about who has an account. */
 	let stage = $state<'identify' | 'password'>('identify');
-	/** The person asked for the password, where a code is offered first. */
 	let withPassword = $state(false);
 	const sendsCode = $derived(ways.code && !(ways.password && withPassword));
-	/** A connection that owns the address's domain without requiring itself,
-	    offered beside the password. */
 	let offeredSSO = $state<SSOConnection | null>(null);
-	/** Nothing else is offered while a code is on its way to a phone. */
 	const choosing = $derived(stage === 'identify' && phoneWaiting === null);
 
 	const canIdentify = $derived(ready && !submitting);
 	const canSubmit = $derived(email !== '' && password !== '' && !submitting);
 
-	/** A number gets its code; an address has its domain looked up: a
-	    connection that requires itself takes the address there; one that does
-	    not is offered; otherwise, a code or the password. */
 	async function identify() {
 		if (!canIdentify) return;
 		if (kind === 'phone') {
@@ -128,13 +114,10 @@
 		showPassword();
 	}
 
-	/** The password step: its field takes the caret itself (autofocus). */
 	function showPassword() {
 		stage = 'password';
 	}
 
-	/** Emails a code to the address: the same answer whether or not it has an
-	    account, which it makes once the code is typed back. */
 	async function sendCode() {
 		error = '';
 		notice = '';
@@ -156,9 +139,6 @@
 		submitting = false;
 	}
 
-	/** Sends a code to the number, by WhatsApp or Telegram as the server finds one that reaches
-	    it: the same answer whether or not it has an account, which it makes once the code is
-	    right. */
 	async function sendPhoneCode() {
 		error = '';
 		notice = '';
@@ -181,7 +161,6 @@
 		error = message;
 	}
 
-	/** From the code: back to the address, its password asked for. */
 	function passwordInstead() {
 		challenge = null;
 		withPassword = true;
@@ -189,37 +168,29 @@
 		showPassword();
 	}
 
-	/** From the password: a code to the same address instead. */
 	function codeInstead() {
 		withPassword = false;
 		void sendCode();
 	}
 
-	/** Another tab: the field starts empty, for the other kind. */
 	function switchMethod() {
 		identifier = '';
 		error = '';
 		notice = '';
 	}
 
-	/** The arrow at the box's top: from any later step, back to the first, keeping
-	    what was typed. */
 	function back() {
 		challenge = null;
 		phoneWaiting = null;
 		changeAddress();
 	}
 
-	/** Back to the first step with the field empty, for somebody else's
-	    number or address. A link to this same page would change nothing: the
-	    step is the page's own state, and the sign-in's request is in its query. */
 	function anotherAccount() {
 		back();
 		identifier = '';
 	}
 
 	function changeAddress() {
-		// Another address gets a code first again.
 		withPassword = false;
 		stage = 'identify';
 		password = '';
@@ -227,11 +198,8 @@
 		offeredSSO = null;
 	}
 
-	// An application that already knows the address signing in (login_hint)
-	// skips the first step where a password is the way in.
 	onMount(() => {
 		const hint = data.signInRequest?.login_hint ?? '';
-		// A code is sent only when asked for, never as the page opens.
 		if (hint && kindOf(hint, accepts) === 'email' && !sendsCode && ways.password) {
 			void tick().then(identify);
 		}
@@ -359,8 +327,6 @@
 			onexpired={codeExpired}
 		/>
 
-		<!-- The password is the other way in, offered once the code is on its
-		     way: the address is known by then. -->
 		{#if ways.password}
 			<div class="or"><span>{t('login.or')}</span></div>
 			<Button block variant="subtle" icon="ri-lock-password-line" onclick={passwordInstead}>
@@ -457,8 +423,6 @@
 						{t('login.change')}
 					</Button>
 				</div>
-				<!-- The address, for a password manager to save beside the
-				     password: the field it was typed in has gone. -->
 				<input
 					class="username"
 					type="email"

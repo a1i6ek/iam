@@ -24,7 +24,6 @@ func (s *Store) Organization(ctx context.Context) (*model.Organization, error) {
 	return &organization, nil
 }
 
-// loadOrganization reads the database, creating the row on first use.
 func (s *Store) loadOrganization(ctx context.Context) (*model.Organization, error) {
 	var organization model.Organization
 
@@ -46,8 +45,6 @@ func (s *Store) loadOrganization(ctx context.Context) (*model.Organization, erro
 	return &organization, nil
 }
 
-// SeedOrganization makes the organisation what configuration says, while no
-// administrator has saved it (seedSettings).
 func (s *Store) SeedOrganization(ctx context.Context, build func(*model.Organization) error) (bool, error) {
 	decides, err := seedSettings(ctx, s, model.DefaultOrganization, build)
 	if decides {
@@ -56,8 +53,6 @@ func (s *Store) SeedOrganization(ctx context.Context, build func(*model.Organiza
 	return decides, err
 }
 
-// UpdateOrganization changes the organisation through updateSettings, so the
-// row changed is the stored one, never a cached copy.
 func (s *Store) UpdateOrganization(ctx context.Context, change func(*model.Organization) (bool, error)) (*model.Organization, error) {
 	organization, err := updateSettings(ctx, s, model.DefaultOrganization, change)
 	if err != nil {
@@ -69,9 +64,6 @@ func (s *Store) UpdateOrganization(ctx context.Context, change func(*model.Organ
 	return organization, nil
 }
 
-// OrganizationLogo is the organisation's app logo, or ErrNotFound. The bytes
-// are never cached: the organisation's cached row carries only their version,
-// and a browser keeps the logo by it.
 func (s *Store) OrganizationLogo(ctx context.Context) (*model.OrganizationLogo, error) {
 	var logo model.OrganizationLogo
 	if err := s.db.WithContext(ctx).Order("created_at").First(&logo).Error; err != nil {
@@ -81,11 +73,8 @@ func (s *Store) OrganizationLogo(ctx context.Context) (*model.OrganizationLogo, 
 	return &logo, nil
 }
 
-// SetOrganizationLogo stores a logo in place of the one there, and the
-// organisation's record of its version, together.
 func (s *Store) SetOrganizationLogo(ctx context.Context, logo model.OrganizationLogo) (*model.Organization, error) {
 	organization, err := updateSettingsWith(ctx, s, model.DefaultOrganization, func(tx *gorm.DB, organization *model.Organization) (bool, error) {
-		// There is one logo at most: the new one replaces whatever is there.
 		if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&model.OrganizationLogo{}).Error; err != nil {
 			return false, err
 		}
@@ -106,7 +95,6 @@ func (s *Store) SetOrganizationLogo(ctx context.Context, logo model.Organization
 	return organization, nil
 }
 
-// RemoveOrganizationLogo removes the logo, and says whether there was one.
 func (s *Store) RemoveOrganizationLogo(ctx context.Context) (*model.Organization, bool, error) {
 	removed := false
 

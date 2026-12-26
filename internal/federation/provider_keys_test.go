@@ -14,8 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// publishedKeys stands in for a provider's JWKS endpoint: it answers every
-// request with the keys it is given and counts the requests.
 type publishedKeys struct {
 	mu      sync.Mutex
 	keys    []jose.Key
@@ -78,9 +76,6 @@ func serviceWithKeys(published *publishedKeys, c *clock) *Service {
 
 const testJWKS = "https://idp.example/jwks"
 
-// Anyone can send a token naming a key the server does not hold, and each
-// such token used to make it fetch the provider's keys again. Now a forced
-// fetch happens at most once a minute per key set.
 func TestForcedKeyRefetchesAreThrottled(t *testing.T) {
 	c := &clock{at: time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)}
 	known := signingKey(t, "known")
@@ -123,14 +118,11 @@ func TestForcedKeyRefetchesAreThrottled(t *testing.T) {
 		t.Errorf("fetches once the minute has passed = %d, want 3", got)
 	}
 
-	// The keys held still verify what the provider signs while forced
-	// fetches are held back.
 	if err := s.verifyPublished(ctx, testJWKS, good, &claims); err != nil {
 		t.Errorf("a good token inside the window = %v", err)
 	}
 }
 
-// Forged tokens arriving together still make one fetch between them.
 func TestConcurrentFailuresShareOneForcedFetch(t *testing.T) {
 	c := &clock{at: time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)}
 	known := signingKey(t, "known")
@@ -160,10 +152,6 @@ func TestConcurrentFailuresShareOneForcedFetch(t *testing.T) {
 	}
 }
 
-// Only a key the server does not hold is worth fetching the keys again for.
-// A token naming a key it holds, with a signature that key does not make, is
-// refused without a fetch, so it cannot spend the refetch a real rotation
-// would need; a token naming no key may be signed with any, so it may.
 func TestOnlyAnUnknownKeyForcesAFetch(t *testing.T) {
 	known := signingKey(t, "known")
 	sign := func(key jose.Key) string {

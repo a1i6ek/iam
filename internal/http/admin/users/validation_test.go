@@ -9,16 +9,12 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// TestUserRequestValidate covers the columns someone signs in with: an
-// address, a number, or both, and neither may be stored when it is not one.
 func TestUserRequestValidate(t *testing.T) {
 	tests := []struct {
-		name    string
-		request userRequest
-		want    string // the message, or "" when the record is fine
-		// phone is the number kept, in E.164 form.
-		phone string
-		// creating is a new user's request, not an update's.
+		name     string
+		request  userRequest
+		want     string // the message, or "" when the record is fine
+		phone    string
 		creating bool
 	}{
 		{
@@ -42,8 +38,6 @@ func TestUserRequestValidate(t *testing.T) {
 			want:     "Give the user an email address, a phone number, or both.",
 		},
 		{
-			// Whether the account signs in through a social provider instead
-			// is the handler's to check (build).
 			name:    "nothing at all, in an update",
 			request: userRequest{},
 		},
@@ -112,8 +106,6 @@ func TestUserRequestValidate(t *testing.T) {
 	}
 }
 
-// TestUserRequestPassword covers the password an administrator gives a user:
-// required when the user is made, optional after, and typed the same twice.
 func TestUserRequestPassword(t *testing.T) {
 	tests := []struct {
 		name     string

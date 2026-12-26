@@ -9,7 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Avatar is the signed-in person's picture, or nil for none.
 func (s *Service) Avatar(ctx context.Context, session *Session) (*model.UserAvatar, error) {
 	avatar, err := s.store.UserAvatar(ctx, session.User.ID)
 	if errors.Is(err, store.ErrNotFound) {
@@ -18,12 +17,10 @@ func (s *Service) Avatar(ctx context.Context, session *Session) (*model.UserAvat
 	return avatar, err
 }
 
-// AvatarVersion is the version of the signed-in person's picture, "" for none.
 func (s *Service) AvatarVersion(ctx context.Context, session *Session) (string, error) {
 	return s.store.UserAvatarVersion(ctx, session.User.ID)
 }
 
-// SetAvatar puts a checked picture in place of the person's own.
 func (s *Service) SetAvatar(ctx context.Context, session *Session, avatar model.UserAvatar, client authreq.Client) error {
 	user := session.User
 	avatar.UserID = user.ID
@@ -36,8 +33,6 @@ func (s *Service) SetAvatar(ctx context.Context, session *Session, avatar model.
 	return nil
 }
 
-// RemoveAvatar takes the person's picture away: they are shown by their
-// initials again.
 func (s *Service) RemoveAvatar(ctx context.Context, session *Session, client authreq.Client) error {
 	user := session.User
 

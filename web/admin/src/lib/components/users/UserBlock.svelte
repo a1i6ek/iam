@@ -15,7 +15,6 @@
 	type Props = {
 		user: UserRecord;
 		editable: boolean;
-		/** Called once it is done, so the dialog can show it. */
 		onchanged: (blocked: boolean) => void;
 	};
 

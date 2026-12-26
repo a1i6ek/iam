@@ -153,7 +153,6 @@ func (s *Store) RoleMemberCounts(ctx context.Context, ids []uuid.UUID) (map[uuid
 }
 
 func (s *Store) CreateUserRole(ctx context.Context, role *model.UserRole) error {
-	// The role and the rows of what it includes go together.
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Omit("Inherits.*", "APIScopes.*").Create(role).Error
 	})

@@ -1,12 +1,4 @@
-import type { UserField, UserRecord } from '#lib/api/index.js';
-
-export function valueOf(user: UserRecord, field: UserField): unknown {
-	if (field.is_builtin) {
-		return (user as unknown as Record<string, unknown>)[field.name];
-	}
-
-	return user.data?.[field.name];
-}
+import type { UserField } from '#lib/api/index.js';
 
 export function builtins(fields: UserField[]): UserField[] {
 	return fields.filter((field) => field.is_builtin);

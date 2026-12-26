@@ -113,7 +113,6 @@ func TestVerifyRefusesTampering(t *testing.T) {
 	}
 }
 
-// signWithHeader signs a payload under a header written by hand.
 func signWithHeader(key Key, header, payload string) (string, error) {
 	input := base64.RawURLEncoding.EncodeToString([]byte(header)) + "." + payload
 	signature, err := sign(key, []byte(input))
@@ -132,7 +131,6 @@ func TestVerifyAmongPublishedKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The same RSA key published for PS256 must not verify an RS256 token.
 	relabelled := signer
 	relabelled.Algorithm = PS256
 
@@ -179,7 +177,6 @@ func TestPublicJWKMatchesTheKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// An uncompressed point is 0x04, then X, then Y.
 	point, err := ecKey.Private.Public().(*ecdsa.PublicKey).Bytes()
 	if err != nil {
 		t.Fatal(err)
@@ -218,8 +215,6 @@ func TestSealOpensOnlyWithTheSameSecret(t *testing.T) {
 	}
 }
 
-// The example from OpenID Connect Core's at_hash definition is not published
-// with a value, so this pins the construction instead: half of SHA-256.
 func TestHalfHashIsHalfOfSHA256(t *testing.T) {
 	got, _ := base64.RawURLEncoding.DecodeString(HalfHash("token"))
 	if len(got) != 16 {
@@ -227,8 +222,6 @@ func TestHalfHashIsHalfOfSHA256(t *testing.T) {
 	}
 }
 
-// A key somebody else published — an identity provider's — verifies what it
-// signed, and nothing else.
 func TestParseJWK(t *testing.T) {
 	for _, algorithm := range []string{RS256, PS256, ES256} {
 		t.Run(algorithm, func(t *testing.T) {
@@ -261,7 +254,6 @@ func TestParseJWK(t *testing.T) {
 				t.Errorf("claims = %v", claims)
 			}
 
-			// Another key does not verify it, and a changed token does not.
 			other, _ := Generate(algorithm)
 			otherPublic, _ := Key{ID: "idp-1", Algorithm: algorithm, Private: other}.Public()
 			stranger, _ := ParseJWK(otherPublic)
@@ -279,11 +271,8 @@ func TestParseJWK(t *testing.T) {
 }
 
 func TestParseJWKRefuses(t *testing.T) {
-	// A 1024-bit modulus, and the same padded with zero bytes to the 256
-	// bytes a 2048-bit one takes.
 	short := append([]byte{0x80}, bytes.Repeat([]byte{0x01}, 127)...)
 	padded := append(make([]byte, 256-len(short)), short...)
-	// A 2048-bit modulus, for the exponents.
 	long := append([]byte{0x80}, bytes.Repeat([]byte{0x01}, 255)...)
 
 	tests := []struct {
@@ -312,7 +301,6 @@ func TestParseJWKRefuses(t *testing.T) {
 	}
 }
 
-// The example key of RFC 7638 §3.1 and the thumbprint the RFC gives for it.
 func TestThumbprint(t *testing.T) {
 	jwk := JWK{
 		KeyType: "RSA",
@@ -329,8 +317,6 @@ func TestThumbprint(t *testing.T) {
 	}
 }
 
-// Zero bytes in front of n or e change the encoding, not the key, so they do
-// not change the thumbprint a token is bound to either.
 func TestThumbprintIgnoresLeadingZeros(t *testing.T) {
 	key := testKey(t, RS256, "")
 	public, err := key.Public()
@@ -357,8 +343,6 @@ func TestThumbprintIgnoresLeadingZeros(t *testing.T) {
 	}
 }
 
-// Verifying under a modulus costs the verifier in proportion to its size,
-// and a client or provider brings a key of its own choosing.
 func TestParseJWKCapsTheRSAKeySize(t *testing.T) {
 	tests := []struct {
 		name string
@@ -389,7 +373,6 @@ func TestParseJWKCapsTheRSAKeySize(t *testing.T) {
 	}
 }
 
-// A modulus padded with zero bytes is no longer than its value.
 func TestParseJWKMeasuresTheModulusNotItsEncoding(t *testing.T) {
 	key := testKey(t, RS256, "")
 	public, err := key.Public()
@@ -404,8 +387,6 @@ func TestParseJWKMeasuresTheModulusNotItsEncoding(t *testing.T) {
 	}
 }
 
-// A key handed to the server is public: one carrying any private member is
-// refused, whatever else it holds (RFC 9449 §4.2).
 func TestAKeyWithPrivateMembersIsRefused(t *testing.T) {
 	private, err := Generate(ES256)
 	if err != nil {
@@ -434,9 +415,6 @@ func TestAKeyWithPrivateMembersIsRefused(t *testing.T) {
 	}
 }
 
-// base64url is decoded strictly, so a point written with stray bits after its
-// last byte is refused rather than taken as the same key under a second
-// thumbprint.
 func TestAPointIsReadInOneEncodingOnly(t *testing.T) {
 	private, err := Generate(ES256)
 	if err != nil {
@@ -447,8 +425,6 @@ func TestAPointIsReadInOneEncodingOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 32 bytes are 43 characters, the last carrying 4 bits of padding: set
-	// one and it is the same bytes, written another way.
 	last := strings.IndexByte(b64Alphabet, public.X[len(public.X)-1])
 	if last%4 != 0 {
 		t.Fatalf("x ends in %q, which already carries padding bits", public.X[len(public.X)-1])

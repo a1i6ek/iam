@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// The panel's quick setup makes a website, a mobile app and the API they
-// call, both allowed every scope of it, all together or not at all, and only
-// for an administrator who could make each of them alone.
 func TestLiveTheQuickSetupMakesAWebsiteAMobileAppAndTheirAPI(t *testing.T) {
 	t.Parallel()
 
@@ -62,7 +59,6 @@ func TestLiveTheQuickSetupMakesAWebsiteAMobileAppAndTheirAPI(t *testing.T) {
 		t.Errorf("applications went from %d to %d, want two more", before, got)
 	}
 
-	// Both may ask for tokens for it, with every scope it has.
 	for _, one := range []app{made.Website, made.Mobile} {
 		var access struct {
 			APIs []struct {

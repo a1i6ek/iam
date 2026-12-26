@@ -213,6 +213,3 @@ API (the permissions, and each account route reaching the My API with the
 exchanged token), the Flutter app's against a stand-in native sign-in API
 (PKCE, each sign-in step, the token exchange's checks, and the sign-in
 screens).
-
-See also [`docs/clients.md`](../docs/clients.md), the full guide to
-integrating a client.

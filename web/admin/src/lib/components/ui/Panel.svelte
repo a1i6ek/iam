@@ -6,11 +6,8 @@
 		title: string;
 		description?: string;
 		icon?: IconName;
-		/** At the header's right end: a count, a status, an action. */
 		meta?: Snippet;
-		/** A bar under the content for its actions, Save last. */
 		footer?: Snippet;
-		/** The content runs edge to edge: a list or a table. */
 		flush?: boolean;
 		children: Snippet;
 	};
@@ -20,8 +17,6 @@
 	const uid = $props.id();
 </script>
 
-<!-- A flat surface with a hairline edge: a header saying what it is, the
-     content, and the actions in a quieter bar under it. -->
 <section class="panel" aria-labelledby="panel-{uid}">
 	<header>
 		{#if icon}<i class={icon} aria-hidden="true"></i>{/if}
@@ -99,8 +94,6 @@
 		padding: var(--space-4) var(--space-5) var(--space-5);
 	}
 
-	/* A list or a table meets the edges, set off from the header by a
-	   hairline. */
 	.body.flush {
 		gap: 0;
 		margin-top: var(--space-4);

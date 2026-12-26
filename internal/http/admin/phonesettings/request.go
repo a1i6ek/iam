@@ -1,13 +1,10 @@
 package phonesettings
 
-// What this page's record is called in the activity log: there is one.
 const (
 	targetType = "phone"
 	targetID   = "settings"
 )
 
-// settingsRequest is a PATCH: nil leaves a setting alone. Tokens are never
-// sent to the panel, so an omitted one is kept and "" clears it.
 type settingsRequest struct {
 	TelegramEnabled       *bool   `json:"telegram_enabled"`
 	TelegramToken         *string `json:"telegram_token"`
@@ -21,16 +18,13 @@ type settingsRequest struct {
 	// WhatsAppTemplateLanguages replaces the map whole; a page language with
 	// "" is left out, so it gets the template language.
 	WhatsAppTemplateLanguages *map[string]string `json:"whatsapp_template_languages"`
-	// Countries replaces the list whole; [] lets every country.
-	Countries      *[]string `json:"countries" validate:"omitempty,max=250"`
-	DefaultCountry *string   `json:"default_country"`
+	Countries                 *[]string          `json:"countries" validate:"omitempty,max=250"`
+	DefaultCountry            *string            `json:"default_country"`
 	// TestNumbers replaces the list whole: numbers that sign in with the
 	// fixed code and are sent nothing.
 	TestNumbers *[]string `json:"test_numbers" validate:"omitempty,max=100"`
 }
 
-// testRequest sends one code to a number by one channel, with the form's
-// settings over the stored ones.
 type testRequest struct {
 	Phone   string `json:"phone"`
 	Channel string `json:"channel"`

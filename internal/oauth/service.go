@@ -21,8 +21,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// A client's published keys are held for an hour, and fetched within
-// fifteen seconds.
 const (
 	clientKeysLifetime = time.Hour
 	clientKeysTimeout  = 15 * time.Second

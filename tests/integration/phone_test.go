@@ -18,9 +18,6 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// fakeChannels are Telegram Gateway and the WhatsApp Cloud API as this server
-// talks to them: each keeps the requests it was sent, checks the token, and
-// refuses the numbers it is told cannot be reached.
 type fakeChannels struct {
 	mu       sync.Mutex
 	telegram []map[string]any
@@ -35,7 +32,6 @@ const (
 	fakeWhatsAppToken = "EAAG-whatsapp-token"
 	fakeNumberID      = "106540352242922"
 
-	// notOnTelegram is a number the gateway says it cannot send to.
 	notOnTelegram = "+996700000001"
 )
 
@@ -89,8 +85,6 @@ func newFakeChannels(t *testing.T) *fakeChannels {
 	return f
 }
 
-// telegramCode is the code in the last message Telegram was asked to send,
-// to the number given.
 func (f *fakeChannels) telegramCode(t *testing.T, to string) string {
 	t.Helper()
 	f.mu.Lock()
@@ -106,8 +100,6 @@ func (f *fakeChannels) telegramCode(t *testing.T, to string) string {
 	return code
 }
 
-// whatsAppCode is the code in the last template sent, checked to be the one
-// configured, in English, in the body and on the copy-code button alike.
 func (f *fakeChannels) whatsAppCode(t *testing.T, to string) string {
 	t.Helper()
 	code, language := f.whatsAppTemplate(t, to)
@@ -117,8 +109,6 @@ func (f *fakeChannels) whatsAppCode(t *testing.T, to string) string {
 	return code
 }
 
-// whatsAppTemplate is the code in the last template sent, and the language
-// it was sent in.
 func (f *fakeChannels) whatsAppTemplate(t *testing.T, to string) (string, string) {
 	t.Helper()
 	f.mu.Lock()
@@ -166,9 +156,6 @@ type phoneChallenge struct {
 	AttemptsLeft int      `json:"attempts_left"`
 }
 
-// Somebody with only a phone number signs up by a code sent by Telegram, and
-// signs in again by WhatsApp: the channels are set on the Phone page, offered
-// on the sign-in page, and the code reaches the services as they expect it.
 func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +166,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 	})
 	super := s.superAdmin()
 
-	// Off until the Phone page sets it up.
 	var options struct {
 		Login struct {
 			PhoneChannels []string `json:"phone_channels"`
@@ -191,7 +177,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("phone channels before any are set up = %v", options.Login.PhoneChannels)
 	}
 
-	// A token that does not work is said by the test send, and not saved.
 	var failed struct {
 		Code   string `json:"code"`
 		Detail string `json:"detail"`
@@ -219,7 +204,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("saved = %v, want both tokens stored", saved.Phone)
 	}
 
-	// The stored token works for a test.
 	super.must(http.StatusOK, http.MethodPost, "/phone/test", map[string]any{"channel": "telegram", "phone": "+996555000111"}, nil)
 	fake.telegramCode(t, "+996555000111")
 
@@ -232,7 +216,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("phone channels = %v, want telegram and whatsapp", options.Login.PhoneChannels)
 	}
 
-	// A number Telegram cannot reach is said so; WhatsApp is tried at once.
 	var refused struct {
 		Code string `json:"code"`
 	}
@@ -242,8 +225,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("a number not on Telegram = %d %s, want 422 phone_undeliverable", status, refused.Code)
 	}
 
-	// Kyrgyz numbers only: a Russian one is refused before anything is sent,
-	// and a country that is none is not saved.
 	var badCountries problemBody
 	if status := super.do(http.MethodPatch, "/phone", map[string]any{"countries": []string{"KG", "ZZ"}}, &badCountries); status != http.StatusBadRequest {
 		t.Errorf("saving a country that is none = %d, want 400", status)
@@ -268,7 +249,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Errorf("the page was shown %s, want the number masked", started.Phone.Phone)
 	}
 
-	// A wrong code first: counted, and the right one still works.
 	if status := b.account(http.MethodPost, "/login/phone/code", map[string]any{
 		"handle": started.Phone.Handle, "code": "00000000",
 	}, nil); status != http.StatusBadRequest {
@@ -298,7 +278,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("me = %+v, want an account with the proved number alone", me.User)
 	}
 
-	// The panel sees the new user by the number.
 	var users struct {
 		Users []struct {
 			ID    string `json:"id"`
@@ -310,9 +289,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 		t.Fatalf("searching the users for the number = %+v, want the new account", users.Users)
 	}
 
-	// Another browser, by WhatsApp, reaches the same account, once the
-	// number's resend wait is over: within it, no second code goes, from any
-	// browser.
 	other := s.browser()
 	if status := other.account(http.MethodPost, "/login/start", map[string]any{
 		"identifier": number, "channel": "whatsapp",
@@ -336,9 +312,6 @@ func TestLivePhoneSignUpAndSignInOverHTTP(t *testing.T) {
 	}
 }
 
-// Meta's webhook: its check of the callback URL is answered only with our
-// verify token, a post is taken only when signed with the app's secret, and
-// a failure it reports is shown on the Phone page.
 func TestLiveWhatsAppWebhookTakesOnlySignedReports(t *testing.T) {
 	t.Parallel()
 
@@ -435,9 +408,6 @@ func TestLiveWhatsAppWebhookTakesOnlySignedReports(t *testing.T) {
 	}
 }
 
-// A code goes in the sign-in page's language: WhatsApp's template in the
-// language set for it, else the template language. The page's language is
-// the reader's choice where it is offered, else the panel's default.
 func TestLivePhoneCodesGoInThePagesLanguage(t *testing.T) {
 	t.Parallel()
 
@@ -482,7 +452,6 @@ func TestLivePhoneCodesGoInThePagesLanguage(t *testing.T) {
 		}
 	}
 
-	// With no choice made, the page is in the panel's default, and so is the code.
 	super.must(http.StatusOK, http.MethodPatch, "/languages/ru", map[string]any{"is_default": true}, nil)
 	if status := s.browser().account(http.MethodPost, "/login/start", map[string]any{"identifier": "+996555100008", "channel": "whatsapp"}, nil); status != http.StatusOK {
 		t.Fatalf("asking for a code with no language chosen = %d", status)
@@ -491,7 +460,6 @@ func TestLivePhoneCodesGoInThePagesLanguage(t *testing.T) {
 		t.Errorf("with Russian the default and nothing chosen, the code went in %s, want ru", language)
 	}
 
-	// The Phone page's test tries a page language before anybody depends on it.
 	super.must(http.StatusOK, http.MethodPost, "/phone/test", map[string]any{
 		"channel": "whatsapp", "phone": "+996555100009", "language": "ky",
 	}, nil)

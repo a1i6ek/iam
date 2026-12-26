@@ -27,7 +27,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// App is the server, built and ready to run.
 type App struct {
 	cfg config.Config
 	log *slog.Logger
@@ -36,14 +35,10 @@ type App struct {
 	shared   *cache.Redis
 	store    *store.Store
 	provider *services.Provider
-	// servers are the three APIs' listeners (ADR 0030): auth, my, admin.
-	servers []*http.Server
-	metrics *http.Server
+	servers  []*http.Server
+	metrics  *http.Server
 }
 
-// New connects to the database and Redis, makes sure the rows a fresh
-// installation needs exist, loads the keys, and builds the server. What
-// it opened is closed again if a later step fails.
 func New(ctx context.Context, cfg config.Config, log *slog.Logger) (_ *App, err error) {
 	// Each plain http address would have stopped the server without
 	// IAM_ALLOW_INSECURE_HTTP; said on every start, so a test setup's
@@ -145,10 +140,6 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (_ *App, err 
 	return a, nil
 }
 
-// seed makes the singleton rows a fresh installation starts from, each from
-// the configuration. The organisation and the mail server follow the
-// configuration until an administrator saves them in the admin panel; the rest
-// are made once and left alone.
 func seed(ctx context.Context, log *slog.Logger, cfg config.Config, st *store.Store, sealer *jose.Sealer) error {
 	if err := st.EnsureAdminSettings(ctx, cfg.AdminMFARequired); err != nil {
 		return err
@@ -168,9 +159,6 @@ func seed(ctx context.Context, log *slog.Logger, cfg config.Config, st *store.St
 	return st.EnsureSystemAPIs(ctx, store.MyApplication{URL: cfg.MyURL, Secret: cfg.MyClientSecret})
 }
 
-// seedOrganization gives the organisation the details configured
-// (IAM_ORGANIZATION_*), each one set replacing the setup's, until it is saved
-// in the admin panel.
 func seedOrganization(ctx context.Context, log *slog.Logger, st *store.Store, cfg config.Organization) error {
 	if !cfg.IsSet() {
 		return nil
@@ -208,8 +196,6 @@ func seedOrganization(ctx context.Context, log *slog.Logger, st *store.Store, cf
 	return nil
 }
 
-// seedMailSettings gives the mail server the settings configured
-// (IAM_SMTP_*) until they are saved in the admin panel.
 func seedMailSettings(ctx context.Context, log *slog.Logger, st *store.Store, sealer *jose.Sealer, cfg config.Mail) error {
 	decides, err := st.SeedMailSettings(ctx, func(settings *model.MailSettings) error {
 		configured, password := mail.Seed(cfg)
@@ -313,8 +299,6 @@ func sealedKeeping(sealer *jose.Sealer, where jose.Context, stored []byte, plain
 	return sealer.SealFor(where, []byte(plain))
 }
 
-// Run serves requests and runs the background workers until ctx ends or the
-// listener fails, then stops everything in order (runInOrder).
 func (a *App) Run(ctx context.Context) error {
 	workers := []func(context.Context){
 		a.provider.Signing.MaintainKeys,
@@ -358,7 +342,6 @@ func runInOrder(ctx context.Context, log *slog.Logger, servers []*http.Server, w
 	return err
 }
 
-// close lets go of the database and Redis.
 func (a *App) close() {
 	if a.shared != nil {
 		_ = a.shared.Close()

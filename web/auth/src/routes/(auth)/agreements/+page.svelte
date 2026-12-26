@@ -15,8 +15,6 @@
 
 	const app = $derived(data.application);
 	const organization = $derived(data.organization);
-	// The organization's own links: the step is about its terms, whatever the
-	// application has of its own.
 	const links = $derived(legalLinks(null, organization));
 
 	let sending = $state<'yes' | 'no' | null>(null);

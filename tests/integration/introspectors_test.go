@@ -6,11 +6,6 @@ import (
 	"testing"
 )
 
-// An API's own backend, listed by an administrator, may introspect the access
-// tokens issued for that API whichever client they went to, so it can see a
-// revocation. Being allowed to request tokens for the API is not enough, a
-// public client may never be listed or introspect, and the list is the API's
-// alone.
 func TestLiveAListedClientMayIntrospectItsAPIsTokens(t *testing.T) {
 	t.Parallel()
 
@@ -30,7 +25,6 @@ func TestLiveAListedClientMayIntrospectItsAPIsTokens(t *testing.T) {
 	authorisedID, authorisedSecret, authorisedApp := f.register(map[string]any{"name": "Reports", "profile": "machine"})
 	f.authorizeAPI(authorisedApp, "orders:read")
 
-	// Before anyone is listed, every other client's answer is inactive.
 	if got := introspect(backendID, backendSecret, web.str("access_token")); got.body["active"] != false || got.body["sub"] != nil {
 		t.Errorf("the backend before it was listed = %v, want active false", got.body)
 	}
@@ -55,7 +49,6 @@ func TestLiveAListedClientMayIntrospectItsAPIsTokens(t *testing.T) {
 		if got.body["active"] != true || got.body["sub"] != f.userID || got.body["client_id"] != f.clientID {
 			t.Errorf("the listed backend = %v, want the web application's token, active", got.body)
 		}
-		// Refresh tokens are their own client's alone: no API is handed one.
 		if got := introspect(backendID, backendSecret, web.str("refresh_token")); got.body["active"] != false {
 			t.Errorf("the listed backend on a refresh token = %v, want active false", got.body)
 		}
@@ -85,7 +78,6 @@ func TestLiveAListedClientMayIntrospectItsAPIsTokens(t *testing.T) {
 		if got := introspect(publicID, "", web.str("access_token")); got.str("error") != "invalid_client" {
 			t.Errorf("a public client introspecting = %d %v, want invalid_client", got.status, got.body)
 		}
-		// The refusal changed nothing: the backend is still the one listed.
 		if got := introspect(backendID, backendSecret, web.str("access_token")); got.body["active"] != true {
 			t.Errorf("the backend after a refused change = %v, want it still listed", got.body)
 		}

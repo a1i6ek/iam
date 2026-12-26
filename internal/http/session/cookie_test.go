@@ -13,7 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// set runs one writer and returns the cookies it set, by name.
 func set(write func(c *gin.Context)) map[string]*http.Cookie {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
@@ -28,10 +27,6 @@ func set(write func(c *gin.Context)) map[string]*http.Cookie {
 	return out
 }
 
-// Over https every session and sign-in cookie is a __Host- one: Secure, the
-// whole host's path, no Domain, so a sibling subdomain can neither plant nor
-// overwrite it. Over plain http, where a browser would refuse the prefix,
-// each keeps its bare name.
 func TestSessionCookiesAreHostOnlyOverHTTPS(t *testing.T) {
 	writers := []struct {
 		name  string
@@ -77,9 +72,6 @@ func TestSessionCookiesAreHostOnlyOverHTTPS(t *testing.T) {
 	}
 }
 
-// A session is read under the one name its site writes it with: the
-// __Host- one over https, the bare one over http. Under the other name it is
-// none, and so are two of it.
 func TestSessionCookiesAreReadUnderTheirSitesName(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -108,8 +100,6 @@ func TestSessionCookiesAreReadUnderTheirSitesName(t *testing.T) {
 	}
 }
 
-// CSRF lets a request with a bearer token through on the token alone, so
-// that request carries no session: a cookie beside the token is never read.
 func TestABearerTokenHidesEverySessionCookie(t *testing.T) {
 	readers := []struct {
 		name string
@@ -152,8 +142,6 @@ func TestABearerTokenHidesEverySessionCookie(t *testing.T) {
 	}
 }
 
-// The sign-in pages write the reader's language under the __Host- name over
-// https; the API reads it under the same one, so emails come in that language.
 func TestTheLanguageIsReadUnderTheNameThePagesWrite(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -181,8 +169,6 @@ func TestTheLanguageIsReadUnderTheNameThePagesWrite(t *testing.T) {
 	}
 }
 
-// A known-browser cookie outlives the session it came with — a browser stays
-// known after signing out — and a sign-in that issued none writes none.
 func TestKnownBrowserCookiesLastAndAreWrittenOnlyWithAValue(t *testing.T) {
 	cookies := set(func(c *gin.Context) { SetKnownBrowser(c, "id.1.tag", true) })
 	if known := cookies[brand.HostPrefix+KnownBrowserCookie]; known == nil || known.MaxAge < 100*24*60*60 || known.SameSite != http.SameSiteLaxMode {

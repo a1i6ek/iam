@@ -46,8 +46,6 @@
 		offlineAccess = from.allow_offline_access;
 	}
 
-	// Filled once per API: a refetch in the background leaves what is being
-	// typed alone.
 	const id = $derived(api.id);
 	$effect(() => {
 		void id;

@@ -13,19 +13,11 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// The Agreements and Consent steps run after the user is known and before a
-// code is issued: finish sends the browser to their page while one still has
-// to be passed, and the page's answer comes back here and finishes again.
-
-// Answers to the client when prompt=none meets a page the user has to see
-// (OpenID Connect Core §3.1.2.6).
 const (
 	ErrConsentRequired     = "consent_required"
 	ErrInteractionRequired = "interaction_required"
 )
 
-// stepBefore is the page this sign-in still has to pass before its code, or
-// "" when there is none.
 func (s *Service) stepBefore(ctx context.Context, req *model.AuthorizationRequest, user *model.User) (string, error) {
 	flow, err := s.store.EffectiveLoginFlow(ctx, req.Application)
 	if err != nil {
@@ -40,7 +32,6 @@ func (s *Service) stepBefore(ctx context.Context, req *model.AuthorizationReques
 		return authreq.PageAgreements, nil
 	}
 
-	// The account app asks nobody's leave to show them their own account.
 	if flow.Offers(model.StepConsent) && !isMyApplication(req) {
 		if req.ForceConsent {
 			return authreq.PageConsent, nil
@@ -64,8 +55,6 @@ func isMyApplication(req *model.AuthorizationRequest) bool {
 	return req.Application != nil && req.Application.ClientID == model.MyClientID
 }
 
-// agreementsNeeded says whether the flow asks for the organization's terms
-// and the user has not accepted them as they stand.
 func (s *Service) agreementsNeeded(ctx context.Context, flow *model.LoginFlow, user *model.User) (bool, error) {
 	if !flow.Offers(model.StepTerms) {
 		return false, nil
@@ -79,8 +68,6 @@ func (s *Service) agreementsNeeded(ctx context.Context, flow *model.LoginFlow, u
 	return !organization.AgreementsAccepted(user.AgreementsAcceptedAt), nil
 }
 
-// silentRefusal is what prompt=none answers when the user would have to see
-// a page: the client is told, and nothing is shown.
 func silentRefusal(page string) (code, description string) {
 	switch page {
 	case authreq.PageConsent:
@@ -92,9 +79,6 @@ func silentRefusal(page string) (code, description string) {
 	}
 }
 
-// RequestedScope is one thing an application asks for, as the consent page
-// lists it. Description is the API's own words for an API scope; standard
-// scopes are described by the page in the reader's language.
 type RequestedScope struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -106,7 +90,6 @@ type ConsentPage struct {
 	Scopes      []RequestedScope          `json:"scopes"`
 }
 
-// ConsentFor is what the consent page shows for a sign-in under way.
 func (s *Service) ConsentFor(ctx context.Context, handle string, session *signin.Session) (*ConsentPage, error) {
 	if !session.InBrowser() {
 		return nil, authreq.ErrBrowserRequired
@@ -120,8 +103,6 @@ func (s *Service) ConsentFor(ctx context.Context, handle string, session *signin
 	return s.describeRequest(ctx, req.Application, req.Scope, req.Resource)
 }
 
-// describeRequest is what an application asks for, as a page lists it: the
-// standard scopes by name, an API's scopes in the API's own words.
 func (s *Service) describeRequest(ctx context.Context, app *model.Application, scope, audience string) (*ConsentPage, error) {
 	page := &ConsentPage{Application: authreq.NewPublicApplication(app), Scopes: []RequestedScope{}}
 
@@ -148,8 +129,6 @@ func (s *Service) describeRequest(ctx context.Context, app *model.Application, s
 	return page, nil
 }
 
-// AnswerConsent records the user's answer on the consent page and says where
-// the browser goes: on with the sign-in, or back to the application refused.
 func (s *Service) AnswerConsent(ctx context.Context, handle string, session *signin.Session, allow bool, client authreq.Client) (string, error) {
 	if !session.InBrowser() {
 		return "", authreq.ErrBrowserRequired
@@ -190,8 +169,6 @@ func (s *Service) answerConsent(ctx context.Context, req *model.AuthorizationReq
 	return s.conclude(ctx, req, session.User, &session.Record)
 }
 
-// AnswerAgreements records whether the user accepted the organization's
-// terms and privacy policy, and says where the browser goes.
 func (s *Service) AnswerAgreements(ctx context.Context, handle string, session *signin.Session, accept bool, client authreq.Client) (string, error) {
 	if !session.InBrowser() {
 		return "", authreq.ErrBrowserRequired
@@ -225,10 +202,6 @@ func (s *Service) answerAgreements(ctx context.Context, req *model.Authorization
 	return s.conclude(ctx, req, session.User, &session.Record)
 }
 
-// pendingFor is the sign-in waiting on a step page, when this is the session
-// finish sent there. Any other session — even the same user's, one the flow
-// would not have made — is answered as if the request had expired, so the
-// page cannot finish what authorize refused.
 func (s *Service) pendingFor(ctx context.Context, handle string, session *signin.Session) (*model.AuthorizationRequest, error) {
 	req, err := s.authreq.Pending(ctx, handle)
 	if err != nil {
@@ -241,8 +214,6 @@ func (s *Service) pendingFor(ctx context.Context, handle string, session *signin
 	return req, nil
 }
 
-// refuse ends a sign-in the user said no to, so the same request cannot be
-// answered again, and sends the application access_denied.
 func (s *Service) refuse(ctx context.Context, req *model.AuthorizationRequest, description string) (conclusion, error) {
 	if err := s.store.CompleteAuthorizationRequest(ctx, req, s.now()); errors.Is(err, store.ErrAlreadyUsed) {
 		return conclusion{}, authreq.ErrRequestExpired

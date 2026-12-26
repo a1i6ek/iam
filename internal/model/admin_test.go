@@ -61,12 +61,10 @@ func TestCanSignIn(t *testing.T) {
 	}
 }
 
-// global assigns a role for the whole panel.
 func global(name string, permissions ...string) AdminRoleAssignment {
 	return AdminRoleAssignment{Role: AdminRole{Name: name, Permissions: permissions}}
 }
 
-// scoped assigns a role for one application.
 func scoped(app uuid.UUID, name string, permissions ...string) AdminRoleAssignment {
 	return AdminRoleAssignment{Role: AdminRole{Name: name, Permissions: permissions}, ApplicationID: &app}
 }
@@ -85,8 +83,6 @@ func TestHasRole(t *testing.T) {
 		t.Error("HasRole(moderator) = true, want false")
 	}
 
-	// super_admin only counts for the whole panel: a scoped one, however it
-	// got stored, does not make someone a super admin.
 	if admin.IsSuperAdmin() {
 		t.Error("IsSuperAdmin() = true for a super_admin scoped to one app, want false")
 	}
@@ -179,8 +175,6 @@ func TestHasPermission(t *testing.T) {
 	}
 }
 
-// ApplicationsWith is what a list narrows itself by: everything for a global
-// grant, and only the scoped applications otherwise.
 func TestApplicationsWith(t *testing.T) {
 	shop, blog := uuid.New(), uuid.New()
 
@@ -208,8 +202,6 @@ func TestApplicationsWith(t *testing.T) {
 	}
 }
 
-// Permissions is what the panel is drawn from, so it lists catalog names
-// only, in catalog order, and a super admin gets every one of them.
 func TestPermissions(t *testing.T) {
 	moderator := Admin{Assignments: []AdminRoleAssignment{
 		global("moderator", PermUsersWrite, "retired.permission", PermActivityRead),
@@ -248,8 +240,6 @@ func TestAdminPermissionCatalog(t *testing.T) {
 		t.Error("managing admins is super_admin's alone and must not be grantable")
 	}
 
-	// Users are shared by every application, so what is done to them cannot
-	// be limited to one.
 	if IsScopablePermission(PermUsersWrite) || !IsScopablePermission(PermUserRolesWrite) {
 		t.Error("the scopable permissions are not the application ones")
 	}
@@ -304,9 +294,6 @@ func TestMFAIsConfirmed(t *testing.T) {
 	}
 }
 
-// Software calling the admin API with a token is seen as an administrator
-// holding exactly its token's permissions, for the whole panel, and never a
-// super admin — so the routes' guards judge it like anyone else.
 func TestServiceAdmin(t *testing.T) {
 	app := Application{Name: "admin-cli", ClientID: AdminCLIClientID}
 	admin := ServiceAdmin(app, []string{PermUsersRead})

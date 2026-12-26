@@ -18,7 +18,6 @@ import (
 
 const socialTimeout = 15 * time.Second
 
-// SocialButton is a provider as a sign-in page shows it.
 type SocialButton struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
@@ -39,9 +38,6 @@ func (s *Service) SocialButtons(ctx context.Context) ([]SocialButton, error) {
 	return buttons, nil
 }
 
-// OfferedSocial is the providers a sign-in under these options offers: every
-// enabled one, when the flow signs people in and has the social step. The
-// native sign-in lists them, and a mobile app's config.json carries them.
 func (s *Service) OfferedSocial(ctx context.Context, options model.PublicLoginOptions) ([]SocialButton, error) {
 	if !options.AllowSignIn || !slices.Contains(options.Steps, model.StepSocial) {
 		return []SocialButton{}, nil
@@ -214,9 +210,6 @@ func (s *Service) SocialLanding(ctx context.Context, result *SocialResult) strin
 	return s.accountLanding(result.Next)
 }
 
-// SecondFactorLanding is the second-factor page, for a provider sign-in
-// that waits for the user's second factor. It carries on to where the
-// sign-in was going once that is given.
 func (s *Service) SecondFactorLanding(result *SocialResult) string {
 	values := url.Values{}
 	if result.Request != "" {
@@ -237,10 +230,6 @@ func (s *Service) accountLanding(next string) string {
 	return s.signInURL + "/"
 }
 
-// safePath reports whether `next` is a path on the account app only, by the
-// same rule as the app's safeNext: one leading slash, no second slash or
-// backslash, and no control characters (browsers strip tabs and newlines before
-// parsing).
 func safePath(next string) bool {
 	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, `/\`) {
 		return false

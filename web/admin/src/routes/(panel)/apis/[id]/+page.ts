@@ -4,7 +4,6 @@ import type { PageLoad } from './$types';
 
 const tabs = ['overview', 'scopes', 'applications', 'trust', 'settings', 'logs'] as const;
 
-/** Older links name the tabs as they were. */
 const renamed: Record<string, ApiTab> = {
 	quickstart: 'overview',
 	validation: 'overview',

@@ -18,7 +18,6 @@ type Handler struct {
 	log     *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Signing *signing.Service
 	Audit   audit.Recorder
@@ -29,13 +28,10 @@ func New(deps Deps) *Handler {
 	return &Handler{signing: deps.Signing, audit: deps.Audit, log: deps.Log}
 }
 
-// List describes every published key: the one signing, the next one waiting,
-// and the retired ones still published.
 func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"keys": h.signing.SigningKeys()})
 }
 
-// Rotate makes new keys now.
 func (h *Handler) Rotate(c *gin.Context) {
 	var req rotateRequest
 	if c.Request.ContentLength > 0 {

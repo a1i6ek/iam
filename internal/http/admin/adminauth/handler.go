@@ -38,7 +38,6 @@ type Handler struct {
 	issuer string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Admin         *auth.Service // the administrators' service
 	Store         *store.Store
@@ -90,9 +89,6 @@ func (h *Handler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"admin": newAdminResponse(admin)})
 }
 
-// knownBrowser marks this browser as one the administrator has signed in on,
-// once a sign-in is through every step. Failing that only leaves the browser
-// unmarked; the sign-in stands.
 func (h *Handler) knownBrowser(c *gin.Context, admin *model.Admin) {
 	value, err := h.auth.KnownBrowser(admin)
 	if err != nil {
@@ -102,8 +98,6 @@ func (h *Handler) knownBrowser(c *gin.Context, admin *model.Admin) {
 	session.SetAdminKnownBrowser(c, value, h.secure)
 }
 
-// State reports how far this browser's session has got (password, code,
-// enrolment). It needs no session.
 func (h *Handler) State(c *gin.Context) {
 	token := session.Token(c)
 
@@ -116,7 +110,6 @@ func (h *Handler) State(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"state": state, "mfa_required": h.auth.MFARequired(c.Request.Context())})
 }
 
-// VerifyMFA finishes a sign-in waiting for a second factor.
 func (h *Handler) VerifyMFA(c *gin.Context) {
 	var req codeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -157,8 +150,6 @@ func (h *Handler) VerifyMFA(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"admin": newAdminResponse(admin)})
 }
 
-// PasskeyChallenge offers a sign-in waiting for its second factor a passkey
-// ceremony, and answers what navigator.credentials.get needs.
 func (h *Handler) PasskeyChallenge(c *gin.Context) {
 	options, err := h.auth.PasskeyChallenge(c.Request.Context(), session.Token(c))
 	switch {
@@ -189,8 +180,6 @@ func (h *Handler) Logout(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "signed out"})
 }
 
-// Me returns the signed-in administrator, and tells the browser whether its
-// session is still alive.
 func (h *Handler) Me(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"admin": newAdminResponse(session.Admin(c)),
@@ -201,8 +190,6 @@ func (h *Handler) Me(c *gin.Context) {
 	})
 }
 
-// UpdateMe changes the caller's own name and address, nothing else, so every
-// administrator may use it.
 func (h *Handler) UpdateMe(c *gin.Context) {
 	var req profileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -240,8 +227,6 @@ func (h *Handler) UpdateMe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"admin": newAdminResponse(admin)})
 }
 
-// ChangePassword sets the caller's own password, given the one they have.
-// Every other session they have open ends; the one they are using stays.
 func (h *Handler) ChangePassword(c *gin.Context) {
 	var req passwordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -276,8 +261,6 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "changed"})
 }
 
-// Sessions lists the caller's own sessions, so they can see where they are
-// signed in.
 func (h *Handler) Sessions(c *gin.Context) {
 	sessions, err := h.store.AdminSessionsFor(c.Request.Context(), session.Admin(c).ID, 20)
 	if err != nil {
@@ -288,8 +271,6 @@ func (h *Handler) Sessions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"sessions": newSessionResponses(sessions, session.ID(c))})
 }
 
-// EndSession signs one of the administrator's other browsers out. Another
-// administrator's session is answered as not found.
 func (h *Handler) EndSession(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -317,8 +298,6 @@ func (h *Handler) EndSession(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// EndOtherSessions signs the administrator out everywhere but here: what to
-// do after using a shared computer, or losing a laptop.
 func (h *Handler) EndOtherSessions(c *gin.Context) {
 	admin := session.Admin(c)
 

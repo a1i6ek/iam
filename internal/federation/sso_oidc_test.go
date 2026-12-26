@@ -2,9 +2,6 @@ package federation
 
 import "testing"
 
-// An address is proved by a provider's email_verified, never by its
-// absence unless the connection says so, and never against an explicit
-// false.
 func TestVouchedFor(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -34,8 +31,6 @@ func TestVouchedFor(t *testing.T) {
 	}
 }
 
-// email_verified speaks for the email claim alone: an address mapped from
-// any other is unsaid, and passes only on a connection that assumes.
 func TestEmailVerifiedSpeaksOnlyForTheEmailClaim(t *testing.T) {
 	claims := map[string]any{
 		"email": "ada@acme.test", "upn": "ada@acme.test", "preferred_username": "ada@acme.test", "email_verified": true,
@@ -60,8 +55,6 @@ func TestEmailVerifiedSpeaksOnlyForTheEmailClaim(t *testing.T) {
 		})
 	}
 
-	// Mapped from upn on a connection that assumes, an explicit false about
-	// the email claim says nothing about the upn either way.
 	unverified := map[string]any{"upn": "ada@acme.test", "email_verified": false}
 	if !vouchedFor(verifiedClaim(unverified, "upn"), true) {
 		t.Error("email_verified false about the email claim refused an address from upn on a connection that assumes")

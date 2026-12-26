@@ -12,7 +12,6 @@
 		empty: string;
 		onEnd?: (session: UserSessionRecord) => void;
 		onSignOutUser?: (session: UserSessionRecord) => void;
-		/** Without it there is no User column: the sessions are one user's. */
 		onUser?: (session: UserSessionRecord) => void;
 		ending?: string;
 	};
@@ -39,7 +38,6 @@
 			: [])
 	]);
 
-	/** A phone or a tablet, by what its browser says it runs on. */
 	function isMobile(agent: string): boolean {
 		return /iPhone|iPad|Android|Mobile/.test(agent);
 	}

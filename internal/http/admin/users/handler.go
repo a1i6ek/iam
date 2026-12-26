@@ -22,14 +22,12 @@ import (
 )
 
 type Handler struct {
-	store *store.Store
-	audit audit.Recorder
-	log   *slog.Logger
-	// breached says a password is known from a breach.
+	store    *store.Store
+	audit    audit.Recorder
+	log      *slog.Logger
 	breached func(ctx context.Context, password string) bool
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store    *store.Store
 	Audit    audit.Recorder
@@ -41,8 +39,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log, breached: deps.Breached}
 }
 
-// List returns a page of users, newest first. `search` matches the email and
-// any field text.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 	query := listQuery(c)
@@ -105,9 +101,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
-// ResetTwoStep turns a user's two-step verification off, for someone who
-// lost every factor and recovery code. They sign in with their first factor
-// alone until they turn it on again.
 func (h *Handler) ResetTwoStep(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -172,8 +165,6 @@ func pointersTo(users []model.User) []*model.User {
 	return out
 }
 
-// Disconnect removes a provider a user signs in with; their account and other
-// ways in remain.
 func (h *Handler) Disconnect(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -213,7 +204,6 @@ func (h *Handler) Disconnect(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// Create adds a user.
 func (h *Handler) Create(c *gin.Context) {
 	var req userRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -239,8 +229,6 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"user": user})
 }
 
-// Update replaces a user's email, verified flag and fields, and the password
-// too when a new one is given.
 func (h *Handler) Update(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -301,17 +289,14 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
-// Block freezes a user's account and signs them out everywhere, at once.
 func (h *Handler) Block(c *gin.Context) {
 	h.setBlocked(c, true, "user.blocked")
 }
 
-// Unblock lets a blocked user sign in again. Nothing they had comes back.
 func (h *Handler) Unblock(c *gin.Context) {
 	h.setBlocked(c, false, "user.unblocked")
 }
 
-// setBlocked answers the same when the user already was, and records nothing.
 func (h *Handler) setBlocked(c *gin.Context, blocked bool, action string) {
 	user, ok := h.find(c)
 	if !ok {
@@ -333,9 +318,6 @@ func (h *Handler) setBlocked(c *gin.Context, blocked bool, action string) {
 	c.Status(http.StatusNoContent)
 }
 
-// MarkDeleted deletes a user in a week (model.AccountDeletionWait): blocked
-// at once, signed out everywhere, and deleted by the sweep unless restored
-// first. Marking again keeps the first date.
 func (h *Handler) MarkDeleted(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -363,8 +345,6 @@ func (h *Handler) MarkDeleted(c *gin.Context) {
 	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: marked.DeleteAfter, IsBlocked: marked.IsBlocked})
 }
 
-// Restore cancels a user's deletion, whoever asked for it. A block stays for
-// an administrator to lift: it may have been there before.
 func (h *Handler) Restore(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -385,9 +365,6 @@ func (h *Handler) Restore(c *gin.Context) {
 	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: nil, IsBlocked: user.IsBlocked})
 }
 
-// Roles returns the roles a user holds as a token would carry them: global
-// roles and each application's, direct and inherited. `client_id` narrows to
-// one application; applications the administrator cannot see are left out.
 func (h *Handler) Roles(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -411,8 +388,6 @@ func (h *Handler) Roles(c *gin.Context) {
 	c.JSON(http.StatusOK, newRolesResponse(user, apps, graph))
 }
 
-// RoleMappings returns every role a user holds, direct and inherited, with what
-// each comes through. Roles of invisible applications are left out.
 func (h *Handler) RoleMappings(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -429,8 +404,6 @@ func (h *Handler) RoleMappings(c *gin.Context) {
 	}))
 }
 
-// AssignRoles gives a user roles directly, keeping existing ones. Each needs
-// role_assignments.write for its scope; one refusal refuses the request.
 func (h *Handler) AssignRoles(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -477,8 +450,6 @@ func (h *Handler) AssignRoles(c *gin.Context) {
 	h.RoleMappings(c)
 }
 
-// UnassignRole removes a directly held role; an inherited one is removed by
-// removing what it comes through.
 func (h *Handler) UnassignRole(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -542,7 +513,6 @@ func (h *Handler) roleContext(c *gin.Context) ([]model.Application, model.RoleGr
 	return apps, graph, true
 }
 
-// Delete removes a user for good.
 func (h *Handler) Delete(c *gin.Context) {
 	user, ok := h.find(c)
 	if !ok {
@@ -608,7 +578,6 @@ func (h *Handler) build(c *gin.Context, req *userRequest, into *model.User) (*mo
 		user.IsEmailVerified = false
 	}
 
-	// Likewise a number: the next code sent to it proves it.
 	changedPhone := into != nil && req.Phone != user.Phone
 	if req.Phone != "" {
 		owner, err := h.store.UserByPhone(ctx, req.Phone)
@@ -628,7 +597,6 @@ func (h *Handler) build(c *gin.Context, req *userRequest, into *model.User) (*mo
 			return nil, err
 		}
 	}
-	// Left out, a new user's is made from the address, and a user keeps theirs.
 	if req.Username != "" {
 		user.Username = req.Username
 	}
@@ -638,7 +606,6 @@ func (h *Handler) build(c *gin.Context, req *userRequest, into *model.User) (*mo
 		user.IsPhoneVerified = false
 	}
 
-	// An address taken away leaves no password to type it with.
 	if user.Email == "" && user.HasPassword {
 		user.PasswordHash = ""
 		user.HasPassword = false

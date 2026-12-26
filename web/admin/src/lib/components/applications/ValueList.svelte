@@ -1,9 +1,7 @@
 <script module lang="ts">
-	/** One thing a developer copies into their configuration. */
 	export type Value = {
 		label: string;
 		value: string;
-		/** What the copy button says it copies. */
 		copy: string;
 		/** Shown in full only here and now: a secret. */
 		secret?: boolean;

@@ -5,7 +5,6 @@
 
 	type Props = Omit<HTMLInputAttributes, 'value'> & {
 		label: string;
-		/** The label over the box, none (its words the placeholder) or floating inside it. */
 		look?: FieldLook;
 		value: string;
 		hint?: string;
@@ -30,8 +29,6 @@
 	const uid = $props.id();
 	const inputId = $derived(id ?? `field-${uid}`);
 	const noteId = $derived(`${inputId}-note`);
-	// Without a label its words are the placeholder; a floating one needs a placeholder
-	// (a space at least) for the field to tell when it is empty.
 	const shown = $derived(
 		look === 'none'
 			? (placeholder ?? label)

@@ -8,7 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// fault is the fault an error carries, and whether it carried one at all.
 func fault(err error) (respond.Fault, bool) {
 	var f respond.Fault
 	ok := errors.As(err, &f)
@@ -22,15 +21,12 @@ type probe struct {
 	Kind  string `json:"kind" validate:"omitempty,oneof=one two"`
 }
 
-// TestStruct covers what a handler sees when a rule is broken: a 400, and a
-// sentence that names the field the way the request named it.
 func TestStruct(t *testing.T) {
 	tests := []struct {
-		name     string
-		value    probe
-		want     string // the message, or "" when the value is fine
-		wantCode string
-		// wantParams are what an app fills its own sentence with.
+		name       string
+		value      probe
+		want       string // the message, or "" when the value is fine
+		wantCode   string
 		wantParams map[string]any
 	}{
 		{
@@ -101,8 +97,6 @@ func TestStruct(t *testing.T) {
 	}
 }
 
-// A field with no json tag is named by the field itself, rather than by
-// nothing at all.
 func TestStructNamesAFieldWithoutATag(t *testing.T) {
 	type untagged struct {
 		Reference string `validate:"required"`
@@ -118,8 +112,6 @@ func TestStructNamesAFieldWithoutATag(t *testing.T) {
 	}
 }
 
-// A rule of our own is asked about the value, and breaking it is a problem of
-// its own, `validation.<tag>`, which the panel's catalog says.
 func TestRegister(t *testing.T) {
 	Register("shouty", func(value string) bool {
 		return value == "LOUD"
@@ -143,8 +135,6 @@ func TestRegister(t *testing.T) {
 	}
 }
 
-// Something that is not a struct is our own mistake, and must not come back
-// as a 400 blaming whoever called the endpoint.
 func TestStructRefusesToBlameTheCaller(t *testing.T) {
 	err := Struct("not a struct")
 
@@ -168,9 +158,6 @@ func TestFlag(t *testing.T) {
 	}
 }
 
-// The three that read a value rather than a flag. What they all have to get
-// right is the difference between a field sent empty — which clears it — and
-// a field not sent at all, which leaves it alone.
 func TestText(t *testing.T) {
 	sent := func(value string) *string { return &value }
 
@@ -216,9 +203,6 @@ func TestNumber(t *testing.T) {
 	if got := Number(sent(465), 587); got != 465 {
 		t.Errorf("Number() = %d, want what was sent", got)
 	}
-	// Zero is a value somebody sent, not a field they left out: the rules
-	// refuse it where it makes no sense, and that is their job rather than
-	// this one's.
 	if got := Number(sent(0), 587); got != 0 {
 		t.Errorf("Number() = %d, want the zero that was sent", got)
 	}

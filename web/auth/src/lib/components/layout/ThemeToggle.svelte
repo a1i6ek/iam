@@ -6,14 +6,12 @@
 	const t = useTranslator();
 
 	let button = $state<HTMLButtonElement>();
-	// Read once the page is in the browser: the server cannot know the system's theme.
 	let drawn = $state<Theme>('light');
 	let switching = $state(false);
 
 	onMount(() => {
 		drawn = currentTheme();
 
-		// Until a theme is picked, the page follows the system's while it is open.
 		const system = matchMedia('(prefers-color-scheme: dark)');
 		const follow = () => (drawn = currentTheme());
 		system.addEventListener('change', follow);
@@ -34,8 +32,6 @@
 	}
 </script>
 
-<!-- Light or dark, as vkui.io's switch: one icon button, the sun and the
-     moon turning into each other, the new theme spreading from it. -->
 <button
 	bind:this={button}
 	type="button"
@@ -77,7 +73,6 @@
 		outline-offset: 1px;
 	}
 
-	/* The icon shows the theme a press brings; the two turn into each other. */
 	.sun,
 	.moon {
 		position: absolute;

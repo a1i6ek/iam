@@ -17,7 +17,6 @@
 	{@render children()}
 </span>
 
-<!-- A status, as VKUI's: a short pill in its tone's soft colours. -->
 <style>
 	.badge {
 		display: inline-flex;

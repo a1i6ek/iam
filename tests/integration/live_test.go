@@ -27,39 +27,22 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// These tests run the whole server — routes, permission checks, store and
-// migrations — against a real Postgres. They need a database server to make
-// throwaway databases on, named by IAM_TEST_DB_DSN:
-//
-//	IAM_TEST_DB_DSN=postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable go test ./tests/integration/
-//
-// Without it they are skipped, so `go test ./...` still passes anywhere.
-
-// liveServer is the server running on a database of its own.
 type liveServer struct {
-	t   *testing.T
-	url string
-	// root is the auth API's address: the issuer of its tokens. my and
-	// admin are the My API's and the admin API's.
-	root  string
-	my    string
-	admin string
-	mail  *mailbox
-	// store is the server's own, for a test that checks what it keeps.
-	store *store.Store
-	// cache is the Redis the server reads through, or nil when the tests
-	// have none.
-	cache *cache.Redis
-	db    *gorm.DB
-	cfg   config.Config
-	// provider is the server's services, to run a worker's pass at once.
+	t        *testing.T
+	url      string
+	root     string
+	my       string
+	admin    string
+	mail     *mailbox
+	store    *store.Store
+	cache    *cache.Redis
+	db       *gorm.DB
+	cfg      config.Config
 	provider *services.Provider
 }
 
-// testSignInURL is where the provider sends browsers to sign in.
 const testSignInURL = apptest.SignInURL
 
-// mailbox keeps what the server would have emailed.
 type mailbox struct {
 	mu       sync.Mutex
 	messages []mail.Message
@@ -72,8 +55,6 @@ func (m *mailbox) Send(_ context.Context, msg mail.Message) error {
 	return nil
 }
 
-// wait returns the first message sent to `to`, waiting briefly: the server
-// sends in the background.
 func (m *mailbox) wait(t *testing.T, to string) mail.Message {
 	t.Helper()
 
@@ -92,9 +73,6 @@ func (m *mailbox) wait(t *testing.T, to string) mail.Message {
 	return mail.Message{}
 }
 
-// linkIn is the link a message carries to one of the sign-in pages —
-// "/verify-email", "/reset-password" — parsed. The body is plain text, so the
-// link runs to the first space or newline after it.
 func linkIn(t *testing.T, body, page string) *url.URL {
 	t.Helper()
 
@@ -111,7 +89,6 @@ func linkIn(t *testing.T, body, page string) *url.URL {
 	return link
 }
 
-// tokenIn is that link's token, which is what an endpoint is given to use it.
 func tokenIn(t *testing.T, body, page string) string {
 	t.Helper()
 
@@ -123,20 +100,16 @@ func tokenIn(t *testing.T, body, page string) string {
 	return token
 }
 
-// newLiveServer makes an empty database, migrates it, and serves the API on
-// it, without a rate limit. The database is dropped when the test ends.
 func newLiveServer(t *testing.T) *liveServer {
 	t.Helper()
 	return newLiveServerLimited(t, 0)
 }
 
-// newLiveServerLimited is newLiveServer with a rate limit, per minute.
 func newLiveServerLimited(t *testing.T, limit int) *liveServer {
 	t.Helper()
 	return newLiveServerWith(t, func(cfg *config.Config) { cfg.RateLimit = limit })
 }
 
-// newLiveServerWith is newLiveServer with the configuration changed first.
 func newLiveServerWith(t *testing.T, change func(*config.Config)) *liveServer {
 	t.Helper()
 
@@ -145,8 +118,6 @@ func newLiveServerWith(t *testing.T, change func(*config.Config)) *liveServer {
 	return startNode(t, db, cfg, cachetest.Open(t), &mailbox{}, "", change, true)
 }
 
-// replica starts a second server on the same database and Redis, under the
-// same issuer: what a load balancer in front of two instances looks like.
 func (s *liveServer) replica() *liveServer {
 	s.t.Helper()
 	return startNode(s.t, s.db, s.cfg.DB, s.cache, s.mail, s.cfg.Issuer, func(cfg *config.Config) {
@@ -154,9 +125,6 @@ func (s *liveServer) replica() *liveServer {
 	}, false)
 }
 
-// startNode serves each API on a listener of its own (apptest.Start). The issuer is
-// the server's address unless one is given. The first node seeds the database the way the server does on a fresh
-// installation.
 func startNode(t *testing.T, db *gorm.DB, dbCfg config.DB, shared *cache.Redis, mailer *mailbox, issuer string, change func(*config.Config), first bool) *liveServer {
 	t.Helper()
 
@@ -172,7 +140,6 @@ func startNode(t *testing.T, db *gorm.DB, dbCfg config.DB, shared *cache.Redis, 
 	}
 }
 
-// client is one browser: it keeps its own session cookie.
 type client struct {
 	s    *liveServer
 	http *http.Client
@@ -187,7 +154,6 @@ func (s *liveServer) client() *client {
 	return &client{s: s, http: &http.Client{Jar: jar}}
 }
 
-// do sends a JSON request and decodes the JSON answer into `out`, when given.
 func (c *client) do(method, path string, body any, out any) int {
 	c.s.t.Helper()
 
@@ -221,7 +187,6 @@ func (c *client) do(method, path string, body any, out any) int {
 	return res.StatusCode
 }
 
-// must sends a request that has to answer with `want`.
 func (c *client) must(want int, method, path string, body any, out any) {
 	c.s.t.Helper()
 
@@ -244,7 +209,6 @@ func (c *client) login(email, password string) int {
 
 const superEmail, superPassword = "root@example.com", "root-password-1"
 
-// superAdmin sets the panel up and signs its first administrator in.
 func (s *liveServer) superAdmin() *client {
 	c := s.client()
 	c.must(http.StatusCreated, http.MethodPost, "/setup", map[string]string{
@@ -262,7 +226,6 @@ type idOnly struct {
 	ID string `json:"id"`
 }
 
-// application registers a web application and returns its id.
 func (c *client) application(name string) string {
 	var out struct {
 		Application idOnly `json:"application"`
@@ -277,7 +240,6 @@ func (c *client) application(name string) string {
 	return out.Application.ID
 }
 
-// role creates a user role — global when app is "" — and returns its id.
 func (c *client) role(name, app string, inherits ...string) string {
 	body := map[string]any{"name": name, "inherits": inherits}
 	if app != "" {
@@ -292,7 +254,6 @@ func (c *client) role(name, app string, inherits ...string) string {
 	return out.Role.ID
 }
 
-// adminRoleID finds a seeded admin role by name.
 func (c *client) adminRoleID(name string) string {
 	var out struct {
 		Roles []struct {
@@ -312,8 +273,6 @@ func (c *client) adminRoleID(name string) string {
 	return ""
 }
 
-// appManager creates an administrator holding app_manager for one application
-// and signs them in.
 func (s *liveServer) appManager(super *client, app string) *client {
 	const email, password = "manager@example.com", "manager-password-1"
 
@@ -340,8 +299,6 @@ func randomHex(t *testing.T, n int) string {
 	return hex.EncodeToString(b)
 }
 
-// defaultFlow is the id of the flow every application without one of its own
-// falls back to.
 func defaultFlow(t *testing.T, super *client) string {
 	t.Helper()
 

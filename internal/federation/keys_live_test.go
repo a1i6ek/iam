@@ -8,7 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// testStore is a store on a throwaway database of its own.
 func testStore(t *testing.T) *store.Store {
 	t.Helper()
 
@@ -17,7 +16,6 @@ func testStore(t *testing.T) *store.Store {
 	return store.New(db)
 }
 
-// clock is a time the test moves by hand.
 type clock struct{ at time.Time }
 
 func (c *clock) now() time.Time { return c.at }

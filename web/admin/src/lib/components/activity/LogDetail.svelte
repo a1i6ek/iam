@@ -8,16 +8,13 @@
 	import { targetHref } from './target';
 
 	type Props = {
-		/** The entry shown; none closes the drawer. */
 		entry: LogEntry | null;
 		onclose: () => void;
-		/** What can be done from the entry: narrow the log to its actor, say. */
 		actions?: Snippet<[LogEntry]>;
 	};
 
 	let { entry, onclose, actions }: Props = $props();
 
-	// Kept while the drawer slides out, so it does not empty as it leaves.
 	let shown = $state<LogEntry | null>(null);
 	let open = $state(false);
 

@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// Creating the first administrator from the command line refuses what it
-// would refuse over the web, before it reaches for the database.
 func TestAdminCreateRefusesBadInput(t *testing.T) {
 	cases := []struct {
 		name     string

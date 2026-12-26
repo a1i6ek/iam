@@ -4,7 +4,6 @@ import type { Path } from '$app/types';
 export type AuthPage = '/login' | '/register' | '/forgot-password' | '/sso';
 
 export function authHref(page: AuthPage, request: string | null): string {
-	// resolve() reads a leading slash as a route id; a page is a plain path.
 	const path = resolve(page.slice(1) as Path);
 	const query = new URLSearchParams();
 	if (request) query.set('request', request);
@@ -26,12 +25,10 @@ export function secondFactorHref(request: string | null, next: string | null): s
 
 type StartOptions = { request?: string | null; next?: string | null; email?: string };
 
-/** The server's own path that sends the browser on to an SSO connection. */
 export function ssoHref(slug: string, options: StartOptions): string {
 	return startHref('sso', slug, options);
 }
 
-/** The server's own path that sends the browser on to a social provider. */
 export function socialHref(slug: string, options: StartOptions): string {
 	return startHref('social', slug, options);
 }

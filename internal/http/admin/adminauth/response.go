@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// adminResponse is built by hand so new columns are never published by
-// accident.
 type adminResponse struct {
 	ID        string     `json:"id"`
 	Username  string     `json:"username"`
@@ -21,7 +19,6 @@ type adminResponse struct {
 	Status    string     `json:"status"`
 	LastLogin *time.Time `json:"last_login_at,omitempty"`
 
-	// Roles are the names of the roles held for the whole panel.
 	Roles []string `json:"roles"`
 
 	// Permissions, per-application ScopedPermissions and IsSuperAdmin drive
@@ -30,7 +27,6 @@ type adminResponse struct {
 	ScopedPermissions map[uuid.UUID][]string `json:"scoped_permissions"`
 	IsSuperAdmin      bool                   `json:"is_super_admin"`
 
-	// MFAEnabled says whether they sign in with a second factor.
 	MFAEnabled bool `json:"mfa_enabled"`
 }
 
@@ -61,7 +57,6 @@ func newAdminResponse(a *model.Admin) adminResponse {
 	}
 }
 
-// sessionResponse is one of the places an administrator is signed in.
 type sessionResponse struct {
 	ID        string    `json:"id"`
 	IP        string    `json:"ip"`

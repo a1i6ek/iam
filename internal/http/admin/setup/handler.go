@@ -22,7 +22,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Admin *auth.Service // the administrators' service
@@ -33,7 +32,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, auth: deps.Admin, log: deps.Log}
 }
 
-// Status says whether the panel still needs its first administrator.
 func (h *Handler) Status(c *gin.Context) {
 	exists, err := h.store.AdminsExist(c.Request.Context())
 	if err != nil {
@@ -44,8 +42,6 @@ func (h *Handler) Status(c *gin.Context) {
 	c.JSON(http.StatusOK, statusResponse{Required: !exists})
 }
 
-// Create makes the first administrator: a super admin, with the address and
-// password whoever is setting the panel up chose.
 func (h *Handler) Create(c *gin.Context) {
 	var req setupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

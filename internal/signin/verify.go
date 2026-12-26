@@ -23,7 +23,6 @@ func (s *Service) mailVerification(
 	newEmail, request string,
 	client authreq.Client,
 ) error {
-	// An account without an address has none to prove.
 	if user.Email == "" && newEmail == "" {
 		return nil
 	}
@@ -81,18 +80,11 @@ func (s *Service) mailVerification(
 	return nil
 }
 
-// ErrVerificationPasswordRequired asks for the account's password before a
-// link that proves an address for it is taken, and ErrVerificationSignInRequired
-// for a browser signed in to it, where the account has no password.
 var (
 	ErrVerificationPasswordRequired = authreq.NewProblem("verification_password_required")
 	ErrVerificationSignInRequired   = authreq.NewProblem("verification_sign_in_required")
 )
 
-// VerifyEmail takes a verification link. When it would prove an address for
-// the first time, or move to a new one, the follower must also hold the
-// account (its password, or a signed-in browser), or a stranger who
-// registered the address could have the owner confirm the stranger's account.
 func (s *Service) VerifyEmail(ctx context.Context, token, password string, session *Session, client authreq.Client) error {
 	if token == "" {
 		return authreq.ErrVerificationInvalid
@@ -112,7 +104,6 @@ func (s *Service) VerifyEmail(ctx context.Context, token, password string, sessi
 	if err != nil {
 		return err
 	}
-	// The block used the link up; one mailed as it happened is refused here.
 	if owner.IsBlocked {
 		return authreq.ErrAccountBlocked
 	}
@@ -161,14 +152,11 @@ func proof(email string, client authreq.Client) model.AuditLog {
 	return model.AuditLog{ActorEmail: email, IP: client.IP, UserAgent: client.UserAgent}
 }
 
-// heldByTheirOwner says whether the person following a verification link holds
-// the account it is for, when the link would give them anything.
 func (s *Service) heldByTheirOwner(ctx context.Context, owner *model.User, verification *model.EmailVerification, password string, session *Session, client authreq.Client) error {
 	switch {
 	case session != nil && session.User.ID == owner.ID:
 		return nil
 	case !verification.IsChange() && owner.IsEmailVerified:
-		// Proved already: the link proves nothing new and clears nothing.
 		return nil
 	case !verification.IsChange() && owner.PasswordHash == "":
 		// No password a stranger could have chosen, and the first proof

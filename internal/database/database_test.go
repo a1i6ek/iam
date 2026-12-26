@@ -10,9 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// The time zone and the server-side limits are added by hand rather than
-// through url encoding, because escaping turns the zone's slash into %2F and
-// Postgres rejects it; a DSN that sets its own keeps it.
 func TestDSNAddsTheZoneAndLimits(t *testing.T) {
 	cfg := config.DB{TimeZone: "Asia/Bishkek", StatementTimeout: 15 * time.Second, IdleInTransactionTimeout: time.Minute}
 	const limits = "&statement_timeout=15000&idle_in_transaction_session_timeout=60000"
@@ -55,8 +52,6 @@ func TestDSNAddsTheZoneAndLimits(t *testing.T) {
 	}
 }
 
-// A database reached over a network without TLS is warned about; one on this
-// machine, or a container's on its own network, is not.
 func TestUnencryptedFindsAPlainConnectionOverANetwork(t *testing.T) {
 	tests := []struct {
 		dsn  string

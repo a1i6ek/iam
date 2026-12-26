@@ -2,7 +2,6 @@
 	type Props = {
 		options: { value: T; label: string; icon?: string }[];
 		value: T;
-		/** What the choice is, for screen readers. */
 		label: string;
 		disabled?: boolean;
 		onchange?: (value: T) => void;
@@ -19,8 +18,6 @@
 	}
 </script>
 
-<!-- VKUI's SegmentedControl: radio buttons on a grey track, the chosen one
-     raised on it; the arrows move between them, as a radio group's do. -->
 <div class="segmented" role="radiogroup" aria-label={label} data-disabled={disabled || undefined}>
 	{#each options as option (option.value)}
 		<label class="segment" data-chosen={option.value === value || undefined}>
@@ -95,7 +92,6 @@
 		text-overflow: ellipsis;
 	}
 
-	/* The radio itself is hidden; its focus shows on the segment. */
 	input {
 		position: absolute;
 		inset: 0;

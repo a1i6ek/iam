@@ -12,9 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A message has to leave here as a mail client expects to find it: headers
-// separated from the body by a blank line, every line ending CRLF, and a
-// subject that survives being written in any script.
 func TestCompose(t *testing.T) {
 	from := &mail.Address{Name: "Acme", Address: "no-reply@acme.example"}
 	to := &mail.Address{Address: "ada@example.com"}
@@ -45,8 +42,6 @@ func TestCompose(t *testing.T) {
 		}
 	}
 
-	// The subject is encoded rather than sent as raw UTF-8: a header is
-	// ASCII, and an application's name can be in any script.
 	if strings.Contains(headers, "Сброс") {
 		t.Errorf("the subject was not encoded:\n%s", headers)
 	}
@@ -58,8 +53,6 @@ func TestCompose(t *testing.T) {
 		t.Errorf("the subject decodes to %q, want the one that was sent", subject)
 	}
 
-	// Every line of the body ends CRLF, including the ones the caller wrote
-	// with a bare newline.
 	for _, line := range strings.SplitAfter(body, "\n") {
 		if line != "" && !strings.HasSuffix(line, "\r\n") {
 			t.Errorf("a body line does not end CRLF: %q", line)
@@ -67,9 +60,6 @@ func TestCompose(t *testing.T) {
 	}
 }
 
-// A branded message is the text, signed with the organisation's name, and
-// the same as a page headed by its name and logo: a code alone set to copy, a
-// link alone a button, and nothing the text holds read as markup.
 func TestComposeWithTheOrganisationsBrand(t *testing.T) {
 	from := &mail.Address{Name: "Acme", Address: "no-reply@acme.example"}
 	to := &mail.Address{Address: "ada@example.com"}
@@ -130,7 +120,6 @@ func TestComposeWithTheOrganisationsBrand(t *testing.T) {
 	}
 }
 
-// headerValue is one header's value, from the block compose wrote.
 func headerValue(headers, name string) string {
 	for line := range strings.SplitSeq(headers, "\r\n") {
 		if after, found := strings.CutPrefix(line, name+": "); found {
@@ -141,8 +130,6 @@ func headerValue(headers, name string) string {
 	return ""
 }
 
-// What a fresh installation's mail settings are, read from the configuration
-// the server was started with.
 func TestSeed(t *testing.T) {
 	tests := []struct {
 		name string
@@ -150,7 +137,6 @@ func TestSeed(t *testing.T) {
 		want model.MailSettings
 	}{
 		{
-			// No name: mail is from the organisation's, when it is sent.
 			name: "nothing configured sends nothing",
 			cfg:  config.Mail{Port: 587, From: "no-reply@localhost"},
 			want: model.MailSettings{
@@ -183,8 +169,7 @@ func TestSeed(t *testing.T) {
 			cfg:  config.Mail{Host: "smtp.example.com", Port: 25, From: "no-reply at acme"},
 			want: model.MailSettings{
 				IsEnabled: true, Host: "smtp.example.com", Port: 25,
-				Encryption: model.MailStartTLS,
-				// The default's, since nothing could be read from the file.
+				Encryption:  model.MailStartTLS,
 				FromAddress: "no-reply@localhost",
 			},
 		},
@@ -215,8 +200,6 @@ func TestSeed(t *testing.T) {
 				t.Errorf("from_name = %q, want %q", got.FromName, tt.want.FromName)
 			}
 
-			// Whatever the configuration said, the row a fresh installation
-			// starts with has to be one the panel would accept.
 			if got.IsEnabled {
 				if err := got.Validate(); err != nil {
 					t.Errorf("the seeded settings are invalid: %v", err)
@@ -226,7 +209,6 @@ func TestSeed(t *testing.T) {
 	}
 }
 
-// The settings a stored record becomes, with its password already unsealed.
 func TestOf(t *testing.T) {
 	stored := model.MailSettings{
 		IsEnabled: true, Host: "smtp.example.com", Port: 465,

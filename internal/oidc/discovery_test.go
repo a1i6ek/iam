@@ -5,10 +5,6 @@ import (
 	"testing"
 )
 
-// OpenID Connect Discovery gives some fields a default for when they are
-// missing, and request_uri_parameter_supported's is true: left out, the
-// document would claim request_uri values the server does not fetch. So each
-// of these is written out even when false.
 func TestDiscoverySaysFalseOutLoud(t *testing.T) {
 	encoded, err := json.Marshal(Discovery{})
 	if err != nil {

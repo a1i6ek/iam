@@ -8,17 +8,10 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// samlRefreshLook is how often the worker looks for metadata due a read.
 const samlRefreshLook = 10 * time.Minute
 
-// metadataRefreshFailed is the activity log's word for a read that failed
-// where the last one had not.
 const metadataRefreshFailed = "sso_connection.metadata_refresh_failed"
 
-// KeepMetadataFresh reads each SAML connection's metadata again daily, so a
-// rolled-over certificate is picked up. A failed read, or one naming another
-// provider, keeps the last good copy and retries within the hour. Each read
-// is claimed once across instances.
 func (s *Service) KeepMetadataFresh(ctx context.Context) {
 	look := time.NewTicker(samlRefreshLook)
 	defer look.Stop()
@@ -33,8 +26,6 @@ func (s *Service) KeepMetadataFresh(ctx context.Context) {
 	}
 }
 
-// RefreshDueMetadata is one pass of KeepMetadataFresh: every connection due
-// a read, read.
 func (s *Service) RefreshDueMetadata(ctx context.Context) {
 	due, err := s.store.SAMLMetadataDue(ctx, s.now())
 	if err != nil {
@@ -88,9 +79,6 @@ func (s *Service) refreshMetadata(ctx context.Context, connection *model.SSOConn
 	}
 }
 
-// sameProvider refuses metadata naming another provider than the copy held:
-// accepting it would hand the connection, and every identity at it, to
-// whoever now answers at the address. An administrator does that by hand.
 func sameProvider(held, read string) error {
 	before, err := ParseSAMLMetadata([]byte(held))
 	if err != nil {

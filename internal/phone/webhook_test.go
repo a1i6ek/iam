@@ -14,7 +14,6 @@ func sign(secret, body string) string {
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
 
-// Only a post signed with the app's own secret is Meta's.
 func TestValidSignatureTakesOnlyTheAppsOwn(t *testing.T) {
 	const secret, body = "app-secret", `{"entry":[]}`
 
@@ -40,8 +39,6 @@ func TestValidSignatureTakesOnlyTheAppsOwn(t *testing.T) {
 	}
 }
 
-// Reports are read only for our own number, and a failure says Meta's code
-// and title.
 func TestReadWebhookReadsOurNumbersReports(t *testing.T) {
 	body := `{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[
 		{"field":"messages","value":{"metadata":{"phone_number_id":"1065"},"statuses":[

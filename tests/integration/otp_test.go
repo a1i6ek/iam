@@ -8,10 +8,6 @@ import (
 	"testing"
 )
 
-// An emailed code is a sign-in of its own: the address gets a code, the code
-// in the message makes the session, and a code that is wrong, spent or
-// somebody else's does not. An address with no account answers the same, and
-// its code makes one.
 func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 	t.Parallel()
 
@@ -19,8 +15,6 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 	super := s.superAdmin()
 	allowUnverifiedAddresses(t, super)
 
-	// Six digits is the default; four makes the codes in this test shorter to
-	// read, and proves the setting is the one the server actually uses.
 	super.must(http.StatusOK, http.MethodPatch, "/otp", map[string]any{
 		"code_length": 4, "max_attempts": 2, "resend_seconds": 0,
 	}, nil)
@@ -45,7 +39,6 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 
 	b := s.browser()
 
-	// The password is not a way in here.
 	var refused problemBody
 	if status := b.account(http.MethodPost, "/login", map[string]string{
 		"email": "ada@example.com", "password": "ada-password-1",
@@ -66,20 +59,16 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 		t.Fatal("the sign-in was held with no handle to come back with")
 	}
 
-	// The address is shown back so somebody knows where to look, with the
-	// middle of it hidden.
 	if !strings.HasSuffix(held.Code.Email, "@example.com") || strings.Contains(held.Code.Email, "ada@") {
 		t.Errorf("the address shown = %q, want it masked", held.Code.Email)
 	}
 
-	// Nobody is signed in until the code is typed.
 	if status := b.account(http.MethodGet, "/me", nil, nil); status == http.StatusOK {
 		t.Error("a session was made before the code was typed")
 	}
 
 	code := codeIn(t, s.mail.wait(t, "ada@example.com").Body, 4)
 
-	// A wrong code is refused with guesses left, then the sign-in is over.
 	var wrong problemBody
 	if status := b.account(http.MethodPost, "/login/code", map[string]string{
 		"handle": held.Code.Handle, "code": "0000",
@@ -106,7 +95,6 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 		t.Error("the right code did not sign Ada in")
 	}
 
-	// The code is spent: the same one again finishes nothing.
 	fresh := s.browser()
 	var spent problemBody
 	if status := fresh.account(http.MethodPost, "/login/code", map[string]string{
@@ -115,7 +103,6 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 		t.Errorf("a code used twice = %d %+v, want code_expired", status, spent)
 	}
 
-	// An address nobody has: the same answer, and its code makes the account.
 	stranger := s.browser()
 	var asked signedIn
 	if status := stranger.account(http.MethodPost, "/login/start", map[string]string{
@@ -140,8 +127,6 @@ func TestLiveEmailedCodeFinishesASignIn(t *testing.T) {
 	}
 }
 
-// A sign-in is over once the guesses run out, and the code it was waiting for
-// stops working with it.
 func TestLiveEmailedCodeRunsOutOfGuesses(t *testing.T) {
 	t.Parallel()
 
@@ -182,7 +167,6 @@ func TestLiveEmailedCodeRunsOutOfGuesses(t *testing.T) {
 		t.Fatalf("the last guess = %d %+v, want code_attempts_used", status, used)
 	}
 
-	// Even the code that was sent: the sign-in it belonged to is over.
 	var over problemBody
 	if status := b.account(http.MethodPost, "/login/code", map[string]string{
 		"handle": held.Code.Handle, "code": code,
@@ -191,8 +175,6 @@ func TestLiveEmailedCodeRunsOutOfGuesses(t *testing.T) {
 	}
 }
 
-// codeIn reads the one-time code out of a message: the only run of exactly
-// that many digits in it.
 func codeIn(t *testing.T, body string, length int) string {
 	t.Helper()
 

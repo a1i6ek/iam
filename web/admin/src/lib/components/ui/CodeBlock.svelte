@@ -6,7 +6,6 @@
 		code: string;
 		title?: string;
 		copy?: string;
-		/** The grammar it is coloured with: JSON unless said. */
 		lang?: CodeLanguage;
 	};
 

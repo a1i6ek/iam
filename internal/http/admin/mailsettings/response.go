@@ -7,7 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The problems these endpoints answer with.
 var (
 	testNeedsRecipient = respond.Define(http.StatusBadRequest, "mail_test_needs_recipient", respond.Admin)
 
@@ -17,8 +16,6 @@ var (
 	contentTooLong    = respond.Define(http.StatusBadRequest, "mail_content_too_long", respond.Admin)
 )
 
-// settingsResponse is built by hand so the password can never leave; only
-// whether one exists is said.
 type settingsResponse struct {
 	IsEnabled   bool   `json:"is_enabled"`
 	Host        string `json:"host"`
@@ -28,7 +25,6 @@ type settingsResponse struct {
 	FromAddress string `json:"from_address"`
 	FromName    string `json:"from_name"`
 
-	// TestAddresses sign in with the fixed code and are sent nothing.
 	TestAddresses []string `json:"test_addresses"`
 
 	// HasPassword says a password is stored, without saying what it is. The
@@ -36,8 +32,6 @@ type settingsResponse struct {
 	HasPassword bool `json:"has_password"`
 }
 
-// response includes the encryption options so the panel's picker comes from the
-// server.
 type response struct {
 	Mail        settingsResponse       `json:"mail"`
 	Encryptions []model.MailEncryption `json:"encryptions"`
@@ -61,8 +55,6 @@ func newResponse(settings model.MailSettings) response {
 	}
 }
 
-// languageContent is one language's words for the emails: what it says, and
-// what English says, key by key.
 type languageContent struct {
 	Code       string `json:"code"`
 	Name       string `json:"name"`
@@ -102,8 +94,6 @@ func newLanguageContent(language model.Language, messages, english map[string]st
 	}
 }
 
-// contentResponse is every email the server sends and every language it can
-// be sent in: the catalog once, and the text per language.
 type contentResponse struct {
 	Messages  []model.MailMessageSpec `json:"messages"`
 	Languages []languageContent       `json:"languages"`

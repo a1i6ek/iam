@@ -11,7 +11,6 @@ export const load: PageLoad = async ({ fetch, params, parent, url }) => {
 
 	const { application } = await fromApi(applicationsApi.get(encodeURIComponent(params.id), fetch));
 
-	// Its credentials are on Connect now: an old link to them still lands there.
 	const param = url.searchParams.get('tab');
 	const asked = (param === 'credentials' ? 'connect' : param) as ApplicationTab | null;
 	const tab: ApplicationTab = asked && tabs.includes(asked) ? asked : 'overview';

@@ -1,7 +1,6 @@
 import type { Organization, OrganizationSettings } from '#lib/api/index.js';
 import { ORGANIZATION_LOGO } from '#lib/constants.js';
 
-/** The part of the organization the form edits. */
 export function settingsOf({
 	created_at,
 	logo_version,
@@ -12,7 +11,6 @@ export function settingsOf({
 	return settings;
 }
 
-/** What the form sends: trimmed, the identifier in lower case. */
 export function tidy(form: OrganizationSettings): OrganizationSettings {
 	return {
 		name: form.name.trim(),
@@ -25,14 +23,12 @@ export function tidy(form: OrganizationSettings): OrganizationSettings {
 	};
 }
 
-/** Whether anything sent differs from what is saved. */
 export function changed(input: OrganizationSettings, saved: Organization): boolean {
 	return Object.entries(input).some(
 		([key, value]) => value !== saved[key as keyof OrganizationSettings]
 	);
 }
 
-/** The details the sign-in pages show only once they are filled in. */
 export function publicDetails(input: OrganizationSettings): { label: string; filled: boolean }[] {
 	return [
 		{ label: 'Support email', filled: input.support_email !== '' },
@@ -42,7 +38,6 @@ export function publicDetails(input: OrganizationSettings): { label: string; fil
 	];
 }
 
-/** Every timezone this browser knows, UTC and the saved one first, each once. */
 export function timezoneOptions(saved: string): { value: string; label: string }[] {
 	const zones = ['UTC', saved, ...Intl.supportedValuesOf('timeZone')];
 	return zones
@@ -50,7 +45,6 @@ export function timezoneOptions(saved: string): { value: string; label: string }
 		.map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
 }
 
-/** A zone's offset from UTC now, as "GMT+06:00"; "" for a zone this browser does not know. */
 export function offsetOf(timezone: string, now = new Date()): string {
 	try {
 		return (
@@ -63,8 +57,6 @@ export function offsetOf(timezone: string, now = new Date()): string {
 	}
 }
 
-/** Why a file cannot be the logo, before it is sent; "" when it may be. The server checks the
- *  bytes themselves and has the last word. */
 export function logoProblem(file: Pick<File, 'type' | 'size'>): string {
 	if (!(ORGANIZATION_LOGO.types as readonly string[]).includes(file.type)) {
 		return 'Choose a PNG or JPEG file.';

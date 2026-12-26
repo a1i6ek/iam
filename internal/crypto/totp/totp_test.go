@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// The SHA-1 vectors of RFC 6238 appendix B, which use eight digits; six-digit
-// codes are their last six.
 func TestCodeMatchesTheRFCVectors(t *testing.T) {
 	secret := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString([]byte("12345678901234567890"))
 
@@ -57,7 +55,6 @@ func TestVerifyAcceptsNeighbouringStepsOnce(t *testing.T) {
 		t.Error("a code three steps ahead was accepted")
 	}
 
-	// Once a step is used, its code — and older ones — are refused.
 	if _, ok := Verify(secret, previous, now, current-1); ok {
 		t.Error("a used code was accepted again")
 	}

@@ -3,7 +3,6 @@
 	import { countryList } from '#lib/utils/phone.js';
 
 	type Props = {
-		/** The countries ticked, in the order they were ticked. */
 		value: string[];
 		disabled?: boolean;
 	};
@@ -15,8 +14,6 @@
 	let search = $state('');
 	let onlyChosen = $state(false);
 
-	// The ticked ones first, in the order the sign-in page offers them; the
-	// order is kept while the list is open, so a row does not jump on a tick.
 	let ticked = $state([...value]);
 	const ordered = $derived([
 		...ticked.flatMap((code) => every.filter((country) => country.code === code)),
@@ -40,8 +37,6 @@
 	}
 </script>
 
-<!-- Every country, searchable by name, code or dial code; ticking one adds
-     it to the end of the list the sign-in page offers. -->
 <div class="checklist" data-disabled={disabled || undefined}>
 	<div class="bar">
 		<label class="search">

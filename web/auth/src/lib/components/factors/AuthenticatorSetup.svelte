@@ -7,11 +7,8 @@
 	import { Button, Form, TextField } from '../ui/index.js';
 
 	type Props = {
-		/** Starts the setup: the account page's call, or the waiting sign-in's. */
 		begin: () => Promise<{ authenticator: AuthenticatorSecret }>;
-		/** Confirms it with a code from the app. */
 		confirm: (code: string) => Promise<Added>;
-		/** Called with what confirming answered. */
 		onadded: (added: Added) => unknown;
 		oncancel: () => void;
 	};
@@ -108,7 +105,6 @@
 		gap: var(--space-4);
 	}
 
-	/* A QR code has to stay dark on light to scan, whatever the theme. */
 	.qr {
 		display: grid;
 		place-items: center;

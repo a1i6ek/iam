@@ -87,21 +87,13 @@ func (s *Store) SaveSocialProvider(ctx context.Context, provider *model.SocialPr
 	return nil
 }
 
-// ErrOnlyWayIn is a connection to a provider that is the last way an account
-// with neither an address nor a number signs in
-// (model.User.SignsInOnlyThroughProviders): removing it would lock its owner
-// out for good.
 var ErrOnlyWayIn = errors.New("the only way an account signs in")
 
-// stranded is the accounts with neither an address nor a number that sign
-// in through this provider and no other.
 const stranded = `SELECT count(*) FROM users
 	WHERE email = '' AND phone = ''
 	  AND EXISTS (SELECT 1 FROM social_identities WHERE user_id = users.id AND provider_id = ?)
 	  AND NOT EXISTS (SELECT 1 FROM social_identities WHERE user_id = users.id AND provider_id <> ?)`
 
-// DeleteSocialProvider removes a provider and every connection to it. It
-// is ErrOnlyWayIn while it is some account's only way in.
 func (s *Store) DeleteSocialProvider(ctx context.Context, provider *model.SocialProvider) error {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var count int64
@@ -184,10 +176,6 @@ func (s *Store) MarkIdentityUsed(ctx context.Context, identity *model.SocialIden
 		Updates(map[string]any{"last_login_at": at, "email": email}).Error)
 }
 
-// DeleteSocialIdentity removes a connection to a provider. It is
-// ErrOnlyWayIn when that is how an account with neither an address nor a
-// number signs in, and the only one it has; the account's row is locked so
-// two removals at once cannot each leave the other's.
 func (s *Store) DeleteSocialIdentity(ctx context.Context, identity *model.SocialIdentity) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var user model.User
@@ -215,8 +203,6 @@ func (s *Store) DeleteSocialIdentity(ctx context.Context, identity *model.Social
 	})
 }
 
-// SignsInThroughProviders says whether the user has a connection to any
-// provider.
 func (s *Store) SignsInThroughProviders(ctx context.Context, userID uuid.UUID) (bool, error) {
 	var has bool
 	err := s.db.WithContext(ctx).
@@ -230,8 +216,6 @@ func (s *Store) CreateSocialLogin(ctx context.Context, login *model.SocialLogin)
 	return translate(s.db.WithContext(ctx).Create(login).Error)
 }
 
-// TakeSocialLogin returns and deletes the sign-in a state belongs to, so an
-// answer is accepted once. Missing or expired is ErrNotFound.
 func (s *Store) TakeSocialLogin(ctx context.Context, stateHash string, now time.Time) (*model.SocialLogin, error) {
 	var login model.SocialLogin
 

@@ -2,8 +2,6 @@ import type { UserField, UserInput, UserRecord } from '#lib/api/index.js';
 
 export type FieldValues = Record<string, string | boolean>;
 
-/** The user dialog's fields: filled from a user, edited, sent back whole. Additional fields are
-    edited as text and checkboxes and turned back into the API's shape by `toInput`. */
 export class UserForm {
 	email = $state('');
 	isEmailVerified = $state(false);
@@ -19,7 +17,6 @@ export class UserForm {
 	values = $state<FieldValues>({});
 
 	mismatch = $derived(this.confirmPassword !== '' && this.password !== this.confirmPassword);
-	/** A password is typed beside an address: a user with only a number signs in by a code. */
 	usesPassword = $derived(this.email.trim() !== '');
 
 	fill(record: UserRecord | null, extras: UserField[]): void {
@@ -33,7 +30,6 @@ export class UserForm {
 		this.isActive = record?.is_active ?? true;
 		this.password = '';
 		this.confirmPassword = '';
-		// A new user's first password is one an administrator chose, so it is temporary.
 		this.isPasswordTemporary = record ? record.is_password_temporary : true;
 
 		this.values = Object.fromEntries(

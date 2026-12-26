@@ -60,8 +60,6 @@
 
 	const editing = $derived(admin !== null);
 
-	/** Editing yourself: the server refuses a change that would lock you out,
-	    so the panel does not offer one. */
 	const isSelf = $derived(admin?.id === self);
 
 	const mismatch = $derived(confirmPassword !== '' && password !== confirmPassword);

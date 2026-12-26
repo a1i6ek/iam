@@ -14,9 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// WriteAudit adds a line to the activity log, first fitting outside input to
-// its column so an oversized or invalid User-Agent cannot keep an event out of
-// the log.
 func (s *Store) WriteAudit(ctx context.Context, entry *model.AuditLog) error {
 	entry.UserAgent = model.Truncate(entry.UserAgent, 255)
 	entry.ActorEmail = model.Truncate(entry.ActorEmail, 255)
@@ -35,17 +32,12 @@ type AuditCursor struct {
 	ID uuid.UUID
 }
 
-// Who acted in an entry: an administrator in the panel, a person at the
-// sign-in pages, or the server on its own (a back-channel notice given up,
-// metadata that failed to refresh).
 const (
 	ActorAdmin  = "admin"
 	ActorUser   = "user"
 	ActorSystem = "system"
 )
 
-// The conditions each kind of actor is told apart by. A person's own entries
-// carry no admin and name them as the target.
 const (
 	byAdmin  = "admin_id IS NOT NULL"
 	byUser   = "(admin_id IS NULL AND target_type = 'user')"
@@ -67,8 +59,6 @@ type AuditFilter struct {
 	Limit          int
 }
 
-// filtered is the log narrowed by everything in the filter but the cursor
-// and the order, so the page and its count read the same rows.
 func (s *Store) filtered(ctx context.Context, filter AuditFilter) *gorm.DB {
 	query := s.db.WithContext(ctx).Model(&model.AuditLog{})
 
@@ -156,9 +146,6 @@ func (s *Store) AuditQuery(ctx context.Context, filter AuditFilter) ([]model.Aud
 	return events, &AuditCursor{At: last.CreatedAt, ID: last.ID}, nil
 }
 
-// AuditCount counts the entries the filter matches, up to limit: counting a
-// log of millions to say "more than a thousand" would read every one of
-// them. capped says the count stopped at limit.
 func (s *Store) AuditCount(ctx context.Context, filter AuditFilter, limit int) (count int64, capped bool, err error) {
 	sub := s.filtered(ctx, filter).Select("1").Limit(limit + 1)
 
@@ -181,7 +168,6 @@ const (
 	actionUserLoginBlocked = "user.login_blocked"
 )
 
-// Counts are the numbers on the dashboard: how much of everything there is.
 type Counts struct {
 	Users               int64 `json:"users"`
 	ActiveUsers         int64 `json:"active_users"`
@@ -220,7 +206,6 @@ func (s *Store) Counts(ctx context.Context, now, since time.Time) (Counts, error
 	return counts, err
 }
 
-// SignIns is how signing in to the panel has gone since a moment.
 type SignIns struct {
 	Since     time.Time `json:"since"`
 	Succeeded int64     `json:"succeeded"`
@@ -228,8 +213,6 @@ type SignIns struct {
 	Blocked   int64     `json:"blocked"`
 }
 
-// SignInsBetween counts sign-ins from since up to until; a zero until is
-// up to now.
 func (s *Store) SignInsBetween(ctx context.Context, since, until time.Time) (SignIns, error) {
 	var out SignIns
 
@@ -253,21 +236,17 @@ func (s *Store) SignInsBetween(ctx context.Context, since, until time.Time) (Sig
 		},
 	).Scan(&out).Error
 
-	// Said after the scan, which sets the whole struct from the row.
 	out.Since = since
 
 	return out, err
 }
 
-// Previous is the period of as many days before the one the overview shows,
-// for the panel to say how things have moved.
 type Previous struct {
 	Since    time.Time `json:"since"`
 	NewUsers int64     `json:"new_users"`
 	SignIns  SignIns   `json:"sign_ins"`
 }
 
-// OverviewNumbers are the dashboard's numbers for a range of days.
 type OverviewNumbers struct {
 	Counts    Counts       `json:"counts"`
 	SignIns   SignIns      `json:"sign_ins"`
@@ -276,11 +255,6 @@ type OverviewNumbers struct {
 	TopActors []ActorCount `json:"top_actors"`
 }
 
-// OverviewNumbers counts the dashboard's numbers over the last days (today
-// and the days-1 before it), and as many days before them, in six reads run at once. Each scans a range of the log,
-// and every administrator who opens the panel asks for them, so they are
-// cached for cache.OverviewTTL rather than read again on every request. They
-// name no person: the busiest actors are administrators alone.
 func (s *Store) OverviewNumbers(ctx context.Context, now time.Time, days, actors int) (OverviewNumbers, error) {
 	field := "days:" + strconv.Itoa(days) + ":actors:" + strconv.Itoa(actors)
 
@@ -325,9 +299,7 @@ func (s *Store) newUsersBetween(ctx context.Context, since, until time.Time) (in
 	return count, err
 }
 
-// DayCount is one day of the activity chart.
 type DayCount struct {
-	// Day is the date in the database's time zone, as YYYY-MM-DD.
 	Day    string `json:"day"`
 	Events int64  `json:"events"`
 	// Failures are the sign-ins refused that day, wrong passwords and
@@ -369,7 +341,6 @@ func (s *Store) DailyActivity(ctx context.Context, now time.Time, days int) ([]D
 	return out, err
 }
 
-// ActorCount is how much one administrator did.
 type ActorCount struct {
 	Actor  string `json:"actor"`
 	Events int64  `json:"events"`
@@ -399,8 +370,6 @@ type TargetName struct {
 	ApplicationID *uuid.UUID
 }
 
-// targetTables whitelists where each target kind is stored, so nothing from the
-// log reaches query text.
 var targetTables = map[string]struct{ table, name, application string }{
 	"user":            {table: "users", name: "email"},
 	"user_field":      {table: "user_fields", name: "name"},

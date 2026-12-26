@@ -8,7 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Watch measures the server's connection pool.
 func Watch(db *gorm.DB) error {
 	sqlDB, err := db.DB()
 	if err != nil {

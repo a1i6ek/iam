@@ -6,7 +6,6 @@
 
 	type Props = {
 		status: number;
-		/** What the load or the API said, if anything. */
 		message?: string;
 	};
 
@@ -20,7 +19,6 @@
 </svelte:head>
 
 <section class="error" aria-labelledby="error-title">
-	<!-- A browser window holding the status. -->
 	<svg viewBox="0 0 240 150" role="img" aria-label="Error {status}">
 		<rect class="window" x="1" y="1" width="238" height="148" rx="8" />
 		<path class="bar" d="M1 29h238V9a8 8 0 0 0-8-8H9a8 8 0 0 0-8 8z" />

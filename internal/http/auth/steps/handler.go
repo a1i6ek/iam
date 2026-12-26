@@ -21,7 +21,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	OAuth *oauth.Service
 	Log   *slog.Logger
@@ -31,7 +30,6 @@ func New(deps Deps) *Handler {
 	return &Handler{oauth: deps.OAuth, log: deps.Log}
 }
 
-// Consent is what the consent page lists for a sign-in under way.
 func (h *Handler) Consent(c *gin.Context) {
 	page, err := h.oauth.ConsentFor(c.Request.Context(), c.Query("request"), signedin.Session(c))
 	if err != nil {
@@ -42,12 +40,10 @@ func (h *Handler) Consent(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"consent": page})
 }
 
-// AnswerConsent takes the consent page's answer.
 func (h *Handler) AnswerConsent(c *gin.Context) {
 	h.answerStep(c, h.oauth.AnswerConsent, "answering a consent page failed")
 }
 
-// AnswerAgreements takes the Agreements page's answer.
 func (h *Handler) AnswerAgreements(c *gin.Context) {
 	h.answerStep(c, h.oauth.AnswerAgreements, "answering the agreements page failed")
 }
@@ -74,7 +70,6 @@ func (h *Handler) answerStep(c *gin.Context, answer stepAnswer, note string) {
 	c.JSON(http.StatusOK, stepResponse{RedirectTo: location})
 }
 
-// Device is what a device the person is about to allow asks for.
 func (h *Handler) Device(c *gin.Context) {
 	page, err := h.oauth.DeviceFor(c.Request.Context(), c.Query("user_code"), signedin.Session(c))
 	if err != nil {
@@ -85,7 +80,6 @@ func (h *Handler) Device(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"device": page})
 }
 
-// AnswerDevice allows or refuses a device for the signed-in person.
 func (h *Handler) AnswerDevice(c *gin.Context) {
 	var req deviceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

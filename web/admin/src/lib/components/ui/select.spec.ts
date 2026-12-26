@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { fieldAnchor } from './field';
 import { openFromBox, openFromLabel } from './select';
 
-/** A select as Ark renders it: a root holding the field box, its label and its trigger. */
 function select(trigger: { disabled?: boolean; readOnly?: boolean } = {}) {
 	document.body.innerHTML = `
 		<div data-scope="select" data-part="root">

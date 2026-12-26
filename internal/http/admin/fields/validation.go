@@ -16,8 +16,6 @@ var (
 	builtIn     = respond.Define(http.StatusConflict, "user_field_built_in", respond.Admin)
 )
 
-// column is what a field may be called: the same shape as a column name,
-// because that is what it stands in for.
 var column = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
 func init() {

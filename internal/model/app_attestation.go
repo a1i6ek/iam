@@ -10,19 +10,14 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/attest"
 )
 
-// AttestationMode is whether a native sign-in must prove it comes from a
-// genuine build of the app on a genuine device: App Attest on iOS, Play
-// Integrity on Android.
 type AttestationMode string
 
 const (
-	// AttestationOff checks nothing.
 	AttestationOff AttestationMode = "off"
 	// AttestationMonitor checks what the app sends and counts the outcome,
 	// but refuses nothing: for the weeks while builds without it are still
 	// in use.
-	AttestationMonitor AttestationMode = "monitor"
-	// AttestationRequired refuses a native sign-in that does not prove it.
+	AttestationMonitor  AttestationMode = "monitor"
 	AttestationRequired AttestationMode = "required"
 )
 
@@ -32,14 +27,12 @@ func (m AttestationMode) Valid() bool {
 	return slices.Contains(AttestationModes, m)
 }
 
-// DeviceVerdict is the least Play Integrity must say of an Android device.
 type DeviceVerdict string
 
 const (
 	// VerdictBasic: it may be rooted or an emulator, but is not tampered
 	// with in ways Google can see.
-	VerdictBasic DeviceVerdict = "basic"
-	// VerdictDevice: a genuine, certified Android device.
+	VerdictBasic  DeviceVerdict = "basic"
 	VerdictDevice DeviceVerdict = "device"
 	// VerdictStrong: one with recent security updates and a hardware-backed
 	// proof of its boot.
@@ -52,8 +45,6 @@ func (v DeviceVerdict) Valid() bool {
 	return slices.Contains(DeviceVerdicts, v)
 }
 
-// MetBy says whether Play Integrity's device labels meet the verdict: a
-// stronger label meets a weaker one.
 func (v DeviceVerdict) MetBy(labels []string) bool {
 	enough := map[DeviceVerdict][]string{
 		VerdictBasic:  {"MEETS_BASIC_INTEGRITY", "MEETS_DEVICE_INTEGRITY", "MEETS_STRONG_INTEGRITY"},
@@ -68,8 +59,6 @@ func (v DeviceVerdict) MetBy(labels []string) bool {
 	return false
 }
 
-// AttestsAndroid says the application has what Play Integrity needs: its
-// packages and both keys from the Play Console.
 func (a Application) AttestsAndroid() bool {
 	return len(a.AndroidApps) > 0 && len(a.PlayIntegrityDecryptionKey) > 0 && a.PlayIntegrityVerificationKey != ""
 }
@@ -104,8 +93,6 @@ func (a Application) checkAttestation() error {
 	return nil
 }
 
-// AppChallengeLifetime is how long a native app has to attest with a
-// challenge, once given it.
 const AppChallengeLifetime = 5 * time.Minute
 
 // AppChallenge is a challenge given to a native app to attest with, kept
@@ -125,13 +112,8 @@ func (AppChallenge) TableName() string {
 	return "app_challenges"
 }
 
-// AppAttestKeyIdle is how long an attested key is kept unused: an app
-// deleted from a phone never says so.
 const AppAttestKeyIdle = 365 * 24 * time.Hour
 
-// AppAttestKey is an App Attest key Apple proved, by the id the app names
-// it with: its public key, the app it was made for, and the counter of its
-// last assertion, which only rises.
 type AppAttestKey struct {
 	Base
 

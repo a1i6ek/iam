@@ -11,10 +11,6 @@ type finishPasskeyRequest struct {
 	Response json.RawMessage `json:"response"`
 }
 
-// presenceRequest carries the password that changes to how one signs in ask
-// for, when the account has one.
-// presenceRequest carries the password that changes to how one signs in ask
-// for, when the account has one.
 type presenceRequest struct {
 	CurrentPassword string `json:"current_password" validate:"max=128"`
 }

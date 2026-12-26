@@ -48,7 +48,6 @@ func updateSettingsWith[T any](ctx context.Context, s *Store, fallback func() T,
 	return &row, nil
 }
 
-// unsaved is a settings row that knows whether the panel has saved it.
 type unsaved[T any] interface {
 	*T
 	Saved() bool

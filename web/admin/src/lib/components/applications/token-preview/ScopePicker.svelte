@@ -1,13 +1,9 @@
 <script lang="ts">
 	type Props = {
-		/** The scopes the application and the chosen API offer, as chips. */
 		offered: string[];
 		chosen: string[];
-		/** Anything else to ask for, typed: a scope may be asked for that is not offered. */
 		extra: string;
-		/** The scope parameter the request would send. */
 		param: string;
-		/** Enter in the text box, which would otherwise submit the dialog's form. */
 		onenter: () => void;
 	};
 

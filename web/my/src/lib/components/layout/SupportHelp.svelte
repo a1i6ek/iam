@@ -5,7 +5,6 @@
 	import ModalPage from '../ui/ModalPage.svelte';
 
 	type Props = {
-		/** Whose support it is: its address and number, where the panel set them. */
 		organization?: Organization | null;
 	};
 
@@ -19,9 +18,6 @@
 	const phone = $derived(organization?.support_phone?.trim() ?? '');
 </script>
 
-<!-- Under the sign-in box: the way to the organisation's support, in
-     VKUI's ModalPage, with a call and a message a tap away. Shown only where
-     the panel set an address or a number. -->
 {#if email || phone}
 	<div class="help">
 		<Button variant="ghost" size="sm" icon="ri-question-line" onclick={() => (open = true)}>
@@ -113,8 +109,6 @@
 		list-style: none;
 	}
 
-	/* A contact: VKUI's SimpleCell on the field grey, the way to reach it
-	   at its end. */
 	li {
 		display: flex;
 		align-items: center;

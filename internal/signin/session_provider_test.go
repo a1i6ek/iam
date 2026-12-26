@@ -8,9 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A session is named by the provider it signed in through, as the panel names
-// it; one deleted since keeps its slug. The providers are read only when a
-// session signed in through one.
 func TestASessionIsNamedByItsProvider(t *testing.T) {
 	providers := []model.SocialProvider{
 		{Slug: "vk", Name: "VK ID", Kind: model.SocialVK},
@@ -53,7 +50,6 @@ func TestASessionIsNamedByItsProvider(t *testing.T) {
 		t.Errorf("the providers were read %d times, want once", read)
 	}
 
-	// No session through a provider: nothing is read.
 	failing := func(context.Context) ([]model.SocialProvider, error) { return nil, errors.New("not read") }
 	if _, err := SessionProviders(context.Background(), failing, []string{model.AMRPassword}); err != nil {
 		t.Errorf("the providers were read for sessions that used none: %v", err)

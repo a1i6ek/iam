@@ -36,7 +36,6 @@ func authorizeParams(c *gin.Context) (oauth.AuthorizeParams, error) {
 	return params, nil
 }
 
-// requestParams is an authorization request as either endpoint reads it.
 func requestParams(form url.Values) oauth.AuthorizeParams {
 	return oauth.AuthorizeParams{
 		ClientID:            form.Get("client_id"),
@@ -59,8 +58,6 @@ func requestParams(form url.Values) oauth.AuthorizeParams {
 	}
 }
 
-// pushedParams is a pushed authorization request: the client's credentials,
-// and the request as the authorization endpoint would read it.
 func pushedParams(c *gin.Context) (oauth.ClientAuth, oauth.AuthorizeParams, error) {
 	form, err := readForm(c)
 	if err != nil {
@@ -166,7 +163,6 @@ func readForm(c *gin.Context) (url.Values, error) {
 	return c.Request.PostForm, nil
 }
 
-// clientAuth reads how the client identified itself.
 func clientAuth(c *gin.Context, form url.Values) (oauth.ClientAuth, error) {
 	auth, err := credentials(c, form)
 	auth.Endpoint = c.Request.URL.Path
@@ -238,8 +234,6 @@ func bearer(c *gin.Context) (string, error) {
 	return "", &authreq.Error{Code: authreq.ErrInvalidToken, Description: "an access token is required", Status: http.StatusUnauthorized}
 }
 
-// deviceParams is a device asking to sign someone in: its credentials, and
-// what it asks for.
 func deviceParams(c *gin.Context) (oauth.ClientAuth, string, string, error) {
 	form, err := readForm(c)
 	if err != nil {
@@ -258,8 +252,6 @@ func deviceParams(c *gin.Context) (oauth.ClientAuth, string, string, error) {
 	return auth, form.Get("scope"), form.Get("resource"), nil
 }
 
-// acceptsIntrospectionJWT says whether an Accept header names the signed
-// introspection answer's media type, whatever else it lists.
 func acceptsIntrospectionJWT(accept string) bool {
 	for _, part := range strings.Split(accept, ",") {
 		mediaType, _, _ := strings.Cut(part, ";")

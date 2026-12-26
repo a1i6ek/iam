@@ -37,8 +37,6 @@
 	// svelte-ignore state_referenced_locally
 	let form = $state(formOf(settings.mail));
 
-	/** The password is never read back, so the field starts empty whatever is
-	    stored: typing one replaces it, and leaving it alone keeps it. */
 	let password = $state('');
 	let removePassword = $state(false);
 
@@ -60,7 +58,6 @@
 		from_name: form.from_name.trim()
 	});
 
-	/** One per line, lower case: what the server compares. */
 	const testAddresses = $derived(
 		form.test_addresses
 			.split('\n')

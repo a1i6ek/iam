@@ -6,12 +6,10 @@
 
 	let { admin }: Props = $props();
 
-	/** The panel-wide roles by the names they have in code, super_admin first. */
 	const roles = $derived(
 		[...admin.roles].sort((a, b) => Number(b === 'super_admin') - Number(a === 'super_admin'))
 	);
 
-	/** Roles held only in some applications are not in admin.roles. */
 	const scopedOnly = $derived(
 		roles.length === 0 && Object.keys(admin.scoped_permissions).length > 0
 	);

@@ -7,10 +7,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// takeToken is a token bucket in Redis, taken from atomically so two processes
-// cannot spend the last token. It uses Redis's clock, so servers whose clocks
-// disagree still agree on the bucket. It answers whether a token was taken and,
-// if not, the milliseconds until one is.
 var takeToken = redis.NewScript(`
 local rate = tonumber(ARGV[1])
 local burst = tonumber(ARGV[2])

@@ -15,7 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// serveCommand runs the server until it is told to stop.
 func serveCommand() int {
 	// The level is the configuration's, which is read inside run: until then,
 	// and for a configuration that does not load, it is info.

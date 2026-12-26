@@ -6,6 +6,7 @@
 	import { BrandLogo, IconButton, ThemeToggle } from '#lib/components/ui/index.js';
 	import { useShell } from '#lib/state/shell.svelte.js';
 	import AccountMenu from './AccountMenu.svelte';
+	import ApiCollectionMenu from './ApiCollectionMenu.svelte';
 	import CommandPalette from './CommandPalette.svelte';
 
 	type Props = { admin: Admin };
@@ -14,11 +15,8 @@
 
 	const shell = useShell();
 
-	// The width at which the sidebar turns into a slide-in panel (Sidebar.svelte).
 	const narrow = new MediaQuery('max-width: 55rem');
 
-	// One menu button: on a wide screen it folds and unfolds the sidebar, on a
-	// narrow one it opens and closes the panel. The header stays as it is.
 	const expanded = $derived(narrow.current ? shell.menuOpen : !shell.collapsed);
 
 	function toggleMenu() {
@@ -45,6 +43,7 @@
 
 	<div class="end">
 		<CommandPalette />
+		<ApiCollectionMenu />
 		<ThemeToggle variant="ghost" />
 		<span class="rule" aria-hidden="true"></span>
 		<AccountMenu {admin} />

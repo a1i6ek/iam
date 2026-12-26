@@ -49,11 +49,8 @@ const (
 	Overview = "overview"
 )
 
-// OverviewTTL is how old the dashboard's numbers may be.
 const OverviewTTL = 30 * time.Second
 
-// Groups is every group, by the database it is kept in. A new group is
-// listed here.
 var Groups = map[string][]string{
 	CacheDatabase:   {Languages, Organization, LoginFlows, SocialButtons, SSOButtons, OTPSettings, Overview},
 	SessionDatabase: {Admins, Clients, AdminSettings, Grants},
@@ -117,9 +114,6 @@ func (r *Redis) KeepSettling(ctx context.Context) {
 	}
 }
 
-// BumpAuthorityGroups moves the session-database groups on by one generation at
-// startup, so an invalidation lost when a process died cannot outlive a
-// restart.
 func (r *Redis) BumpAuthorityGroups(ctx context.Context) error {
 	if r == nil || r.Sessions == nil {
 		return nil
@@ -175,12 +169,11 @@ func open(ctx context.Context, cfg config.Redis, name string, number int, log *s
 		DB:         number,
 		// A cache slower than the database is useless, so it fails fast and
 		// cools down instead of retrying per request.
-		DialTimeout:   time.Second,
-		DialerRetries: 1,
-		MaxRetries:    1,
-		ReadTimeout:   500 * time.Millisecond,
-		WriteTimeout:  500 * time.Millisecond,
-		// A request that is given up on stops waiting for Redis too.
+		DialTimeout:           time.Second,
+		DialerRetries:         1,
+		MaxRetries:            1,
+		ReadTimeout:           500 * time.Millisecond,
+		WriteTimeout:          500 * time.Millisecond,
 		ContextTimeoutEnabled: true,
 	}
 	if cfg.TLS {

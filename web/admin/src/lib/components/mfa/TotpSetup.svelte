@@ -36,7 +36,6 @@
 		step = 'scan';
 	}
 
-	/** Starts setting up the first authenticator, which takes no proof. */
 	async function begin() {
 		busy = true;
 		error = '';
@@ -50,7 +49,6 @@
 		}
 	}
 
-	/** Starts replacing one, with a code from it. */
 	const beginWithCode = submit<Awaited<ReturnType<typeof mfaApi.begin>>>({
 		input: () => [currentCode],
 		when: () => !busy,
@@ -118,7 +116,6 @@
 				>
 				<div class="qr" aria-busy={!qr}>
 					{#if qr}
-						<!-- The SVG is generated here from the otpauth URI, not taken from the server. -->
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						{@html qr}
 					{/if}
@@ -194,8 +191,6 @@
 		padding: var(--nudge-8);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-box);
-
-		/* A QR code has to stay dark on light to scan, whatever the theme. */
 		background: var(--color-qr-background);
 	}
 

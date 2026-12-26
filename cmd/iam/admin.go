@@ -18,8 +18,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// adminCommand sets the panel up from the command line, for an installation
-// nobody can open a browser on yet.
 func adminCommand(args []string) int {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 

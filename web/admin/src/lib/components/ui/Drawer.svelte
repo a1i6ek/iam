@@ -7,10 +7,8 @@
 	type Props = {
 		open: boolean;
 		title: string;
-		/** A line under the title: when, or what kind. */
 		subtitle?: string;
 		children: Snippet;
-		/** At the foot, for what can be done with what is shown. */
 		actions?: Snippet;
 		onclose?: () => void;
 	};
@@ -18,8 +16,6 @@
 	let { open = $bindable(false), title, subtitle, children, actions, onclose }: Props = $props();
 </script>
 
-<!-- A panel from the right edge, over the page and beside what was chosen in
-     it, for reading one thing in full without leaving the list. -->
 <Dialog.Root
 	bind:open
 	lazyMount

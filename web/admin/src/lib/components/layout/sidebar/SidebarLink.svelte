@@ -34,9 +34,6 @@
 </Tooltip>
 
 <style>
-	/* The navigation's own colours (themes.css): items read in the text
-	   colour with hint icons, a quiet fill under the pointer, and the page
-	   you are on drawn solid — a brand block with white words. */
 	.row {
 		position: relative;
 		display: flex;
@@ -88,8 +85,6 @@
 		outline-offset: calc(-1 * var(--ds-border-width-focused));
 	}
 
-	/* The page you are on: a solid brand block with white words and a white
-	   icon, not a heavier weight alone, so it stands apart from every row. */
 	.row.current {
 		background: var(--nav-current);
 		color: var(--nav-current-text);

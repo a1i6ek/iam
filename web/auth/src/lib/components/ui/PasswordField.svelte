@@ -5,7 +5,6 @@
 
 	type Props = {
 		label: string;
-		/** The label over the box, none (its words the placeholder) or floating inside it. */
 		look?: FieldLook;
 		value: string;
 		autocomplete?: 'current-password' | 'new-password';
@@ -16,7 +15,6 @@
 		/** Another element that describes the field, such as the rules a new
 		    password has to meet. */
 		describedBy?: string;
-		/** The step's first field: the caret goes in when it shows (focusOnShow). */
 		autofocus?: boolean;
 	};
 

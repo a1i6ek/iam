@@ -214,8 +214,6 @@ func slugFrom(sent, name string) string {
 	return slug
 }
 
-// acceptedValues are the values typed, trimmed, each once; blank ones are
-// dropped.
 func acceptedValues(typed []string) model.StringList {
 	values := model.StringList{}
 	for _, value := range typed {

@@ -1,8 +1,5 @@
 package model
 
-// AdminPermission is one thing an administrator may do. The catalog is code,
-// not a table, because each permission is a guarded route; a name that leaves
-// the catalog stops granting anything.
 type AdminPermission struct {
 	Name        string `json:"name"`
 	Group       string `json:"group"`

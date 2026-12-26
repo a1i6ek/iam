@@ -22,19 +22,15 @@ import (
 // cannot read it.
 const Cookie = brand.AdminSessionCookie
 
-// Where Require and RequireAny leave the caller in the gin context.
 const (
 	adminKey   = "admin"
 	sessionKey = "session_id"
 )
 
-// Set stores the token in the browser. `secure` adds the Secure flag, which
-// can only be on once the API is served over HTTPS.
 func Set(c *gin.Context, token string, secure bool) {
 	write(c, token, int(auth.SessionLifetime.Seconds()), secure)
 }
 
-// Clear removes it again.
 func Clear(c *gin.Context, secure bool) {
 	write(c, "", -1, secure)
 }
@@ -106,9 +102,6 @@ func sessionCookie(c *gin.Context, name string) string {
 	return read(c, name)
 }
 
-// Require refuses the request unless it carries a session for an
-// administrator who may sign in. Handlers behind it can call Admin without
-// checking.
 func Require(service *auth.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := Token(c)
@@ -158,7 +151,6 @@ func RequireAny(service *auth.Service, provider *oauth.Service, log *slog.Logger
 	}
 }
 
-// RequestOf is where a call came from, as the session and the log record it.
 func RequestOf(c *gin.Context) auth.Request {
 	return auth.Request{IP: c.ClientIP(), UserAgent: c.Request.UserAgent(), KnownBrowser: AdminKnownBrowser(c)}
 }
@@ -180,8 +172,6 @@ func Token(c *gin.Context) string {
 	return sessionCookie(c, Cookie)
 }
 
-// RequireSetup admits signed-in administrators and half-signed-in ones waiting
-// to enrol a second factor; it guards the enrolment endpoints.
 func RequireSetup(service *auth.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := Token(c)
@@ -198,8 +188,6 @@ func RequireSetup(service *auth.Service) gin.HandlerFunc {
 	}
 }
 
-// Can refuses the request unless the signed-in administrator holds a role
-// granting the permission. It goes after Require, which loads the roles.
 func Can(permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if admin := Admin(c); admin == nil || !admin.HasPermission(permission) {
@@ -211,8 +199,6 @@ func Can(permission string) gin.HandlerFunc {
 	}
 }
 
-// CanAnywhere requires one of the permissions panel-wide or for at least one
-// application; handlers then narrow with Allowed and Reach.
 func CanAnywhere(permissions ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		admin := Admin(c)
@@ -228,16 +214,12 @@ func CanAnywhere(permissions ...string) gin.HandlerFunc {
 	}
 }
 
-// Allowed reports whether the administrator holds the permission for one
-// application.
 func Allowed(c *gin.Context, permission string, application uuid.UUID) bool {
 	admin := Admin(c)
 
 	return admin != nil && admin.HasPermissionFor(permission, &application)
 }
 
-// AllowedScope reports whether the administrator holds the permission for a
-// role's scope (nil application means global).
 func AllowedScope(c *gin.Context, permission string, application *uuid.UUID) bool {
 	if application == nil {
 		admin := Admin(c)
@@ -247,15 +229,10 @@ func AllowedScope(c *gin.Context, permission string, application *uuid.UUID) boo
 	return Allowed(c, permission, *application)
 }
 
-// SeesRole reports whether the administrator can see a role: global roles are
-// visible to all who list roles; application roles to those who can read the
-// application.
 func SeesRole(c *gin.Context, role model.UserRole) bool {
 	return role.Global() || Allowed(c, model.PermApplicationsRead, *role.ApplicationID)
 }
 
-// Reach is the applications the administrator holds the permission for, as a
-// store filter: nil for all, otherwise their ids (possibly none).
 func Reach(c *gin.Context, permission string) []uuid.UUID {
 	admin := Admin(c)
 	if admin == nil {
@@ -272,8 +249,6 @@ func Reach(c *gin.Context, permission string) []uuid.UUID {
 
 var superAdminOnly = respond.Define(http.StatusForbidden, "super_admin_only", respond.Admin)
 
-// RequireSuperAdmin refuses the request unless the signed-in administrator is
-// a super admin: managing administrators and their roles is theirs alone.
 func RequireSuperAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if admin := Admin(c); admin == nil || !admin.IsSuperAdmin() {
@@ -285,9 +260,6 @@ func RequireSuperAdmin() gin.HandlerFunc {
 	}
 }
 
-// ID returns the session the request came with. It is only valid behind
-// Require: RequireAny also admits admin API tokens, which have no session, and
-// for those it is uuid.Nil.
 func ID(c *gin.Context) uuid.UUID {
 	id, _ := c.Get(sessionKey)
 	current, _ := id.(uuid.UUID)
@@ -295,9 +267,6 @@ func ID(c *gin.Context) uuid.UUID {
 	return current
 }
 
-// Admin returns the administrator making the request: the signed-in one, or
-// the stand-in for an admin API token. It is only valid behind Require or
-// RequireAny, which set it.
 func Admin(c *gin.Context) *model.Admin {
 	value, _ := c.Get(adminKey)
 	admin, _ := value.(*model.Admin)

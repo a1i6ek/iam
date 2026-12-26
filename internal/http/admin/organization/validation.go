@@ -44,7 +44,6 @@ func (r *organizationRequest) applyTo(organization *model.Organization) ([]strin
 		}
 	}
 
-	// Users who accepted the old links are asked again by the Agreements step.
 	if slices.Contains(changed, "terms_url") || slices.Contains(changed, "privacy_url") {
 		now := time.Now()
 		updated.AgreementsUpdatedAt = &now
@@ -55,7 +54,6 @@ func (r *organizationRequest) applyTo(organization *model.Organization) ([]strin
 	return changed, nil
 }
 
-// logo is the logo in the request, checked by what its bytes are.
 func (r *logoRequest) logo() (model.OrganizationLogo, error) {
 	data, err := base64.StdEncoding.DecodeString(r.Data)
 	if err != nil || len(data) == 0 {

@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// flowResponse is a flow plus how many applications use it and whether all its
-// steps are implemented.
 type flowResponse struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
@@ -43,8 +41,6 @@ type flowResponse struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// listResponse is what the list endpoint answers with: the flows, and the
-// catalog the panel builds its step picker from.
 type listResponse struct {
 	Flows []flowResponse        `json:"flows"`
 	Steps []model.LoginStepSpec `json:"step_kinds"`

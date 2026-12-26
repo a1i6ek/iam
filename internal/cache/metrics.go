@@ -6,8 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// Collector reports both databases' connection pools, read as Prometheus
-// scrapes, so nothing counts between scrapes.
 func (r *Redis) Collector() prometheus.Collector {
 	return poolCollector{redis: r}
 }

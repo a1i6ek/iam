@@ -54,7 +54,6 @@ export const load: LayoutLoad = async ({ url, fetch }) => {
 		    links on with, so the next page is not one for an expired sign-in. */
 		openRequest: signInRequest ? request : null,
 		signInRequest,
-		/** The application being signed in to, if there is one. */
 		application: signInRequest?.application ?? null,
 		expired,
 		organization,
@@ -65,10 +64,6 @@ export const load: LayoutLoad = async ({ url, fetch }) => {
 	};
 };
 
-/** What these pages offer when the server cannot say: the sign-in they have
-    always offered. A page that hides its way to a new account because one
-    request failed would be worse than one that offers a way the server then
-    refuses. */
 const fallback: LoginOptions = {
 	steps: ['identifier', 'password', 'social'],
 	allow_sign_in: true,

@@ -15,8 +15,6 @@ import type {
 
 const encode = encodeURIComponent;
 
-/** The sign-in pages' public settings, which every page here reads too: read at the auth API,
-    without a session. */
 export const signIn = {
 	organization: (fetch?: Fetch) =>
 		request<{ organization: Organization }>('/auth/organization', { fetch }),
@@ -34,7 +32,6 @@ export const signIn = {
 		request<{ login: LoginOptions }>('/auth/login-options', { fetch })
 };
 
-/** Signs out here and at the issuer: `location` is the issuer's logout, which comes back here. */
 export async function signOut(): Promise<string> {
 	const response = await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' });
 	const body = (await response.json().catch(() => ({}))) as { location?: unknown };
@@ -47,7 +44,6 @@ export const account = {
 	updateProfile: (body: { first_name: string; last_name: string }) =>
 		request<{ user: User }>('/my/me', { method: 'PATCH', body }),
 
-	/** A PNG or JPEG, base64, at most 512 KB. */
 	setAvatar: (data: string) =>
 		request<{ user: User }>('/my/avatar', { method: 'PUT', body: { data } }),
 
@@ -105,7 +101,6 @@ export const account = {
 		}),
 
 	endSession: (id: string) => request<void>(`/my/sessions/${encode(id)}`, { method: 'DELETE' }),
-	/** Signs out of every other browser and device; this one stays signed in. */
 	endOtherSessions: () => request<void>('/my/sessions', { method: 'DELETE' }),
 
 	connections: (fetch?: Fetch) =>

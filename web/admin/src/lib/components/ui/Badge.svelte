@@ -6,7 +6,6 @@
 		tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 		size?: 'sm' | 'md';
 		icon?: IconName;
-		/** Keeps the words' own case: a name or an identifier, not a status. */
 		verbatim?: boolean;
 		children: Snippet;
 	};
@@ -19,8 +18,6 @@
 	{@render children()}
 </span>
 
-<!-- A lozenge, as the Atlassian Design System's: a short status, upper
-     case, in its tone's subtle colours. -->
 <style>
 	.badge {
 		display: inline-flex;

@@ -120,8 +120,6 @@ func TestFlowRequestApplyToCreating(t *testing.T) {
 	}
 }
 
-// An update says what it changes and nothing else: turning a flow off must
-// not empty the steps it was built out of.
 func TestFlowRequestUpdatesOnlyWhatItMentions(t *testing.T) {
 	flow := model.DefaultLoginFlow()
 	flow.IsDefault = false
@@ -149,9 +147,6 @@ func TestFlowRequestUpdatesOnlyWhatItMentions(t *testing.T) {
 	}
 }
 
-// Every switch a flow has can be set on its own, and setting one leaves the
-// rest where they were. They decide who gets in, so a request that mentions
-// one must not carry the others with it.
 func TestFlowRequestSwitchesAreIndependent(t *testing.T) {
 	switches := []struct {
 		name string
@@ -183,8 +178,6 @@ func TestFlowRequestSwitchesAreIndependent(t *testing.T) {
 					t.Errorf("%s = %v, want %v", one.name, got, want)
 				}
 
-				// Nothing else moved: every other switch is still the
-				// default's, whatever this one was set to.
 				def := model.DefaultLoginFlow()
 				for _, other := range switches {
 					if other.name == one.name {
@@ -199,8 +192,6 @@ func TestFlowRequestSwitchesAreIndependent(t *testing.T) {
 	}
 }
 
-// The identifier is what an application stores to name its flow, so an update
-// may not move it.
 func TestFlowRequestKeepsTheSlug(t *testing.T) {
 	flow := model.DefaultLoginFlow()
 
@@ -238,8 +229,6 @@ func TestSlugify(t *testing.T) {
 	}
 }
 
-// A flow requires a second factor only with the step that sets one up and
-// asks for it; the panel cannot save one without the other.
 func TestRequiringASecondFactorNeedsTheTwoStepStep(t *testing.T) {
 	tests := []struct {
 		name  string

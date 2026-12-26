@@ -2,8 +2,6 @@ package respond
 
 import "net/http"
 
-// Problems more than one handler answers with. One that only a single package
-// answers with is defined beside that package's handler instead.
 var (
 	ApplicationNotFound = Define(http.StatusNotFound, "application_not_found", Both)
 	APINotFound         = Define(http.StatusNotFound, "api_not_found", Admin)

@@ -7,7 +7,6 @@ export const SESSIONS_PAGE_SIZE = 50;
 
 export type SessionListParams = { search: string; user: string };
 
-/** Sessions, newest first; `first` is the page the route's load already fetched, if any. */
 export function sessionsOptions(params: SessionListParams, first?: UserSessionPage) {
 	return infiniteQueryOptions({
 		queryKey: keys.sessions.list(params),

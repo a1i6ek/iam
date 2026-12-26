@@ -79,8 +79,6 @@
 		return parts.filter(Boolean).join(' · ');
 	}
 
-	// A range picked while this page is open: its numbers are on their way,
-	// so the panels show their shape rather than the old range's figures.
 	const loading = $derived(
 		navigating.to?.route.id === '/(panel)' && navigating.from?.route.id === '/(panel)'
 	);
@@ -294,7 +292,6 @@
 		gap: var(--space-4);
 	}
 
-	/* As many figures to a row as fit, never so narrow they wrap. */
 	.stats {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));

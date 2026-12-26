@@ -21,9 +21,6 @@ type AdminCaller struct {
 	Permissions []string
 }
 
-// AdminCaller checks a token presented to the admin API. It must be for the
-// admin API and a service's token; a user's token is refused whatever its
-// scopes.
 func (s *Service) AdminCaller(ctx context.Context, token string) (*AdminCaller, error) {
 	claims, app, err := s.caller(ctx, token, brand.AdminAPIIdentifier)
 	if err != nil {
@@ -52,20 +49,12 @@ func (s *Service) AdminCaller(ctx context.Context, token string) (*AdminCaller, 
 	return &AdminCaller{Application: app, Permissions: permissions}, nil
 }
 
-// MyCaller is who calls the My API: the person, and the application acting
-// for them with the scopes it may use there.
 type MyCaller struct {
 	Session  *signin.Session
 	ClientID string
 	Scopes   []string
 }
 
-// MyCaller checks a token presented to the My API (the account API). It must
-// be for a user, from an application allowed the My API. The account app's
-// own tokens (model.MyClientID) act as the person in their browser, so they
-// are held to the session that signed in: one that has ended, or is someone
-// else's, refuses them at once. Another application's token is the person
-// only through that application: never the browser (Session.InBrowser).
 func (s *Service) MyCaller(ctx context.Context, token string) (*MyCaller, error) {
 	claims, app, err := s.caller(ctx, token, brand.MyAPIIdentifier)
 	if err != nil {
@@ -119,8 +108,6 @@ func (s *Service) MyCaller(ctx context.Context, token string) (*MyCaller, error)
 	return &MyCaller{Session: current, ClientID: claims.ClientID, Scopes: scopes}, nil
 }
 
-// liveSession is the session a token names (sid), read from the database
-// like every session: it must still be going, and the token's user's.
 func (s *Service) liveSession(ctx context.Context, sid string, user uuid.UUID) (*model.UserSession, error) {
 	id, err := uuid.Parse(sid)
 	if err != nil {
@@ -137,7 +124,6 @@ func (s *Service) liveSession(ctx context.Context, sid string, user uuid.UUID) (
 	if record.UserID != user || !record.Active(s.now()) {
 		return nil, ErrTokenRefused
 	}
-	// The account app in use is the session in use (ADR 0036).
 	if _, err := s.store.RenewUserSession(ctx, record, s.now()); err != nil {
 		return nil, err
 	}

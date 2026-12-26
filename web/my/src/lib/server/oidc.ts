@@ -3,10 +3,9 @@ import { AUTH_API_URL, ISSUER, MY_CLIENT_SECRET } from '$app/env/private';
 import { CLIENT_ID, MY_API } from '#lib/brand.js';
 
 /** What this app asks for: who the person is, a refresh token, and the my API. */
-export const SCOPE = 'openid offline_access my.read my.write';
+const SCOPE = 'openid offline_access my.read my.write';
 
-/** The path the issuer sends a sign-in back to: the server's model.MyCallbackPath. */
-export const CALLBACK_PATH = '/auth/callback';
+const CALLBACK_PATH = '/auth/callback';
 
 // The one origin this app sends the browser to, for SvelteKit's external
 // redirect check: the issuer's, never another.
@@ -17,7 +16,6 @@ export type Pending = {
 	state: string;
 	nonce: string;
 	verifier: string;
-	/** A checked path on this site, where the person was going. */
 	next: string;
 };
 
@@ -69,7 +67,6 @@ export function authorizeURL(
 	return url.href;
 }
 
-/** Whether the state the issuer sent back is the one this browser was given, compared in constant time. */
 export function sameState(pending: Pending, state: string | null): boolean {
 	if (!state) return false;
 	const want = Buffer.from(pending.state);
@@ -77,7 +74,6 @@ export function sameState(pending: Pending, state: string | null): boolean {
 	return want.length === got.length && timingSafeEqual(want, got);
 }
 
-/** The issuer's logout, which ends the session there too and comes back to `returnTo`. */
 export function logoutURL(idToken: string, returnTo: string): string {
 	const url = new URL('/oauth2/logout', ISSUER);
 	url.searchParams.set('client_id', CLIENT_ID);

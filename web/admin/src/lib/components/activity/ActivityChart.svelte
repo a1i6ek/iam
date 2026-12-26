@@ -17,7 +17,6 @@
 		void goto(href(daily[hovered].day));
 	}
 
-	/** The plot's size in pixels, so the lines stay 2px whatever the width. */
 	let width = $state(0);
 	const height = 190;
 	const pad = { top: 12, right: 10, bottom: 30, left: 34 };
@@ -181,7 +180,6 @@
 				<tr>
 					<th scope="row">
 						{#if href}
-							<!-- The caller resolved the address. -->
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a href={href(day.day)}>{formatShortDay(day.day)}</a>
 						{:else}

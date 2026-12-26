@@ -270,9 +270,6 @@ func authnContexts(assertion *saml.Assertion) []string {
 
 const samlBearer = "urn:oasis:names:tc:SAML:2.0:cm:bearer"
 
-// bearerConfirmed reports whether the subject is confirmed as the Web Browser
-// SSO profile requires: by bearer. A holder-of-key or sender-vouches
-// confirmation is for another profile, and proves nothing about this browser.
 func bearerConfirmed(assertion *saml.Assertion) bool {
 	return assertion.Subject != nil && slices.ContainsFunc(assertion.Subject.SubjectConfirmations,
 		func(c saml.SubjectConfirmation) bool { return c.Method == samlBearer })
@@ -336,10 +333,6 @@ func checkSAMLAlgorithms(raw []byte) error {
 
 const samlAssertionNamespace = "urn:oasis:names:tc:SAML:2.0:assertion"
 
-// checkSAMLAssertions refuses, before the library parses, an assertion
-// without its Issuer and a NameID in any namespace but SAML's: what
-// crewjam/saml mishandled before v0.5.2 (GO-2026-6909), kept as a second
-// line of defence.
 func checkSAMLAssertions(raw []byte) error {
 	document := etree.NewDocument()
 	if err := document.ReadFromBytes(raw); err != nil {

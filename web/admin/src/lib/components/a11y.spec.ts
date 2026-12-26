@@ -8,6 +8,7 @@ import {
 	expectAccessibleWithQueries,
 	expectDescribed
 } from '#lib/testing/a11y.js';
+import ApiCollectionMenu from './layout/ApiCollectionMenu.svelte';
 import CountryChecklist from './phone/CountryChecklist.svelte';
 import PhoneField from './ui/PhoneField.svelte';
 import PhoneChannels from './phone/PhoneChannels.svelte';
@@ -76,7 +77,6 @@ import SwitchField from './ui/SwitchField.svelte';
 import TabList from './ui/TabList.svelte';
 import Textarea from './ui/Textarea.svelte';
 
-// axe walks a checkbox for every country: seconds here, several times that on CI.
 const everyCountry = 30_000;
 
 const text = (words: string) => createRawSnippet(() => ({ render: () => `<span>${words}</span>` }));
@@ -98,6 +98,8 @@ const admin = {
 } satisfies Admin;
 
 describe('the panel is usable without seeing it', () => {
+	it('the API collection menu in the header', () => expectAccessible(ApiCollectionMenu, {}));
+
 	it('the company logo: named, and as decoration', async () => {
 		await expectAccessible(BrandLogo, { label: 'Avtotet' });
 		await expectAccessible(BrandLogo, {});
@@ -331,7 +333,6 @@ describe('the panel is usable without seeing it', () => {
 		expectAccessible(IconButton, { icon: 'ri-refresh-line', label: 'Refresh', loading: true }));
 
 	it('a menu button, saying whether what it shows is open', async () => {
-		// What it controls has to be in the page for aria-controls to name it.
 		const sidebar = Object.assign(document.createElement('nav'), { id: 'sidebar' });
 		document.body.append(sidebar);
 		try {

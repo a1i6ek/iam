@@ -6,9 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Consent is what a user has allowed an application on the consent page. A
-// request for nothing more goes through without asking again; one for more
-// asks for all of it.
 type Consent struct {
 	Base
 
@@ -24,7 +21,6 @@ func (Consent) TableName() string {
 	return "consents"
 }
 
-// Covers says every scope asked for has been allowed before.
 func (c Consent) Covers(scopes []string) bool {
 	for _, scope := range scopes {
 		if !slices.Contains(c.Scopes, scope) {
@@ -35,7 +31,6 @@ func (c Consent) Covers(scopes []string) bool {
 	return true
 }
 
-// Allow adds scopes to what has been allowed, keeping what was.
 func (c *Consent) Allow(scopes []string) {
 	for _, scope := range scopes {
 		if !slices.Contains(c.Scopes, scope) {

@@ -26,8 +26,6 @@ const keyIDSize = 4
 // Context is where a sealed value is kept, bound into it: Bind's answer.
 type Context string
 
-// Bind is the context of a value kept in table.column of the row with the
-// given id (or other key, for a row known by one).
 func Bind(table, column string, row any) Context {
 	return Context(fmt.Sprintf("%s.%s:%v", table, column, row))
 }
@@ -131,7 +129,6 @@ func (s *Sealer) Tag(purpose string, data []byte) []byte {
 	return keyedHash(key, purpose, data)
 }
 
-// UseTagKey makes Tag keyed by the installation's own tag key from now on.
 func (s *Sealer) UseTagKey(key []byte) {
 	s.tagKey = append([]byte{}, key...)
 }
@@ -157,7 +154,6 @@ func (s *Sealer) SealFor(where Context, plain []byte) ([]byte, error) {
 	return s.current.aead.Seal(out, nonce, plain, []byte(where)), nil
 }
 
-// OpenFor opens a value kept where it says.
 func (s *Sealer) OpenFor(where Context, sealed []byte) ([]byte, error) {
 	if body, ok := bytes.CutPrefix(sealed, sealedVersion); ok && len(body) > keyIDSize {
 		id, rest := body[:keyIDSize], body[keyIDSize:]
@@ -194,7 +190,6 @@ func (s *Sealer) Seal(where Context, key crypto.Signer) ([]byte, error) {
 	return s.SealFor(where, der)
 }
 
-// Open opens a private key kept where it says.
 func (s *Sealer) Open(where Context, sealed []byte) (crypto.Signer, error) {
 	der, err := s.OpenFor(where, sealed)
 	if err != nil {

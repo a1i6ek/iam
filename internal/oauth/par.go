@@ -16,15 +16,11 @@ import (
 // a request_uri back; the browser then carries only that and the client_id,
 // so nothing of the request can be read or changed on the way.
 
-// PushedRequest is the answer to a push.
 type PushedRequest struct {
 	RequestURI string `json:"request_uri"`
 	ExpiresIn  int    `json:"expires_in"`
 }
 
-// PushAuthorization checks an authorization request as the authorization
-// endpoint would and keeps it for the browser. Every refusal is the client's
-// to read, since no browser is involved yet.
 func (s *Service) PushAuthorization(ctx context.Context, client ClientAuth, p AuthorizeParams) (*PushedRequest, error) {
 	app, err := s.authenticate(ctx, client)
 	if err != nil {
@@ -76,8 +72,6 @@ func (s *Service) PushAuthorization(ctx context.Context, client ClientAuth, p Au
 	}, nil
 }
 
-// takePushed swaps a request_uri for the request pushed under it, once. On a
-// bad one it returns the error page to send the browser to instead.
 func (s *Service) takePushed(ctx context.Context, p AuthorizeParams) (*AuthorizeParams, string, error) {
 	refused := s.authreq.ErrorPage(authreq.ErrInvalidRequest, "request_uri is not valid or has expired; push the request again")
 
@@ -94,7 +88,6 @@ func (s *Service) takePushed(ctx context.Context, p AuthorizeParams) (*Authorize
 		return nil, "", err
 	}
 
-	// The request_uri is for the client that pushed it, and no other.
 	if pushed.Application == nil || pushed.Application.ClientID != p.ClientID {
 		return nil, refused, nil
 	}

@@ -48,10 +48,8 @@
 
 	const form = new SSOForm();
 
-	/** Where the provider answers (from /me, in the panel's layout). */
 	const issuer = $derived((page.data.issuer as string | undefined) ?? '');
 
-	/** The connection as last saved; null until a new one is created. */
 	let current = $state<SSOConnection | null>(null);
 	let tab = $state<SSOTab>('connection');
 	let saving = $state(false);
@@ -78,7 +76,6 @@
 			notify.success(created ? 'Connection created' : 'Connection saved');
 			await queryClient.invalidateQueries({ queryKey: keys.sso.all });
 
-			// A new connection stays open on what its provider needs to be told.
 			if (created) {
 				current = saved;
 				form.fill(saved);

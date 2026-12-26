@@ -19,13 +19,8 @@ import (
 	"github.com/a1i6ek/iam/internal/database"
 )
 
-// Env names a Postgres server the tests may create and drop databases on, as
-// a URL: postgres://user:password@localhost:5432/postgres?sslmode=disable.
 const Env = "IAM_TEST_DB_DSN"
 
-// Open makes the database and returns it with the configuration that opens
-// it, which a test starting a second server on the same database needs. A
-// test without Env is skipped, so `go test ./...` passes anywhere.
 func Open(t testing.TB) (*gorm.DB, config.DB) {
 	t.Helper()
 
@@ -37,7 +32,6 @@ func Open(t testing.TB) (*gorm.DB, config.DB) {
 	return db, cfg
 }
 
-// Empty makes the database with nothing in it, not even the migrations.
 func Empty(t testing.TB) (*gorm.DB, config.DB) {
 	t.Helper()
 

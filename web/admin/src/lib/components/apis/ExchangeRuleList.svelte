@@ -4,9 +4,7 @@
 
 	type Props = {
 		rules: APIExchangeRule[];
-		/** Every application the administrator can see, as the introspection list has them. */
 		applications: APIIntrospector[];
-		/** The API's scope names. */
 		scopes: string[];
 		editable: boolean;
 		saving: boolean;
@@ -18,7 +16,6 @@
 	const nameOf = (id: string) =>
 		applications.find((app) => app.id === id)?.name ?? 'An application you cannot see';
 
-	/** Only a client that proves who it is may act for somebody else. */
 	const actors = $derived(
 		applications
 			.filter((app) => app.confidential)

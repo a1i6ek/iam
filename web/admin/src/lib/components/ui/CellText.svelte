@@ -50,8 +50,6 @@
 		font-size: var(--font-size-md);
 	}
 
-	/* A description takes the width the column already has, and is cut there,
-	   rather than widening the column and pushing the others off the page. */
 	.detail {
 		width: 0;
 		min-width: 100%;

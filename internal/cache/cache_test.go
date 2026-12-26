@@ -17,10 +17,6 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// The tests that need a Redis name it in IAM_TEST_REDIS, as host:port,
-// and skip without it, the way the database tests do with
-// IAM_TEST_DB_DSN. Each runs under a prefix of its own and removes its
-// keys afterwards, so they can share a Redis with a running server.
 const testRedisEnv = "IAM_TEST_REDIS"
 
 func liveRedis(t *testing.T) *Redis {
@@ -63,15 +59,11 @@ func liveRedis(t *testing.T) *Redis {
 	return r
 }
 
-// liveCache is the cache database of a live Redis.
 func liveCache(t *testing.T) *Cache {
 	t.Helper()
 	return liveRedis(t).Cache
 }
 
-// No Redis configured is a cache that never holds anything, and every method
-// is safe to call on it — which is what lets the store use one without
-// asking whether there is one.
 func TestNoRedisIsAnEmptyCache(t *testing.T) {
 	r, err := Open(context.Background(), config.Redis{}, slog.Default())
 	if err != nil || r != nil {
@@ -96,7 +88,6 @@ func TestNoRedisIsAnEmptyCache(t *testing.T) {
 }
 
 func TestOpenRefusesARedisThatDoesNotAnswer(t *testing.T) {
-	// Nothing listens on port 1.
 	_, err := Open(context.Background(), config.Redis{Host: "127.0.0.1", Port: 1}, slog.Default())
 	if err == nil {
 		t.Fatal("Open() = nothing, want an error naming the address")
@@ -175,7 +166,6 @@ func TestLiveTakeSharesOneBucket(t *testing.T) {
 		t.Errorf("wait = %v, want about the 20 seconds one token takes to refill", wait)
 	}
 
-	// Another address, and another server's bucket, are their own.
 	if ok, _, _ := c.Take(ctx, "public:203.0.113.8", perMinute); !ok {
 		t.Error("another address was refused")
 	}
@@ -184,8 +174,6 @@ func TestLiveTakeSharesOneBucket(t *testing.T) {
 	}
 }
 
-// A forget that could not reach Redis is not lost: the next call makes it
-// before it reads anything, so the value from before the write is not served.
 func TestLiveAForgetThatFailedIsMadeFirst(t *testing.T) {
 	c := liveCache(t)
 	ctx := context.Background()
@@ -209,9 +197,6 @@ func TestLiveAForgetThatFailedIsMadeFirst(t *testing.T) {
 	}
 }
 
-// After Redis fails to answer, the cache leaves it alone for the cooldown:
-// reads miss and the rate limit is told to count on its own, at once, rather
-// than every request of an outage waiting on a dial that will fail.
 func TestLiveCooldownAfterAFailure(t *testing.T) {
 	c := liveCache(t)
 	ctx := context.Background()
@@ -227,7 +212,6 @@ func TestLiveCooldownAfterAFailure(t *testing.T) {
 		t.Errorf("Take() during the cooldown = %v, want errUnavailable", err)
 	}
 
-	// A write during the cooldown is remembered, and made first once it ends.
 	c.Forget(ctx, Languages)
 
 	c.mu.Lock()

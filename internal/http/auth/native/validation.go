@@ -8,7 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/validate"
 )
 
-// maxPasskeyResponse is far more than any authenticator's answer.
 const maxPasskeyResponse = 16 << 10
 
 func (r *startRequest) validate() error {

@@ -19,7 +19,6 @@ type sessionUser struct {
 	Name       string `json:"name"`
 }
 
-// sessionResponse is one session as the panel lists it.
 type sessionResponse struct {
 	ID        string      `json:"id"`
 	User      sessionUser `json:"user"`
@@ -32,7 +31,6 @@ type sessionResponse struct {
 	ExpiresAt  time.Time               `json:"expires_at"`
 }
 
-// listResponse is a page of sessions and a cursor, never a total.
 type listResponse struct {
 	Sessions []sessionResponse `json:"sessions"`
 	Next     string            `json:"next,omitempty"`

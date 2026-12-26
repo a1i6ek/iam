@@ -8,7 +8,6 @@
 
 	type Props = {
 		user: User;
-		/** Null when it could not be read: the badge is left out rather than guessed. */
 		twoStep: TwoStep | null;
 	};
 
@@ -18,13 +17,9 @@
 
 	const name = $derived(`${user.first_name} ${user.last_name}`.trim());
 	const proved = $derived(user.email ? user.email_verified : user.phone_verified);
-	// Offered and not yet on: the one thing this page asks of the person.
 	const unprotected = $derived(Boolean(twoStep?.offered && !twoStep.enabled));
 </script>
 
-<!-- Who this account is, at a glance, as VKUI's profile card: the avatar,
-     the name, what it signs in with, and whether that and the second step
-     are in place; under it, the second step to turn on when it is off. -->
 <section class="intro" aria-labelledby="profile-name">
 	<div class="who">
 		<AvatarEditor {user} />
@@ -36,8 +31,6 @@
 			</p>
 		</div>
 		<div class="badges">
-			<!-- An account that signs in only through a social provider has no
-			     address or number to verify. -->
 			{#if user.email || user.phone}
 				{#if proved}
 					<Badge size="sm" tone="success" icon="ri-check-line">{t('profile.verified')}</Badge>
@@ -68,15 +61,12 @@
 </section>
 
 <style>
-	/* Nothing clipped: the avatar's menu opens over what is under the card. */
 	.intro {
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
 		box-shadow: var(--shadow-card);
 	}
 
-	/* The avatar, then the name over what it signs in with, then the
-	   badges at the card's end, all on the avatar's middle line. */
 	.who {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
@@ -170,8 +160,6 @@
 		font: var(--font-body-sm);
 	}
 
-	/* On a phone the badges go under the name, beside the avatar still,
-	   and the prompt's button under its words. */
 	@media (max-width: 30rem) {
 		.who {
 			grid-template-columns: auto minmax(0, 1fr);

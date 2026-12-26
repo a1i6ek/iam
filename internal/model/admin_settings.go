@@ -12,8 +12,6 @@ type AdminSettings struct {
 	IdleTimeoutMinutes int `gorm:"not null;default:30" json:"idle_timeout_minutes"`
 }
 
-// The bounds of IdleTimeoutMinutes: under five minutes signs people out
-// mid-task, and past the absolute session lifetime it would never apply.
 const (
 	DefaultAdminIdleTimeout = 30
 	MinAdminIdleTimeout     = 5
@@ -24,15 +22,10 @@ func (AdminSettings) TableName() string {
 	return "admin_settings"
 }
 
-// DefaultAdminSettings is what is read before the settings are seeded: a
-// second factor required, as a fresh installation is seeded with unless
-// IAM_ADMIN_MFA says otherwise.
 func DefaultAdminSettings() AdminSettings {
 	return AdminSettings{RequireMFA: true, IdleTimeoutMinutes: DefaultAdminIdleTimeout}
 }
 
-// IdleTimeout is IdleTimeoutMinutes as a duration, the default for a row
-// that has none.
 func (s AdminSettings) IdleTimeout() time.Duration {
 	if s.IdleTimeoutMinutes <= 0 {
 		return DefaultAdminIdleTimeout * time.Minute

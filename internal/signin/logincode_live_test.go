@@ -15,27 +15,14 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// codesAtOnce is how many codes each case types together: well past the
-// guesses a sign-in is allowed, and about what the rate limit lets one
-// address send in a burst.
 const codesAtOnce = 20
 
-// A sign-in waiting for its emailed code allows a few guesses, and codes typed
-// at the same moment are held to that as surely as codes typed one after
-// another: each is counted, and no more of them are compared than the sign-in
-// had guesses left. Counted from the row each request had loaded, a burst of
-// wrong codes would cost one guess, and a six-digit code could be walked
-// through twenty at a time.
 func TestLiveCodesTypedAtOnceAreEachCounted(t *testing.T) {
 	tests := []struct {
-		name string
-		// typed is the code the i-th request sends.
-		typed func(right string, i int) string
-		// sessions is how many sessions the burst should make.
+		name     string
+		typed    func(right string, i int) string
 		sessions int
-		// spent says the sign-in should have no guesses left afterwards, so
-		// even the right code is refused.
-		spent bool
+		spent    bool
 	}{
 		{
 			name:     "wrong codes typed together use up the guesses",
@@ -123,8 +110,6 @@ func TestLiveCodesTypedAtOnceAreEachCounted(t *testing.T) {
 	}
 }
 
-// waitingSignIn is a user and a sign-in of theirs waiting for a code: the
-// handle the page would hold, and the code the message would carry.
 func waitingSignIn(t *testing.T, st *store.Store, settings *model.OTPSettings) (*model.User, string, string) {
 	t.Helper()
 	ctx := context.Background()
@@ -158,8 +143,6 @@ func waitingSignIn(t *testing.T, st *store.Store, settings *model.OTPSettings) (
 	return user, handle, code
 }
 
-// wrongCode is a code of the right length that is not `right`, a different
-// one for each i.
 func wrongCode(right string, i int) string {
 	b := []byte(right)
 	b[0] = '0' + (right[0]-'0'+1)%10

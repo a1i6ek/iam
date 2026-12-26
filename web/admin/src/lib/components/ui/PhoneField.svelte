@@ -12,13 +12,9 @@
 
 	type Props = {
 		label: string;
-		/** The number in E.164 form (+996555123456), "" while nothing is typed. */
 		value: string;
-		/** Whether what is typed has the length a number from its country can have. */
 		ready?: boolean;
-		/** The countries the panel lets sign in, in its order; empty for every one. */
 		countries?: readonly string[];
-		/** The country the field starts on, where the panel picked one. */
 		defaultCountry?: string;
 		hint?: string;
 		error?: string;
@@ -79,7 +75,6 @@
 
 	function update(typed: string) {
 		const read = readTyped(typed, country);
-		// A pasted +7 … names its own country, where that one may be chosen.
 		if (read.country && read.country !== country) {
 			if (list.some((option) => option.code === read.country)) country = read.country;
 		}
@@ -246,8 +241,6 @@
 </div>
 
 <style>
-	/* The box is the field's own: the country button and the number share
-	   its border, and it takes the focus ring when either has focus. */
 	.phone {
 		display: flex;
 		align-items: stretch;
@@ -320,7 +313,6 @@
 		line-height: 1;
 	}
 
-	/* The number inside the shared box: no border or ring of its own. */
 	.phone [data-part='input'] {
 		flex: 1;
 		min-width: 0;

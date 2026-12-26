@@ -2,8 +2,6 @@ package model
 
 import "testing"
 
-// settings is a mail server that is configured and works, which each test
-// then breaks in one way.
 func mailSettings() MailSettings {
 	return MailSettings{
 		IsEnabled:   true,
@@ -109,9 +107,6 @@ func TestMailSettingsValidate(t *testing.T) {
 	}
 }
 
-// Every email the server sends has to be in the catalog the Mail page is
-// built from, and each of its keys has to be one the sign-in pages look up —
-// a key that is in neither is text nobody can edit, or edits nobody reads.
 func TestMailMessageSpecsNameRealKeys(t *testing.T) {
 	seen := map[string]bool{}
 
@@ -136,8 +131,6 @@ func TestMailMessageSpecsNameRealKeys(t *testing.T) {
 	}
 }
 
-// Every key an email is built from is email text — the messages the Mail page
-// edits and the words put into them alike — and nothing else is.
 func TestIsMailTextKey(t *testing.T) {
 	tests := []struct {
 		name string

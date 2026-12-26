@@ -6,9 +6,6 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<!-- The header, then the page in one narrow column: the account's pages are
-     reached from the account menu and the search, so nothing beside the
-     content competes with it. -->
 <div class="frame">
 	<AccountHeader user={data.user} languages={data.languages} language={data.language} />
 
@@ -20,7 +17,6 @@
 </div>
 
 <style>
-	/* The header is fixed along the top: the page starts under it. */
 	.frame {
 		display: grid;
 		grid-template-rows: 1fr auto;

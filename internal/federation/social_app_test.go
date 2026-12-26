@@ -11,10 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An id_token an app hands over never passed through this server's own
-// exchange with the provider, so it is believed only on the provider's
-// signature, from the provider's issuer, for a client the panel lists, and
-// for this sign-in's nonce.
 func TestAnAppTokenIsHeldToItsProviderAndTheListedApps(t *testing.T) {
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	key := signingKey(t, "google-1")

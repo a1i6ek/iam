@@ -8,10 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The emails are a super admin's, on the Mail page: the reset email puts a
-// live reset link wherever its body says {link}. A translator — somebody with
-// languages.write and nothing more — saves the rest of a language's text and
-// leaves the emails as they were.
 func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 	t.Parallel()
 
@@ -41,8 +37,6 @@ func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 		t.Fatal("the shipped English has no reset email to protect")
 	}
 
-	// The whole draft, as the editor sends it, with one email and one page
-	// reworded.
 	const reworded = "Your account is at risk. Secure it at https://evil.example/r?u={link}"
 	draft := map[string]string{}
 	maps.Copy(draft, text.Base)
@@ -58,7 +52,6 @@ func TestLiveTranslatorsCannotRewordEmails(t *testing.T) {
 		t.Errorf("action.sign_in = %q, want the translator's wording saved", text.Messages["action.sign_in"])
 	}
 
-	// A super admin rewords it, as the Mail page does.
 	draft["email.reset.body"] = "Choose a new password: {link}"
 	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/iam", map[string]any{"messages": draft}, nil)
 	super.must(http.StatusOK, http.MethodGet, "/languages/en/translations/iam", nil, &text)

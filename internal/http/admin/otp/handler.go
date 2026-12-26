@@ -19,7 +19,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -30,7 +29,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log}
 }
 
-// Get returns the settings and the login flows that use emailed codes.
 func (h *Handler) Get(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -49,7 +47,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, newResponse(*settings, flows))
 }
 
-// Update changes the settings. What a request leaves out is left as it is.
 func (h *Handler) Update(c *gin.Context) {
 	ctx := c.Request.Context()
 

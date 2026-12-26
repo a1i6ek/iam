@@ -15,8 +15,6 @@
 	const state = $derived(checked ? 'checked' : 'unchecked');
 </script>
 
-<!-- A native checkbox wearing the parts Ark gives the panel's, so
-     components.css draws both alike; the sign-in pages load no Ark. -->
 <label data-scope="checkbox" data-part="root" data-disabled={disabled || undefined}>
 	<input id={id ?? `checkbox-${uid}`} {name} type="checkbox" bind:checked {disabled} />
 	<span data-scope="checkbox" data-part="control" data-state={state} aria-hidden="true">
@@ -28,8 +26,6 @@
 </label>
 
 <style>
-	/* The words may run to a second line, a remark under the choice: the box
-	   stays level with the first. */
 	label[data-part='root'] {
 		align-items: flex-start;
 	}

@@ -48,8 +48,6 @@ func (t RefreshToken) SuccessorWhere() jose.Context {
 	return jose.Bind("refresh_tokens", "successor_sealed", t.ID)
 }
 
-// SAMLResponseWhere is where a SAML answer is held for the sign-in its
-// RelayState names, the key that row is found by when it is held.
 func SAMLResponseWhere(relayHash string) jose.Context {
 	return jose.Bind("sso_logins", "saml_response", relayHash)
 }

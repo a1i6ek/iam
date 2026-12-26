@@ -1,10 +1,7 @@
 import type { RoleMapping } from '#lib/api/index.js';
 
-/** The roles a user holds in one scope: global, or one application. */
 export type ScopeRow = { key: string; name: string; clientId?: string; roles: RoleMapping[] };
 
-/** Groups what a user holds by scope, global first as the API sends it, the roles given directly
-    before those that come with them. Inherited roles are left out unless asked for. */
 export function byScope(held: RoleMapping[], showInherited: boolean): ScopeRow[] {
 	const rows: ScopeRow[] = [];
 
@@ -34,7 +31,6 @@ export function byScope(held: RoleMapping[], showInherited: boolean): ScopeRow[]
 	return rows;
 }
 
-/** What a role's chip says on hover: what it is for, and how it relates to the others held. */
 export function explain(role: RoleMapping, held: RoleMapping[]): string {
 	const parts = [role.description];
 

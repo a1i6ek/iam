@@ -16,7 +16,6 @@
 
 	type Props = {
 		user: UserRecord;
-		/** Whether the administrator may end sessions (users.write). */
 		editable: boolean;
 	};
 

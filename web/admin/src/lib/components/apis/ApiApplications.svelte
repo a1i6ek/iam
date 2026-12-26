@@ -43,8 +43,6 @@
 
 	const authorized = $derived((applications.data ?? []).filter((app) => app.authorized).length);
 
-	/** Saved as they are made, through the application's own endpoints, which
-	    check the administrator may change that application. */
 	const change = createMutation(() => ({
 		mutationFn: ({ app, scopes }: { app: APIApplication; scopes: string[] | null }) =>
 			scopes === null

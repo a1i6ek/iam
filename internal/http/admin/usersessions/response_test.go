@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// TestASessionAlwaysNamesItsUser proves a session of an account with no
-// address still names it, by its number or its @username, never blank.
 func TestASessionAlwaysNamesItsUser(t *testing.T) {
 	t.Parallel()
 

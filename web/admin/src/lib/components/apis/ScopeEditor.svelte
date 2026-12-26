@@ -10,7 +10,6 @@
 
 	let { rows = $bindable(), editable }: Props = $props();
 
-	/** A new row is for typing its name next: the cursor goes there. */
 	async function add() {
 		const row = scopeRow();
 		rows = [...rows, row];

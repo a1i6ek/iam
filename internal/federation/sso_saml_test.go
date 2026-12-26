@@ -104,7 +104,6 @@ func TestBearerConfirmed(t *testing.T) {
 	}
 }
 
-// An assertion signs in once per connection, however it comes back.
 func TestLiveSAMLAssertionsAreUsedOnce(t *testing.T) {
 	s := &Service{store: testStore(t), log: slog.New(slog.NewTextHandler(io.Discard, nil)), now: time.Now}
 	ctx := context.Background()
@@ -122,7 +121,6 @@ func TestLiveSAMLAssertionsAreUsedOnce(t *testing.T) {
 		t.Errorf("second use = %v, want refused as already used", err)
 	}
 
-	// Another connection's provider may well number its assertions the same.
 	if err := s.useSAMLAssertion(ctx, globex, assertion); err != nil {
 		t.Errorf("the same ID at another connection: %v", err)
 	}
@@ -132,9 +130,6 @@ func TestLiveSAMLAssertionsAreUsedOnce(t *testing.T) {
 	}
 }
 
-// A signature is checked for SHA-1 inside an encrypted assertion too, once
-// it is opened with the connection's key, whether the key comes inside the
-// encrypted data or beside it.
 func TestCheckEncryptedAlgorithms(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -168,7 +163,6 @@ func TestCheckEncryptedAlgorithms(t *testing.T) {
 		encrypted.CreateAttr("xmlns:saml", "urn:oasis:names:tc:SAML:2.0:assertion")
 		encrypted.AddChild(data)
 		if keyBeside {
-			// Some providers put the EncryptedKey beside the data, not in its KeyInfo.
 			info := data.FindElement("./KeyInfo")
 			wrapped := info.FindElement("./EncryptedKey")
 			info.RemoveChild(wrapped)
@@ -229,10 +223,6 @@ func TestCheckEncryptedAlgorithms(t *testing.T) {
 	}
 }
 
-// What crewjam/saml v0.5.1 mishandles after a signature has passed
-// (GO-2026-6909) never reaches it: an assertion without a SAML Issuer, and a
-// NameID in any namespace but SAML's. Nor does an assertion not signed
-// itself, which the library takes inside a signed response.
 func TestCheckSAMLAssertions(t *testing.T) {
 	const (
 		samlp = `xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"`

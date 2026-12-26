@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// A language, end to end: the shipped ones on a fresh installation, another added
-// and translated in the panel, offered to the sign-in pages and served to them
-// with its gaps filled in, made the default, and removed again.
-
 type languageBody struct {
 	Code      string         `json:"code"`
 	Name      string         `json:"name"`
@@ -34,7 +30,6 @@ func (l languageList) find(code string) *languageBody {
 	return nil
 }
 
-// public asks the public server, as the sign-in pages do.
 func (s *liveServer) public(path string, out any) int {
 	s.t.Helper()
 
@@ -59,8 +54,6 @@ func TestLiveLanguages(t *testing.T) {
 	s := newLiveServer(t)
 	super := s.superAdmin()
 
-	// A fresh installation has the shipped languages, each whole and
-	// offered, English the default. Every other language is added here.
 	var list languageList
 	super.must(http.StatusOK, http.MethodGet, "/languages", nil, &list)
 
@@ -79,15 +72,12 @@ func TestLiveLanguages(t *testing.T) {
 		}
 	}
 
-	// The panel is written in English, in its own markup, so no language is
-	// translated for it and none is counted against it.
 	for _, language := range list.Languages {
 		if _, counted := language.Coverage["admin"]; counted {
 			t.Errorf("%s is counted against the panel: %+v", language.Code, language.Coverage)
 		}
 	}
 
-	// A language added from nothing and translated.
 	var created struct{ Language languageBody }
 	super.must(http.StatusCreated, http.MethodPost, "/languages", map[string]any{
 		"code": "de", "name": "German", "native_name": "Deutsch",
@@ -97,8 +87,6 @@ func TestLiveLanguages(t *testing.T) {
 		t.Errorf("a new language covers %d%% of the sign-in pages, want nothing yet", created.Language.Coverage["iam"])
 	}
 
-	// The panel is shown in English only: a language an installation adds is a
-	// sign-in language and nothing more.
 	if _, counted := created.Language.Coverage["admin"]; counted {
 		t.Error("de was counted against the panel, which is not shown in it")
 	}
@@ -135,8 +123,6 @@ func TestLiveLanguages(t *testing.T) {
 		"messages": map[string]string{},
 	}, nil)
 
-	// Offered, the sign-in pages list it and get every key: its own where it
-	// has one, English where it does not.
 	super.must(http.StatusOK, http.MethodPatch, "/languages/de", map[string]any{"is_enabled": true}, nil)
 
 	var offered struct {
@@ -162,8 +148,6 @@ func TestLiveLanguages(t *testing.T) {
 		t.Error("a key German does not have came back empty rather than in English")
 	}
 
-	// Read once more — from the cache, when there is one — then reword it: the
-	// sign-in pages have the new text on the very next read, not an hour on.
 	s.public("/languages/de", &text)
 	super.must(http.StatusOK, http.MethodPut, "/languages/de/translations/iam", map[string]any{
 		"messages": map[string]string{"action.sign_in": "Einloggen"},
@@ -173,8 +157,6 @@ func TestLiveLanguages(t *testing.T) {
 		t.Errorf("after rewording, action.sign_in = %q, want the new text", text.Messages["action.sign_in"])
 	}
 
-	// English is what every other language falls back to, so rewording it
-	// reaches German's untranslated keys at once too.
 	super.must(http.StatusOK, http.MethodPut, "/languages/en/translations/iam", map[string]any{
 		"messages": map[string]string{"login.title": "Welcome back"},
 	}, nil)
@@ -183,7 +165,6 @@ func TestLiveLanguages(t *testing.T) {
 		t.Errorf("German's fallback for login.title = %q, want the reworded English", text.Messages["login.title"])
 	}
 
-	// The two languages nothing may remove: the base, and the default.
 	super.must(http.StatusBadRequest, http.MethodDelete, "/languages/en", nil, nil)
 	super.must(http.StatusOK, http.MethodPatch, "/languages/de", map[string]any{"is_default": true}, nil)
 	super.must(http.StatusBadRequest, http.MethodDelete, "/languages/de", nil, nil)
@@ -197,8 +178,6 @@ func TestLiveLanguages(t *testing.T) {
 	super.must(http.StatusOK, http.MethodPatch, "/languages/en", map[string]any{"is_default": true}, nil)
 	super.must(http.StatusNoContent, http.MethodDelete, "/languages/de", nil, nil)
 
-	// A language copied from another starts with all of its text, and one
-	// added as the default is offered at once and takes the mark.
 	super.must(http.StatusCreated, http.MethodPost, "/languages", map[string]any{
 		"code": "en-GB", "name": "English (UK)", "native_name": "English (UK)",
 		"copy_from": "en", "is_default": true,
@@ -220,8 +199,6 @@ func TestLiveLanguages(t *testing.T) {
 		"code": "fr", "name": "French", "native_name": "Français", "copy_from": "it",
 	}, nil)
 
-	// The sign-in pages are the only app a language is translated for, so the
-	// panel is neither counted nor writable through this.
 	if _, counted := created.Language.Coverage["admin"]; counted {
 		t.Errorf("the panel is counted as translated: %+v", created.Language.Coverage)
 	}
@@ -230,9 +207,6 @@ func TestLiveLanguages(t *testing.T) {
 	}, nil)
 }
 
-// A shipped language comes with its text, which the panel may change key by
-// key: only what differs is stored, so the shipped text still fills the rest.
-// It may be turned off, never removed.
 func TestLiveShippedLanguages(t *testing.T) {
 	t.Parallel()
 
@@ -249,8 +223,6 @@ func TestLiveShippedLanguages(t *testing.T) {
 		t.Errorf("action.sign_in in Russian = %q, want the shipped Войти", text.Messages["action.sign_in"])
 	}
 
-	// The editor starts from the shipped text, and saving it back with one
-	// key reworded stores that key alone.
 	var draft struct {
 		Messages map[string]string `json:"messages"`
 	}

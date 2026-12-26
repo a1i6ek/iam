@@ -43,8 +43,6 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 }
 
-// Over https every answer holds the browser to https; over plain http, where
-// a browser ignores it, none is sent.
 func TestStrictTransportSecurityOnlyOverHTTPS(t *testing.T) {
 	for _, https := range []bool{true, false} {
 		r := gin.New()

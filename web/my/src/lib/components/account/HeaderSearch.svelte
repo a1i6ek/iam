@@ -15,14 +15,12 @@
 	let query = $state('');
 	let focused = $state(false);
 	let active = $state(0);
-	/** On a phone the field opens over the header from its icon. */
 	let expanded = $state(false);
 
 	const matches = $derived(searchSettings(query, t));
 	const open = $derived(focused && query.trim() !== '');
 
 	$effect(() => {
-		// A new query starts on its best match.
 		void query;
 		active = 0;
 	});
@@ -70,7 +68,6 @@
 		input?.focus();
 	}
 
-	/** Empties the field and leaves the caret in it, for the next search. */
 	function clear() {
 		query = '';
 		input?.focus();
@@ -82,7 +79,6 @@
 		input?.blur();
 	}
 
-	// "/" anywhere but a field starts a search, as in most apps with one.
 	function shortcut(event: KeyboardEvent) {
 		if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
 		const target = event.target as HTMLElement;
@@ -99,9 +95,6 @@
 
 <svelte:document onkeydown={shortcut} onpointerdown={outside} />
 
-<!-- Finds a setting by its name or a field in it, and goes to its section:
-     VKUI's Search in the header, a field from 768 wide and an icon that
-     opens it on a phone. -->
 <div class="search" data-expanded={expanded || undefined} bind:this={root}>
 	<button type="button" class="open" aria-label={t('search.open')} onclick={expand}>
 		<i class="ri-search-line" aria-hidden="true"></i>
@@ -139,7 +132,6 @@
 
 		<ul id={listId} class="results" role="listbox" aria-label={t('search.label')} hidden={!open}>
 			{#each matches as match, index (match.title)}
-				<!-- The keys are the field's: it names the active result. -->
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<li
 					id={optionId(index)}
@@ -189,7 +181,6 @@
 		color: var(--color-text);
 	}
 
-	/* On a phone the field covers the header while it is open. */
 	.field {
 		position: fixed;
 		top: env(safe-area-inset-top);
@@ -244,13 +235,11 @@
 		border-color: var(--vk-field-line);
 	}
 
-	/* Typed in: the field lifts to the card's surface, its edge the accent. */
 	input:focus {
 		border-color: var(--vk-stroke-accent);
 		background: var(--color-surface);
 	}
 
-	/* The shortcut, as a key cap: on the card's surface, a firmer edge below. */
 	kbd {
 		position: absolute;
 		right: calc(var(--space-2) + var(--control-height) + var(--space-2));
@@ -268,7 +257,6 @@
 		pointer-events: none;
 	}
 
-	/* What was typed, taken away in one tap; on a phone before the close. */
 	.clear {
 		position: absolute;
 		right: calc(var(--space-2) + var(--control-height) + var(--space-1));
@@ -370,7 +358,6 @@
 		cursor: default;
 	}
 
-	/* From 768 wide the field stands in the header, its icon unneeded. */
 	@media (min-width: 48rem) {
 		.open,
 		.close {

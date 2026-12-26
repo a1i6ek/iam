@@ -25,7 +25,6 @@ type SSOConnection struct {
 	// metadata), so it never changes.
 	Slug string `gorm:"size:64;not null;uniqueIndex" json:"slug"`
 
-	// Name is what the sign-in page calls it: "Continue with <name>".
 	Name      string      `gorm:"size:100;not null" json:"name"`
 	Protocol  SSOProtocol `gorm:"type:varchar(8);not null;check:chk_sso_connections_protocol,protocol IN ('oidc','saml')" json:"protocol"`
 	IsEnabled bool        `gorm:"not null" json:"is_enabled"`
@@ -35,7 +34,6 @@ type SSOConnection struct {
 	// button.
 	Domains StringList `gorm:"type:jsonb;serializer:json;not null" json:"domains"`
 
-	// EnforceDomains makes the connection the only way in for its domains.
 	EnforceDomains bool `gorm:"not null" json:"enforce_domains"`
 
 	// ShowOnLogin puts a button for the connection on the sign-in page. Off,
@@ -65,20 +63,17 @@ type SSOConnection struct {
 	// MetadataCheckedAt is when the metadata was last read from MetadataURL,
 	// and MetadataError why that failed, "" when it did not: the copy kept
 	// is the last good one (SAMLMetadataRefresh).
-	MetadataCheckedAt *time.Time `json:"metadata_checked_at,omitempty"`
-	MetadataError     string     `gorm:"size:512;not null;default:''" json:"metadata_error"`
-	// NameIDFormat is what to ask the provider to identify people by.
-	NameIDFormat SSONameIDFormat `gorm:"type:varchar(16);not null;default:'';check:chk_sso_connections_name_id_format,name_id_format IN ('','email','persistent','unspecified')" json:"name_id_format"`
+	MetadataCheckedAt *time.Time      `json:"metadata_checked_at,omitempty"`
+	MetadataError     string          `gorm:"size:512;not null;default:''" json:"metadata_error"`
+	NameIDFormat      SSONameIDFormat `gorm:"type:varchar(16);not null;default:'';check:chk_sso_connections_name_id_format,name_id_format IN ('','email','persistent','unspecified')" json:"name_id_format"`
 	// SignRequests signs the authentication requests sent to the provider,
 	// for the providers that require it.
 	SignRequests  bool   `gorm:"not null" json:"sign_requests"`
 	SPKey         []byte `gorm:"type:bytea" json:"-"`
 	SPCertificate string `gorm:"type:text;not null;default:''" json:"sp_certificate"`
 
-	// Matching is what to do with an address this server already has.
-	Matching SSOMatching `gorm:"type:varchar(16);not null;check:chk_sso_connections_matching,matching IN ('link','deny')" json:"matching"`
-	// CreateUsers makes an account for someone signing in for the first time.
-	CreateUsers bool `gorm:"not null" json:"create_users"`
+	Matching    SSOMatching `gorm:"type:varchar(16);not null;check:chk_sso_connections_matching,matching IN ('link','deny')" json:"matching"`
+	CreateUsers bool        `gorm:"not null" json:"create_users"`
 	// SyncProfile rewrites the user's name from the provider on every sign-in:
 	// the provider is where it is kept.
 	SyncProfile bool `gorm:"not null" json:"sync_profile"`
@@ -90,7 +85,6 @@ type SSOConnection struct {
 	LastNameAttribute  string `gorm:"size:255;not null;default:''" json:"last_name_attribute"`
 	GroupsAttribute    string `gorm:"size:255;not null;default:''" json:"groups_attribute"`
 
-	// RoleMappings give a role to everybody the provider puts in a group.
 	RoleMappings SSORoleMappings `gorm:"type:jsonb;serializer:json;not null" json:"role_mappings"`
 	// SyncRoles also takes a mapped role away from someone no longer in its
 	// group. Off, mapped roles are only ever added.
@@ -114,10 +108,6 @@ func (SSOConnection) TableName() string {
 	return "sso_connections"
 }
 
-// BeforeSave gives a connection saved without its second-factor settings
-// the safe ones: this server's own factor, accepting amr mfa should it be
-// switched to its provider, and no SAML context. A jsonb column never takes
-// a list that was left out.
 func (c *SSOConnection) BeforeSave(*gorm.DB) error {
 	if c.SecondFactor == "" {
 		c.SecondFactor = SSOSecondFactorLocal
@@ -131,8 +121,6 @@ func (c *SSOConnection) BeforeSave(*gorm.DB) error {
 	return nil
 }
 
-// SSOClientAuth is how this server authenticates to an OpenID Connect
-// provider's token endpoint.
 type SSOClientAuth string
 
 const (
@@ -149,7 +137,6 @@ const (
 	SSOProtocolSAML SSOProtocol = "saml"
 )
 
-// SSOSecondFactor is who answers for a second factor at a connection.
 type SSOSecondFactor string
 
 const (
@@ -161,12 +148,8 @@ const (
 // its sign-in to count as a second factor (RFC 8176's mfa).
 var DefaultAcceptedAMR = StringList{AMRMultiFactor}
 
-// MaxSecondFactorValues bounds the accepted amr values and SAML contexts.
 const MaxSecondFactorValues = 20
 
-// ProvedSecondFactor reports whether a provider's answer, as its amr
-// (OpenID Connect) or its assertion's AuthnContextClassRef values (SAML),
-// counts as a second factor at this connection. Only in provider mode.
 func (c SSOConnection) ProvedSecondFactor(said []string) bool {
 	if c.SecondFactor != SSOSecondFactorProvider {
 		return false
@@ -206,7 +189,6 @@ func (f SSONameIDFormat) URN() string {
 	}
 }
 
-// SSORoleMapping gives a role to the members of one group at the provider.
 type SSORoleMapping struct {
 	Group  string    `json:"group"`
 	RoleID uuid.UUID `json:"role_id"`
@@ -294,8 +276,6 @@ func (c SSOConnection) AskedScopes() []string {
 	}))
 }
 
-// OwnsEmail reports whether the connection may sign an address in: one at
-// one of its domains, or any address when it has none.
 func (c SSOConnection) OwnsEmail(email string) bool {
 	_, domain, ok := strings.Cut(strings.ToLower(strings.TrimSpace(email)), "@")
 	return ok && (len(c.Domains) == 0 || slices.Contains(c.Domains, domain))
@@ -304,15 +284,11 @@ func (c SSOConnection) OwnsEmail(email string) bool {
 func (c SSOConnection) CallbackURL(issuer string) string { return c.base(issuer) + "/callback" }
 func (c SSOConnection) ACSURL(issuer string) string      { return c.base(issuer) + "/acs" }
 
-// How often metadata read from an address is read again, and how soon after
-// a read that failed.
 const (
 	SAMLMetadataRefresh      = 24 * time.Hour
 	SAMLMetadataRetryFailure = time.Hour
 )
 
-// JWKSURLFor is where the connection's public key is published, for an
-// OpenID Connect provider to check the assertions it signs.
 func (c SSOConnection) JWKSURLFor(issuer string) string {
 	return c.base(issuer) + "/jwks"
 }
@@ -410,8 +386,6 @@ func (c SSOConnection) Validate() error {
 	return nil
 }
 
-// isLocalhost lets a provider on this machine be plain http, which is how one
-// is tried out; anywhere else the identity it vouches for travels over TLS.
 func IsLocalhost(u *url.URL) bool {
 	host := u.Hostname()
 	return u.Scheme == "http" && (host == "localhost" || host == "127.0.0.1" || host == "::1")
@@ -464,8 +438,6 @@ func (SSOLogin) TableName() string {
 	return "sso_logins"
 }
 
-// SAMLAssertion is an assertion already used, kept until it would have
-// expired anyway, so that the same signed assertion signs nobody in twice.
 type SAMLAssertion struct {
 	Base
 

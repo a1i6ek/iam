@@ -9,11 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// An unverified account may have been registered by somebody other than the
-// address's owner. When the owner first proves the address, whatever such a
-// stranger could have left behind as a way back in goes: linked identities,
-// factors, recovery codes, consents, waiting sign-ins, codes and devices,
-// sessions and refresh tokens.
 var addressProofStatements = []string{
 	"DELETE FROM social_identities WHERE user_id = @user",
 	"DELETE FROM sso_identities WHERE user_id = @user",
@@ -25,8 +20,6 @@ var addressProofStatements = []string{
 	"UPDATE device_authorizations SET status = @denied WHERE user_id = @user AND used_at IS NULL",
 }
 
-// firstProofIn locks the user's row and says whether its address is still
-// unproved, so two proofs racing clear it once.
 func firstProofIn(tx *gorm.DB, user uuid.UUID) (bool, error) {
 	var verified []bool
 	err := tx.Raw("SELECT is_email_verified FROM users WHERE id = ? FOR UPDATE", user).Scan(&verified).Error

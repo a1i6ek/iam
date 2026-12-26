@@ -28,7 +28,6 @@ type Service struct {
 	social   *http.Client
 	ssoCache *ssoCache
 
-	// lookupTXT reads a domain's TXT records, for proving SSO domains.
 	lookupTXT func(ctx context.Context, name string) ([]string, error)
 
 	authreq *authreq.Service

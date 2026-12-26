@@ -25,10 +25,10 @@ type Config struct {
 	// it never reaches a server.
 	Mode Mode
 
-	// AuthAddr, MyAddr and AdminAddr are the three APIs' listeners (ADR
-	// 0030): the provider and the sign-in pages' API, the account API that
-	// my.<domain> calls, and the admin API. Each is reached only by its own
-	// app's server: keep them on an internal interface.
+	// AuthAddr, MyAddr and AdminAddr are the three APIs' listeners: the provider
+	// and the sign-in pages' API, the account API that my.<domain> calls, and
+	// the admin API. Each is reached only by its own app's server: keep them on
+	// an internal interface.
 	AuthAddr  string
 	MyAddr    string
 	AdminAddr string
@@ -37,7 +37,6 @@ type Config struct {
 	// serves none. Only the scraper should reach it.
 	MetricsAddr string
 
-	// Issuer names the tokens and is where the provider's endpoints are.
 	Issuer string
 
 	// SignInURL is where the provider sends browsers to sign in: the auth
@@ -53,10 +52,10 @@ type Config struct {
 	// anybody in.
 	MyClientSecret string
 
-	// PasskeyRPID is the WebAuthn relying party ID users' passkeys are bound
-	// to (IAM_PASSKEY_RP_ID): the sign-in pages' host, or a parent domain of
-	// it so other sites on that domain may use the same passkeys. It can
-	// never change once anybody has a passkey (ADR 0010).
+	// PasskeyRPID is the WebAuthn relying party ID users' passkeys are bound to
+	// (IAM_PASSKEY_RP_ID): the sign-in pages' host, or a parent domain of it so
+	// other sites on that domain may use the same passkeys. It can never change
+	// once anybody has a passkey.
 	PasskeyRPID string
 
 	AdminURL string
@@ -117,9 +116,6 @@ type Config struct {
 	Insecure []string
 }
 
-// Mode is how the server treats sign-in codes: for real, or with a fixed one
-// while developing. It is read from MODE, the one setting without the IAM_
-// prefix, so the line in .env reads MODE=dev or MODE=prod.
 type Mode string
 
 const (
@@ -127,12 +123,8 @@ const (
 	Development Mode = "dev"
 )
 
-// modeSetting names the mode's setting.
 const modeSetting = "MODE"
 
-// Development says the server runs on a developer's machine: every emailed
-// and phone sign-in code is DevelopmentCode's digits, nothing is sent, and
-// a new code may be asked for at once.
 func (c Config) Development() bool {
 	return c.Mode == Development
 }
@@ -148,9 +140,6 @@ func Origin(raw string) string {
 
 const minSecretKeyLength = 32
 
-// loopback says whether a host is this machine: localhost, a name under
-// .localhost, 127.0.0.0/8 or ::1. Plain http is safe only there, where no
-// network sits between the browser and the server.
 func loopback(host string) bool {
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
@@ -186,9 +175,6 @@ const (
 	minSecretKeyDistinct   = 16
 )
 
-// Organization is the company the sign-in pages, mail and admin panel speak
-// for. Each field set here fills the organisation's settings until an
-// administrator first saves them in the admin panel.
 type Organization struct {
 	Name         string
 	SupportEmail string
@@ -198,7 +184,6 @@ type Organization struct {
 	Timezone     string
 }
 
-// IsSet says some detail is configured.
 func (o Organization) IsSet() bool {
 	return o != Organization{}
 }
@@ -211,9 +196,6 @@ type Mail struct {
 	From     string
 }
 
-// Phone is how sign-in codes reach phone numbers: Telegram's verification
-// gateway, WhatsApp's Cloud API, or both. A channel with what it needs is
-// switched on.
 type Phone struct {
 	TelegramToken string
 
@@ -228,7 +210,6 @@ type Phone struct {
 	WhatsAppURL string
 }
 
-// IsSet says a channel is configured.
 func (p Phone) IsSet() bool {
 	return p.TelegramToken != "" || p.WhatsAppPhoneNumberID != "" || p.WhatsAppToken != "" || p.WhatsAppTemplate != ""
 }
@@ -275,8 +256,6 @@ func env(setting string) string {
 	return brand.EnvPrefix + setting
 }
 
-// envFile is .env.local, this machine's, when there is one; else .env.prod,
-// Docker's and the server's. scripts/lib.sh's env_file chooses alike.
 func envFile() string {
 	if _, err := os.Stat(".env.local"); err == nil {
 		return ".env.local"
@@ -333,8 +312,8 @@ func Load() (Config, error) {
 	v.SetDefault(env("REDIS_PREFIX"), brand.RedisPrefix)
 
 	issuer := strings.TrimRight(v.GetString(env("ISSUER")), "/")
-	// The sign-in pages are the issuer's own site: its session cookie is
-	// what /oauth2/authorize reads, so they can be nowhere else (ADR 0031).
+	// The sign-in pages are the issuer's own site: its session cookie is what
+	// /oauth2/authorize reads, so they can be nowhere else.
 	signInURL := issuer
 	adminURL := strings.TrimRight(v.GetString(env("ADMIN_URL")), "/")
 	myURL := strings.TrimRight(v.GetString(env("MY_URL")), "/")
@@ -526,8 +505,8 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	// The single listener and the account URL before ADR 0030: someone who
-	// still sets them may think they decide something.
+	// The single listener and the account URL before the split into three
+	// listeners: someone who still sets them may think they decide something.
 	for _, old := range []struct{ name, now string }{
 		{env("ACCOUNT_URL"), env("ISSUER") + " (the sign-in pages) and " + env("MY_URL") + " (the account)"},
 		{env("SIGNIN_URL"), env("ISSUER") + ": the sign-in pages are the issuer's site"},
@@ -599,9 +578,6 @@ func splitList(s string) []string {
 	return out
 }
 
-// defaultMyURL is the account app's address in development: beside a
-// loopback issuer, on the same host, at the port make dev gives it. Anywhere
-// else it has to be set.
 func defaultMyURL(issuer string) string {
 	parsed, err := url.Parse(issuer)
 	if err != nil || !loopback(parsed.Hostname()) {
@@ -610,8 +586,6 @@ func defaultMyURL(issuer string) string {
 	return parsed.Scheme + "://" + net.JoinHostPort(parsed.Hostname(), "5174")
 }
 
-// checkListeners holds the APIs to addresses of their own: two on one port
-// would answer one API's routes where only the other's should be.
 func (c *Config) checkListeners() error {
 	seen := map[string]string{}
 	for _, listener := range []struct{ name, addr string }{
@@ -634,10 +608,6 @@ func (c *Config) checkListeners() error {
 	return nil
 }
 
-// checkPasskeyRPID settles the passkey relying party ID: the sign-in pages'
-// host unless set, and otherwise that host or a domain above it, never a
-// public suffix (a browser refuses those, and every site under one would
-// share the passkeys).
 func (c *Config) checkPasskeyRPID() error {
 	signIn := hostOf(c.SignInURL)
 	account := hostOf(c.MyURL)
@@ -667,14 +637,11 @@ func (c *Config) checkPasskeyRPID() error {
 	return nil
 }
 
-// hostOf is a checked URL's host, in lower case.
 func hostOf(raw string) string {
 	parsed, _ := url.Parse(raw)
 	return strings.ToLower(parsed.Hostname())
 }
 
-// sharedDomain is the longest domain both hosts are at or under that is no
-// public suffix, or "" when there is none.
 func sharedDomain(a, b string) string {
 	if a == b {
 		return a

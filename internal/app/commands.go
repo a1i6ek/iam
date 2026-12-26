@@ -12,10 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Migrate applies, rolls back, lists (each line to report) or resets the
-// migrations. Migrating is the schema owner's: with a MigrateDSN it
-// connects as the owner, and never as the runtime role, which may not exist
-// yet and may not drop a table or read goose's.
 func Migrate(cfg config.Config, log *slog.Logger, command string, report func(string)) error {
 	ownerCfg := cfg.DB
 	if cfg.DB.MigrateDSN != "" {
@@ -48,7 +44,6 @@ func Migrate(cfg config.Config, log *slog.Logger, command string, report func(st
 		if err := database.MigrateReset(owner, log); err != nil {
 			return err
 		}
-		// The tables are new, so the runtime role is granted them again.
 		if cfg.DB.MigrateDSN != "" {
 			return database.MigrateAsOwner(cfg.DB, log)
 		}
@@ -58,8 +53,6 @@ func Migrate(cfg config.Config, log *slog.Logger, command string, report func(st
 	}
 }
 
-// CreateFirstAdmin makes the first administrator, a super admin, as the
-// setup page would: only while there is none.
 func CreateFirstAdmin(ctx context.Context, cfg config.Config, log *slog.Logger, created *model.Admin) error {
 	db, err := database.Open(cfg.DB, log)
 	if err != nil {

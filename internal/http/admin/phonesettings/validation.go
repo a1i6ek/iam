@@ -14,7 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The problems these endpoints answer with.
 var (
 	testNeedsPhone   = respond.Define(http.StatusBadRequest, "phone_test_needs_phone", respond.Admin)
 	testPhoneInvalid = respond.Define(http.StatusBadRequest, "phone_test_phone_invalid", respond.Admin)
@@ -27,7 +26,6 @@ var (
 // page from being sealed and stored.
 const maxToken = 1024
 
-// merged is the settings with the request over them, tokens left as stored.
 func (r *settingsRequest) merged(settings model.PhoneSettings) model.PhoneSettings {
 	updated := settings
 	updated.TelegramEnabled = validate.Flag(r.TelegramEnabled, settings.TelegramEnabled)
@@ -55,7 +53,6 @@ func (r *settingsRequest) merged(settings model.PhoneSettings) model.PhoneSettin
 	if r.TestNumbers != nil {
 		updated.TestNumbers = make([]string, 0, len(*r.TestNumbers))
 		for _, typed := range *r.TestNumbers {
-			// One that is no number is kept as typed, for Validate to name.
 			number, err := model.NormalizePhone(typed)
 			if err != nil {
 				number = strings.TrimSpace(typed)

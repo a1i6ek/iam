@@ -29,7 +29,6 @@
 
 	let tab = $derived<string>(data.tab);
 
-	/** What it may call, for its Connect tab: asked for only there. */
 	const access = createQuery(() => ({
 		...applicationAccessOptions(application.id),
 		enabled: tab === 'connect'
@@ -89,7 +88,6 @@
 					{:else}
 						<ClientSetup {application} access={access.data} />
 					{/if}
-					<!-- How it proves who it is belongs with how it is connected. -->
 					<section class="credentials" aria-labelledby="credentials-title">
 						<h3 id="credentials-title">Credentials</h3>
 						<ApplicationCredentials {application} {editable} />

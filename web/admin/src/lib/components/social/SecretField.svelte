@@ -48,7 +48,6 @@
 	}
 
 	function hide() {
-		// Not kept around any longer than it is on screen.
 		secret = '';
 		mode = 'stored';
 	}

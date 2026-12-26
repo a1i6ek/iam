@@ -16,7 +16,7 @@ internet ─▶ nginx (TLS) ─▶ 127.0.0.1:5173  iam-auth  ─▶ iam-server:8
 - **A network of their own.** The four containers share the `id` network
   (172.30.0.0/24). The apps and the metrics are published on the host's
   loopback alone, so `docker ps` lists them; nginx reaches the apps there.
-- **The API is published nowhere.** Each API has its own port (ADR 0030):
+- **The API is published nowhere.** Each API has its own port:
   8080 the provider and the sign-in pages' API, 8081 the My API, 8082 the
   admin API. None may be reachable from outside: only each one's app reaches it,
   over the network. The compose file fixes it whatever `.env.prod` says.
@@ -219,7 +219,7 @@ using those ports has to move first.
 
 ### From ID: `ID_` settings
 
-The project is now named IAM (ADR 0035), and every name built from its slug
+The project is now named IAM, and every name built from its slug
 changes with it. Before `make docker-up`:
 
 - **Rename every setting** in `.env.prod` from `ID_` to `IAM_`
@@ -249,73 +249,19 @@ changes with it. Before `make docker-up`:
 
 ### From a version with one port and `web/id`
 
-- **Three listeners** (ADR 0030): `ID_ADDR` is replaced by `ID_AUTH_ADDR`
+- **Three listeners**: `ID_ADDR` is replaced by `ID_AUTH_ADDR`
   (8080), `ID_MY_ADDR` (8081) and `ID_ADMIN_ADDR` (8082); the server warns
   while `ID_ADDR` is set. A proxy or firewall rule naming 8080 for the
   admin API now names 8082.
-- **The account moved** to its own site (ADR 0031): `ID_ACCOUNT_URL` is gone;
+- **The account moved** to its own site: `ID_ACCOUNT_URL` is gone;
   set `ID_MY_URL`, `ID_MY_CLIENT_SECRET` and `MY_SESSION_KEY`, add an nginx
   block for it (port 3002) and a certificate. The sign-in pages' image is
   `auth-app` (was `id-app`).
 - **The Account API is the My API:** `urn:<slug>:my-api`, scopes `my.read`
   and `my.write`, under `/api/v1/my` with a bearer token only. The database
   is renamed on start (changelog 2).
-- **One sign-in field** (ADR 0032): an app calling `/api/v1/native/email` or
+- **One sign-in field**: an app calling `/api/v1/native/email` or
   `/api/v1/native/phone` moves to `/api/v1/native/login/start`.
-
-### From Auth: `compose.yaml` and `AUTH_` settings
-
-The project is now named ID, and the stack no longer runs Postgres or Redis.
-Before pulling, dump the old database, then restore it into the server's own:
-
-```sh
-docker compose -f compose.yaml --env-file compose.env exec -T postgres \
-  pg_dump -U auth -d auth --format=custom --no-owner >auth.dump
-docker compose -f compose.yaml --env-file compose.env down
-git pull
-pg_restore -d "postgres://id:…@localhost:5432/id" --no-owner --no-acl auth.dump
-```
-
-Then write `.env.prod` from `compose.env`. Every setting is renamed from `AUTH_`
-to `ID_` (`sed 's/^AUTH_/ID_/'`); `PUBLIC_URL` is `ID_ISSUER` and
-`ADMIN_URL` is `ID_ADMIN_URL`. Keep the secret key exactly. Point nginx at
-3000, 3001 and 3002, with `X-Real-IP`.
-
-What the rename changes for those already using it:
-
-- **Everyone signs in again**, once: the cookies are named `id_…`.
-- **The system APIs are `urn:id:admin-api` and `urn:id:account-api`**; the
-  server renames them on start. An application asking for `resource=urn:auth:…`
-  has to ask for the new name.
-- **Metrics are `id_…`**, not `auth_…`: update Prometheus' rules and
-  dashboards.
-- **Redis keys start `id:`**; the old ones expire on their own.
-- **The console is the admin app** (`web/admin`, image `admin-app`, compose
-  service `admin-app`); its saved translations move over when the server migrates.
-- **An SSO domain still being proved** needs its TXT record at
-  `_id-challenge.<domain>`. Proved domains stay proved.
-
-### From a version before 2026-12-02
-
-- **The API has one port** (ADR 0016), 8080, and the admin API is on it. Never
-  publish it. A firewall rule on 8081 protects nothing now, and a proxy sent
-  straight to the API must refuse `/api/v1/admin`. Remove `ID_ADMIN_ADDR`,
-  which does nothing: the server warns while it is set.
-- **Outside containers, `ID_ADDR` is `127.0.0.1:8080` by default.** If it is
-  set to `:8080`, change it. If the apps run on another machine, set it to an
-  internal address.
-- **The API does not describe itself any more** (ADR 0018):
-  `/api/v1/account/openapi.json` and `/api/v1/admin/openapi.json` are gone.
-
-### A database from before v0.0.1
-
-The migrations were squashed into one setup for v0.0.1
-(`internal/database/migrations/setup`), with tables and columns renamed,
-and goose now records versions in `schema_migrations`. A database an earlier version made names changes in its history this
-server does not have, so the server refuses it at start and says so; it is
-not stepped forward. Back it up and start on a new, empty database: its rows
-are not carried over. A development database is rebuilt with `make db-reset`.
-What changed in each release before then is in the git history.
 
 ### A weak secret key
 
@@ -329,7 +275,7 @@ with a weak key starts again with a fresh database.
 ## Rotating the secret key
 
 `IAM_SECRET_KEY` seals every stored secret. To replace it, say after a
-suspected leak (ADR 0007):
+suspected leak:
 
 1. `make db-backup`.
 2. In `.env.prod`, move the current key into `IAM_OLD_SECRET_KEYS` and set a new

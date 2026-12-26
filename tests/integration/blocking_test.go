@@ -12,9 +12,6 @@ type problemAnswer struct {
 	Code string `json:"code"`
 }
 
-// A blocked user is frozen: what they had ends at once, nothing new starts,
-// and links mailed before do not work. They are told they are blocked only
-// after proving whose account it is. Unblocking brings nothing back.
 func TestLiveABlockedUserIsFrozen(t *testing.T) {
 	t.Parallel()
 
@@ -27,7 +24,6 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 		t.Fatalf("exchange = %d %v", tokens.status, tokens.body)
 	}
 
-	// A reset link mailed before the block.
 	if status := f.s.browser().account(http.MethodPost, "/forgot-password", map[string]string{"email": adaEmail}, nil); status != http.StatusAccepted {
 		t.Fatalf("forgot password = %d", status)
 	}
@@ -35,11 +31,8 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 
 	block := "/users/" + f.userID + "/block"
 	f.super.must(http.StatusNoContent, http.MethodPut, block, nil, nil)
-	// Again: nothing more happens, and it is not an error.
 	f.super.must(http.StatusNoContent, http.MethodPut, block, nil, nil)
 
-	// The account app's token ends with the block, and the sign-in pages,
-	// where the app sends the browser next, say why.
 	var told problemAnswer
 	if status := signedIn.account(http.MethodGet, "/me", nil, &told); status != http.StatusUnauthorized || told.Code != "my_token_refused" {
 		t.Errorf("the account app's /me = %d %q, want 401 my_token_refused", status, told.Code)
@@ -70,8 +63,6 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 	}
 	assertFrozen("blocked")
 
-	// The refresh token's holder has proved whose account it is, so its app
-	// is told why, and can say so rather than ask for a sign-in.
 	if after := f.token("/oauth2/token", f.clientID, f.clientSecret, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}); after.str("error_description") != oauth.RefreshAccountBlocked {
 		t.Errorf("refresh while blocked = %d %v, want %q", after.status, after.body, oauth.RefreshAccountBlocked)
 	}
@@ -81,7 +72,6 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 		password string
 		want     string
 	}{
-		// The wrong password learns nothing about the account.
 		{"the wrong password", "not-ada-password", "invalid_credentials"},
 		{"the right password", adaPassword, "account_blocked"},
 	}
@@ -95,7 +85,6 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 		})
 	}
 
-	// An administrator saving a copy read before the block does not undo it.
 	f.super.must(http.StatusOK, http.MethodPatch, "/users/"+f.userID, map[string]any{
 		"email": adaEmail, "first_name": "Ada", "last_name": "Lovelace", "is_active": true,
 	}, nil)
@@ -115,13 +104,10 @@ func TestLiveABlockedUserIsFrozen(t *testing.T) {
 		t.Errorf("refresh once unblocked still says the account is blocked: %v", after.body)
 	}
 
-	// They sign in afresh.
 	_, again := pkce(t)
 	f.signIn(f.s.browser(), again)
 }
 
-// Blocking is changing a user: an administrator who may only read users may
-// not.
 func TestLiveOnlyAnAdministratorWhoMayChangeUsersBlocksThem(t *testing.T) {
 	t.Parallel()
 

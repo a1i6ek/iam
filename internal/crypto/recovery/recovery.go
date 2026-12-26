@@ -12,7 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// Count is how many codes are handed out at once.
 const Count = 10
 
 const (
@@ -44,19 +43,14 @@ func Hash(sealer *jose.Sealer, purpose, code string) string {
 	return hex.EncodeToString(sealer.Tag(purpose, []byte(Normalize(code))))
 }
 
-// Normalize is a code as it is compared: lower case, without the dash or
-// spaces a reader may have typed.
 func Normalize(code string) string {
 	return strings.NewReplacer("-", "", " ", "").Replace(strings.ToLower(strings.TrimSpace(code)))
 }
 
-// Is tells a recovery code from an authenticator's six digits by its shape.
 func Is(code string) bool {
 	return len(Normalize(code)) == letters
 }
 
-// newCode draws each letter uniformly, rejecting bytes past the last whole
-// alphabet rather than taking a biased modulo.
 func newCode() (string, error) {
 	const whole = 256 - 256%len(alphabet)
 

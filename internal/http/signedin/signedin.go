@@ -24,8 +24,6 @@ const sessionKey = "user_session"
 
 var passwordTooShort = respond.Define(http.StatusBadRequest, "password_too_short", respond.Public)
 
-// CheckPassword enforces length only: what else a password must be is a rule
-// that pushes people to worse ones.
 func CheckPassword(password string) error {
 	switch {
 	case utf8.RuneCountInString(password) < model.MinUserPasswordLength:
@@ -37,30 +35,24 @@ func CheckPassword(password string) error {
 	return nil
 }
 
-// Set keeps the request's signed-in session for the handlers after it.
 func Set(c *gin.Context, session *signin.Session) {
 	c.Set(sessionKey, session)
 }
 
-// Session is the request's signed-in session, as a route guard set it.
 func Session(c *gin.Context) *signin.Session {
 	value, _ := c.Get(sessionKey)
 	current, _ := value.(*signin.Session)
 	return current
 }
 
-// Client is who is calling, as the provider records it.
 func Client(c *gin.Context) authreq.Client {
 	return authreq.Client{IP: c.ClientIP(), UserAgent: c.Request.UserAgent(), Language: session.Language(c), KnownBrowser: session.KnownBrowser(c)}
 }
 
-// Problem is the API problem a provider problem is answered with.
 func Problem(refused *authreq.Problem) respond.Problem {
 	return problems[refused.Code]
 }
 
-// Fail answers an error from the provider: a refusal as its problem, single
-// sign-on required with the connection to use, anything else as a failure.
 func Fail(c *gin.Context, log *slog.Logger, err error, note string) {
 	if sso, ok := errors.AsType[*signin.SSORequired](err); ok {
 		respond.Fail(c, problems[authreq.ErrSSORequired.Code], "slug", sso.Slug, "name", sso.Name)
@@ -77,9 +69,6 @@ func Fail(c *gin.Context, log *slog.Logger, err error, note string) {
 	respond.Failure(c, log, err, note)
 }
 
-// problems maps every provider problem (authreq.Problems) to a public API problem
-// by code; only the status differs, so new problems need just a catalog
-// sentence. Defined once here, since a code can only be defined once.
 var problems = func() map[string]respond.Problem {
 	statuses := map[string]int{
 		authreq.ErrInvalidCredentials.Code:          http.StatusUnauthorized,

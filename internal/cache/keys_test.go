@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// Flush empties one database under the prefix and leaves the other alone:
-// what the tests that read Redis behind the server's back rely on.
 func TestLiveKeyNamesAndFlush(t *testing.T) {
 	r := liveRedis(t)
 	ctx := context.Background()

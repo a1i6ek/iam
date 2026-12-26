@@ -85,8 +85,6 @@ func (s *Store) SignOutUser(ctx context.Context, user uuid.UUID, at time.Time) (
 	return sessions, tokens, err
 }
 
-// signOutUserIn ends a user's sessions, tokens and waiting devices, and the
-// changes of address they asked for.
 func signOutUserIn(tx *gorm.DB, user uuid.UUID, at time.Time) (ended endedSessions, tokens int64, err error) {
 	if ended, err = revokeUserSessionsIn(tx, at, "user_id = ? AND expires_at > ?", user, at); err != nil {
 		return ended, 0, err
@@ -114,19 +112,15 @@ func (s *Store) UserSessionByHash(ctx context.Context, hash string) (*model.User
 	return &session, nil
 }
 
-// RevokeUserSession signs a browser out, as a logout does, and the
-// applications signed in through it: every application gets a refresh token
-// at sign-in (ADR 0037), so signing out has to end them. Those granted
-// offline_access are left alone: the application asked for them to outlive
-// the browser's session (OpenID Connect Core §11).
+// RevokeUserSession signs a browser out, as a logout does, and the applications
+// signed in through it: every application gets a refresh token at sign-in, so
+// signing out has to end them. Those granted offline_access are left alone: the
+// application asked for them to outlive the browser's session (OpenID Connect
+// Core §11).
 func (s *Store) RevokeUserSession(ctx context.Context, id uuid.UUID, at time.Time) error {
 	return s.revokeUserSessions(ctx, at, false, "id = ?", id)
 }
 
-// EndUserSession ends a session its owner or an administrator chose to end,
-// from the account page or the panel: the browser, and every refresh family
-// issued in it, so the device that session was on is shut out of its
-// applications too.
 func (s *Store) EndUserSession(ctx context.Context, id uuid.UUID, at time.Time) error {
 	return s.revokeUserSessions(ctx, at, true, "id = ?", id)
 }
@@ -163,10 +157,6 @@ func (s *Store) EndOtherUserSessions(ctx context.Context, user, keep uuid.UUID, 
 	return s.revokeUserSessions(ctx, at, true, "user_id = ? AND id <> ?", user, keep)
 }
 
-// RenewUserSession moves a session in use on to RenewFor from now, when it
-// is due (model.UserSession.DueForRenewal), saying whether it did. The
-// UPDATE holds to a live session, so it never brings back one that was
-// ended meanwhile; session is changed to match.
 func (s *Store) RenewUserSession(ctx context.Context, session *model.UserSession, now time.Time) (bool, error) {
 	if !session.DueForRenewal(now) {
 		return false, nil
@@ -184,8 +174,6 @@ func (s *Store) RenewUserSession(ctx context.Context, session *model.UserSession
 	return true, nil
 }
 
-// RememberSessionApplication records that an application was given an ID
-// token in a session, so it is told when the session ends.
 func (s *Store) RememberSessionApplication(ctx context.Context, session, application uuid.UUID) error {
 	link := model.SessionApplication{SessionID: session, ApplicationID: application}
 
@@ -195,15 +183,11 @@ func (s *Store) RememberSessionApplication(ctx context.Context, session, applica
 		Create(&link).Error
 }
 
-// LogoutNotice is an application to tell, over the back channel, that a
-// session it signed someone in through has ended.
 type LogoutNotice struct {
-	// ID is the notice's row in logout_deliveries, once queued.
 	ID        uuid.UUID
 	CreatedAt time.Time
 	Attempts  int
-	// Enabled is whether the application is still on, when claimed.
-	Enabled bool
+	Enabled   bool
 
 	SessionID uuid.UUID
 	UserID    uuid.UUID
@@ -213,8 +197,7 @@ type LogoutNotice struct {
 	Application   string
 	ClientID      string
 	URI           string
-	// SigningAlg signs the logout token as the application's ID tokens are.
-	SigningAlg string
+	SigningAlg    string
 }
 
 // OnLogout sets what is called, after the commit, whenever sessions ended
@@ -267,7 +250,6 @@ func revokeUserSessionsIn(tx *gorm.DB, at time.Time, condition string, args ...a
 		keys[i] = model.RevokedSession(session.ID)
 	}
 
-	// The access tokens issued in these sessions end with them.
 	if err := revokeTokensIn(tx, at, keys...); err != nil {
 		return ended, err
 	}
@@ -287,12 +269,9 @@ func revokeUserSessionsIn(tx *gorm.DB, at time.Time, condition string, args ...a
 		return ended, err
 	}
 
-	// Owed from the moment the session ends, so a restart loses none.
 	return ended, queueLogoutsIn(tx, ended.notices, at)
 }
 
-// UseClientAssertion records a client assertion as used, once: false when it
-// was already.
 func (s *Store) UseClientAssertion(ctx context.Context, hash string, expires time.Time) (bool, error) {
 	assertion := model.ClientAssertion{Hash: hash, ExpiresAt: expires}
 	result := s.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&assertion)

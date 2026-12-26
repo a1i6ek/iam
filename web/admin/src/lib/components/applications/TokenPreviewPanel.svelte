@@ -42,7 +42,6 @@
 	let preview = $state<TokenPreview | null>(null);
 	let running = $state(false);
 
-	/** An application that only acts for itself has no users to ask about. */
 	const subject = $derived(!forUsers && forItself ? 'client' : picked);
 
 	const subjects = $derived([
@@ -72,7 +71,6 @@
 		...(audienceApi?.scopes.map((scope) => scope.name) ?? [])
 	]);
 
-	/** Another API's scopes no longer apply; the application's own still do. */
 	function setAudience(value: string) {
 		audience = value;
 		chosen = chosen.filter((scope) => application.scopes.includes(scope as never));

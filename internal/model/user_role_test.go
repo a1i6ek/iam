@@ -7,8 +7,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// graph builds a role graph from names: each role inherits the roles listed
-// for it.
 func graph(t *testing.T, roles map[string][]string) (RoleGraph, map[string]uuid.UUID) {
 	t.Helper()
 
@@ -49,7 +47,6 @@ func TestRoleGraphEffective(t *testing.T) {
 	}
 }
 
-// A cycle stored by some other route must not hang resolving it.
 func TestRoleGraphEffectiveSurvivesACycle(t *testing.T) {
 	g, ids := graph(t, map[string][]string{
 		"a": {"b"},
@@ -144,8 +141,6 @@ func TestUserRoleScope(t *testing.T) {
 	}
 }
 
-// Via is what the role mapping tab says next to an inherited role: the roles
-// the user was given that it comes through.
 func TestRoleGraphVia(t *testing.T) {
 	g, ids := graph(t, map[string][]string{
 		"viewer": nil,

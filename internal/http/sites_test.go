@@ -10,10 +10,6 @@ import (
 	"testing"
 )
 
-// Each site's handlers are its own: auth/ signs people in, my/ is their
-// profile and settings, admin/ manages everything. A package of one site that
-// imported another's would tie the sites back together, so what they share
-// lives in http/ itself.
 func TestNoSiteImportsAnothersHandlers(t *testing.T) {
 	const module = "github.com/a1i6ek/iam/internal/http/"
 	sites := []string{"auth", "my", "admin"}

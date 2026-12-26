@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// A refresh token ends at the sooner of its idle and absolute expiry, and
-// one from before there was an idle expiry lasts as it always did.
 func TestARefreshTokenGoesIdle(t *testing.T) {
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	soon, later := now.Add(time.Hour), now.Add(24*time.Hour)

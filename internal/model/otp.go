@@ -67,12 +67,6 @@ func (o OTPSettings) Validate() error {
 	return nil
 }
 
-// LoginCode is a sign-in, or a sign-up, waiting for a code emailed to an
-// address. The page holds only the handle, so a code alone is useless
-// without the browser that asked for it. It names an address, not a user:
-// the code proves the address, and whose account that is is looked up only
-// then, so the answer is the same for an address with an account and one
-// without (PhoneCode, for numbers).
 type LoginCode struct {
 	Base
 
@@ -80,7 +74,6 @@ type LoginCode struct {
 
 	CodeHash string `gorm:"size:64;not null"`
 
-	// Email is normalised (NormalizeEmail).
 	Email string `gorm:"size:255;not null;index"`
 
 	Request string `gorm:"size:64;not null;default:''"`
@@ -118,14 +111,11 @@ func NewOTP(length int) (code, hash string, err error) {
 	return code, HashSecret(code), nil
 }
 
-// DevelopmentOTP is the code every sign-in sends while developing
-// (config.Development): zeros, as many as a code has digits.
 func DevelopmentOTP(length int) (code, hash string) {
 	code = DevelopmentOTPCode(length)
 	return code, HashSecret(code)
 }
 
-// DevelopmentOTPCode is that code: "000000" for six digits.
 func DevelopmentOTPCode(length int) string {
 	return strings.Repeat("0", length)
 }

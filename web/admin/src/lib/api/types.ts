@@ -1,8 +1,3 @@
-/**
- * The admin API's types: what it answers, and what it is sent. The server's tests
- * (types_test.go) hold each answer to the fields its type has here, so change both together.
- */
-
 export type Admin = {
 	avatar_url: string;
 	email: string;
@@ -42,7 +37,6 @@ export type MfaStatus = {
 	confirmed_at: string | null;
 	enabled: boolean;
 	last_used_at: string | null;
-	/** The administrator's passkeys, beside their authenticator. */
 	passkeys: AdminPasskey[];
 	recovery_codes_left: number;
 	required: boolean;
@@ -60,10 +54,6 @@ export type MfaEnrolment = {
 	uri: string;
 };
 
-/**
- * The names in the admin permission catalog. They mirror the constants in
- * internal/model/admin_permission.go; change them together.
- */
 export type AdminPermissionName =
 	| 'activity.read'
 	| 'users.read'
@@ -161,12 +151,10 @@ export type AdminRoleInput = {
 	permissions: AdminPermissionName[];
 };
 
-/** The kind of client an application is (ADR 0005): it decides what the application may use. */
 export type ApplicationProfile = 'web' | 'spa' | 'native' | 'desktop' | 'machine';
 
 export type AuthMethod = 'client_secret_basic' | 'client_secret_post' | 'private_key_jwt' | 'none';
 
-/** A public key as a JSON Web Key (RFC 7517). */
 export type JsonWebKey = {
 	alg?: string;
 	crv?: string;
@@ -179,7 +167,6 @@ export type JsonWebKey = {
 	y?: string;
 };
 
-/** A JWK Set (RFC 7517 §5). */
 export type JsonWebKeySet = {
 	keys: JsonWebKey[];
 };
@@ -200,7 +187,6 @@ export type Application = {
 	 * web or SPA application allows its redirect URIs' origins; a machine allows none.
 	 */
 	allowed_origins: string[];
-	/** A mobile app's Android packages, with their signing certificates' SHA-256 fingerprints. */
 	android_apps: AndroidApp[];
 	assert_roles: boolean;
 	/**
@@ -218,7 +204,6 @@ export type Application = {
 	id_token_lifetime: number;
 	/** What its ID tokens and logout tokens are signed with. */
 	id_token_signed_response_alg: 'RS256' | 'PS256' | 'ES256';
-	/** A mobile app's iOS app IDs (TEAMID.bundle.id), for its passkeys. */
 	ios_app_ids: string[];
 	is_enabled: boolean;
 	/**
@@ -226,26 +211,19 @@ export type Application = {
 	 * <issuer>/.well-known/openid-configuration.
 	 */
 	issuer: string;
-	/** A private_key_jwt client's public keys, inline; null without any. */
 	jwks: JsonWebKeySet | null;
-	/** Or where it publishes them. */
 	jwks_uri: string;
 	/** When it last got a token, to the minute; null if it never has. */
 	last_used_at: string | null;
 	login_flow_id: string | null;
 	logo_url: string;
 	name: string;
-	/** Signs people in from its own screens through the native sign-in API (native and desktop). */
 	native_sign_in: boolean;
-	/** Whether a native sign-in must prove a genuine app on a genuine device (App Attest, Play Integrity). */
 	app_attestation: AppAttestation;
-	/** Accepts development builds: App Attest's development environment, an Android build Play does not know. */
 	attestation_allows_development: boolean;
 	/** The Play Console's decryption key is kept, sealed; it is never sent back. */
 	has_play_integrity_decryption_key: boolean;
-	/** The Play Console's verification key: a P-256 public key, DER in base64. */
 	play_integrity_verification_key: string;
-	/** The least Play Integrity must say of an Android device. */
 	play_integrity_device_verdict: DeviceVerdict;
 	post_logout_redirect_uris: string[];
 	/** When the secret the last rotation replaced stops working; null once it has. */
@@ -256,7 +234,6 @@ export type Application = {
 	/** How long people stay signed in unused, in seconds: each refresh token lasts this long from
 	    its issue, so a family in use never ends until it is revoked. */
 	refresh_token_idle_lifetime: number;
-	/** Authorization requests must be pushed first (RFC 9126). */
 	require_pushed_authorization_requests: boolean;
 	require_role_assignment: boolean;
 	response_types: string[];
@@ -288,7 +265,6 @@ export type ApplicationInput = {
 	 * web or SPA application allows its redirect URIs' origins; a machine allows none.
 	 */
 	allowed_origins?: string[];
-	/** A mobile app's Android packages, with their signing certificates' SHA-256 fingerprints. */
 	android_apps?: AndroidApp[];
 	assert_roles?: boolean;
 	/**
@@ -301,21 +277,16 @@ export type ApplicationInput = {
 	id_token_lifetime?: number;
 	/** What its ID tokens and logout tokens are signed with. */
 	id_token_signed_response_alg?: 'RS256' | 'PS256' | 'ES256';
-	/** A mobile app's iOS app IDs (TEAMID.bundle.id), for its passkeys. */
 	ios_app_ids?: string[];
 	is_enabled?: boolean;
-	/** A private_key_jwt client's public keys, inline; null without any. */
 	jwks?: JsonWebKeySet | null;
-	/** Or where it publishes them. */
 	jwks_uri?: string;
 	login_flow_id?: string;
 	logo_url?: string;
 	name?: string;
-	/** Signs people in from its own screens through the native sign-in API (native and desktop). */
 	native_sign_in?: boolean;
 	app_attestation?: AppAttestation;
 	attestation_allows_development?: boolean;
-	/** Replaces the kept decryption key (32 bytes in base64); "" removes it; left out, it stays. */
 	play_integrity_decryption_key?: string;
 	play_integrity_verification_key?: string;
 	play_integrity_device_verdict?: DeviceVerdict;
@@ -323,9 +294,7 @@ export type ApplicationInput = {
 	privacy_url?: string;
 	profile?: ApplicationProfile;
 	redirect_uris?: string[];
-	/** How long people stay signed in unused, in seconds. */
 	refresh_token_idle_lifetime?: number;
-	/** Authorization requests must be pushed first (RFC 9126). */
 	require_pushed_authorization_requests?: boolean;
 	require_role_assignment?: boolean;
 	scopes?: Scope[];
@@ -334,16 +303,10 @@ export type ApplicationInput = {
 	website_url?: string;
 };
 
-/**
- * Every setting of an application, as the settings form holds them: the API takes any of them, and
- * keeps what is left out.
- */
 export type ApplicationSettings = Required<ApplicationInput>;
 
-/** Off checks nothing; monitor checks and counts but refuses nothing; required refuses what fails. */
 export type AppAttestation = 'off' | 'monitor' | 'required';
 
-/** Play Integrity's device verdicts, weakest first. */
 export type DeviceVerdict = 'basic' | 'device' | 'strong';
 
 export type ApplicationWithSecret = {
@@ -351,8 +314,6 @@ export type ApplicationWithSecret = {
 	client_secret?: string;
 };
 
-/** The quick setup's answers: where the website and the mobile app finish signing in, and the
-    backend's address, its API identifier. */
 export type StarterInput = {
 	name: string;
 	website_callback_url: string;
@@ -430,9 +391,7 @@ export type LogEntry = {
 export type LogPage = {
 	logs: LogEntry[];
 	next: string;
-	/** How many entries the filters match, counted up to 1000; on the first page only. */
 	total?: number;
-	/** The count stopped at its limit; there are more. */
 	total_capped?: boolean;
 };
 
@@ -470,7 +429,6 @@ export type Overview = {
 		failures: number;
 	}[];
 	days: OverviewDays;
-	/** The same number of days just before the range, to compare with. */
 	previous: {
 		new_users: number;
 		sign_ins: {
@@ -548,43 +506,34 @@ export type SocialAccount = {
 	slug: string;
 };
 
-/** Where a user's deletion stands after it was marked or restored. */
 export type UserDeletion = {
-	/** When the sweep deletes the account; null once restored. */
 	delete_after: string | null;
-	/** Marking blocks the account; restoring leaves the block to lift. */
 	is_blocked: boolean;
 };
 
 export type UserRecord = {
-	/** When they last accepted the organization's terms, on the Agreements step. */
 	agreements_accepted_at: string | null;
 	created_at: string;
 	data: {
 		[key: string]: unknown;
 	} | null;
-	/** When the account is deleted, as its person asked; null for one that is kept. */
 	delete_after: string | null;
 	email: string;
 	first_name: string;
 	has_password: boolean;
 	id: string;
 	is_active: boolean;
-	/** Blocked by an administrator, which only blocking and unblocking change. */
 	is_blocked: boolean;
 	is_email_verified: boolean;
 	is_password_temporary: boolean;
 	is_phone_verified: boolean;
 	last_login_at: string | null;
 	last_name: string;
-	/** In international form (+996555123456), "" for none. A user has an email, a phone, or both. */
 	phone: string;
 	roles: UserRoleRef[];
 	social_accounts: SocialAccount[];
-	/** Whether they turned on two-step verification. */
 	two_step_enabled: boolean;
 	updated_at: string;
-	/** A handle the user chose, shown and never signed in with; "" for none. */
 	username: string;
 };
 
@@ -728,7 +677,6 @@ export type APIExchangeRule = {
 	subject_application_id: string;
 };
 
-/** A back-channel logout notice owed to an application, and how it went. */
 export type LogoutDelivery = {
 	created_at: string;
 	delivered_at: string | null;
@@ -820,7 +768,6 @@ export type TokenPreview = {
 
 export type Organization = {
 	created_at: string;
-	/** The uploaded app logo's version, empty while there is none: `organizationApi.logoUrl`. */
 	logo_version: string;
 	name: string;
 	privacy_url: string;
@@ -831,7 +778,6 @@ export type Organization = {
 	timezone: string;
 };
 
-/** What the settings form edits: the logo is uploaded on its own. */
 export type OrganizationSettings = {
 	name: string;
 	privacy_url: string;
@@ -924,16 +870,11 @@ export type SocialProviderInput = {
 
 export type AdminSecurity = {
 	administrators: number;
-	/** An unused session ends after this many minutes, within its twelve hours. */
 	idle_timeout_minutes: number;
 	require_mfa: boolean;
 	with_mfa: number;
 };
 
-/**
- * One step a login flow can be made of. The names mirror the constants in
- * internal/model/login_flow.go; change them together.
- */
 export type LoginStep =
 	'identifier' | 'password' | 'social' | 'email_code' | 'phone_code' | 'totp' | 'terms' | 'consent';
 
@@ -949,7 +890,6 @@ export type LoginFlow = {
 	allow_email_change: boolean;
 	allow_password_reset: boolean;
 	allow_registration: boolean;
-	/** Keep sessions after the browser closes; off, they end with it. */
 	allow_remember_me: boolean;
 	allow_sign_in: boolean;
 	applications: number;
@@ -962,7 +902,6 @@ export type LoginFlow = {
 	planned: LoginStep[];
 	require_second_factor: boolean;
 	require_verified_email: boolean;
-	/** How long a session lasts unused, counted again from each use. */
 	session_lifetime_hours: number;
 	slug: string;
 	steps: LoginStep[];
@@ -988,7 +927,6 @@ export type LoginFlowInput = {
 	verify_email_on_register?: boolean;
 };
 
-/** A social provider a session signed in through; one deleted since has its slug and no kind. */
 export type SessionProvider = {
 	kind: SocialKind | '';
 	name: string;
@@ -998,23 +936,17 @@ export type UserSessionRecord = {
 	expires_at: string;
 	id: string;
 	ip: string;
-	/** The social provider it signed in through; null for any other way in. */
 	provider: SessionProvider | null;
 	signed_in_at: string;
 	user: {
 		email: string;
 		id: string;
-		/** Its address, else its number, else its @username: never blank. */
 		identifier: string;
 		name: string;
 	};
 	user_agent: string;
 };
 
-/**
- * A page of sessions, and the session to continue after when there are more. There is no total:
- * counting every session on every visit is what the page is built to avoid.
- */
 export type UserSessionPage = {
 	next?: string;
 	sessions: UserSessionRecord[];
@@ -1025,7 +957,6 @@ export type LocaleApp = 'iam';
 export type Language = {
 	apps: LocaleApp[];
 	base: boolean;
-	/** Its text ships with the server: it cannot be removed, only turned off. */
 	built_in: boolean;
 	code: string;
 	coverage: {
@@ -1089,7 +1020,6 @@ export type SSOClientAuth = 'client_secret' | 'private_key_jwt';
 export type SSOConnection = {
 	/** OpenID Connect: the id_token amr values that count as the provider's second factor. */
 	accepted_amr: string[];
-	/** OpenID Connect: an address sent without email_verified counts as proved. */
 	assume_email_verified: boolean;
 	/** OpenID Connect: how this server proves itself at the provider's token endpoint. */
 	client_auth: SSOClientAuth;
@@ -1116,7 +1046,6 @@ export type SSOConnection = {
 	metadata_checked_at?: string;
 	metadata_error: string;
 	metadata_url: string;
-	/** SAML: the AuthnContextClassRef values that count as the provider's second factor. */
 	mfa_contexts: string[];
 	name: string;
 	name_id_format: 'email' | 'persistent' | 'unspecified';
@@ -1155,7 +1084,6 @@ export type SSOIdentityProvider = {
 export type SSOConnectionInput = {
 	/** OpenID Connect: the id_token amr values that count as the provider's second factor. */
 	accepted_amr?: string[];
-	/** OpenID Connect: an address sent without email_verified counts as proved. */
 	assume_email_verified?: boolean;
 	/** OpenID Connect: how this server proves itself at the provider's token endpoint. */
 	client_auth?: SSOClientAuth;
@@ -1179,7 +1107,6 @@ export type SSOConnectionInput = {
 	metadata_checked_at?: string;
 	metadata_error?: string;
 	metadata_url?: string;
-	/** SAML: the AuthnContextClassRef values that count as the provider's second factor. */
 	mfa_contexts?: string[];
 	name?: string;
 	name_id_format?: 'email' | 'persistent' | 'unspecified';
@@ -1198,7 +1125,6 @@ export type SSOConnectionInput = {
 	sync_roles?: boolean;
 };
 
-/** What "Test connection" sends: enough to reach the provider, before anything is saved. */
 export type SSOTestInput = {
 	issuer?: string;
 	metadata?: string;
@@ -1217,10 +1143,6 @@ export type SSOTestResult = {
 	unsupported_scopes?: string[];
 };
 
-/**
- * One of a connection's domains and its proof. A connection links to an existing account only at a
- * domain proved by a DNS TXT record.
- */
 export type SSODomainProof = {
 	checked_at: string | null;
 	domain: string;
@@ -1231,10 +1153,6 @@ export type SSODomainProof = {
 	verified_at: string | null;
 };
 
-/**
- * How the connection to the mail server is protected. The names mirror the constants in
- * internal/model/mail.go; change them together.
- */
 export type MailEncryption = 'starttls' | 'tls' | 'none';
 
 export type MailSettings = {
@@ -1245,7 +1163,6 @@ export type MailSettings = {
 	host: string;
 	is_enabled: boolean;
 	port: number;
-	/** Addresses that sign in with the fixed code (zeros) and are sent nothing, lower case. */
 	test_addresses: string[];
 	username: string;
 };
@@ -1259,35 +1176,23 @@ export type PhoneChannel = 'telegram' | 'whatsapp';
 
 /** How sign-in codes reach phones. Tokens are never sent back; only whether one is stored. */
 export type PhoneSettings = {
-	/** The ways a code can be sent now: switched on and complete. */
 	channels: PhoneChannel[];
-	/** The countries (ISO codes, such as KG) whose numbers may sign in, in order; empty for every one. */
 	countries: string[];
-	/** The country the sign-in page's number field starts on; "" to let the page choose. */
 	default_country: string;
 	has_telegram_token: boolean;
 	has_whatsapp_app_secret: boolean;
 	has_whatsapp_token: boolean;
 	telegram_enabled: boolean;
-	/** Numbers that sign in with the fixed code (zeros) and are sent nothing, in E.164. */
 	test_numbers: string[];
-	/** Where Meta posts the webhook: the id app's address, with /webhooks/whatsapp. */
 	whatsapp_callback_url: string;
 	whatsapp_enabled: boolean;
 	whatsapp_failed_at: string | null;
-	/** The last failure Meta reported, such as "131026 Message undeliverable"; "" for none. */
 	whatsapp_failure: string;
-	/** An approved authentication template's language, such as en or en_US. */
 	whatsapp_language: string;
-	/** The sending number's id in WhatsApp Manager, not the number itself. */
 	whatsapp_phone_number_id: string;
-	/** When the webhook last reported on a message; null before the first report. */
 	whatsapp_reported_at: string | null;
-	/** An approved authentication template with a copy-code button. */
 	whatsapp_template: string;
-	/** WhatsApp's template language for each sign-in page language, such as { ru: 'ru' }; others get whatsapp_language. */
 	whatsapp_template_languages: Record<string, string>;
-	/** What Meta's dashboard is given beside the callback URL. */
 	whatsapp_verify_token: string;
 };
 
@@ -1301,21 +1206,18 @@ export type PhoneSettingsInput = {
 	default_country?: string;
 	telegram_enabled?: boolean;
 	telegram_token?: string;
-	/** Replaces the list whole. */
 	test_numbers?: string[];
 	whatsapp_app_secret?: string;
 	whatsapp_enabled?: boolean;
 	whatsapp_language?: string;
 	whatsapp_phone_number_id?: string;
 	whatsapp_template?: string;
-	/** Replaces the map whole; a page language left "" gets whatsapp_language. */
 	whatsapp_template_languages?: Record<string, string>;
 	whatsapp_token?: string;
 };
 
 export type PhoneTestInput = PhoneSettingsInput & {
 	channel: PhoneChannel;
-	/** The sign-in page's language to try, such as ru. */
 	language?: string;
 	phone: string;
 };
@@ -1323,7 +1225,6 @@ export type PhoneTestInput = PhoneSettingsInput & {
 export type PhoneTestResult = {
 	channel: PhoneChannel;
 	sent: boolean;
-	/** Masked. */
 	to: string;
 };
 
@@ -1335,7 +1236,6 @@ export type MailSettingsInput = {
 	is_enabled?: boolean;
 	password?: string;
 	port?: number;
-	/** Replaces the list whole. */
 	test_addresses?: string[];
 	username?: string;
 };

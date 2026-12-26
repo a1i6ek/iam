@@ -7,7 +7,6 @@
 	type Props = {
 		languages: PublicLanguage[];
 		language: string;
-		/** Whose pages these are: how to reach its support, where known. */
 		organization?: Organization | null;
 		children: Snippet;
 	};
@@ -15,11 +14,6 @@
 	let { languages, language, organization = null, children }: Props = $props();
 </script>
 
-<!-- The frame around a page outside the account, after VK ID's sign-in:
-     no header, the step's box in the middle of the page with the logo at
-     its top (the plain white screen on a phone), and a quiet footer with
-     the language, the organisation and its links. The theme follows the
-     reader's system. -->
 <div class="shell">
 	<main>
 		<div class="column">
@@ -55,9 +49,6 @@
 		max-width: var(--auth-width);
 	}
 
-	/* On a phone (VKUI's: under 768) the step is the screen itself: white,
-	   with no box around it, its fields and buttons the width of the screen
-	   less its gutters. */
 	@media (max-width: 47.99rem) {
 		.shell {
 			background: var(--color-surface);
@@ -71,7 +62,6 @@
 		}
 	}
 
-	/* From a tablet up the box stands in the middle of the grey page. */
 	@media (min-width: 48rem) {
 		main {
 			align-items: center;

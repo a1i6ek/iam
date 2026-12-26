@@ -36,7 +36,6 @@ type Organization struct {
 	AgreementsUpdatedAt *time.Time `json:"agreements_updated_at"`
 }
 
-// LogoPath is the logo's address by its version, "" while there is none.
 func (o Organization) LogoPath() string {
 	if o.LogoVersion == "" {
 		return ""
@@ -44,13 +43,10 @@ func (o Organization) LogoPath() string {
 	return OrganizationLogoPath + "?v=" + o.LogoVersion
 }
 
-// HasAgreements says there is something for the Agreements step to ask.
 func (o Organization) HasAgreements() bool {
 	return o.TermsURL != "" || o.PrivacyURL != ""
 }
 
-// AgreementsAccepted says a user who accepted at `at` (nil: never) has
-// accepted the agreements as they stand.
 func (o Organization) AgreementsAccepted(at *time.Time) bool {
 	if !o.HasAgreements() {
 		return true
@@ -122,8 +118,6 @@ func (o Organization) Validate() error {
 	return nil
 }
 
-// validTimezone requires an IANA zone; "Local" is refused because it depends on
-// the host.
 func validTimezone(zone string) error {
 	if zone == "" {
 		return fmt.Errorf("timezone is required")
@@ -136,9 +130,6 @@ func validTimezone(zone string) error {
 	return nil
 }
 
-// ValidLink accepts an empty value or an absolute http(s) URL; these are
-// rendered in pages, where a relative path or javascript: URL would be wrong or
-// dangerous.
 func ValidLink(field, value string) error {
 	if value == "" {
 		return nil

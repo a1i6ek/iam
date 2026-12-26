@@ -2,11 +2,8 @@ package flows
 
 import "github.com/a1i6ek/iam/internal/model"
 
-// targetType is what a flow is called in the activity log.
 const targetType = "login_flow"
 
-// flowRequest is a PATCH: nil leaves a setting alone. On create, omitted
-// settings come from the default flow.
 type flowRequest struct {
 	Name        *string `json:"name"`
 	Slug        *string `json:"slug"`

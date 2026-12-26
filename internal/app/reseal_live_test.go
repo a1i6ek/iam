@@ -17,9 +17,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// keys reseal moves every sealed value under the current key: afterwards the
-// new key alone opens each, still bound to its place, and the old one may be
-// dropped. A second run changes nothing, so a run that stopped is run again.
 func TestLiveResealMovesEverySecretToTheCurrentKey(t *testing.T) {
 	const old = "the-old-secret-key-for-reseal-0123456789abcdefg"
 	const current = "the-new-secret-key-for-reseal-0123456789abcdefg"
@@ -31,7 +28,6 @@ func TestLiveResealMovesEverySecretToTheCurrentKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A bytea column keyed by name, one keyed by id, and a base64 text one.
 	tag := model.ServerSecret{Name: "reseal-test"}
 	tagSealed, err := before.SealFor(tag.ValueWhere(), []byte("installation tag"))
 	if err != nil {
@@ -103,7 +99,6 @@ func TestLiveResealMovesEverySecretToTheCurrentKey(t *testing.T) {
 		}
 	}
 
-	// A second run finds nothing left to move.
 	moved := 0
 	sealer, _ := jose.NewSealer(current, old)
 	st := store.New(db)

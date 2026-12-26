@@ -15,7 +15,6 @@ func init() {
 
 const panelOrigin = "http://localhost:5173"
 
-// corsEngine is a router with nothing on it but CORS and one route to reach.
 func corsEngine() *gin.Engine {
 	r := gin.New()
 	r.Use(New())
@@ -24,7 +23,6 @@ func corsEngine() *gin.Engine {
 	return r
 }
 
-// send makes a request with the given origin, or none when it is empty.
 func send(r *gin.Engine, method, origin string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, "/thing", nil)
 	if origin != "" {
@@ -37,11 +35,6 @@ func send(r *gin.Engine, method, origin string) *httptest.ResponseRecorder {
 	return w
 }
 
-// Every app is served from its API's origin, so no origin may call the
-// cookie-authenticated API from a browser: the panel's own origin, one that
-// merely looks like it, and a stranger are all told nothing, so no other site
-// can act as whoever is signed in. A preflight is still answered, and allows
-// nothing.
 func TestCORSTellsEveryOriginNothingOutsideTheProviderEndpoints(t *testing.T) {
 	origins := []string{
 		panelOrigin,
@@ -79,7 +72,6 @@ func TestCORSTellsEveryOriginNothingOutsideTheProviderEndpoints(t *testing.T) {
 	}
 }
 
-// A preflight is answered by the middleware and never reaches the route.
 func TestCORSAnswersThePreflightItself(t *testing.T) {
 	reached := false
 
@@ -94,8 +86,6 @@ func TestCORSAnswersThePreflightItself(t *testing.T) {
 	}
 }
 
-// The provider endpoints a single-page app calls are open to any origin, and
-// never with credentials; the admin API stays closed to the same origin.
 func TestCORSPublicProviderEndpoints(t *testing.T) {
 	r := gin.New()
 	r.Use(New())
@@ -138,10 +128,6 @@ func TestCORSPublicProviderEndpoints(t *testing.T) {
 	}
 }
 
-// A browser app sends its token in Authorization and has to read the server's
-// WWW-Authenticate challenge back; a header the preflight does not allow is
-// refused by the browser, and one not exposed is hidden from script. Tokens
-// are bearer only (ADR 0014), so no DPoP header is offered.
 func TestCORSLetsABrowserAppSendItsToken(t *testing.T) {
 	r := gin.New()
 	r.Use(New())

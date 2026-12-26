@@ -4,8 +4,6 @@
 	import { ThemeToggle } from '#lib/components/ui/index.js';
 </script>
 
-<!-- An address with no page, or a panel that could not be loaded at all: what
-     goes wrong inside the panel is shown there ((panel)/+error.svelte). -->
 <main>
 	<div class="corner"><ThemeToggle /></div>
 

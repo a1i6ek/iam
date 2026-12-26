@@ -7,9 +7,6 @@ import (
 	"sync"
 )
 
-// Fingerprint names the text this build ships. A cache that holds text
-// resolved from it keys it by this, so a release with new or changed
-// sentences never serves the last one's.
 var Fingerprint = sync.OnceValue(func() string {
 	sum := sha256.New()
 	err := fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {

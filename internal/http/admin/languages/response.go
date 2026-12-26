@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// languageResponse is one language as the panel sees it: its settings, and
-// how much of each app it translates.
 type languageResponse struct {
 	Code string `json:"code"`
 	// Name is what the language is called in English, Native what it calls
@@ -18,7 +16,6 @@ type languageResponse struct {
 	Name       string `json:"name"`
 	NativeName string `json:"native_name"`
 
-	// Apps are the apps a language is translated for: the sign-in pages.
 	Apps []i18n.App `json:"apps"`
 
 	// Coverage and Missing are per app: the percentage of base keys translated
@@ -40,7 +37,6 @@ type languageResponse struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// listResponse is what the list endpoint answers with.
 type listResponse struct {
 	Languages []languageResponse `json:"languages"`
 	// Apps are the two catalogs a language is counted against, so the panel
@@ -52,8 +48,6 @@ type response struct {
 	Language languageResponse `json:"language"`
 }
 
-// translationResponse is one language's text for one app with the base text
-// beside each key.
 type translationResponse struct {
 	App  i18n.App `json:"app"`
 	Keys []string `json:"keys"`
@@ -63,8 +57,6 @@ type translationResponse struct {
 	Messages map[string]string `json:"messages"`
 }
 
-// savedResponse is the language after saving and how many sent keys were
-// unknown.
 type savedResponse struct {
 	Language languageResponse `json:"language"`
 	Ignored  int              `json:"ignored"`

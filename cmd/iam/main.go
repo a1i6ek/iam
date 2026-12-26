@@ -8,8 +8,6 @@ import (
 	"os"
 )
 
-// version is set at build time (-ldflags "-X main.version=…", from
-// `git describe`, which names the commit too).
 var version = "dev"
 
 const usage = `usage: %s [command]

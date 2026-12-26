@@ -8,9 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The organisation and the mail server follow the configuration at every
-// start until an administrator saves them in the panel; seeding never counts
-// as that save, and after it the panel's values stand.
 func TestLiveConfigurationDecidesSettingsUntilThePanelSavesThem(t *testing.T) {
 	t.Parallel()
 

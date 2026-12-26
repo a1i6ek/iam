@@ -3,7 +3,6 @@ import { requireUser } from '#lib/session.js';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ url, fetch }) => {
-	// Signed in first: the device is allowed for whoever this is.
 	const user = await requireUser(fetch, url);
 	const code = url.searchParams.get('user_code') ?? '';
 

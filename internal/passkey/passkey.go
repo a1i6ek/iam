@@ -14,10 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// RelyingParty is the passkey relying party of the sites at siteURLs, where
-// its ceremonies run (the sign-in pages and the account, for users): its
-// passkeys are bound to rpID, a domain every site is at or under
-// (config.PasskeyRPID), or the first site's host when "".
 func RelyingParty(rpID string, siteURLs ...string) (*webauthn.WebAuthn, error) {
 	var origins []string
 	for _, site := range siteURLs {

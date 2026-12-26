@@ -10,8 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// What a user could still finish a sign-in or change their account with:
-// emailed links and codes, and sign-ins waiting for a second factor.
 var unfinishedStatements = []string{
 	"UPDATE password_resets SET used_at = @at WHERE user_id = @user AND used_at IS NULL",
 	"UPDATE email_verifications SET used_at = @at WHERE user_id = @user AND used_at IS NULL",
@@ -19,9 +17,7 @@ var unfinishedStatements = []string{
 	"DELETE FROM pending_sign_ins WHERE user_id = @user",
 }
 
-// UserBlockChange is what blocking or unblocking a user did.
 type UserBlockChange struct {
-	// Changed is false when they already were, and then nothing was done.
 	Changed  bool
 	Sessions int64
 	Tokens   int64
@@ -83,8 +79,6 @@ func (s *Store) MarkUserDeleted(ctx context.Context, user uuid.UUID, deleteAfter
 	return change, nil
 }
 
-// setBlockedIn writes the block within tx, and ends all the user has when it
-// changes.
 func setBlockedIn(tx *gorm.DB, user uuid.UUID, blocked bool, at time.Time) (UserBlockChange, endedSessions, error) {
 	var change UserBlockChange
 

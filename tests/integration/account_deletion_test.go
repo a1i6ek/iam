@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// Asking to delete an account takes its password, and sets it to be deleted
-// in a week, mailing its owner; until then it works, and keeping it cancels
-// the deletion.
 func TestLiveAnAccountAskedToBeDeletedWaitsAWeek(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +43,6 @@ func TestLiveAnAccountAskedToBeDeletedWaitsAWeek(t *testing.T) {
 	}
 	f.s.mail.wait(t, adaEmail)
 
-	// Still the person's: the account works through its week.
 	if status, _ := f.bearer(http.MethodGet, me, token, nil); status != http.StatusOK {
 		t.Errorf("the account in its week = %d, want 200", status)
 	}
@@ -57,8 +53,6 @@ func TestLiveAnAccountAskedToBeDeletedWaitsAWeek(t *testing.T) {
 	}
 }
 
-// deleteDueAccounts ends the week of every account waiting to be deleted and
-// runs the sweep's deletion.
 func (s *liveServer) deleteDueAccounts() {
 	s.t.Helper()
 
@@ -70,10 +64,6 @@ func (s *liveServer) deleteDueAccounts() {
 	}
 }
 
-// An administrator's deletion blocks the account at once and deletes it a
-// week later. Marking again keeps the date; restoring cancels the deletion
-// and leaves the block for an administrator to lift; one restored is never
-// swept.
 func TestLiveAnAdministratorMarksAUserDeleted(t *testing.T) {
 	t.Parallel()
 
@@ -102,7 +92,6 @@ func TestLiveAnAdministratorMarksAUserDeleted(t *testing.T) {
 		t.Errorf("marking again moved the date to %v, want %v", again.DeleteAfter, marked.DeleteAfter)
 	}
 
-	// Blocked: what they had has ended, and they cannot sign in.
 	if after := f.refresh(refresh); after.str("error") != "invalid_grant" {
 		t.Errorf("refresh after marking = %d %v, want invalid_grant", after.status, after.body)
 	}
@@ -125,11 +114,9 @@ func TestLiveAnAdministratorMarksAUserDeleted(t *testing.T) {
 		t.Errorf("after a restore and a sweep = %+v, want kept and blocked", user.User)
 	}
 
-	// Marked and left: the sweep deletes it once its week is over.
 	f.super.must(http.StatusOK, http.MethodPut, path, nil, nil)
 	f.s.deleteDueAccounts()
 	f.super.must(http.StatusNotFound, http.MethodGet, "/users/"+f.userID, nil, nil)
 
-	// No such user: nothing to mark.
 	f.super.must(http.StatusNotFound, http.MethodPut, "/users/"+f.userID+"/deletion", nil, nil)
 }

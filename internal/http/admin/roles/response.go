@@ -9,8 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// roleRef names another role, and its scope: enough to show it and to send
-// it back.
 type roleRef struct {
 	ID            uuid.UUID  `json:"id"`
 	Name          string     `json:"name"`
@@ -21,14 +19,12 @@ func newRoleRef(role model.UserRole) roleRef {
 	return roleRef{ID: role.ID, Name: role.Name, ApplicationID: role.ApplicationID}
 }
 
-// scopeRef names an API scope, and the API it belongs to.
 type scopeRef struct {
 	ID    uuid.UUID `json:"id"`
 	Name  string    `json:"name"`
 	APIID uuid.UUID `json:"api_id"`
 }
 
-// roleResponse is one role as the panel sees it.
 type roleResponse struct {
 	ID uuid.UUID `json:"id"`
 	// ApplicationID is the application the role belongs to, or null for a
@@ -38,28 +34,23 @@ type roleResponse struct {
 	Description   string     `json:"description"`
 	IsDefault     bool       `json:"is_default"`
 
-	// Inherits are the roles this one includes directly.
 	Inherits []roleRef `json:"inherits"`
 
 	// InheritedRoles is every role this one includes, transitively, sorted by
 	// name; roles of invisible applications are left out.
 	InheritedRoles []roleRef `json:"inherited_roles"`
 
-	// APIScopes are the API scopes the role grants directly.
 	APIScopes []scopeRef `json:"api_scopes"`
 
-	// UserCount is how many users hold the role directly.
 	UserCount int64 `json:"user_count"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// roleDetails is what a response needs beyond the role itself.
 type roleDetails struct {
 	members map[uuid.UUID]int64
 	graph   model.RoleGraph
-	// visible says whether the administrator can see a role.
 	visible func(model.UserRole) bool
 }
 
@@ -98,8 +89,6 @@ func newRoleResponse(role model.UserRole, details roleDetails) roleResponse {
 	}
 }
 
-// pageResponse is a page of roles, with enough about the page for the panel
-// to say how many there are without asking again.
 type pageResponse struct {
 	Roles  []roleResponse `json:"roles"`
 	Total  int64          `json:"total"`

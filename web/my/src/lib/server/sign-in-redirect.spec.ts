@@ -20,8 +20,6 @@ function cookieJar() {
 	};
 }
 
-// SvelteKit refuses a redirect to another origin unless it is allowed: the
-// sign-in has to reach the issuer, and nowhere else.
 describe('GET /auth/login', () => {
 	it('sends the browser to the issuer, keeping the sign-in on its way', () => {
 		const cookies = cookieJar();

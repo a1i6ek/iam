@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// A registered redirect URI's own query is the client's, and some compare
-// what comes back with the address they registered: it is kept exactly as
-// it is, and what this server adds comes after it, encoded.
 func TestWithQueryKeepsTheAddressItsOwnQuery(t *testing.T) {
 	added := url.Values{"code": {"a b+c/="}, "state": {"x&y=z"}, "iss": {"https://id.example"}}
 	const tail = "code=a+b%2Bc%2F%3D&iss=https%3A%2F%2Fid.example&state=x%26y%3Dz"

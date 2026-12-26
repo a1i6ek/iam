@@ -10,7 +10,6 @@
 
 	type Props = {
 		user: User;
-		/** Whether the login flow lets people change their address themselves. */
 		mayChangeEmail: boolean;
 	};
 
@@ -29,7 +28,6 @@
 		firstName.trim() !== user.first_name || lastName.trim() !== user.last_name
 	);
 
-	// Each edit starts from the saved names, the cursor in the first.
 	async function edit() {
 		firstName = user.first_name;
 		lastName = user.last_name;
@@ -56,8 +54,6 @@
 	}
 </script>
 
-<!-- Read as VKUI's cells, each changed in place: the row's own button opens
-     its fields under it, and only then does the card carry Save and Cancel. -->
 <Form onsubmit={save}>
 	<Panel
 		id="personal"

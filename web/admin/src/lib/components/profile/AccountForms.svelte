@@ -27,8 +27,6 @@
 	let email = $state(admin.email);
 	// svelte-ignore state_referenced_locally
 	let avatarUrl = $state(admin.avatar_url);
-	/** Asked for only when the address changes: it is what they sign in
-	    with, so a session left open is not enough to move it. */
 	let emailPassword = $state('');
 	let savingProfile = $state(false);
 
@@ -67,7 +65,6 @@
 	let confirmPassword = $state('');
 	let changingPassword = $state(false);
 
-	/** Says what is wrong with the new password before it is sent; "" when nothing is. */
 	function passwordProblem(): string {
 		if (!longEnoughForAdmin(newPassword)) {
 			return `The new password must be at least ${MIN_ADMIN_PASSWORD} characters.`;
@@ -211,8 +208,6 @@
 		gap: var(--space-3);
 	}
 
-	/* As tall as the field beside it, so the picture sits on its middle
-	   whether or not a hint hangs under the field. */
 	.picture {
 		display: flex;
 		flex: none;

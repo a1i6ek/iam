@@ -7,8 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// LinkSSOIdentity links a provider's identity to an account, and records it
-// with whether the account's own second factor was asked for first.
 func (s *Service) LinkSSOIdentity(ctx context.Context, user *model.User, connection string, identity *model.SSOIdentity, stepped bool, client authreq.Client) error {
 	if err := s.store.CreateSSOIdentity(ctx, identity); err != nil {
 		return err

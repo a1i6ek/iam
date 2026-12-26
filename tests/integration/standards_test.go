@@ -13,9 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A pushed authorization request (RFC 9126) is sent server to server, and the
-// browser carries only its request_uri: once, for the client that pushed it.
-// An application can refuse every request that was not pushed.
 func TestLivePushedAuthorizationRequests(t *testing.T) {
 	t.Parallel()
 
@@ -43,7 +40,6 @@ func TestLivePushedAuthorizationRequests(t *testing.T) {
 		t.Fatalf("pushing = %d %v", pushed.status, pushed.body)
 	}
 
-	// The browser carries the client_id and request_uri, nothing else.
 	authorize := f.s.root + "/oauth2/authorize?" + url.Values{
 		"client_id": {f.clientID}, "request_uri": {requestURI},
 	}.Encode()
@@ -71,7 +67,6 @@ func TestLivePushedAuthorizationRequests(t *testing.T) {
 		t.Errorf("a request_uri used twice led to %s, want the error page", again)
 	}
 
-	// Another client cannot spend this client's pushed request.
 	_, challenge = pkce(t)
 	theirs := push(url.Values{"code_challenge": {challenge}}).str("request_uri")
 	stranger := f.s.root + "/oauth2/authorize?" + url.Values{"client_id": {"someone-else"}, "request_uri": {theirs}}.Encode()
@@ -79,7 +74,6 @@ func TestLivePushedAuthorizationRequests(t *testing.T) {
 		t.Errorf("another client's request_uri led to %s, want the error page", at)
 	}
 
-	// What the authorization endpoint refuses, pushing refuses too — to the client.
 	if bad := push(url.Values{"redirect_uri": {"https://elsewhere.example/cb"}}); bad.status != http.StatusBadRequest || bad.str("error") != "invalid_request" {
 		t.Errorf("pushing an unregistered redirect_uri = %d %v", bad.status, bad.body)
 	}
@@ -100,10 +94,6 @@ func TestLivePushedAuthorizationRequests(t *testing.T) {
 	}
 }
 
-// A device that cannot show a sign-in page gets a short code for the person
-// to enter elsewhere, and asks the token endpoint until they answer: told to
-// wait, told to slow down when it asks too often, and given its tokens once
-// they allow it — once.
 func TestLiveDeviceAuthorization(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +127,6 @@ func TestLiveDeviceAuthorization(t *testing.T) {
 		t.Errorf("asking again at once = %s, want slow_down", got)
 	}
 
-	// The person, signed in on their phone.
 	b := f.s.browser()
 	b.account(http.MethodPost, "/login", map[string]any{"email": adaEmail, "password": adaPassword}, nil)
 
@@ -148,7 +137,6 @@ func TestLiveDeviceAuthorization(t *testing.T) {
 		t.Errorf("a code no device shows = %d %s", status, refused.Code)
 	}
 
-	// Typed as people type it: lower case, the dash left out.
 	typed := strings.ToLower(strings.ReplaceAll(userCode, "-", ""))
 	var shown struct {
 		Device struct {
@@ -189,9 +177,6 @@ func TestLiveDeviceAuthorization(t *testing.T) {
 	}
 }
 
-// allowedDevice registers a device client, starts a device, has ada allow
-// it from browser b, and answers the device code and a poll that asks for
-// its tokens. The device has not asked yet.
 func (f *oauthFixture) allowedDevice(t *testing.T, b *browser) (deviceCode string, poll func() tokenResult) {
 	t.Helper()
 
@@ -221,14 +206,10 @@ func (f *oauthFixture) allowedDevice(t *testing.T, b *browser) (deviceCode strin
 	}
 }
 
-// A password reset ends whatever the account allowed before it, a device
-// that has not fetched its tokens yet included.
 func TestLiveAPasswordResetDeniesADeviceAllowedBeforeIt(t *testing.T) {
 	t.Parallel()
 
 	f := newOAuthFixture(t)
-	// Already proved, so the reset is not the address's first proof, which
-	// clears devices on its own.
 	if err := f.s.db.Exec("UPDATE users SET is_email_verified = true WHERE id = ?", f.userID).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -249,8 +230,6 @@ func TestLiveAPasswordResetDeniesADeviceAllowedBeforeIt(t *testing.T) {
 	}
 }
 
-// A device allowed in a session that has since been signed out is given no
-// tokens: the device is no more alive than the session that vouched for it.
 func TestLiveADeviceAllowedInASignedOutSessionGetsNothing(t *testing.T) {
 	t.Parallel()
 
@@ -271,9 +250,6 @@ func TestLiveADeviceAllowedInASignedOutSessionGetsNothing(t *testing.T) {
 	}
 }
 
-// A client registers itself with its metadata (RFC 7591) — with an initial
-// access token, an admin API token allowed applications.write, never without
-// one — and becomes an application like any made in the panel.
 func TestLiveDynamicClientRegistration(t *testing.T) {
 	t.Parallel()
 
@@ -340,7 +316,6 @@ func TestLiveDynamicClientRegistration(t *testing.T) {
 		t.Errorf("registering a client that must push its requests = %d %v", status, body)
 	}
 
-	// What the panel refuses, registration refuses.
 	bad := map[string]any{"redirect_uris": []string{"http://partner.example.com/callback"}}
 	if status, body := register(token, bad); status != http.StatusBadRequest || body["error"] != "invalid_redirect_uri" {
 		t.Errorf("registering a plain-http redirect = %d %v", status, body)
@@ -351,10 +326,6 @@ func TestLiveDynamicClientRegistration(t *testing.T) {
 	}
 }
 
-// A parameter given twice is ambiguous, and both endpoints that read an
-// authorization request refuse it (RFC 6749 section 3.1): the authorization
-// endpoint with its error page, never a redirect to either URI, and a push
-// with an answer to the client.
 func TestLiveARepeatedParameterIsRefused(t *testing.T) {
 	t.Parallel()
 
@@ -382,10 +353,6 @@ func TestLiveARepeatedParameterIsRefused(t *testing.T) {
 	}
 }
 
-// IAM_REQUIRE_PAR requires every application to push its requests (RFC
-// 9126 §5), whatever its own setting says, and discovery says so: a request
-// sent through the browser is refused before it reaches the sign-in page,
-// and a pushed one goes on.
 func TestLiveTheServerMayRequirePushedRequests(t *testing.T) {
 	t.Parallel()
 
@@ -417,9 +384,6 @@ func TestLiveTheServerMayRequirePushedRequests(t *testing.T) {
 	}
 }
 
-// An application may have its ID tokens signed with PS256 or ES256 instead
-// of RS256 (id_token_signed_response_alg); each verifies against the keys
-// the server publishes, and discovery lists every algorithm it signs with.
 func TestLiveAnApplicationChoosesItsIDTokenAlgorithm(t *testing.T) {
 	t.Parallel()
 
@@ -466,10 +430,6 @@ func TestLiveAnApplicationChoosesItsIDTokenAlgorithm(t *testing.T) {
 	}
 }
 
-// A token is for one resource (RFC 8707), named by its API's identifier: its
-// aud is exactly that. A resource no API answers to, or more than one at a
-// time, is invalid_target, at the token endpoint, a pushed request, the
-// authorization endpoint and device authorization alike.
 func TestLiveAResourceNamesOneAPI(t *testing.T) {
 	t.Parallel()
 

@@ -60,7 +60,6 @@ const RedisPrefix = Slug + ":"
 const Realm = Name
 
 const (
-	// AdminLock is a number, not a name, so the slug never changes it.
 	AdminLock int64 = 0x6c6f67696e6572
 
 	// SigningKeysLock is named rather than numbered, because this one is worth
@@ -68,11 +67,7 @@ const (
 	SigningKeysLock = Slug + "_signing_keys"
 )
 
-// favicon is the server's own, for the pages it renders itself.
-//
 //go:embed favicon.svg
 var favicon string
 
-// FaviconURL is the favicon as a data: URL: the server's pages have no asset
-// of their own to point at.
 var FaviconURL = "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(favicon))

@@ -6,8 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// settingsResponse is built by hand so a token never leaves; only whether one
-// is stored is said.
 type settingsResponse struct {
 	TelegramEnabled           bool              `json:"telegram_enabled"`
 	HasTelegramToken          bool              `json:"has_telegram_token"`
@@ -30,7 +28,6 @@ type settingsResponse struct {
 	WhatsAppFailure      string     `json:"whatsapp_failure"`
 	WhatsAppFailedAt     *time.Time `json:"whatsapp_failed_at"`
 
-	// Channels are the ways a code can be sent now: switched on and complete.
 	Channels []model.PhoneChannel `json:"channels"`
 }
 
@@ -69,7 +66,6 @@ func newResponse(settings model.PhoneSettings, hook webhook) response {
 	}}
 }
 
-// templateLanguagesOf is never nil, so the page always gets an object.
 func templateLanguagesOf(settings model.PhoneSettings) map[string]string {
 	if settings.WhatsAppTemplateLanguages == nil {
 		return map[string]string{}

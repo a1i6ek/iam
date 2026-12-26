@@ -1,10 +1,5 @@
 import type { Delta } from '#lib/components/ui/index.js';
 
-/**
- * How a count moved from the period before to this one, as a share of what
- * it was. `better` says which way is good news; nothing to compare (both
- * nought) says nothing.
- */
 export function countDelta(
 	now: number,
 	before: number,
@@ -37,7 +32,6 @@ export function countDelta(
 	};
 }
 
-/** The share of sign-ins that succeeded, as a whole percentage; none without attempts. */
 export function successRate(signIns: {
 	succeeded: number;
 	failed: number;
@@ -47,7 +41,6 @@ export function successRate(signIns: {
 	return attempts === 0 ? null : Math.round((signIns.succeeded / attempts) * 100);
 }
 
-/** How the success rate moved, in percentage points; a higher rate is good. */
 export function rateDelta(now: number | null, before: number | null, days: number): Delta | null {
 	if (now === null || before === null) return null;
 

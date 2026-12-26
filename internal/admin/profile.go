@@ -11,17 +11,12 @@ import (
 
 var ErrWrongPassword = errors.New("the current password is not right")
 
-// ErrPasswordBreached is a new password known from a breach.
 var ErrPasswordBreached = errors.New("the password is known from a breach")
 
-// UseBreachCheck sets what says a new password is known from a breach; none
-// checks nothing.
 func (s *Service) UseBreachCheck(breached func(ctx context.Context, password string) bool) {
 	s.breached = breached
 }
 
-// PasswordBreached says whether a password an administrator is choosing is
-// known from a breach.
 func (s *Service) PasswordBreached(ctx context.Context, password string) bool {
 	return s.breached != nil && s.breached(ctx, password)
 }
@@ -83,9 +78,6 @@ func (s *Service) withPassword(ctx context.Context, admin *model.Admin) error {
 	return nil
 }
 
-// checkPassword says whether a password is the administrator's own. Each
-// guess is counted before comparing, like a sign-in, so a session left open
-// cannot be used to find the password; a waiting account is refused outright.
 func (s *Service) checkPassword(ctx context.Context, admin *model.Admin, password string, req Request) error {
 	allowed, err := s.reserve(ctx, admin.Username, req)
 	if err != nil {

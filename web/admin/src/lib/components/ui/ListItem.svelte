@@ -27,7 +27,6 @@
 
 {#if href}
 	<li class="linked">
-		<!-- The caller resolved the address. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 		<a class="item" {href}>{@render row()}</a>
 	</li>

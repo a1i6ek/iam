@@ -12,7 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Consent is what a user has allowed an application; ErrNotFound if nothing.
 func (s *Store) Consent(ctx context.Context, user, application uuid.UUID) (*model.Consent, error) {
 	var consent model.Consent
 	err := s.db.WithContext(ctx).First(&consent, "user_id = ? AND application_id = ?", user, application).Error
@@ -23,9 +22,6 @@ func (s *Store) Consent(ctx context.Context, user, application uuid.UUID) (*mode
 	return &consent, nil
 }
 
-// AllowScopes adds scopes to what a user has allowed an application. An
-// existing row is locked while it changes, so consent pages answered at once
-// add to each other rather than one undoing the other.
 func (s *Store) AllowScopes(ctx context.Context, user, application uuid.UUID, scopes []string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		consent := model.Consent{UserID: user, ApplicationID: application, Scopes: []string{}}
@@ -57,8 +53,6 @@ func (s *Store) ForgetConsent(ctx context.Context, user, application uuid.UUID) 
 	return result.RowsAffected > 0, result.Error
 }
 
-// UserConsents is everything a user has allowed, newest first, with the
-// applications.
 func (s *Store) UserConsents(ctx context.Context, user uuid.UUID) ([]model.Consent, error) {
 	var consents []model.Consent
 	err := s.db.WithContext(ctx).
@@ -70,8 +64,6 @@ func (s *Store) UserConsents(ctx context.Context, user uuid.UUID) ([]model.Conse
 	return consents, err
 }
 
-// AcceptAgreements records that a user accepted the organization's terms and
-// privacy policy.
 func (s *Store) AcceptAgreements(ctx context.Context, user *model.User, at time.Time) error {
 	if err := s.db.WithContext(ctx).Model(user).Update("agreements_accepted_at", at).Error; err != nil {
 		return err

@@ -9,9 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// TestAdminRequestValidate covers the form an administrator is made and
-// edited with. An admin account opens the panel, so its password keeps the
-// same floor as the first super admin's.
 func TestAdminRequestValidate(t *testing.T) {
 	good := func() adminRequest {
 		return adminRequest{

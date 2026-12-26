@@ -8,20 +8,17 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// roleResponse is one admin role as the panel sees it.
 type roleResponse struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	// Permissions are the catalog names the role grants. super_admin lists
 	// every one, which is what it means.
-	Permissions []string `json:"permissions"`
-	// IsBuiltin marks super_admin, which cannot be changed or removed.
-	IsBuiltin bool `json:"is_builtin"`
-	// AdminCount is how many administrators hold the role.
-	AdminCount int64     `json:"admin_count"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	Permissions []string  `json:"permissions"`
+	IsBuiltin   bool      `json:"is_builtin"`
+	AdminCount  int64     `json:"admin_count"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 func newRoleResponse(role model.AdminRole, admins int64) roleResponse {
@@ -44,7 +41,6 @@ func newRoleResponse(role model.AdminRole, admins int64) roleResponse {
 	}
 }
 
-// listResponse is every admin role matching a search.
 type listResponse struct {
 	Roles []roleResponse `json:"roles"`
 	Total int            `json:"total"`

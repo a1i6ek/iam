@@ -70,8 +70,6 @@ func (s *Store) AuthorizationRequestByHandle(ctx context.Context, hash string) (
 	return &req, nil
 }
 
-// CompleteAuthorizationRequest marks a sign-in finished; only the first call
-// succeeds, so a handle yields one code.
 func (s *Store) CompleteAuthorizationRequest(ctx context.Context, req *model.AuthorizationRequest, at time.Time) error {
 	result := s.db.WithContext(ctx).Model(&model.AuthorizationRequest{}).
 		Where("id = ? AND completed_at IS NULL", req.ID).
@@ -88,8 +86,6 @@ func (s *Store) CompleteAuthorizationRequest(ctx context.Context, req *model.Aut
 	return nil
 }
 
-// BindAuthorizationRequest names the session sent to a sign-in's step page,
-// while the request is still open; ErrAlreadyUsed when it is not.
 func (s *Store) BindAuthorizationRequest(ctx context.Context, req *model.AuthorizationRequest, session uuid.UUID, now time.Time) error {
 	result := s.db.WithContext(ctx).Model(&model.AuthorizationRequest{}).
 		Where("id = ? AND completed_at IS NULL AND expires_at > ?", req.ID, now).
@@ -110,10 +106,6 @@ func (s *Store) CreateAuthorizationCode(ctx context.Context, code *model.Authori
 	return translate(s.db.WithContext(ctx).Omit(clause.Associations).Create(code).Error)
 }
 
-// ClaimAuthorizationCode marks this application's code used and returns it. A
-// concurrent second claim, or a code belonging to another application, gets
-// ErrAlreadyUsed with the code, which is never written to, so a client that saw
-// someone else's code cannot burn it.
 func (s *Store) ClaimAuthorizationCode(ctx context.Context, hash string, application uuid.UUID, at time.Time) (*model.AuthorizationCode, error) {
 	var codes []model.AuthorizationCode
 	err := s.db.WithContext(ctx).Model(&codes).
@@ -135,8 +127,6 @@ func (s *Store) ClaimAuthorizationCode(ctx context.Context, hash string, applica
 	return &used, ErrAlreadyUsed
 }
 
-// ConsentAsked marks that a sign-in's prompt=consent has been answered, so
-// finishing it does not ask again.
 func (s *Store) ConsentAsked(ctx context.Context, req *model.AuthorizationRequest) error {
 	err := s.db.WithContext(ctx).Model(&model.AuthorizationRequest{}).
 		Where("id = ?", req.ID).
@@ -152,9 +142,6 @@ func (s *Store) CreatePushedRequest(ctx context.Context, pushed *model.PushedReq
 	return s.db.WithContext(ctx).Omit(clause.Associations).Create(pushed).Error
 }
 
-// ClaimPushedRequest takes a pushed request, once, with its application:
-// ErrNotFound when there is none, ErrAlreadyUsed when it was taken or has
-// expired.
 func (s *Store) ClaimPushedRequest(ctx context.Context, hash string, at time.Time) (*model.PushedRequest, error) {
 	var pushed model.PushedRequest
 	if err := s.db.WithContext(ctx).Preload("Application").First(&pushed, "handle_hash = ?", hash).Error; err != nil {

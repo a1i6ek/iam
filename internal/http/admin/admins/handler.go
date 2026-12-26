@@ -28,7 +28,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Admin *auth.Service // the administrators' service
@@ -40,7 +39,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, auth: deps.Admin, audit: deps.Audit, log: deps.Log}
 }
 
-// List returns a page of administrators, newest first.
 func (h *Handler) List(c *gin.Context) {
 	query := listQuery(c)
 
@@ -62,8 +60,6 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"admin": newAdminResponse(*admin)})
 }
 
-// Create adds an administrator, with the password and roles the super admin
-// chose for them.
 func (h *Handler) Create(c *gin.Context) {
 	var req adminRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -87,9 +83,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, admin)
 }
 
-// Update replaces an administrator's details, status, roles and optionally
-// password. A new password, or losing the right to sign in, ends their
-// sessions.
 func (h *Handler) Update(c *gin.Context) {
 	admin, ok := h.find(c)
 	if !ok {
@@ -149,14 +142,10 @@ func (h *Handler) answer(c *gin.Context, status int, admin *model.Admin) {
 	c.JSON(status, gin.H{"admin": newAdminResponse(*stored)})
 }
 
-// Security returns the administrators' sign-in settings and how many have an
-// authenticator.
 func (h *Handler) Security(c *gin.Context) {
 	h.answerSecurity(c)
 }
 
-// UpdateSecurity changes those settings. Requiring a second factor applies on
-// each administrator's next page load.
 func (h *Handler) UpdateSecurity(c *gin.Context) {
 	var req securityRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -213,8 +202,6 @@ func (h *Handler) answerSecurity(c *gin.Context) {
 	c.JSON(http.StatusOK, newSecurityResponse(*security, total, withMFA))
 }
 
-// ResetMFA removes another administrator's second factor and signs them out
-// everywhere. Your own is managed from your profile with a code.
 func (h *Handler) ResetMFA(c *gin.Context) {
 	admin, ok := h.find(c)
 	if !ok {
@@ -236,8 +223,6 @@ func (h *Handler) ResetMFA(c *gin.Context) {
 	h.answer(c, http.StatusOK, admin)
 }
 
-// Delete removes an administrator for good. Nobody can remove themselves:
-// that is how a panel ends up with no one able to manage it.
 func (h *Handler) Delete(c *gin.Context) {
 	admin, ok := h.find(c)
 	if !ok {
@@ -259,9 +244,6 @@ func (h *Handler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// build checks a submitted administrator and returns the account to write. A
-// super admin may not suspend themselves or drop their own panel-wide
-// super_admin role.
 func (h *Handler) build(c *gin.Context, req *adminRequest, into *model.Admin) (*model.Admin, error) {
 	if err := req.validate(into == nil); err != nil {
 		return nil, err

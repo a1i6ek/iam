@@ -10,10 +10,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The account page is where someone with no application signs up: signing in
-// there goes through the built-in account app, which leaves sign-ups to the
-// flow, whatever its own setting. A new address that proves its code gets an
-// account when the flow takes them, and is refused when it does not.
 func TestLiveTheAccountPageSignsUpUnderTheFlow(t *testing.T) {
 	t.Parallel()
 

@@ -1,6 +1,3 @@
-// The my site: each person's own profile and settings (/api/v1/my), on
-// IAM_MY_ADDR, called by the account app's server with the person's token.
-
 package http
 
 import (
@@ -45,8 +42,6 @@ type myHandlers struct {
 	ready   gin.HandlerFunc
 }
 
-// registerMyRoutes mounts the account API: the account app's server calls
-// it with the person's access token, and nothing else reaches it.
 func registerMyRoutes(r *gin.Engine, h myHandlers) {
 	r.GET("/healthz", health)
 	r.GET("/readyz", h.ready)

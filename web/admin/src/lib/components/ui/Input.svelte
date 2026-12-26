@@ -18,7 +18,6 @@
 		copyable?: boolean;
 		suffix?: string;
 		compact?: boolean;
-		/** Something is being looked up for this field: a spinner at its end. */
 		loading?: boolean;
 	};
 
@@ -79,7 +78,6 @@
 		transform: translateY(-50%);
 	}
 
-	/* In the copy button's slot, centred in it. */
 	.spinning {
 		display: flex;
 		align-items: center;

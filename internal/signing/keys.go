@@ -14,9 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Signing key lifecycle: a key is published keyPublishLead before it signs, so
-// APIs caching the JWKS already have it. The key it replaces is retired but
-// published for keyRetention, longer than any token lives, then deleted.
 const (
 	keyPublishLead         = 24 * time.Hour
 	keyRetention           = 48 * time.Hour
@@ -241,8 +238,6 @@ func (ks *KeySet) Signing(alg string) (jose.Key, bool) {
 	return key.Key, true
 }
 
-// Lookup returns a key by id, for checking a token. An unknown id reloads the
-// keys first, at most once per keyReloadInterval.
 func (ks *KeySet) Lookup(ctx context.Context) func(kid string) (jose.Key, bool) {
 	return func(kid string) (jose.Key, bool) {
 		ks.mu.RLock()
@@ -291,7 +286,6 @@ func (ks *KeySet) public(ctx context.Context) ([]jose.JWK, error) {
 	return out, nil
 }
 
-// KeyInfo describes one signing key, for administrators.
 type KeyInfo struct {
 	KID       string     `json:"kid"`
 	Algorithm string     `json:"algorithm"`

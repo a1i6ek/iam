@@ -24,8 +24,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	/** A search or a filter is narrowing the list: an empty one then says
-	    nothing matches, not that nothing exists. */
 	const narrowed = $derived(Boolean(data.search || data.status));
 
 	const queryClient = useQueryClient();

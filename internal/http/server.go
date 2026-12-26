@@ -1,8 +1,7 @@
-// Package http builds the server's three sites, each a router on a listener
-// of its own (ADR 0030), and their route tables: auth (OAuth 2.0 / OpenID
-// Connect and the sign-in pages' API), my (the account API, called with the
-// account app's tokens) and admin (the admin API). A path exists on one of
-// them only.
+// Package http builds the server's three sites, each a router on a listener of
+// its own, and their route tables: auth (OAuth 2.0 / OpenID Connect and the
+// sign-in pages' API), my (the account API, called with the account app's
+// tokens) and admin (the admin API). A path exists on one of them only.
 package http
 
 import (
@@ -18,6 +17,7 @@ import (
 	"github.com/a1i6ek/iam/internal/cache"
 	"github.com/a1i6ek/iam/internal/config"
 	"github.com/a1i6ek/iam/internal/crypto/jose"
+	"github.com/a1i6ek/iam/internal/http/admin/collection"
 	"github.com/a1i6ek/iam/internal/http/cors"
 	"github.com/a1i6ek/iam/internal/http/middleware"
 	"github.com/a1i6ek/iam/internal/http/respond"
@@ -26,12 +26,8 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// TokenLimitMultiple loosens the provider's endpoints relative to the sign-in
-// pages: one application backend may refresh tokens for a whole company from
-// one address.
 const TokenLimitMultiple = 10
 
-// Handlers are the three sites, one for each listener.
 type Handlers struct {
 	Auth  http.Handler
 	My    http.Handler
@@ -52,7 +48,7 @@ func New(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logg
 		return Handlers{}, err
 	}
 
-	adminRouter, err := newAdmin(cfg, st, sealer, log, provider, shared)
+	adminRouter, err := newAdmin(cfg, st, sealer, log, provider, shared, []collection.Site{authSite(cfg, authRouter.Routes()), mySite(cfg, myRouter.Routes())})
 	if err != nil {
 		return Handlers{}, err
 	}
@@ -60,8 +56,6 @@ func New(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logg
 	return Handlers{Auth: authRouter, My: myRouter, Admin: adminRouter}, nil
 }
 
-// engine is a site's router, named in its metrics; site is where browsers
-// reach it, which says whether it is served over https.
 func engine(cfg config.Config, log *slog.Logger, name, site string) (*gin.Engine, error) {
 	r := gin.New()
 
@@ -77,18 +71,14 @@ func engine(cfg config.Config, log *slog.Logger, name, site string) (*gin.Engine
 	return r, nil
 }
 
-// health says the server is up.
 func health(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
 var notReady = respond.Define(http.StatusServiceUnavailable, "not_ready", respond.Both)
 
-// readyTimeout keeps a database that hangs from hanging the orchestrator's
-// probe with it.
 const readyTimeout = 2 * time.Second
 
-// ready says the server can answer requests: its database answers.
 func ready(provider *oidc.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), readyTimeout)

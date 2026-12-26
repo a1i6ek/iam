@@ -13,9 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/phone"
 )
 
-// While developing, an emailed code is zeros and is not mailed, and the
-// next may be asked for at once, however long the panel says to wait; the
-// code is still checked, and still used once.
 func TestLiveDevelopmentEmailCodesAreFixedAndNotMailed(t *testing.T) {
 	ctx := context.Background()
 	s, st, sender := emailCodeService(t, nil)
@@ -48,15 +45,12 @@ func TestLiveDevelopmentEmailCodesAreFixedAndNotMailed(t *testing.T) {
 		}
 	}
 
-	// Mail goes out on its own goroutine; give it the time it would take.
 	time.Sleep(100 * time.Millisecond)
 	if sent := sender.count(); sent != 0 {
 		t.Errorf("%d emails were sent, want none while developing", sent)
 	}
 }
 
-// While developing, a channel switched on in the panel is offered as it would
-// be, but nothing is sent and the code is zeros.
 func TestLiveDevelopmentPhoneCodesAreFixedAndNotSent(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -84,7 +78,6 @@ func TestLiveDevelopmentPhoneCodesAreFixedAndNotSent(t *testing.T) {
 	}
 }
 
-// whatsAppOnly is the panel with WhatsApp switched on and Telegram off.
 type whatsAppOnly struct{}
 
 func (whatsAppOnly) PhoneSettings(context.Context) (*model.PhoneSettings, error) {

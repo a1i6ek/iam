@@ -31,8 +31,6 @@
 			{#snippet asChild(tooltip)}
 				<Menu.Trigger>
 					{#snippet asChild(menu)}
-						<!-- The menu's props last, so its open state is the one the
-						     button says it is in. -->
 						<button
 							{...mergeProps(tooltip(), menu())}
 							type="button"

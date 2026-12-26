@@ -37,8 +37,6 @@ func TestAMRSaysHowSomeoneSignedIn(t *testing.T) {
 	}
 }
 
-// The marker is how this server remembers a second factor; it is no amr
-// value, and never reaches a token.
 func TestTheSecondFactorMarkerIsNeverAClaim(t *testing.T) {
 	if _, ok := amrKind[MethodSecondFactor]; ok {
 		t.Fatalf("%q is an amr kind", MethodSecondFactor)
@@ -75,9 +73,6 @@ func TestWithSecondFactorAddsEachMethodOnce(t *testing.T) {
 	}
 }
 
-// A passkey's amr is what its flags say: a key that may be synced is a
-// software key, one bound to its device a hardware key, and user only when
-// the person was verified. Neither pin nor fpt is ever guessed.
 func TestAPasskeyClaimsOnlyWhatItsFlagsSay(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -103,8 +98,6 @@ func TestAPasskeyClaimsOnlyWhatItsFlagsSay(t *testing.T) {
 	}
 }
 
-// A session remembers the social provider it signed in through, through a
-// hold for a second factor too, and says none for any other way in.
 func TestASessionSaysWhichSocialProviderSignedItIn(t *testing.T) {
 	tests := []struct {
 		name    string

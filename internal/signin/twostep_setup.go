@@ -20,9 +20,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Two-step verification from the account page: what the user has, adding an
-// authenticator or a passkey, removing one, and new recovery codes.
-
 func (s *Service) TwoStep(ctx context.Context, session *Session) (*TwoStepStatus, error) {
 	offered, err := s.twoStepOffered(ctx)
 	if err != nil {
@@ -67,7 +64,6 @@ type factorOwner struct {
 	signIn *model.PendingSignIn
 }
 
-// during is where the factor was added, for the activity log.
 func (o factorOwner) during() string {
 	if o.signIn != nil {
 		return "sign_in"
@@ -75,10 +71,6 @@ func (o factorOwner) during() string {
 	return "account"
 }
 
-// BeginAuthenticator starts setting up an authenticator app: a fresh seed,
-// not used until a code from it is typed back. Adding a way to sign in asks
-// for the password, as taking one away does: otherwise a session left open,
-// or stolen, could add a factor of its own and keep a way in.
 func (s *Service) BeginAuthenticator(ctx context.Context, session *Session, password string, client authreq.Client) (*AuthenticatorSetup, error) {
 	if err := s.provePresence(ctx, session, password, client); err != nil {
 		return nil, err
@@ -92,9 +84,6 @@ func (s *Service) BeginAuthenticator(ctx context.Context, session *Session, pass
 	return s.startAuthenticator(ctx, factorOwner{user: session.User}, factors)
 }
 
-// ConfirmAuthenticator finishes setting up the authenticator with a code from
-// it. When it is the user's first factor the answer carries their recovery
-// codes, the only time they are shown.
 func (s *Service) ConfirmAuthenticator(ctx context.Context, session *Session, code string, client authreq.Client) ([]string, error) {
 	if _, err := s.addingFactor(ctx, session); err != nil {
 		return nil, err
@@ -109,9 +98,6 @@ func (s *Service) ConfirmAuthenticator(ctx context.Context, session *Session, co
 	return s.confirmFactor(ctx, owner, factor, client)
 }
 
-// BeginPasskey starts adding a passkey: the request for
-// navigator.credentials.create, kept until the browser answers. A passkey
-// signs in on its own, so adding one asks for the password first.
 func (s *Service) BeginPasskey(ctx context.Context, session *Session, password string, client authreq.Client) (*protocol.PublicKeyCredentialCreationOptions, error) {
 	if err := s.provePresence(ctx, session, password, client); err != nil {
 		return nil, err
@@ -125,8 +111,6 @@ func (s *Service) BeginPasskey(ctx context.Context, session *Session, password s
 	return s.startPasskey(ctx, factorOwner{user: session.User}, factors)
 }
 
-// FinishPasskey keeps the passkey the browser made, under the name the user
-// gave it.
 func (s *Service) FinishPasskey(ctx context.Context, session *Session, label string, response []byte, client authreq.Client) ([]string, error) {
 	if _, err := s.addingFactor(ctx, session); err != nil {
 		return nil, err
@@ -141,7 +125,6 @@ func (s *Service) FinishPasskey(ctx context.Context, session *Session, label str
 	return s.confirmFactor(ctx, owner, factor, client)
 }
 
-// startAuthenticator keeps a fresh seed for the owner, unconfirmed.
 func (s *Service) startAuthenticator(ctx context.Context, owner factorOwner, factors []model.UserFactor) (*AuthenticatorSetup, error) {
 	if slices.ContainsFunc(factors, isAuthenticator) {
 		return nil, ErrAuthenticatorExists
@@ -175,8 +158,6 @@ func (s *Service) startAuthenticator(ctx context.Context, owner factorOwner, fac
 	return &AuthenticatorSetup{Secret: seed, URI: totp.URI(organization, owner.user.Identifier(), seed)}, nil
 }
 
-// checkAuthenticator is the owner's unconfirmed authenticator, once a code
-// from it is right; nothing is confirmed yet.
 func (s *Service) checkAuthenticator(ctx context.Context, owner factorOwner, code string) (*model.UserFactor, error) {
 	factors, err := s.store.UserFactors(ctx, owner.user.ID)
 	if err != nil {
@@ -205,7 +186,6 @@ func (s *Service) checkAuthenticator(ctx context.Context, owner factorOwner, cod
 	return &factor, nil
 }
 
-// startPasskey keeps a registration ceremony for the owner, unconfirmed.
 func (s *Service) startPasskey(ctx context.Context, owner factorOwner, factors []model.UserFactor) (*protocol.PublicKeyCredentialCreationOptions, error) {
 	credentials, err := s.passkeyCredentials(factors)
 	if err != nil {
@@ -253,10 +233,6 @@ func (s *Service) startPasskey(ctx context.Context, owner factorOwner, factors [
 	return &creation.Response, nil
 }
 
-// checkNewPasskey is the owner's unconfirmed passkey holding the credential the
-// browser made, once it answers the ceremony; nothing is confirmed yet.
-//
-// proved is what the registration's flags say about the key (model.PasskeyAMR).
 func (s *Service) checkNewPasskey(ctx context.Context, owner factorOwner, label string, response []byte) (factor *model.UserFactor, proved []string, err error) {
 	factors, err := s.store.UserFactors(ctx, owner.user.ID)
 	if err != nil {
@@ -295,9 +271,6 @@ func (s *Service) checkNewPasskey(ctx context.Context, owner factorOwner, label 
 	return factor, model.PasskeyAMR(flags.HasBackupEligible(), flags.HasUserVerified()), nil
 }
 
-// RemoveFactor removes one of the user's factors. Taking protection away
-// asks for the password, when the account has one, as moving the address
-// does: an unattended session is not enough.
 func (s *Service) RemoveFactor(ctx context.Context, session *Session, id, password string, client authreq.Client) error {
 	if err := s.provePresence(ctx, session, password, client); err != nil {
 		return err
@@ -321,8 +294,6 @@ func (s *Service) RemoveFactor(ctx context.Context, session *Session, id, passwo
 	return nil
 }
 
-// NewRecoveryCodes replaces the user's recovery codes; the old ones stop
-// working.
 func (s *Service) NewRecoveryCodes(ctx context.Context, session *Session, password string, client authreq.Client) ([]string, error) {
 	if err := s.provePresence(ctx, session, password, client); err != nil {
 		return nil, err
@@ -346,8 +317,6 @@ func (s *Service) NewRecoveryCodes(ctx context.Context, session *Session, passwo
 	return codes, nil
 }
 
-// confirmFactor makes a factor count, tells the account it was added, and
-// hands out recovery codes with the user's first.
 func (s *Service) confirmFactor(ctx context.Context, owner factorOwner, factor *model.UserFactor, client authreq.Client) ([]string, error) {
 	user := owner.user
 	had, err := s.store.HasUserFactor(ctx, user.ID)
@@ -390,8 +359,6 @@ func (s *Service) replaceRecoveryCodes(ctx context.Context, user *model.User) ([
 	return codes, s.store.ReplaceRecoveryCodes(ctx, user.ID, hashes)
 }
 
-// addingFactor checks a factor may be added here, and returns the user's
-// factors so far.
 func (s *Service) addingFactor(ctx context.Context, session *Session) ([]model.UserFactor, error) {
 	if !session.InBrowser() {
 		return nil, authreq.ErrBrowserRequired
@@ -408,9 +375,6 @@ func (s *Service) addingFactor(ctx context.Context, session *Session) ([]model.U
 	return s.confirmedFactors(ctx, session.User.ID)
 }
 
-// provePresence asks the person at the keyboard for the account's password,
-// when it has one. In a browser only: an application's token never changes
-// how its user signs in.
 func (s *Service) provePresence(ctx context.Context, session *Session, password string, client authreq.Client) error {
 	if !session.InBrowser() {
 		return authreq.ErrBrowserRequired
@@ -428,17 +392,10 @@ func (s *Service) provePresence(ctx context.Context, session *Session, password 
 	return s.checkCurrentPassword(ctx, session.User, password, client)
 }
 
-// presenceWindow is how recent a sign-in has to be to stand in for a
-// password, for an account that has none.
 const presenceWindow = 10 * time.Minute
 
-// ErrSignInAgain asks a person without a password to sign in again before a
-// change to how they sign in: an old session is not enough.
 var ErrSignInAgain = authreq.NewProblem("sign_in_again")
 
-// twoStepOffered is whether the account page offers two-step verification:
-// some flow in use has its step. The default flow is always in use; another
-// only while it is on, as only then do its applications sign in through it.
 func (s *Service) twoStepOffered(ctx context.Context) (bool, error) {
 	flow, err := s.FlowFor(ctx, "")
 	if err != nil {
@@ -451,10 +408,6 @@ func (s *Service) twoStepOffered(ctx context.Context) (bool, error) {
 	return s.store.EnabledLoginFlowOffers(ctx, model.StepTOTP)
 }
 
-// mailFactorAdded tells the account a second factor was added to it, from the
-// account page or a sign-in alike: whoever adds one is asked for it at every
-// sign-in after, so its owner hears of one they did not add. The factor is
-// already kept, so a failure to send is only logged.
 func (s *Service) mailFactorAdded(ctx context.Context, user *model.User, method string, client authreq.Client) {
 	// An account without an address has nowhere to be told; its activity
 	// log still says so.

@@ -25,7 +25,6 @@ type TokenRequest struct {
 	Now    time.Time
 }
 
-// ScopeDecision is what happened to one requested scope, and why.
 type ScopeDecision struct {
 	Scope   string `json:"scope"`
 	Kind    string `json:"kind"` // "openid" or "api"
@@ -36,8 +35,6 @@ type ScopeDecision struct {
 	IsDefault bool `json:"is_default,omitempty"`
 }
 
-// TokenPreview is what a token request amounts to: whether a token is issued
-// at all, the decision on every scope, and the claims each token carries.
 type TokenPreview struct {
 	Issued    bool            `json:"issued"`
 	Reason    string          `json:"reason,omitempty"`
@@ -55,11 +52,6 @@ const (
 	ClaimApplicationRoles = "roles"
 )
 
-// EvaluateToken is the one place a token request is down-scoped: nothing for
-// a disabled application, a missing grant, an inactive or blocked user or a
-// missing required role; API scopes only as the application and, where the API
-// enforces roles, the user's roles allow; offline_access only where the API
-// allows refresh; roles only when the application asserts them.
 func EvaluateToken(r TokenRequest) TokenPreview {
 	app := r.Application
 	preview := TokenPreview{Decisions: []ScopeDecision{}}
@@ -183,10 +175,6 @@ func EvaluateToken(r TokenRequest) TokenPreview {
 	return preview
 }
 
-// rolesFor splits the user's roles into the application's and the global
-// ones, and says which roles grant each API scope (by scope id). Another
-// application's roles grant nothing here, or its managers could add scopes
-// to this application's tokens.
 func rolesFor(application uuid.UUID, roles []UserRole) (appRoles, globalRoles []string, granting map[string][]string) {
 	appRoles, globalRoles, granting = []string{}, []string{}, map[string][]string{}
 
@@ -239,9 +227,6 @@ func accessClaims(r TokenRequest, granted []string) map[string]any {
 	}
 }
 
-// idClaims are an ID token's claims, with the profile, email and phone claims
-// its granted scopes allow. An account without an address, or without a
-// number, has no such claim rather than an empty one (OpenID Connect 5.3.2).
 func idClaims(r TokenRequest, granted []string) map[string]any {
 	claims := map[string]any{
 		"iss": r.Issuer,

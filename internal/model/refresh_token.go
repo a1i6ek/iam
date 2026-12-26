@@ -32,8 +32,8 @@ type RefreshToken struct {
 	Methods         StringList `gorm:"type:jsonb;serializer:json"`
 
 	// ExpiresAt is when this token ends unused: its issue time and the
-	// application's idle lifetime, so each use moves the family on (ADR 0037).
-	// A token from before that may end sooner, at its family's fixed end.
+	// application's idle lifetime, so each use moves the family on. A token from
+	// before that may end sooner, at its family's fixed end.
 	ExpiresAt time.Time `gorm:"not null;index"`
 	// IdleExpiresAt is when this token ends if it is not used first, never
 	// past ExpiresAt: the same for a token issued now. Nil for a token from
@@ -73,13 +73,10 @@ func (t RefreshToken) Usable(now time.Time) bool {
 	return t.RevokedAt == nil && now.Before(t.ExpiresAt) && !t.Idle(now)
 }
 
-// Idle says the token went unused for its application's idle lifetime.
 func (t RefreshToken) Idle(now time.Time) bool {
 	return t.IdleExpiresAt != nil && !now.Before(*t.IdleExpiresAt)
 }
 
-// Lasts is when the token ends unless used first: the sooner of its idle and
-// absolute expiry.
 func (t RefreshToken) Lasts() time.Time {
 	if t.IdleExpiresAt != nil && t.IdleExpiresAt.Before(t.ExpiresAt) {
 		return *t.IdleExpiresAt

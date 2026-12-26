@@ -100,7 +100,6 @@ func (s *Store) Reseal(ctx context.Context, column SealedColumn, sealer *jose.Se
 	}
 }
 
-// valueOf reads a column as bytes, whatever it is kept as.
 func valueOf(column SealedColumn) string {
 	if column.Encoding != nil {
 		return "convert_to(" + column.Column + ", 'UTF8')"

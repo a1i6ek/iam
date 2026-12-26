@@ -3,7 +3,6 @@
 	import { Button } from '#lib/components/ui/index.js';
 
 	type Props = {
-		/** How many are picked: the add button counts them, and waits for one. */
 		count: number;
 		oncancel: () => void;
 		onadd: () => void;

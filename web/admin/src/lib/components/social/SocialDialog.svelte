@@ -47,7 +47,6 @@
 	let keyID = $state('');
 	let privateKey = $state('');
 	let scopes = $state('');
-	/** The organisation's own apps' client ids at the provider, one a line. */
 	let appClientIDs = $state('');
 	let tokenAuth = $state<SocialTokenAuth | ''>('');
 	let authorizeURL = $state('');

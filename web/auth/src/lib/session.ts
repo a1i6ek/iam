@@ -27,11 +27,6 @@ export async function requireUser(fetch: typeof globalThis.fetch, url: URL): Pro
 	return user;
 }
 
-/**
- * Where a sign-in page goes on to: its checked `?next=`. A browser that is
- * already signed in, and is not signing in to an application, goes straight
- * there.
- */
 export async function nextUnlessSignedIn(
 	fetch: typeof globalThis.fetch,
 	url: URL
@@ -45,7 +40,6 @@ export async function nextUnlessSignedIn(
 	return next;
 }
 
-/** The sign-in page, coming back to the whole of `url` (its query too) once signed in. */
 function toSignIn(url: URL): never {
 	redirect(
 		303,
@@ -53,7 +47,6 @@ function toSignIn(url: URL): never {
 	);
 }
 
-/** The page that says the account is blocked. */
 function toBlocked(): never {
 	redirect(303, resolve('/(auth)/blocked'));
 }

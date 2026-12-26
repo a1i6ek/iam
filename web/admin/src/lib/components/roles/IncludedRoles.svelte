@@ -6,11 +6,8 @@
 	import { canEditRoles, mayInherit, reachable, scopeName, wouldCycle } from './roles';
 
 	type Props = {
-		/** The ids of the roles this one includes. */
 		inherits: string[];
-		/** The role being edited; null while a new one is being made. */
 		role: Role | null;
-		/** Where the role applies: null for global, undefined until it is chosen. */
 		scope: string | null | undefined;
 		roles: Role[];
 		applications: Application[];

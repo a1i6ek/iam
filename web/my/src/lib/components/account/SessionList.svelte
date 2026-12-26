@@ -12,7 +12,6 @@
 		timezone: string;
 	};
 
-	// The time zone stays a prop for the pages that pass it; times here are relative.
 	let { sessions }: Props = $props();
 
 	const t = useTranslator();

@@ -1,6 +1,5 @@
 import type { LoginStep } from '#lib/api/index.js';
 
-/** Everything a flow is, as the panel edits it and the API takes it. */
 export type FlowDraft = {
 	name: string;
 	slug: string;
@@ -39,9 +38,6 @@ export function draftOf(flow: FlowDraft): FlowDraft {
 	};
 }
 
-/** A new flow: a code emailed to the address, a password instead, the
-    Social page's providers beside them, and a verified address before the
-    account is used. */
 export const NEW_FLOW: FlowDraft = {
 	name: '',
 	slug: '',
@@ -60,8 +56,6 @@ export const NEW_FLOW: FlowDraft = {
 	session_lifetime_hours: 24 * 180
 };
 
-/** The order steps are kept in. The server asks only whether a flow has a
-    step, never where, so a switch keeps them in this one order. */
 const ORDER: LoginStep[] = [
 	'identifier',
 	'email_code',
@@ -73,8 +67,6 @@ const ORDER: LoginStep[] = [
 	'consent'
 ];
 
-/** The flow's steps with one turned on or off. The address step is always
-    there: a flow that does not ask who is signing in has nobody to sign in. */
 export function withStep(steps: LoginStep[], step: LoginStep, on: boolean): LoginStep[] {
 	const kept = new Set(steps);
 	if (on) kept.add(step);
@@ -86,13 +78,10 @@ export function withStep(steps: LoginStep[], step: LoginStep, on: boolean): Logi
 
 const PROOF_STEPS: LoginStep[] = ['email_code', 'password', 'social', 'phone_code'];
 
-/** A session lasts at most a year unused. */
-export const MAX_SESSION_HOURS = 24 * 365;
+const MAX_SESSION_HOURS = 24 * 365;
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** What stops the flow being saved, in the words the page shows; the server
-    holds it to the same rules. */
 export function problemsOf(draft: FlowDraft): string[] {
 	const problems: string[] = [];
 
@@ -136,7 +125,6 @@ export function freeSlug(wanted: string, taken: string[]): string {
 	}
 }
 
-/** How people sign in under a flow, in a few words for the list. */
 export function methodsOf(steps: LoginStep[]): string[] {
 	const methods: string[] = [];
 	if (steps.includes('email_code')) methods.push('Emailed code');

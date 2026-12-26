@@ -52,8 +52,6 @@
 
 {#if sentTo}
 	<AuthCard organization={data.organization} application={app} title={t('forgot.sent_title')}>
-		<!-- The same words whether or not the address has an account, so the
-		     page cannot be used to find out which ones do. -->
 		<Alert tone="success">{t('forgot.sent_body', { email: sentTo })}</Alert>
 		<Note align="center">{t('forgot.sent_hint')}</Note>
 

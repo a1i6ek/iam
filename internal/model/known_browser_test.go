@@ -8,9 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 )
 
-// A known-browser cookie names the browser only for the account and purpose
-// it was issued for, and only while it lasts; anything changed in it names
-// nobody.
 func TestAKnownBrowserIsKnownOnlyToItsAccount(t *testing.T) {
 	sealer, err := jose.NewSealer("a-test-secret-key-0123456789abcdef")
 	if err != nil {

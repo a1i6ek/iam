@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/oauth"
 )
 
-// startResponse is a native sign-in just started: the handle every later
-// call names, and what the application's screens may offer under its flow.
 type startResponse struct {
 	Request     string                    `json:"request"`
 	ExpiresAt   time.Time                 `json:"expires_at"`
@@ -21,16 +19,12 @@ type startResponse struct {
 	AppNonce string `json:"app_nonce"`
 }
 
-// challengeResponse is a challenge to attest with, and whether the
-// application checks attestation at all: with it off, there is none.
 type challengeResponse struct {
 	Challenge   string     `json:"challenge,omitempty"`
 	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
 	Attestation string     `json:"attestation"`
 }
 
-// providerResponse is a social provider the flow offers: AppTokens says its
-// SDK's id_token is taken, BrowserURL is where the system browser starts it.
 type providerResponse struct {
 	Slug       string `json:"slug"`
 	Name       string `json:"name"`
@@ -39,14 +33,11 @@ type providerResponse struct {
 	BrowserURL string `json:"browser_url"`
 }
 
-// Where a native sign-in stands after a call that may finish it.
 const (
 	statusSecondFactor           = "second_factor"
 	statusPasswordChangeRequired = "password_change_required"
 )
 
-// stepResponse is where a native sign-in stands: Status says which of the
-// other fields are set.
 type stepResponse struct {
 	// Status is authorized, second_factor, agreements, consent, refused or
 	// password_change_required.
@@ -58,10 +49,8 @@ type stepResponse struct {
 	State  string `json:"state,omitempty"`
 	Issuer string `json:"iss,omitempty"`
 
-	// second_factor: the handle the second-factor calls name.
 	SecondFactor string `json:"second_factor,omitempty"`
 
-	// agreements and consent: what the person is shown.
 	Agreements *agreementsResponse `json:"agreements,omitempty"`
 	Consent    *oauth.ConsentPage  `json:"consent,omitempty"`
 
@@ -69,10 +58,8 @@ type stepResponse struct {
 	Error            string `json:"error,omitempty"`
 	ErrorDescription string `json:"error_description,omitempty"`
 
-	// password_change_required: the token to set a new password with.
 	ResetToken string `json:"reset_token,omitempty"`
 
-	// RecoveryCodes come once, with a first factor set up while signing in.
 	RecoveryCodes []string `json:"recovery_codes,omitempty"`
 }
 

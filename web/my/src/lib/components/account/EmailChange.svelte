@@ -5,14 +5,11 @@
 	import { notify } from '#lib/state/toast.svelte.js';
 	import { Button, PasswordField, TextField } from '../ui/index.js';
 
-	/** Opened by the profile's own Change button, in the address's row. */
 	let { open = $bindable(false) }: { open: boolean } = $props();
 
 	const t = useTranslator();
 
 	let email = $state('');
-	/** The address and a password reset are the whole account, so the
-	    server asks for the password before it sends the link. */
 	let password = $state('');
 	let sending = $state(false);
 
@@ -25,7 +22,6 @@
 		}
 	});
 
-	// Inside the profile's form, which a form cannot be: sent by its button.
 	async function send() {
 		if (!canSend) return;
 

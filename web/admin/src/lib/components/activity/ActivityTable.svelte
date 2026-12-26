@@ -12,7 +12,6 @@
 		emptyAction?: Snippet;
 		events: LogEntry[];
 		empty?: string;
-		/** Opens an entry in full. */
 		onOpen?: (entry: LogEntry) => void;
 	};
 

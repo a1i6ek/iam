@@ -2,11 +2,8 @@
 export type MachineSetup = {
 	issuer: string;
 	clientId: string;
-	/** The API's identifier, sent as resource. */
 	resource: string;
-	/** Where the API answers, when the panel knows: the admin API's address. */
 	apiUrl?: string;
-	/** The scopes it was granted there, asked for by name: only defaults come unasked. */
 	scope?: string;
 };
 

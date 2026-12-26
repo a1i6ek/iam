@@ -16,15 +16,11 @@
 	};
 </script>
 
-<!-- An error is announced as soon as it appears; a notice is just read in its
-     place. -->
 <div class="alert {tone}" role={tone === 'danger' ? 'alert' : 'status'}>
 	<i class={icons[tone]} aria-hidden="true"></i>
 	<div class="body">{@render children()}</div>
 </div>
 
-<!-- A section message, as the Atlassian Design System's: the tone's subtle
-     fill and its icon colour, no border. -->
 <style>
 	.alert {
 		--tone: var(--ds-icon-danger);

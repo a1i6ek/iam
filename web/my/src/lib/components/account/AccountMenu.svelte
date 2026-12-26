@@ -17,8 +17,6 @@
 	const name = $derived(displayName(user));
 	const identifier = $derived(identifierOf(user));
 
-	/** Ends the session here, then at the issuer, which comes back to the account and so to its
-	    sign-in. A full navigation: nothing of the account stays on screen. */
 	async function signOut() {
 		signingOut = true;
 		let location = '/';
@@ -59,9 +57,6 @@
 	]);
 </script>
 
-<!-- Behind the avatar and its arrow, which turns while the menu is open:
-     who is signed in, then the account's three pages and signing out,
-     which asks first. -->
 <div class="account">
 	<Menu {items} label={t('account.menu')} busy={signingOut}>
 		{#snippet button()}
@@ -112,15 +107,12 @@
 		gap: var(--space-2);
 	}
 
-	/* The avatar and the arrow in one rounded button, the arrow in the
-	   header's quiet grey. */
 	.account :global(.trigger) {
 		height: auto;
 		padding: var(--nudge-2) var(--space-1) var(--nudge-2) var(--nudge-2);
 		border-radius: var(--radius-round);
 	}
 
-	/* Room for a name and an address beside the larger avatar. */
 	.account :global(.list) {
 		width: 19rem;
 	}

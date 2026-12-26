@@ -43,9 +43,9 @@ type LoginFlow struct {
 
 	AllowEmailChange bool `gorm:"not null" json:"allow_email_change"`
 
-	// SessionLifetimeHours is how long a session lasts unused, counted from
-	// its last use (ADR 0036, 0037): someone who keeps coming back stays
-	// signed in until they sign out.
+	// SessionLifetimeHours is how long a session lasts unused, counted from its
+	// last use: someone who keeps coming back stays signed in until they sign
+	// out.
 	SessionLifetimeHours int `gorm:"not null" json:"session_lifetime_hours"`
 }
 
@@ -80,8 +80,6 @@ const (
 	StepConsent LoginStep = "consent"
 )
 
-// LoginStepSpec describes one step for the panel: what it is called, what it
-// does, and whether this server runs it yet.
 type LoginStepSpec struct {
 	Step        LoginStep `json:"step"`
 	Label       string    `json:"label"`
@@ -160,20 +158,14 @@ func LoginStepSpecOf(step LoginStep) (LoginStepSpec, bool) {
 
 var proofSteps = []LoginStep{StepEmailCode, StepPassword, StepSocial, StepPhoneCode}
 
-// A session lasts at most a year unused, the longest Telegram keeps one.
 const maxSessionLifetimeHours = 24 * 365
 
-// DefaultSessionLifetimeHours is six months unused.
 const DefaultSessionLifetimeHours = 24 * 180
 
-// SessionRenewFor is a new session's RenewFor under the flow: its
-// lifetime, in seconds, counted again from each use.
 func (f LoginFlow) SessionRenewFor() int {
 	return f.SessionLifetimeHours * 60 * 60
 }
 
-// DefaultLoginFlow signs people in by their address or their number alike:
-// a phone code is offered once the Phone page sets up a channel to send it.
 func DefaultLoginFlow() LoginFlow {
 	return LoginFlow{
 		Name:               "Default sign-in",
@@ -190,7 +182,6 @@ func DefaultLoginFlow() LoginFlow {
 		// account is used. Only seeds a fresh installation's flow and new
 		// ones; a stored flow keeps its own setting.
 		RequireVerifiedEmail: true,
-		// Signed in until signing out, or six months away (ADR 0036).
 		SessionLifetimeHours: DefaultSessionLifetimeHours,
 	}
 }
@@ -284,8 +275,6 @@ func joinSteps(steps []LoginStep) string {
 	return strings.Join(names, ", ")
 }
 
-// PublicLoginOptions is the part of a flow the sign-in pages are told: what
-// they may offer, and nothing about how the server checks any of it.
 type PublicLoginOptions struct {
 	// Steps are the steps that will actually run, in order; planned steps are
 	// left out.
@@ -297,7 +286,6 @@ type PublicLoginOptions struct {
 	AllowRegistration  bool `json:"allow_registration"`
 	AllowPasswordReset bool `json:"allow_password_reset"`
 
-	// AllowEmailChange offers "change" beside the address on the account page.
 	AllowEmailChange bool `json:"allow_email_change"`
 
 	// PhoneChannels are how a code can be sent to a phone, in the order to

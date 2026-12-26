@@ -92,9 +92,6 @@ func (s *Store) forget(ctx context.Context, groups ...string) {
 
 const afterCommitTimeout = 2 * time.Second
 
-// afterCommit is the context for invalidating after a commit: it keeps the
-// request's values but not its cancellation, with a short timeout, so a caller
-// hanging up cannot leave other processes serving stale data.
 func afterCommit(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), afterCommitTimeout)
 }
@@ -124,8 +121,6 @@ func translate(err error) error {
 	}
 }
 
-// uniqueViolation is the SQLSTATE of a clash with a unique index. The code,
-// not the message, is read: the message is in the server's lc_messages.
 const uniqueViolation = "23505"
 
 func isUniqueViolation(err error) bool {
@@ -145,8 +140,6 @@ func contains(search string) string {
 // ErrNotFound because a replay revokes what the first use issued.
 var ErrAlreadyUsed = errors.New("already used")
 
-// Ready says Postgres answers. Redis is left out: everything works without
-// it, so its being down is no reason to take the server out of service.
 func (s *Store) Ready(ctx context.Context) error {
 	sqlDB, err := s.db.DB()
 	if err != nil {

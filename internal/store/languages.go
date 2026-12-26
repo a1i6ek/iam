@@ -52,7 +52,6 @@ func (s *Store) DefaultLanguage(ctx context.Context) (*model.Language, error) {
 	return &language, nil
 }
 
-// loadDefaultLanguage reads the default language, creating it on first use.
 func (s *Store) loadDefaultLanguage(ctx context.Context) (*model.Language, error) {
 	var language model.Language
 	err := translate(s.db.WithContext(ctx).Order("position, code").First(&language, "is_default = ?", true).Error)
@@ -134,7 +133,6 @@ func (s *Store) DeleteLanguage(ctx context.Context, language *model.Language) er
 	}
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// Hard delete: a soft-deleted row would keep the unique code taken.
 		if err := tx.Where("language_id = ?", language.ID).Delete(&model.Translation{}).Error; err != nil {
 			return translate(err)
 		}

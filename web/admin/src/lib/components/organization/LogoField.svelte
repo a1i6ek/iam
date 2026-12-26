@@ -5,9 +5,7 @@
 	import { logoProblem } from './settings';
 
 	type Props = {
-		/** The saved logo's version, "" while there is none. */
 		version: string;
-		/** The organisation's name: its first letter stands in for a logo. */
 		name: string;
 		editable: boolean;
 		onsaved: (organization: Organization) => void;
@@ -26,7 +24,6 @@
 
 	async function upload(event: Event & { currentTarget: HTMLInputElement }) {
 		const chosen = event.currentTarget.files?.[0];
-		// The same file chosen again after a refusal still fires a change.
 		event.currentTarget.value = '';
 		if (!chosen) return;
 
@@ -148,7 +145,6 @@
 		object-fit: contain;
 	}
 
-	/* No logo yet: the panel's own mark stands in the frame. */
 	.fallback {
 		display: grid;
 		place-items: center;

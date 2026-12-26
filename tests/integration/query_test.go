@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// The queries rewritten to be served by an index still answer what they
-// answered before — user search as one expression over the whole record, and
-// an API's activity read through its two indexes.
-
 func TestLiveUserSearch(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +62,6 @@ func TestLiveAPIActivity(t *testing.T) {
 
 	f := newOAuthFixture(t)
 
-	// The fixture made the API and authorized the shop for it: one entry
-	// targets the API, the other names it in its metadata.
 	var logs struct {
 		Logs []struct {
 			Action string `json:"action"`

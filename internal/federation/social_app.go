@@ -10,12 +10,11 @@ import (
 	"github.com/a1i6ek/iam/internal/signin"
 )
 
-// Signing in with an id_token a provider's own app SDK gave the
-// organisation's app (Sign in with Google, Sign in with Apple), for a native
-// sign-in (ADR 0027). Nothing passes through a browser, so the token is
-// trusted only on its signature against the provider's published keys, its
-// issuer, an audience the panel lists, and the nonce this server gave the
-// sign-in.
+// Signing in with an id_token a provider's own app SDK gave the organisation's
+// app (Sign in with Google, Sign in with Apple), for a native sign-in. Nothing
+// passes through a browser, so the token is trusted only on its signature
+// against the provider's published keys, its issuer, an audience the panel
+// lists, and the nonce this server gave the sign-in.
 
 // AppNonce is the nonce a native sign-in passes to a provider's SDK, which
 // its id_token must carry back: a keyed hash of the sign-in's handle, so a
@@ -24,9 +23,6 @@ func (s *Service) AppNonce(request string) string {
 	return hex.EncodeToString(s.sealer.Tag("app social nonce", []byte(request)))
 }
 
-// AppToken is what the app sends from the provider's SDK. A first and last
-// name are taken only where the token has none (Apple gives the name to the
-// app alone, and only the first time).
 type AppToken struct {
 	Request   string
 	IDToken   string
@@ -34,8 +30,6 @@ type AppToken struct {
 	LastName  string
 }
 
-// SignInWithAppToken signs in, or up, with an id_token from the provider's
-// own SDK, under the flow of the request it names.
 func (s *Service) SignInWithAppToken(ctx context.Context, slug string, sent AppToken, client authreq.Client) (*signin.SignInResult, error) {
 	provider, err := s.socialProvider(ctx, slug)
 	if err != nil {

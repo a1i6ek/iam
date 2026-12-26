@@ -7,8 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Whatever ends at expires_at is deleted once it has: a model given an
-// ExpiresAt and left out of the sweep would keep every row it ever had.
 func TestEverythingThatExpiresIsSwept(t *testing.T) {
 	swept := map[reflect.Type]bool{}
 	for _, table := range expiring {

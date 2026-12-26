@@ -8,10 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// SSODomainVerification is whether a connection has proved it holds one of
-// its domains. A connection signs in new people at any domain it lists, but
-// links to an existing account — taking it over — only at a proved one: a
-// DNS TXT record only the domain's owner could publish.
 type SSODomainVerification struct {
 	Base
 
@@ -36,17 +32,14 @@ func (SSODomainVerification) TableName() string {
 
 const SSODomainProvedByDNS = "dns"
 
-// RecordName is where the TXT record goes.
 func (v SSODomainVerification) RecordName() string {
 	return "_" + brand.Slug + "-challenge." + v.Domain
 }
 
-// RecordValue is what it says.
 func (v SSODomainVerification) RecordValue() string {
 	return brand.Slug + "-domain-verification=" + v.Token
 }
 
-// Proved says the connection may link to existing accounts at the domain.
 func (v SSODomainVerification) Proved() bool {
 	return v.VerifiedAt != nil
 }

@@ -20,7 +20,6 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// testEngine builds the real auth router, with its logging discarded.
 func testEngine() *gin.Engine {
 	r, err := newAuth(testConfig("http://localhost:5173", "http://localhost:5174", "http://localhost:5175"), nil, nil, discard(), &services.Provider{}, nil)
 	if err != nil {
@@ -38,7 +37,7 @@ func testMyEngine(cfg config.Config) *gin.Engine {
 }
 
 func testAdminEngine(cfg config.Config) *gin.Engine {
-	r, err := newAdmin(cfg, nil, nil, discard(), &services.Provider{}, nil)
+	r, err := newAdmin(cfg, nil, nil, discard(), &services.Provider{}, nil, nil)
 	if err != nil {
 		panic(err)
 	}
@@ -53,7 +52,6 @@ func discard() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-// sites builds the three sites as New does, each with an address of its own.
 func sites(t *testing.T, issuer, myURL, adminURL string) Handlers {
 	t.Helper()
 
@@ -64,8 +62,6 @@ func sites(t *testing.T, issuer, myURL, adminURL string) Handlers {
 	return h
 }
 
-// Each site has its own paths, and only those: no route can be reached on
-// another site's listener, with its cookies, origin and limits (ADR 0030).
 func TestEachSiteServesItsOwnPathsOnly(t *testing.T) {
 	h := sites(t, "http://auth.test", "http://my.test", "http://admin.test")
 	auth, my, admin := h.Auth.(*gin.Engine), h.My.(*gin.Engine), h.Admin.(*gin.Engine)
@@ -111,8 +107,6 @@ func TestEachSiteServesItsOwnPathsOnly(t *testing.T) {
 	}
 }
 
-// The My API reads no cookie: without a token it refuses, whatever else
-// the request carries.
 func TestTheMyAPITakesOnlyABearerToken(t *testing.T) {
 	my := testMyEngine(testConfig("http://auth.test", "http://my.test", "http://admin.test"))
 
@@ -131,7 +125,6 @@ func TestTheMyAPITakesOnlyABearerToken(t *testing.T) {
 	}
 }
 
-// Each site takes changes from its own origin only.
 func TestEachSiteTakesChangesFromItsOwnOriginOnly(t *testing.T) {
 	h := sites(t, "http://auth.test", "http://my.test", "http://admin.test")
 
@@ -153,7 +146,6 @@ func TestEachSiteTakesChangesFromItsOwnOriginOnly(t *testing.T) {
 	}
 }
 
-// Each site's HSTS follows its own address.
 func TestEachSiteHasItsOwnHSTS(t *testing.T) {
 	for _, tt := range []struct {
 		issuer, myURL, adminURL string
@@ -176,8 +168,6 @@ func TestEachSiteHasItsOwnHSTS(t *testing.T) {
 	}
 }
 
-// An app passes on whatever starts with its paths, and the API decodes an
-// escaped slash the app did not: no such path climbs to another API.
 func TestNoEscapedPathClimbsToAnotherAPI(t *testing.T) {
 	h := sites(t, "http://auth.test", "http://my.test", "http://admin.test")
 
@@ -203,7 +193,6 @@ func TestNoEscapedPathClimbsToAnotherAPI(t *testing.T) {
 	}
 }
 
-// do sends a request through the handler and returns the response.
 func do(r http.Handler, method, path string, headers map[string]string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, nil)
 	for k, v := range headers {
@@ -223,7 +212,6 @@ func TestRoutes(t *testing.T) {
 		path     string
 		wantCode int
 		wantBody map[string]any
-		// wantType is the answer's media type, when it says.
 		wantType string
 	}{
 		{
@@ -268,9 +256,6 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
-// The matrix of who may call the API lives with the middleware, in
-// cors/cors_test.go. What matters here is that the engine actually
-// mounts it: a server that forgot to would pass every test over there.
 func TestEngineAppliesCORS(t *testing.T) {
 	r := testEngine()
 
@@ -285,8 +270,6 @@ func TestEngineAppliesCORS(t *testing.T) {
 	}
 }
 
-// A caller cannot choose the address it is recorded under: with no proxy
-// trusted, X-Forwarded-For is ignored.
 func TestForwardedForIsNotTrustedByDefault(t *testing.T) {
 	r := testEngine()
 

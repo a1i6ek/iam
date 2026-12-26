@@ -12,18 +12,8 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Pre-hijacking: someone registers an address before its owner does, gives
-// the account a way back in, and waits. The owner cannot confirm the address
-// with the verification link alone — it asks for a password the stranger
-// chose — so they prove it with a reset link, and everything the account
-// held before that moment goes, the stranger's password with it.
-
 const victimEmail = "victim@example.com"
 
-// preRegister makes the account for victimEmail the way a stranger would: by
-// registering it at an application, unverified, with adaPassword (so the
-// two-step helpers, which confirm with it, work for them too). The flow lets
-// an unverified address in, as an existing installation's may.
 func (f *oauthFixture) preRegister(t *testing.T) *browser {
 	t.Helper()
 
@@ -52,7 +42,6 @@ func (f *oauthFixture) preRegister(t *testing.T) *browser {
 	return stranger
 }
 
-// held counts what the account at victimEmail still holds.
 func (f *oauthFixture) held(t *testing.T, table string) int64 {
 	t.Helper()
 
@@ -80,9 +69,6 @@ func TestLiveProvingAnAddressEndsWhatAStrangerSetUpBeforeIt(t *testing.T) {
 			t.Fatalf("the owner's reset = %d", status)
 		}
 	}
-	// The verification link does not take the owner in: it asks for the
-	// stranger's password, which they cannot give, and proves nothing until
-	// they do — so they set their own with a reset instead.
 	ownerVerifies := func(t *testing.T, f *oauthFixture) {
 		token := tokenIn(t, f.s.mail.waitFor(t, victimEmail, "/verify-email").Body, "/verify-email")
 		owner := f.s.browser()
@@ -143,8 +129,6 @@ func TestLiveProvingAnAddressEndsWhatAStrangerSetUpBeforeIt(t *testing.T) {
 			stranger := f.preRegister(t)
 			key := c.setUp(t, stranger)
 
-			// What the stranger allowed the application stays allowed for the
-			// owner unless it goes too.
 			if err := f.s.db.Exec(`INSERT INTO consents (id, created_at, updated_at, user_id, application_id, scopes)
 				SELECT gen_random_uuid(), now(), now(), id, ?, '["openid"]' FROM users WHERE email = ?`, f.appID, victimEmail).Error; err != nil {
 				t.Fatal(err)
@@ -194,8 +178,6 @@ func TestLiveProvingAnAddressEndsWhatAStrangerSetUpBeforeIt(t *testing.T) {
 	}
 }
 
-// An account already verified keeps its factors through a reset: only the
-// first proof of an address clears what came before it.
 func TestLiveAResetOfAVerifiedAccountKeepsItsFactors(t *testing.T) {
 	t.Parallel()
 
@@ -224,9 +206,6 @@ func TestLiveAResetOfAVerifiedAccountKeepsItsFactors(t *testing.T) {
 	}
 }
 
-// A provider that has not verified an address may not make an account with
-// it: whoever controls that provider account would hold it before its owner.
-// The account is made without it, and the address stays free.
 func TestLiveSocialSignInLeavesAnUnverifiedAddressOffTheAccount(t *testing.T) {
 	t.Parallel()
 
@@ -252,8 +231,6 @@ func TestLiveSocialSignInLeavesAnUnverifiedAddressOffTheAccount(t *testing.T) {
 	}
 }
 
-// An identity linked before the owner proved the address — on an
-// installation from before that was refused — signs nobody in afterwards.
 func TestLiveAStrangersSocialLinkDiesWithTheOwnersReset(t *testing.T) {
 	t.Parallel()
 
@@ -298,7 +275,6 @@ func TestLiveAStrangersSocialLinkDiesWithTheOwnersReset(t *testing.T) {
 	}
 }
 
-// waitFor is wait for the first message to `to` carrying a link to page.
 func (m *mailbox) waitFor(t *testing.T, to, page string) mail.Message {
 	t.Helper()
 
@@ -317,11 +293,6 @@ func (m *mailbox) waitFor(t *testing.T, to, page string) mail.Message {
 	return mail.Message{}
 }
 
-// A verification link takes its account's holder as well as the inbox: the
-// account's password, or a browser signed in to it. Without, a stranger who
-// changed their own account's address to somebody else's would have that
-// person confirm it — and move into an account whose password the stranger
-// knows. The holder themselves confirms as before.
 func TestLiveAVerificationLinkTakesTheAccountsHolder(t *testing.T) {
 	t.Parallel()
 
@@ -330,8 +301,6 @@ func TestLiveAVerificationLinkTakesTheAccountsHolder(t *testing.T) {
 		"require_verified_email": false, "allow_email_change": true,
 	}, nil)
 
-	// A stranger's own account, signed in, asks to move to the victim's
-	// address with its own password; the link goes to the victim.
 	var made struct {
 		User idOnly `json:"user"`
 	}
@@ -347,7 +316,6 @@ func TestLiveAVerificationLinkTakesTheAccountsHolder(t *testing.T) {
 	}
 	token := tokenIn(t, f.s.mail.wait(t, victimEmail).Body, "/verify-email")
 
-	// The victim, curious, follows it: refused, and the link still waits.
 	var refused problemBody
 	if status := f.s.browser().account(http.MethodPost, "/verify-email", map[string]string{"token": token}, &refused); status != http.StatusForbidden || refused.Code != "verification_password_required" {
 		t.Errorf("the victim following the link = %d %+v, want verification_password_required", status, refused)
@@ -360,8 +328,6 @@ func TestLiveAVerificationLinkTakesTheAccountsHolder(t *testing.T) {
 		t.Fatal("the stranger's account moved to the victim's address without its password")
 	}
 
-	// The account's holder, in the browser signed in to it, confirms with
-	// nothing more.
 	if status := stranger.account(http.MethodPost, "/verify-email", map[string]string{"token": token}, nil); status != http.StatusOK {
 		t.Errorf("the holder's own browser confirming = %d, want 200", status)
 	}

@@ -12,7 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// sessionRow is the user's one session in a browser, read from the database.
 func (f *oauthFixture) sessionRow(id string) model.UserSession {
 	f.s.t.Helper()
 	var row model.UserSession
@@ -22,8 +21,6 @@ func (f *oauthFixture) sessionRow(id string) model.UserSession {
 	return row
 }
 
-// setSessionTimes makes a session look as if it began begun ago, was last used
-// used ago, and ends in ends: the clock moved on without waiting for it.
 func (f *oauthFixture) setSessionTimes(id string, begun, used, ends time.Duration) {
 	f.s.t.Helper()
 	now := time.Now()
@@ -35,8 +32,6 @@ func (f *oauthFixture) setSessionTimes(id string, begun, used, ends time.Duratio
 	}
 }
 
-// authorizeWith sends the browser to the authorization endpoint once,
-// returning where it is sent and the session cookie it is given, if any.
 func (f *oauthFixture) authorizeWith(b *browser) (*url.URL, *http.Cookie) {
 	f.s.t.Helper()
 	_, challenge := pkce(f.s.t)
@@ -63,9 +58,6 @@ func within(t time.Time, want time.Duration) bool {
 	return d > want-time.Minute && d < want+time.Minute
 }
 
-// A session under a flow that renews ends only once unused for the flow's
-// lifetime (six months, a fresh installation's): each use moves it on, and
-// its cookie with it, however long ago it began. ADR 0036.
 func TestLiveSessionsRenewWhileInUse(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +71,6 @@ func TestLiveSessionsRenewWhileInUse(t *testing.T) {
 		f.signIn(laptop, challenge)
 		id := currentSession(t, laptop)
 
-		// Signed in three hundred days ago, past any fixed lifetime the flow
-		// allows, and used two hours ago.
 		f.setSessionTimes(id, 300*24*time.Hour, 2*time.Hour, time.Hour)
 
 		back, cookie := f.authorizeWith(laptop)
@@ -167,7 +157,6 @@ func TestLiveSessionsRenewWhileInUse(t *testing.T) {
 			t.Errorf("an old session that does not renew was moved to %v", row.ExpiresAt)
 		}
 
-		// Its lifetime runs from its sign-in, however recently it was used.
 		f.setSessionTimes(id, 181*24*time.Hour, time.Minute, time.Hour)
 		if back, _ := f.authorizeWith(laptop); !strings.HasPrefix(back.String(), testSignInURL+"/login?") {
 			t.Errorf("an old session past its lifetime sent the browser to %s, want the sign-in page", back)
@@ -212,9 +201,6 @@ func TestLiveSessionsRenewWhileInUse(t *testing.T) {
 	})
 }
 
-// "Sign out of all other devices" ends every other browser at once, with
-// the access and refresh tokens issued in each, and keeps this one. Only the
-// person in their own browser may: another application's token is refused.
 func TestLiveSigningOutOfAllOtherDevices(t *testing.T) {
 	t.Parallel()
 	f := newOAuthFixture(t)
@@ -241,8 +227,6 @@ func TestLiveSigningOutOfAllOtherDevices(t *testing.T) {
 		t.Fatalf("the user has %d sessions, want 3", n)
 	}
 
-	// Another application allowed my.write is the person through that
-	// application only: it may not sign them out everywhere.
 	apiID, scopes := f.systemAPI(model.SystemMyAPI)
 	f.allow(f.appID, apiID, scopes, model.ScopeMyRead, model.ScopeMyWrite)
 	verifier, otherChallenge := pkce(t)

@@ -37,8 +37,6 @@ func TestNormalizePhoneTakesInternationalNumbersOnly(t *testing.T) {
 	}
 }
 
-// A masked number is recognisable to its owner and tells a stranger little:
-// the country and the last two digits.
 func TestMaskPhoneKeepsTheCountryAndTheLastDigits(t *testing.T) {
 	if got := MaskPhone("+996555123456"); got != "+99••••••••56" {
 		t.Errorf("MaskPhone = %q", got)
@@ -83,10 +81,6 @@ func TestPhoneSettingsOfferOnlyChannelsThatCanSend(t *testing.T) {
 	}
 }
 
-// An account is known by its address, else its number, else its username,
-// and its way in is proved by whichever of those it signs in with: an
-// address when it has one. One with neither signs in only through a social
-// provider, which proves who it is each time.
 func TestAnAccountWithoutAnAddressIsKnownAndProvedByItsNumber(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -120,9 +114,6 @@ func TestAnAccountWithoutAnAddressIsKnownAndProvedByItsNumber(t *testing.T) {
 	}
 }
 
-// The phone scope gives an ID token, and userinfo, the number in E.164 form
-// and whether it is proved; an account without an address or a number has
-// no such claim rather than an empty one.
 func TestIDClaimsForAddressesAndNumbers(t *testing.T) {
 	tests := []struct {
 		name    string

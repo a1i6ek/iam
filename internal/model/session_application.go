@@ -4,9 +4,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// SessionApplication says an application was given an ID token in a session,
-// so that ending the session can tell it (OpenID Connect Back-Channel Logout
-// 1.0). It goes when either does.
 type SessionApplication struct {
 	Base
 

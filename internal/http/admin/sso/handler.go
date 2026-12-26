@@ -30,7 +30,6 @@ type Handler struct {
 	issuer     string
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store      *store.Store
 	Sealer     *jose.Sealer
@@ -44,7 +43,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, sealer: deps.Sealer, federation: deps.Federation, audit: deps.Audit, log: deps.Log, issuer: deps.Issuer}
 }
 
-// List returns every connection, with how many people sign in through each.
 func (h *Handler) List(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -77,8 +75,6 @@ func (h *Handler) Get(c *gin.Context) {
 	h.answer(c, http.StatusOK, connection)
 }
 
-// Create adds a connection, disabled until an administrator turns it on. A SAML
-// connection gets its own signing key and certificate.
 func (h *Handler) Create(c *gin.Context) {
 	var req connectionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -86,7 +82,6 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	// Matching is left to settle: link with domains, deny without.
 	connection := &model.SSOConnection{
 		CreateUsers:  true,
 		SyncProfile:  true,
@@ -126,8 +121,6 @@ func (h *Handler) Create(c *gin.Context) {
 	h.answer(c, http.StatusCreated, connection)
 }
 
-// Update changes a connection. Its slug and protocol are not among them: both
-// are in the addresses its provider was given.
 func (h *Handler) Update(c *gin.Context) {
 	connection, ok := h.find(c)
 	if !ok {
@@ -153,7 +146,6 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	// Switched to signing its assertions: the connection gets its key now.
 	if h.needsKey(connection) {
 		if err := h.giveKey(connection); err != nil {
 			respond.Failure(c, h.log, err, "making an SSO connection's key failed")
@@ -175,8 +167,6 @@ func (h *Handler) Update(c *gin.Context) {
 	h.answer(c, http.StatusOK, connection)
 }
 
-// RefreshMetadata reads a SAML provider's metadata again from its address —
-// for when it has rolled its certificate over.
 func (h *Handler) RefreshMetadata(c *gin.Context) {
 	connection, ok := h.find(c)
 	if !ok {
@@ -206,8 +196,6 @@ func (h *Handler) RefreshMetadata(c *gin.Context) {
 	h.answer(c, http.StatusOK, connection)
 }
 
-// Delete removes a connection and the identities held at it. The accounts
-// stay, and sign in however else they can.
 func (h *Handler) Delete(c *gin.Context) {
 	connection, ok := h.find(c)
 	if !ok {
@@ -226,8 +214,6 @@ func (h *Handler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// Test tries a provider before it is relied on: an OpenID Connect issuer's
-// discovery, or a SAML provider's metadata, from its address or as pasted.
 func (h *Handler) Test(c *gin.Context) {
 	var req testRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -331,8 +317,6 @@ func (h *Handler) check(c *gin.Context, connection *model.SSOConnection) bool {
 	return true
 }
 
-// needsKey says whether a connection without a key of its own needs one: a
-// SAML one always, an OpenID Connect one that signs its client assertions.
 func (h *Handler) needsKey(connection *model.SSOConnection) bool {
 	return len(connection.SPKey) == 0 && (connection.Protocol == model.SSOProtocolSAML ||
 		connection.ClientAuth == model.SSOClientPrivateKey)
@@ -362,8 +346,6 @@ func (h *Handler) giveKey(connection *model.SSOConnection) error {
 	return nil
 }
 
-// Domains lists a connection's domains with whether each is proved, and the
-// TXT record that proves one.
 func (h *Handler) Domains(c *gin.Context) {
 	connection, ok := h.find(c)
 	if !ok {
@@ -384,8 +366,6 @@ func (h *Handler) Domains(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// CheckDomain looks for a domain's TXT record now. Until it is found, the
-// connection makes new accounts there but links to no existing one.
 func (h *Handler) CheckDomain(c *gin.Context) {
 	connection, ok := h.find(c)
 	if !ok {

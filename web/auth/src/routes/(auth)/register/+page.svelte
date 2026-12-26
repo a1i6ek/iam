@@ -31,9 +31,6 @@
 
 	const app = $derived(data.application);
 
-	// Within an application's sign-in, that application and its flow decide;
-	// on the account's own sign-in page, the default flow does. An account
-	// is made with an address and a password, or with a number and a code.
 	const allowed = $derived(
 		data.login.allow_registration && (app === null || app.allow_registration)
 	);
@@ -43,7 +40,6 @@
 	);
 	const open = $derived(allowed && (offerEmail || offerPhone));
 
-	/** One field, as on the sign-in page: an address goes on to a password, a number to a code. */
 	const accepts = $derived(offerEmail && offerPhone ? 'either' : offerPhone ? 'phone' : 'email');
 	const loginHref = $derived(authHref('/login', data.request));
 	let phoneWaiting = $state<PhoneChallenge | null>(null);
@@ -106,7 +102,6 @@
 		}
 	}
 
-	/** A number signs up by its code, the terms agreed to first. */
 	async function sendPhoneCode() {
 		error = '';
 		submitting = true;
@@ -128,9 +123,6 @@
 		error = message;
 	}
 
-	// Where a new account goes next, as the sign-in page sends a sign-in: a
-	// second factor the flow requires, an emailed code, the application, or
-	// the account itself.
 	async function arrive(result: SignedIn) {
 		if (result.second_factor) {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, with a query

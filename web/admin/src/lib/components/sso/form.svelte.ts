@@ -10,10 +10,8 @@ import type {
 
 export type SSOTab = 'connection' | 'provider' | 'signin' | 'users';
 
-/** What stops the connection being saved, and the tab where it is fixed. */
 export type Missing = { text: string; tab: SSOTab };
 
-/** The SSO dialog's fields: filled from a connection, edited across its tabs, sent back whole. */
 export class SSOForm {
 	protocol = $state<SSOProtocol>('oidc');
 	name = $state('');
@@ -25,7 +23,6 @@ export class SSOForm {
 
 	issuer = $state('');
 	clientId = $state('');
-	/** Never sent back by the server: empty keeps the stored one. */
 	clientSecret = $state('');
 	clientAuth = $state<SSOClientAuth>('client_secret');
 	scopes = $state('');
@@ -51,17 +48,13 @@ export class SSOForm {
 	syncRoles = $state(false);
 
 	secondFactor = $state<SSOSecondFactor>('local');
-	/** OpenID Connect's accepted amr values, space separated. */
 	acceptedAmr = $state('mfa');
-	/** SAML's accepted authentication contexts, one per line. */
 	mfaContexts = $state('');
 
-	/** The values the provider's answer may show for its second factor to count, as listed. */
 	accepted = $derived(
 		this.protocol === 'oidc' ? splitList(this.acceptedAmr) : splitList(this.mfaContexts)
 	);
 
-	/** SSO is required only of addresses at some domain: none, nothing to require. */
 	enforced = $derived(this.domains.length > 0 && this.enforceDomains);
 
 	missing = $derived.by((): Missing | null => {
@@ -105,7 +98,6 @@ export class SSOForm {
 		this.clientAuth = from?.client_auth ?? 'client_secret';
 		this.scopes = (from?.scopes ?? []).join(' ');
 		this.metadataUrl = from?.metadata_url ?? '';
-		// Metadata read from an address is the server's copy, not something typed.
 		this.metadata = from?.metadata_url ? '' : (from?.metadata ?? '');
 		this.nameIdFormat = from?.name_id_format ?? 'email';
 		this.signRequests = from?.sign_requests ?? false;
@@ -127,7 +119,6 @@ export class SSOForm {
 		this.mfaContexts = (from?.mfa_contexts ?? []).join('\n');
 	}
 
-	/** The body to save. The protocol and identifier are only given once, when it is created. */
 	toInput(creating: boolean): SSOConnectionInput {
 		const body: SSOConnectionInput = {
 			name: this.name.trim(),
@@ -135,7 +126,6 @@ export class SSOForm {
 			domains: this.domains,
 			enforce_domains: this.enforced,
 			show_on_login: this.showOnLogin,
-			// Without domains a connection never links to existing accounts.
 			matching: this.domains.length === 0 ? 'deny' : this.matching,
 			create_users: this.createUsers,
 			sync_profile: this.syncProfile,
@@ -175,7 +165,6 @@ export class SSOForm {
 		return body;
 	}
 
-	/** What "Test connection" asks the server to try, before anything is saved. */
 	toTest(): SSOTestInput {
 		return {
 			protocol: this.protocol,
@@ -191,14 +180,10 @@ export class SSOForm {
 	}
 }
 
-/** A typed list's values: split on spaces and lines, each once. */
 function splitList(typed: string): string[] {
 	return [...new Set(typed.split(/\s+/).filter((value) => value !== ''))];
 }
 
-/** A connection's identifier, as the server makes it (slugFrom, in its sso
-    validation): the one typed, lower-cased, or the name's letters and digits
-    joined by dashes; at most 64 characters. */
 export function identifierFrom(typed: string, name: string): string {
 	let slug = typed.trim().toLowerCase();
 	if (slug === '') {

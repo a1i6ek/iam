@@ -16,9 +16,7 @@
 
 	const t = useTranslator();
 
-	/** What is open: one thing at a time, so the panel never grows two forms. */
 	let open = $state<'authenticator' | 'passkey' | 'codes' | null>(null);
-	/** Adding a factor is confirmed first, with the password when there is one. */
 	let confirmed = $state(false);
 	let password = $state('');
 
@@ -33,7 +31,6 @@
 		confirmed = false;
 		password = '';
 	}
-	/** Recovery codes just made, shown until the reader says they kept them. */
 	let shown = $state<string[]>([]);
 	let replacing = $state(false);
 

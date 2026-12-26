@@ -1,6 +1,3 @@
-/* Dates are formatted in one fixed English form and in the reader's time
-   zone when it is known (Time, from the page's data), so the server and
-   the browser write the same text and a reloaded page never redraws it. */
 const LOCALE = 'en-GB';
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
@@ -26,7 +23,6 @@ export function isTimeZone(value: string | undefined): value is string {
 	}
 }
 
-/** 21 Dec 2026, 14:38 */
 export function formatDateTime(value: string, timeZone?: string): string {
 	const date = new Date(value);
 
@@ -38,7 +34,6 @@ export function formatDateTime(value: string, timeZone?: string): string {
 			).format(date);
 }
 
-/** 21 Dec 2026 */
 export function formatDate(value: string, timeZone?: string): string {
 	const date = new Date(value);
 
@@ -121,7 +116,6 @@ export function describeUserAgent(agent: string): string {
 	return system ? `${browser} on ${system}` : String(browser);
 }
 
-/** The calendar days from one moment to another, as a wall calendar in the zone counts them. */
 function calendarDaysBetween(from: Date, to: Date, timeZone?: string): number {
 	return dayNumber(to, timeZone) - dayNumber(from, timeZone);
 }
@@ -144,14 +138,10 @@ export function initials(name: string): string {
 	return letters.toUpperCase();
 }
 
-/** What an account is known by: its address, else its number, else, for
- *  one that signs in only through a social provider, its @username. */
 export function identifierOf(user: { email: string; phone: string; username: string }): string {
 	return user.email || user.phone || `@${user.username}`;
 }
 
-/** What an administrator types to confirm deleting what is chosen: its name
- *  when there is one, how many there are when there are several. */
 export function typedConfirmation(names: string[], noun: string, verb = 'delete'): string {
 	return names.length === 1 ? names[0] : `${verb} ${countOf(names.length, noun)}`;
 }

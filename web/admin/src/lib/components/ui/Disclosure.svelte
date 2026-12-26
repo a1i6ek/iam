@@ -3,7 +3,6 @@
 
 	type Props = {
 		title: string;
-		/** What is inside, in a line, so it can be found without opening it. */
 		description?: string;
 		open?: boolean;
 		children: Snippet;
@@ -12,7 +11,6 @@
 	let { title, description, open = $bindable(false), children }: Props = $props();
 </script>
 
-<!-- A native details element: the browser makes it a button that says whether it is open. -->
 <details class="disclosure" bind:open>
 	<summary>
 		<i class="ri-arrow-right-s-line chevron" aria-hidden="true"></i>

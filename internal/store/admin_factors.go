@@ -23,8 +23,6 @@ func (s *Store) MFAFactors(ctx context.Context, admin uuid.UUID, method model.MF
 	return factors, err
 }
 
-// StartMFA stores a new, unconfirmed factor, removing any other unconfirmed one
-// of the same method: only the enrolment under way can be confirmed.
 func (s *Store) StartMFA(ctx context.Context, factor *model.AdminFactor) error {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		err := tx.
@@ -61,8 +59,6 @@ func (s *Store) ConfirmMFA(ctx context.Context, factor *model.AdminFactor) error
 	return err
 }
 
-// ClaimMFAStep records the step a code was accepted for; only one of two
-// concurrent claims succeeds.
 func (s *Store) ClaimMFAStep(ctx context.Context, factor uuid.UUID, at time.Time) (bool, error) {
 	result := s.db.WithContext(ctx).Model(&model.AdminFactor{}).
 		Where("id = ? AND (last_used_at IS NULL OR last_used_at < ?)", factor, at).
@@ -141,8 +137,6 @@ func (s *Store) StartAdminPasskey(ctx context.Context, factor *model.AdminFactor
 	})
 }
 
-// ConfirmAdminPasskey keeps the credential the browser made in place of the
-// ceremony, and turns the passkey on.
 func (s *Store) ConfirmAdminPasskey(ctx context.Context, factor *model.AdminFactor) error {
 	err := s.db.WithContext(ctx).Model(&model.AdminFactor{}).
 		Where("id = ? AND confirmed_at IS NULL", factor.ID).
@@ -157,16 +151,12 @@ func (s *Store) ConfirmAdminPasskey(ctx context.Context, factor *model.AdminFact
 	return err
 }
 
-// UsedAdminPasskey keeps a passkey's credential as its last sign-in left it,
-// its counter moved on.
 func (s *Store) UsedAdminPasskey(ctx context.Context, factor uuid.UUID, sealed string, at time.Time) error {
 	return s.db.WithContext(ctx).Model(&model.AdminFactor{}).
 		Where("id = ?", factor).
 		Updates(map[string]any{"secret": sealed, "last_used_at": at}).Error
 }
 
-// RemoveAdminPasskey removes one of an administrator's passkeys, and says
-// whether there was one.
 func (s *Store) RemoveAdminPasskey(ctx context.Context, admin, factor uuid.UUID) (bool, error) {
 	result := s.db.WithContext(ctx).
 		Where("id = ? AND admin_id = ? AND method = ?", factor, admin, model.MFAMethodWebAuthn).
@@ -178,18 +168,12 @@ func (s *Store) RemoveAdminPasskey(ctx context.Context, admin, factor uuid.UUID)
 	return result.RowsAffected > 0, result.Error
 }
 
-// OfferAdminPasskey keeps the passkey ceremony offered to a session waiting
-// for its second factor, replacing any earlier one; TakeAdminPasskeyCeremony
-// takes it.
 func (s *Store) OfferAdminPasskey(ctx context.Context, session *model.AdminSession, ceremony string) error {
 	return s.db.WithContext(ctx).Model(&model.AdminSession{}).
 		Where("id = ? AND revoked_at IS NULL", session.ID).
 		Update("passkey_ceremony", ceremony).Error
 }
 
-// TakeAdminPasskeyCeremony takes the passkey ceremony a session was offered,
-// once: the first answer spends it, right or wrong. "" when there is none.
-// It is read from the database, never the cache, which does not keep it.
 func (s *Store) TakeAdminPasskeyCeremony(ctx context.Context, session uuid.UUID) (string, error) {
 	var taken []string
 	err := s.db.WithContext(ctx).Raw(`

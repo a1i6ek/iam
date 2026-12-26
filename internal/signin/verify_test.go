@@ -11,11 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Who may take a verification link without typing a password, decided before
-// any password is looked at: the account's own browser; anyone, when the link
-// gives nothing (an address proved already) or a stranger could have chosen
-// no password (a first proof of a password-less account, which ends every
-// other way in). A password-less account's new address takes its own browser.
 func TestAVerificationLinkTakesTheAccountsHolder(t *testing.T) {
 	s := &Service{}
 	ctx := context.Background()

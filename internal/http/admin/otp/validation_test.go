@@ -83,7 +83,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 				if fault.Message != tt.want {
 					t.Errorf("message = %q, want %q", fault.Message, tt.want)
 				}
-				// Nothing may be written when a request is refused.
 				if !reflect.DeepEqual(settings, model.DefaultOTPSettings()) {
 					t.Errorf("the settings were changed by a refused request")
 				}
@@ -100,8 +99,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 	}
 }
 
-// The page is told what a code may be, so its fields and the model cannot
-// disagree about what will be refused.
 func TestResponseCarriesTheModelsLimits(t *testing.T) {
 	answer := newResponse(model.DefaultOTPSettings(), nil)
 
@@ -122,8 +119,6 @@ func TestResponseCarriesTheModelsLimits(t *testing.T) {
 	}
 }
 
-// Only the flows that ask for a code are listed: the page says who these
-// settings are for, and a flow that does not use them is not that.
 func TestResponseListsOnlyTheFlowsThatAskForACode(t *testing.T) {
 	flows := []model.LoginFlow{
 		{Name: "Default", Slug: "default", Steps: model.StepList{model.StepIdentifier, model.StepPassword}},

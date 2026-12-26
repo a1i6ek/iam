@@ -6,9 +6,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Only a development server's codes, and a listed test number's or
-// address's, are fixed; any other is random, so twenty in a row are never
-// all the same.
 func TestOnlyDevelopmentAndTestCodesAreFixed(t *testing.T) {
 	tests := []struct {
 		name        string

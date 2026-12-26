@@ -13,14 +13,8 @@ import (
 	"github.com/a1i6ek/iam/internal/config"
 )
 
-// rolePattern is what a runtime role's name may be, so it can be written into
-// GRANT, which takes no parameters.
 var rolePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
 
-// Connect opens the connection the server runs on, migrating first when
-// cfg.Migrate says to. With a MigrateDSN the owner migrates before the
-// runtime role connects: on a fresh installation that migration is what makes
-// the role, so the other order could never start.
 func Connect(cfg config.DB, log *slog.Logger) (*gorm.DB, error) {
 	if cfg.Migrate && cfg.MigrateDSN != "" {
 		if err := MigrateAsOwner(cfg, log); err != nil {
@@ -43,10 +37,6 @@ func Connect(cfg config.DB, log *slog.Logger) (*gorm.DB, error) {
 	return db, nil
 }
 
-// MigrateAsOwner connects as the schema's owner (cfg.MigrateDSN) and migrates,
-// makes the runtime role named by cfg.DSN if there is none, and grants that
-// role the rows of every table and nothing else, so the running server cannot
-// change the schema or read what other roles keep.
 func MigrateAsOwner(cfg config.DB, log *slog.Logger) error {
 	ownerCfg := cfg
 	ownerCfg.DSN = cfg.MigrateDSN
@@ -94,12 +84,10 @@ func grantRuntime(owner *gorm.DB, runtimeDSN string, log *slog.Logger) error {
 		}
 
 		for _, statement := range []string{
-			// Before Postgres 15 every role may create tables in public.
 			`REVOKE CREATE ON SCHEMA public FROM PUBLIC`,
 			`GRANT USAGE ON SCHEMA public TO "` + role + `"`,
 			`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "` + role + `"`,
 			`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "` + role + `"`,
-			// Which migrations ran is the owner's to say.
 			`REVOKE ALL ON schema_migrations FROM "` + role + `"`,
 		} {
 			if err := tx.Exec(statement).Error; err != nil {

@@ -16,8 +16,6 @@ import (
 // reaches it. Setting the factor up answers it: the sign-in finishes with the
 // factor as its second.
 
-// BeginEnrolAuthenticator starts setting up an authenticator app in a
-// waiting sign-in.
 func (s *Service) BeginEnrolAuthenticator(ctx context.Context, handle string, current *Session, client authreq.Client) (*AuthenticatorSetup, error) {
 	owner, factors, err := s.enrolling(ctx, handle, current, client)
 	if err != nil {
@@ -27,9 +25,6 @@ func (s *Service) BeginEnrolAuthenticator(ctx context.Context, handle string, cu
 	return s.startAuthenticator(ctx, owner, factors)
 }
 
-// EnrolAuthenticator finishes setting up the authenticator with a code from
-// it, and with it the sign-in. The result carries the recovery codes, the
-// only time they are shown.
 func (s *Service) EnrolAuthenticator(ctx context.Context, handle string, current *Session, code string, client authreq.Client) (*SignInResult, error) {
 	owner, _, err := s.enrolling(ctx, handle, current, client)
 	if err != nil {
@@ -44,7 +39,6 @@ func (s *Service) EnrolAuthenticator(ctx context.Context, handle string, current
 	return s.finishEnrolment(ctx, owner, current, factor, MethodAuthenticator, codeAMR, client)
 }
 
-// BeginEnrolPasskey starts adding a passkey in a waiting sign-in.
 func (s *Service) BeginEnrolPasskey(ctx context.Context, handle string, current *Session, client authreq.Client) (*protocol.PublicKeyCredentialCreationOptions, error) {
 	owner, factors, err := s.enrolling(ctx, handle, current, client)
 	if err != nil {
@@ -54,7 +48,6 @@ func (s *Service) BeginEnrolPasskey(ctx context.Context, handle string, current 
 	return s.startPasskey(ctx, owner, factors)
 }
 
-// EnrolPasskey keeps the passkey the browser made, and finishes the sign-in.
 func (s *Service) EnrolPasskey(ctx context.Context, handle string, current *Session, label string, response []byte, client authreq.Client) (*SignInResult, error) {
 	owner, _, err := s.enrolling(ctx, handle, current, client)
 	if err != nil {
@@ -69,11 +62,6 @@ func (s *Service) EnrolPasskey(ctx context.Context, handle string, current *Sess
 	return s.finishEnrolment(ctx, owner, current, factor, MethodPasskey, proved, client)
 }
 
-// enrolling is the waiting sign-in a factor may be set up in: one this
-// browser may finish, for a flow that requires a second factor, by an account
-// that has none, at a proved address. A sign-in holding a single sign-on
-// identity to link is not one: that link waits for a factor the account
-// already had.
 func (s *Service) enrolling(ctx context.Context, handle string, current *Session, client authreq.Client) (factorOwner, []model.UserFactor, error) {
 	pending, err := s.signInFor(ctx, handle, current)
 	if err != nil {
@@ -114,9 +102,6 @@ func (s *Service) enrolling(ctx context.Context, handle string, current *Session
 	return factorOwner{user: user, signIn: pending}, factors, nil
 }
 
-// finishEnrolment spends the waiting sign-in, keeps the factor, and opens the
-// session — or, for a step-up, adds the factor to the session the browser
-// has — with the new factor as the sign-in's second.
 func (s *Service) finishEnrolment(ctx context.Context, owner factorOwner, current *Session, factor *model.UserFactor, method string, proved []string, client authreq.Client) (*SignInResult, error) {
 	pending := owner.signIn
 

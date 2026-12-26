@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// cooldown is how long Redis is skipped after a failure, so an outage costs one
-// probe per cooldown instead of a failed dial per request.
 const cooldown = 5 * time.Second
 
 var errUnavailable = errors.New("redis is not answering")

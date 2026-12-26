@@ -28,13 +28,10 @@ export function grantedBy(
 		.filter((name) => everything || names.has(name));
 }
 
-/** The roles that grant `permission`; a built-in role grants everything. */
 export function rolesGranting(permission: AdminPermissionName, roles: AdminRole[]): AdminRole[] {
 	return roles.filter((role) => role.is_builtin || role.permissions.includes(permission));
 }
 
-/** The catalog's permissions whose name, group or description holds every word of `search`,
-    and that `role` grants when one is given. */
 export function matchingPermissions(
 	catalog: AdminPermission[],
 	search: string,

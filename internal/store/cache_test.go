@@ -8,19 +8,10 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// What the store caches goes to Redis as JSON, and a field JSON leaves out
-// comes back empty. For most fields that would be a quiet bug — a cached
-// flow without its steps — and for a secret it would be worse: a copy that
-// looks whole and is not. So every field of every cached type has to be one
-// JSON writes, and the only exceptions are named here with why.
 func TestCachedTypesSurviveJSON(t *testing.T) {
-	// Fields JSON may leave out of a cached row.
 	allowed := map[string]string{
 		"Language.Translations": "a relation the cached reads never load",
 
-		// An administrator is kept as a principal, which spells the roles and
-		// factors out and puts them back; the rest is what a request never
-		// needs, and what AdminPrincipal says not to use it for.
 		"Admin.Assignments":                      "kept beside it in principal, and put back",
 		"Admin.Factors":                          "kept beside it in principal, and put back",
 		"Admin.PasswordHash":                     "never kept: a password is checked against AdminByID",
@@ -74,8 +65,6 @@ func TestCachedTypesSurviveJSON(t *testing.T) {
 	}
 }
 
-// fieldsJSONDrops names every exported field, embedded ones included, that
-// encoding/json would not write.
 func fieldsJSONDrops(typ reflect.Type, name string) []string {
 	var out []string
 

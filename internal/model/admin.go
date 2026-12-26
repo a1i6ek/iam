@@ -31,8 +31,6 @@ type Admin struct {
 	Factors     []AdminFactor         `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 }
 
-// TableName pins the table name so renaming the struct cannot silently rename
-// the table.
 func (Admin) TableName() string {
 	return "admins"
 }
@@ -141,9 +139,6 @@ func (a Admin) ScopedPermissions() map[uuid.UUID][]string {
 	return scoped
 }
 
-// ServiceAdmin is an application calling the admin API with a token, presented
-// as an administrator holding exactly its token's permissions and never a super
-// admin. Username is its client ID, which the activity log shows.
 func ServiceAdmin(app Application, permissions []string) *Admin {
 	return &Admin{
 		Username:  app.ClientID,

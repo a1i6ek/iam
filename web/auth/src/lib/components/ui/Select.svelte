@@ -4,21 +4,16 @@
 	export type SelectOption = {
 		value: string;
 		label: string;
-		/** A second line, quieter: a language's English name, say. */
 		hint?: string;
-		/** The option's own language, for screen readers. */
 		lang?: string;
 	};
 
 	type Props = {
 		options: SelectOption[];
 		value: string;
-		/** What the select chooses, for screen readers. */
 		label: string;
 		onchange?: (value: string) => void;
-		/** A Remix Icon class shown before the value. */
 		icon?: string;
-		/** A field's height (`md`), or a button's (`sm`) where it sits in a footer or a bar. */
 		size?: 'md' | 'sm';
 		disabled?: boolean;
 		busy?: boolean;
@@ -49,14 +44,12 @@
 	const selected = $derived(options.findIndex((option) => option.value === value));
 	const shown = $derived(options[selected]);
 
-	// Typing letters while it is focused jumps to the option they start.
 	let typed = '';
 	let typedAt = 0;
 
 	async function show() {
 		if (disabled || open) return;
 
-		// Opens towards the side with room: upwards at the foot of the page.
 		const box = trigger?.getBoundingClientRect();
 		const wanted = Math.min(options.length * 48 + 8, 320);
 		upward = !!box && innerHeight - box.bottom < wanted && box.top > innerHeight - box.bottom;
@@ -163,8 +156,6 @@
 
 <svelte:document onpointerdown={outside} />
 
-<!-- VKUI's CustomSelect: a field that opens a list of its own, the chosen
-     option ticked; the ARIA pattern of a select-only combobox. -->
 <div
 	class="select"
 	data-size={size}
@@ -202,8 +193,6 @@
 		hidden={!open}
 	>
 		{#each options as option, index (option.value)}
-			<!-- The keys are the combobox's: it names the active option
-			     (aria-activedescendant), so an option takes only the pointer. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<li
 				id={optionId(index)}
@@ -232,9 +221,6 @@
 		min-width: 0;
 	}
 
-	/* The field: VKUI's CustomSelect, its grey fill and 1px border, darker
-	   when pointed at, the accent's border while focused; open, the side the
-	   list meets goes square, so the two read as one. */
 	.trigger {
 		display: flex;
 		align-items: center;
@@ -318,9 +304,6 @@
 		transform: rotate(180deg);
 	}
 
-	/* The list: VKUI's CustomSelectDropdown, against the field with no gap
-	   and as wide as it, its 8 px corners and 1px border, the raised shadow (cast upward when it
-	   opens above), its options edge to edge. */
 	.list {
 		position: absolute;
 		top: 100%;
@@ -378,9 +361,6 @@
 		}
 	}
 
-	/* An option: VKUI's CustomSelectOption, edge to edge, 8 px by 12, its
-	   paragraph type, 44 high by touch and 36 with a mouse; the pointed or
-	   keyed one on the transparent hover, the chosen one ticked at the end. */
 	li {
 		display: flex;
 		flex: none;

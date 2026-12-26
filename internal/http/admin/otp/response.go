@@ -4,8 +4,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// settingsResponse is the settings as the panel sees them, built by hand so
-// the row's own bookkeeping stays out of a record of settings.
 type settingsResponse struct {
 	CodeLength      int `json:"code_length"`
 	LifetimeMinutes int `json:"lifetime_minutes"`
@@ -13,7 +11,6 @@ type settingsResponse struct {
 	ResendSeconds   int `json:"resend_seconds"`
 }
 
-// usingFlow is a login flow that asks for an emailed code.
 type usingFlow struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -22,8 +19,6 @@ type usingFlow struct {
 	IsDefault bool   `json:"is_default"`
 }
 
-// limits are the bounds the panel holds its fields to, from the model, so the
-// two cannot disagree about what a code may be.
 type limits struct {
 	MinLength       int `json:"min_length"`
 	MaxLength       int `json:"max_length"`

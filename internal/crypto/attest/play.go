@@ -17,17 +17,11 @@ import (
 	"time"
 )
 
-// PlayKeys are an app's response encryption keys from the Play Console
-// (App integrity, Manage response encryption), so its integrity tokens are
-// opened here rather than by Google's API: the AES key they are encrypted
-// to and the P-256 key they are signed with.
 type PlayKeys struct {
 	Decryption   []byte
 	Verification *ecdsa.PublicKey
 }
 
-// ParsePlayDecryptionKey reads the decryption key as the Play Console gives
-// it: 32 bytes in base64.
 func ParsePlayDecryptionKey(encoded string) ([]byte, error) {
 	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
 	if err != nil || len(key) != 32 {
@@ -36,8 +30,6 @@ func ParsePlayDecryptionKey(encoded string) ([]byte, error) {
 	return key, nil
 }
 
-// ParsePlayVerificationKey reads the verification key as the Play Console
-// gives it: a P-256 public key, DER in base64.
 func ParsePlayVerificationKey(encoded string) (*ecdsa.PublicKey, error) {
 	der, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
 	if err != nil {
@@ -54,7 +46,6 @@ func ParsePlayVerificationKey(encoded string) (*ecdsa.PublicKey, error) {
 	return key, nil
 }
 
-// PlayVerdict is what an integrity token says, once opened and checked.
 type PlayVerdict struct {
 	RequestPackage string
 	Nonce          string
@@ -250,8 +241,6 @@ func unwrapKey(kek, wrapped []byte) ([]byte, error) {
 	return key, nil
 }
 
-// DigestOfFingerprint turns a certificate fingerprint as the panel keeps it
-// (hex pairs, colon-separated) into the form Play Integrity reports.
 func DigestOfFingerprint(fingerprint string) (string, bool) {
 	hex := strings.ReplaceAll(fingerprint, ":", "")
 	raw := make([]byte, len(hex)/2)

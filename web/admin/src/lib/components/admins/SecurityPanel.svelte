@@ -18,7 +18,6 @@
 
 	let { security, selfHasMFA }: Props = $props();
 
-	/** The idle timeouts offered, in minutes; the server takes 5 to 720. */
 	const idleChoices = [15, 30, 60, 120, 240, 480, 720].map((minutes) => ({
 		value: String(minutes),
 		label:
@@ -31,9 +30,6 @@
 	let saving = $state(false);
 	let confirming = $state(false);
 
-	/** How many administrators have nothing to sign in with yet. A change that
-	    would shut them out of everything but the setup page is worth saying
-	    out loud before it is made. */
 	const without = $derived(Math.max(current.administrators - current.with_mfa, 0));
 
 	const save = createMutation(() => ({

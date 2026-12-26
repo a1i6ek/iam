@@ -6,11 +6,6 @@ import { can, canAnywhere } from '#lib/permissions.js';
 
 const FORBIDDEN = 'Your roles do not allow you to see this page.';
 
-/**
- * Awaits an API call made by a load, and turns its failure into what SvelteKit shows instead of
- * the page: the sign-in page when the session is gone, an error page with the API's own sentence
- * otherwise.
- */
 export async function fromApi<T>(call: Promise<T>): Promise<T> {
 	try {
 		return await call;
@@ -37,8 +32,6 @@ export function requireAnywhere(admin: Admin, permission: AdminPermissionName): 
 	if (!canAnywhere(admin, permission)) error(403, FORBIDDEN);
 }
 
-/** Whether the installation has no administrator yet. Asked before anyone signs in, so a failure
- *  to answer is treated as "no": the sign-in page is the safe place to land. */
 export async function setupRequired(fetch: typeof globalThis.fetch): Promise<boolean> {
 	return setupApi
 		.status(fetch)

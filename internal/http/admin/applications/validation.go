@@ -89,9 +89,8 @@ func (r *applicationRequest) applyTo(app *model.Application, creating bool) erro
 		}
 	}
 
-	// A new client that brings keys and names no method signs with its keys
-	// (ADR 0015): its keys are not dropped for the secret it would otherwise
-	// start with.
+	// A new client that brings keys and names no method signs with its keys: its
+	// keys are not dropped for the secret it would otherwise start with.
 	noMethod := r.TokenAuthMethod == nil || strings.TrimSpace(*r.TokenAuthMethod) == ""
 	if creating && noMethod && (len(app.JWKS) > 0 || app.JWKSURI != "") &&
 		slices.Contains(app.Profile.AuthMethods(), model.AuthPrivateKeyJWT) {
@@ -122,7 +121,6 @@ func (r *applicationRequest) applyTo(app *model.Application, creating bool) erro
 		app.LoginFlowID = flow
 	}
 
-	// The whole application, as it would be saved, is held to its profile.
 	app.Normalize()
 
 	if err := app.Validate(); err != nil {
@@ -177,9 +175,6 @@ func flowID(sent string) (*uuid.UUID, error) {
 	return &id, nil
 }
 
-// starterSet is what the quick setup makes: a website and a mobile app, each
-// starting as a new one of its kind does, and the API both call, with a read
-// and a write scope every signed-in person's token carries.
 type starterSet struct {
 	website, mobile *model.Application
 	api             *model.API
@@ -197,7 +192,6 @@ func (r *starterRequest) build() (starterSet, error) {
 	website := model.NewApplication(model.ProfileWeb)
 	website.Name = r.Name + " website"
 	website.RedirectURIs = []string{r.WebsiteURL}
-	// Signing out returns to the website's home page.
 	if callback, err := url.Parse(r.WebsiteURL); err == nil && callback.Scheme != "" && callback.Host != "" {
 		home := callback.Scheme + "://" + callback.Host
 		website.WebsiteURL = home

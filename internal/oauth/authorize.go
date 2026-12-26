@@ -37,8 +37,7 @@ type AuthorizeParams struct {
 	// RequestURI names a request the client pushed first (RFC 9126); the
 	// parameters are then the pushed ones, not the address's.
 	RequestURI string `json:"-"`
-	// Repeated names a parameter the request gave more than once.
-	Repeated string `json:"-"`
+	Repeated   string `json:"-"`
 	// RequestObject and Registration are the request and registration
 	// parameters (OpenID Connect Core §6, §7.2.1), which are not supported
 	// and so are refused rather than ignored: a client that put redirect_uri
@@ -174,8 +173,8 @@ func (s *Service) authorize(ctx context.Context, p AuthorizeParams, session *sig
 			stepUp = true
 		}
 	}
-	// Signing an application in is using the session: one that renews is
-	// moved on (ADR 0036), and the caller sees it in session.Record.
+	// Signing an application in is using the session: one that renews is moved
+	// on, and the caller sees it in session.Record.
 	if session != nil {
 		if _, err := s.store.RenewUserSession(ctx, &session.Record, now); err != nil {
 			return "", err
@@ -332,10 +331,6 @@ func (s *Service) requestProblem(ctx context.Context, app *model.Application, p 
 	return "", "", nil
 }
 
-// maxAgeLimit is how long ago the user may have signed in, from max_age
-// (already checked to be a number of seconds). One too large for a duration
-// would overflow it into a negative one, making every session too old, so it
-// is no limit at all.
 func maxAgeLimit(maxAge string) (time.Duration, bool) {
 	if maxAge == "" {
 		return 0, false
@@ -348,8 +343,6 @@ func maxAgeLimit(maxAge string) (time.Duration, bool) {
 	return time.Duration(seconds) * time.Second, true
 }
 
-// sessionVerdict is what an existing session needs before an application
-// may be signed in with it.
 type sessionVerdict int
 
 const (
@@ -358,11 +351,6 @@ const (
 	sessionStepUp
 )
 
-// sessionMeets says whether this flow would have made the session, and if
-// not, whether a second factor passed in it now would do. Every way in a flow
-// offers is a whole sign-in, so a session made by any of them will do. The
-// flow's lifetime runs from the session's last use: a step-up renews
-// auth_time, never how long a session may last.
 func sessionMeets(flow *model.LoginFlow, session *signin.Session, now time.Time) sessionVerdict {
 	switch {
 	case !flow.AllowSignIn:
@@ -378,9 +366,6 @@ func sessionMeets(flow *model.LoginFlow, session *signin.Session, now time.Time)
 	return sessionSatisfied
 }
 
-// sessionStart is where the flow's lifetime is counted from: the session's
-// last use, or its beginning for one made before sessions renewed, which
-// keeps the fixed end it was given.
 func sessionStart(record model.UserSession) time.Time {
 	if record.RenewFor > 0 {
 		return record.LastUsed()
@@ -412,24 +397,15 @@ func (s *Service) Continue(ctx context.Context, handle string, session *signin.S
 	return s.finish(ctx, req, handle, session.User, &session.Record)
 }
 
-// conclusion is where a sign-in whose user is known goes next: exactly one
-// of its fields is set. The browser is sent there (finish); an application
-// signing in from its own screens is told it (ADR 0027).
 type conclusion struct {
 	// ErrorPage is this server's error page: nothing may go to the redirect
 	// URI.
 	ErrorPage string
-	// Refused goes back to the application as an OAuth error.
-	Refused *authreq.Error
-	// Page is the Agreements or Consent step still to be passed.
-	Page string
-	// Code is the authorization code issued.
-	Code string
+	Refused   *authreq.Error
+	Page      string
+	Code      string
 }
 
-// finish sends the browser on: to the application with its code, or to the
-// Agreements or Consent page first while one of them is still to be passed.
-// handle names the request to those pages.
 func (s *Service) finish(ctx context.Context, req *model.AuthorizationRequest, handle string, user *model.User, session *model.UserSession) (string, error) {
 	next, err := s.conclude(ctx, req, user, session)
 	if err != nil {
@@ -439,7 +415,6 @@ func (s *Service) finish(ctx context.Context, req *model.AuthorizationRequest, h
 	return s.location(req, handle, next), nil
 }
 
-// location is the address a conclusion sends the browser to.
 func (s *Service) location(req *model.AuthorizationRequest, handle string, next conclusion) string {
 	switch {
 	case next.ErrorPage != "":
@@ -455,9 +430,6 @@ func (s *Service) location(req *model.AuthorizationRequest, handle string, next 
 	return authreq.WithQuery(req.RedirectURI, url.Values{"code": {next.Code}, "state": {req.State}, "iss": {s.issuer}})
 }
 
-// conclude issues the code for a sign-in whose user is known, or names the
-// Agreements or Consent step still to be passed, binding the request to the
-// session that got this far.
 func (s *Service) conclude(ctx context.Context, req *model.AuthorizationRequest, user *model.User, session *model.UserSession) (conclusion, error) {
 	app := req.Application
 

@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// The metrics listener serves /metrics alone, and none is made without an
-// address.
 func TestTheMetricsListenerServesOnlyMetrics(t *testing.T) {
 	if newMetricsServer("") != nil {
 		t.Fatal("a metrics listener was made with no address")

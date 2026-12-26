@@ -9,7 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// stored is the organisation a request in these tests is applied to.
 func stored() model.Organization {
 	return model.Organization{
 		Name:         "Acme",
@@ -129,7 +128,6 @@ func TestOrganizationRequestApplyTo(t *testing.T) {
 				if fault.Message != tt.want {
 					t.Errorf("message = %q, want %q", fault.Message, tt.want)
 				}
-				// Nothing may be written when a request is refused.
 				if !reflect.DeepEqual(organization, stored()) {
 					t.Errorf("the organization was changed by a refused request")
 				}

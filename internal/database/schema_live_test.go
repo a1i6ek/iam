@@ -23,11 +23,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The migrations are written out by hand and the models are not, so nothing
-// else stops a model changing without the migration that changes every
-// existing database with it. Each column, foreign key and model-declared index
-// a fresh database would get from the models is the same one the migrations
-// make; the migrations may add indexes a struct tag cannot describe.
 func TestLiveTheMigrationsMakeWhatTheModelsDescribe(t *testing.T) {
 	migrated, _ := databasetest.Open(t)
 	described, _ := databasetest.Empty(t)
@@ -36,9 +31,8 @@ func TestLiveTheMigrationsMakeWhatTheModelsDescribe(t *testing.T) {
 	}
 
 	for _, part := range []struct {
-		name  string
-		query string
-		// subset is true where the migrations may have more than the models.
+		name   string
+		query  string
 		subset bool
 	}{
 		{name: "columns", query: `SELECT table_name || '.' || column_name || ' ' || data_type
@@ -72,8 +66,6 @@ func TestLiveTheMigrationsMakeWhatTheModelsDescribe(t *testing.T) {
 	}
 }
 
-// Going down, one step at a time, takes away everything the migrations
-// made, and up builds it again.
 func TestLiveTheMigrationsGoDownAndUpAgain(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -104,8 +96,6 @@ func TestLiveTheMigrationsGoDownAndUpAgain(t *testing.T) {
 	}
 }
 
-// A reset leaves what a new installation starts with: every row added since
-// is gone, and the seeded ones are back.
 func TestLiveAResetStartsTheDatabaseAgain(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -141,8 +131,6 @@ func rows(t *testing.T, db *gorm.DB, query string) []string {
 	return out
 }
 
-// The database refuses what Go never writes, so a bug or a hand-run query
-// cannot store it either. Each row is whole but for the one thing wrong.
 func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 	db, _ := databasetest.Open(t)
 
@@ -156,7 +144,6 @@ func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 	if err := db.Create(app).Error; err != nil {
 		t.Fatal(err)
 	}
-	// Accounts without an address, each with a number of its own.
 	if err := db.Create(&model.User{Phone: "+996555123456", Username: "ada", IsActive: true}).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -206,16 +193,12 @@ func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 		})
 	}
 
-	// Users' addresses are lower-cased by the model on the way in; the
-	// check is for a write that goes round it.
 	err := db.Exec("UPDATE users SET email = 'Ada@Example.com' WHERE id = ?", user.ID).Error
 	if err == nil || !strings.Contains(err.Error(), "chk_users_email_lower") {
 		t.Errorf("an address written in capitals = %v, want it refused by chk_users_email_lower", err)
 	}
 }
 
-// Instances started together, as replicas are, migrate one at a time: the
-// second waits for the first and finds nothing left to do.
 func TestLiveInstancesStartingTogetherMigrateOnce(t *testing.T) {
 	db, _ := databasetest.Empty(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -235,8 +218,6 @@ func TestLiveInstancesStartingTogetherMigrateOnce(t *testing.T) {
 	}
 }
 
-// The limit is Postgres's own, so a query that runs past it is ended by the
-// database even if nothing in Go is waiting to cancel it.
 func TestLiveAQueryPastTheStatementTimeoutIsEnded(t *testing.T) {
 	_, cfg := databasetest.Empty(t)
 	cfg.StatementTimeout = 100 * time.Millisecond
@@ -253,9 +234,6 @@ func TestLiveAQueryPastTheStatementTimeoutIsEnded(t *testing.T) {
 	}
 }
 
-// With the owner's DSN to migrate, the server runs as a role made for it that
-// reads and writes rows and nothing else: a flaw in the running server cannot
-// change the schema, whatever SQL it is tricked into.
 func TestLiveTheServerRunsAsARoleThatCannotChangeTheSchema(t *testing.T) {
 	role := fmt.Sprintf("app_test_%d", time.Now().UnixNano())
 	server, err := database.Open(config.DB{Driver: "postgres", DSN: os.Getenv(databasetest.Env), TimeZone: "UTC"},
@@ -305,9 +283,6 @@ func TestLiveTheServerRunsAsARoleThatCannotChangeTheSchema(t *testing.T) {
 	}
 }
 
-// A fresh installation starts with no runtime role: the server connects as
-// the owner first, which makes it, and only then as the role — in that
-// order, or it can never start.
 func TestLiveAFreshInstallationStartsAsItsRuntimeRole(t *testing.T) {
 	role := fmt.Sprintf("app_fresh_%d", time.Now().UnixNano())
 	server, err := database.Open(config.DB{Driver: "postgres", DSN: os.Getenv(databasetest.Env), TimeZone: "UTC"},
@@ -340,11 +315,6 @@ func TestLiveAFreshInstallationStartsAsItsRuntimeRole(t *testing.T) {
 	}
 }
 
-// A database a squashed history made has run changes this server does not
-// have; it is refused rather than started on, whether it is from before
-// v0.0.1 (goose_db_version, even at version 1 alone), names a version
-// in schema_migrations that is not here, or holds a version 1 from before
-// a fold into the setup: no social_providers.native_client_ids (ADR 0029).
 func TestLiveADatabaseFromBeforeASquashIsRefused(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
@@ -387,7 +357,6 @@ func TestLiveADatabaseFromBeforeASquashIsRefused(t *testing.T) {
 				t.Errorf("migrating it = %v, want ErrSquashedHistory", err)
 			}
 
-			// A development database is reset instead: dropped and built new.
 			if err := database.MigrateReset(db, log); err != nil {
 				t.Fatalf("reset = %v", err)
 			}

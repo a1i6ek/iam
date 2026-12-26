@@ -17,32 +17,22 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// IDTokenAlgorithm signs an application's ID tokens unless it asks for
-// another (id_token_signed_response_alg). RS256 is the one algorithm every
-// OpenID Connect client must accept; access tokens follow their API's choice.
 const IDTokenAlgorithm = jose.RS256
 
-// IDTokenType is the typ an ID token is signed with, which is what tells it
-// apart from an access token ("at+jwt") or a logout token signed by the same
-// keys.
 const IDTokenType = "JWT"
 
-// RefreshAccountBlocked is the error_description of the invalid_grant a
-// blocked user's refresh token gets, which an app may match to say why the
-// person was signed out.
 const RefreshAccountBlocked = "the account is blocked"
 
 type ClientAuth struct {
-	ID     string
-	Secret string
-	// Assertion is a private_key_jwt client's signed assertion.
+	ID        string
+	Secret    string
 	Assertion string
 	Method    model.AuthMethod
 	// Endpoint is the path the client called, which an assertion's aud may
 	// name.
 	Endpoint string
-	// Origin is the browser's Origin header, "" from anything else: held to
-	// the application's allowed origins (ADR 0012).
+	// Origin is the browser's Origin header, "" from anything else: held to the
+	// application's allowed origins.
 	Origin string
 }
 
@@ -109,8 +99,7 @@ type TokenParams struct {
 	ActorToken         string
 	ActorTokenType     string
 	RequestedTokenType string
-	// From is who sent the request, for the activity log.
-	From Caller
+	From               Caller
 }
 
 // TokenResponse is a successful token response (RFC 6749 section 5.1).
@@ -541,7 +530,6 @@ func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope st
 	return "", authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has been revoked")
 }
 
-// maxRetryHops bounds how far retried follows a chain of replacements.
 const maxRetryHops = 8
 
 // retried is the refresh token a replaced one is answered with when it comes
@@ -582,8 +570,8 @@ func (s *Service) retried(ctx context.Context, replaced *model.RefreshToken, now
 	return "", nil
 }
 
-// TokenTypeBearer is the only kind of access token this server issues (ADR
-// 0014): whoever holds it may use it until it expires or is revoked.
+// TokenTypeBearer is the only kind of access token this server issues: whoever
+// holds it may use it until it expires or is revoked.
 const TokenTypeBearer = "Bearer"
 
 // The claims an access token names what it was issued in by: the browser
@@ -610,13 +598,6 @@ type accessClaims struct {
 	SubjectClientID string   `json:"subject_client_id"`
 }
 
-// issued is when the token was issued, as finely as it says. iat is whole
-// seconds, so a token issued in the second after a revocation would read as
-// issued before it and be refused for its whole life: signing in again just
-// after a password change, say. Its jti is a UUIDv7, whose time is to the
-// millisecond and signed with the rest, so that is used when it falls in the
-// second iat names; otherwise iat's second itself, as before, so nothing
-// issued before a revocation outlives it.
 func (c accessClaims) issued() (time.Time, error) {
 	iat, err := c.IssuedAt.Int64()
 	if err != nil {
@@ -636,8 +617,6 @@ func (c accessClaims) issued() (time.Time, error) {
 	return precise, nil
 }
 
-// revocationKeys are the keys an access token is looked up by in the
-// revocations: itself, its session, its family, and its user's grant.
 func (c accessClaims) revocationKeys() []string {
 	keys := []string{model.RevokedToken(c.JTI)}
 	if id, err := uuid.Parse(c.Session); err == nil {
@@ -652,15 +631,12 @@ func (c accessClaims) revocationKeys() []string {
 			keys = append(keys, model.RevokedGrant(user, c.SubjectClientID))
 		}
 	}
-	// An exchanged token ends with every token it was exchanged from.
 	for _, jti := range c.ExchangedFrom {
 		keys = append(keys, model.RevokedToken(jti))
 	}
 	return keys
 }
 
-// verifyAccessToken checks an access token this server issued: signed by one of
-// its keys, an access token and not an ID token, from this issuer, unexpired.
 func (s *Service) verifyAccessToken(ctx context.Context, token string) (*accessClaims, map[string]any, error) {
 	var raw map[string]any
 	header, err := jose.Verify(token, s.keys.Lookup(ctx), &raw)
@@ -682,9 +658,9 @@ func (s *Service) verifyAccessToken(ctx context.Context, token string) (*accessC
 	if err != nil || claims.Issuer != s.issuer || s.now().Unix() >= exp {
 		return nil, nil, jose.ErrInvalid
 	}
-	// A token bound to a key (cnf) was issued before DPoP was removed (ADR
-	// 0014). Its key can no longer be checked, and taking it as a bearer
-	// token would undo what it promised, so it is refused until it expires.
+	// A token bound to a key (cnf) was issued before DPoP was removed. Its key
+	// can no longer be checked, and taking it as a bearer token would undo what
+	// it promised, so it is refused until it expires.
 	if _, bound := raw["cnf"]; bound {
 		return nil, nil, jose.ErrInvalid
 	}
@@ -928,10 +904,6 @@ func scopeOf(claims map[string]any) string {
 	return scope
 }
 
-// renewSession renews the session a family began in, as it is used through
-// the family (ADR 0036): an app refreshing on a phone keeps its device in the
-// person's sessions, where ending it ends the family. One already ended or
-// gone is left as it is.
 func (s *Service) renewSession(ctx context.Context, id uuid.UUID, now time.Time) error {
 	record, err := s.store.UserSession(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
@@ -944,10 +916,9 @@ func (s *Service) renewSession(ctx context.Context, id uuid.UUID, now time.Time)
 	return err
 }
 
-// lastsUntil is when a refresh token issued now ends unused: the
-// application's idle lifetime from now. A family has no fixed end, so one in
-// use goes on until it is revoked (ADR 0037): rotation and reuse detection
-// still hold each token to one use.
+// lastsUntil is when a refresh token issued now ends unused: the application's
+// idle lifetime from now. A family has no fixed end, so one in use goes on until
+// it is revoked: rotation and reuse detection still hold each token to one use.
 func lastsUntil(now time.Time, app *model.Application) time.Time {
 	return now.Add(time.Duration(app.RefreshTokenIdleLifetime) * time.Second)
 }

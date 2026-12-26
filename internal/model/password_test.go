@@ -36,7 +36,6 @@ func TestPasswordsAreHashedWithArgon2id(t *testing.T) {
 	}
 }
 
-// A bcrypt hash from before still verifies, and asks to be made again.
 func TestABcryptHashVerifiesAndAsksToBeRehashed(t *testing.T) {
 	old, err := bcrypt.GenerateFromPassword([]byte("a password from before"), bcrypt.MinCost)
 	if err != nil {
@@ -51,16 +50,12 @@ func TestABcryptHashVerifiesAndAsksToBeRehashed(t *testing.T) {
 	}
 }
 
-// A stored hash cannot ask for work the server would never do: one naming a
-// huge memory cost is refused rather than computed.
 func TestAHashAskingForTooMuchIsRefused(t *testing.T) {
 	if ok, _ := VerifyPassword("$argon2id$v=19$m=4194304,t=2,p=1$c2FsdHNhbHRzYWx0c2FsdA$a2V5", "anything"); ok {
 		t.Error("a hash naming 4 GiB of memory was computed")
 	}
 }
 
-// Passwords are limited in characters, not bytes: a long passphrase in any
-// script fits, and a password past the limit is refused, not cut short.
 func TestPasswordLengthIsInCharacters(t *testing.T) {
 	if _, err := HashPassword(strings.Repeat("ж", MaxPasswordLength)); err != nil {
 		t.Errorf("a %d-character Cyrillic passphrase = %v, want it taken", MaxPasswordLength, err)
@@ -70,8 +65,6 @@ func TestPasswordLengthIsInCharacters(t *testing.T) {
 	}
 }
 
-// Checking against nothing costs what checking a real password does, so
-// timing cannot tell an unknown account from a wrong password.
 func TestTheDummyCheckCostsWhatARealOneDoes(t *testing.T) {
 	hash, err := HashPassword("a password of fourteen")
 	if err != nil {

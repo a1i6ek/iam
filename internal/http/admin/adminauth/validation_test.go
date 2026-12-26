@@ -8,8 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
-// TestLoginRequestValidate covers the sign-in form: both fields are wanted,
-// and a username of nothing but spaces is nothing.
 func TestLoginRequestValidate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -71,9 +69,6 @@ func TestLoginRequestValidate(t *testing.T) {
 	}
 }
 
-// TestProfileRequestValidate covers the form an administrator changes their
-// own name and address with: the address is tidied the way the admins
-// endpoints tidy it, and a first name and an address are wanted.
 func TestProfileRequestValidate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -140,8 +135,6 @@ func TestProfileRequestValidate(t *testing.T) {
 	}
 }
 
-// TestPasswordRequestValidate covers changing one's own password: both
-// passwords are wanted, and the new one is held to an administrator's floor.
 func TestPasswordRequestValidate(t *testing.T) {
 	tests := []struct {
 		name    string

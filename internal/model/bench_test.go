@@ -2,11 +2,6 @@ package model
 
 import "testing"
 
-// The per-request costs of the token endpoint that do not touch the
-// database: hashing the presented secret, checking PKCE, and deciding what
-// the token carries. A password hash is deliberately slow and is here to
-// show how slow: it bounds how many sign-ins one core can take a second.
-
 func BenchmarkHashSecret(b *testing.B) {
 	secret, _, err := NewSecret()
 	if err != nil {

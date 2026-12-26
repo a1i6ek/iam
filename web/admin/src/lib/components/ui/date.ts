@@ -1,7 +1,3 @@
-/**
- * Dates travel as ISO days ("2026-03-12") and display day-first ("12/03/2026") regardless of
- * locale, so every administrator reads them the same way.
- */
 import { parseDate, type DateValue } from '@ark-ui/svelte/date-picker';
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
@@ -16,13 +12,9 @@ export function toDate(iso: string | undefined): DateValue | undefined {
 	}
 }
 
-/** The reader's time zone, for the calendar's "today": Ark's is UTC unless
-    it is told otherwise. */
 export const timeZone =
 	typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC';
 
-/** Today where the reader is, as an ISO date — not in UTC, which is
-    another day for part of every day almost everywhere. */
 export function todayIso(): string {
 	const now = new Date();
 	return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

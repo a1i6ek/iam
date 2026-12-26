@@ -20,10 +20,10 @@ var (
 	myScopeMissing = respond.Define(http.StatusForbidden, "my_scope_missing", respond.Public)
 )
 
-// RequireToken guards the My API (ADR 0030): a Bearer access token for it,
-// with my.read, or my.write to change anything. No cookie is read: the
-// account app's server holds the person's tokens and sends them, and its
-// tokens hold to the session that signed in (oauth.Service.MyCaller).
+// RequireToken guards the My API: a Bearer access token for it, with my.read, or
+// my.write to change anything. No cookie is read: the account app's server holds
+// the person's tokens and sends them, and its tokens hold to the session that
+// signed in (oauth.Service.MyCaller).
 func RequireToken(provider *oauth.Service, log *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := session.Bearer(c)

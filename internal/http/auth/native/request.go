@@ -2,8 +2,6 @@ package native
 
 import "encoding/json"
 
-// startRequest is an authorization request, as /oauth2/authorize takes it,
-// from an application signing people in from its own screens.
 type startRequest struct {
 	ClientID     string `json:"client_id" validate:"max=255"`
 	RedirectURI  string `json:"redirect_uri" validate:"max=512"`
@@ -23,8 +21,6 @@ type startRequest struct {
 	Attestation attestationRequest `json:"attestation"`
 }
 
-// attestationRequest is a challenge attested by App Attest (a key's
-// attestation the first time, an assertion after) or by Play Integrity.
 type attestationRequest struct {
 	Challenge          string `json:"challenge" validate:"max=64"`
 	AppleKeyID         string `json:"apple_key_id" validate:"max=64"`
@@ -33,12 +29,10 @@ type attestationRequest struct {
 	PlayIntegrityToken string `json:"play_integrity_token" validate:"max=16384"`
 }
 
-// challengeRequest asks for a challenge to attest with.
 type challengeRequest struct {
 	ClientID string `json:"client_id" validate:"required,max=255"`
 }
 
-// passwordRequest signs in with an address and its password.
 type passwordRequest struct {
 	Request  string `json:"request" validate:"required,max=64"`
 	Email    string `json:"email" validate:"required,max=255"`
@@ -54,16 +48,12 @@ type registerRequest struct {
 	AcceptTerms bool   `json:"accept_terms"`
 }
 
-// codeStartRequest is what was typed in the app's one field, an address or a
-// number, and the channel picked for a number's code.
 type codeStartRequest struct {
 	Request    string `json:"request" validate:"required,max=64"`
 	Identifier string `json:"identifier" validate:"required,max=255"`
 	Channel    string `json:"channel" validate:"max=16"`
 }
 
-// codeRequest is a code typed back, under the handle its start answered;
-// accept_terms is what a new account agrees to the terms with.
 type codeRequest struct {
 	Handle      string `json:"handle" validate:"required,max=64"`
 	Code        string `json:"code" validate:"required,max=16"`
@@ -88,8 +78,6 @@ type passkeyFinishRequest struct {
 	Response json.RawMessage `json:"response"`
 }
 
-// appTokenRequest is an id_token from a provider's own SDK, with the name
-// the app was given beside it where the token carries none.
 type appTokenRequest struct {
 	Request   string `json:"request" validate:"required,max=64"`
 	IDToken   string `json:"id_token" validate:"required,max=8192"`
@@ -97,15 +85,12 @@ type appTokenRequest struct {
 	LastName  string `json:"last_name" validate:"max=100"`
 }
 
-// secondFactorRequest names a sign-in waiting for its second factor; Code or
-// Passkey answer it.
 type secondFactorRequest struct {
 	SecondFactor string          `json:"second_factor" validate:"required,max=64"`
 	Code         string          `json:"code" validate:"max=32"`
 	Passkey      json.RawMessage `json:"passkey"`
 }
 
-// answerRequest is the person's answer to the Agreements or Consent step.
 type answerRequest struct {
 	Request string `json:"request" validate:"required,max=64"`
 	Yes     bool   `json:"yes"`

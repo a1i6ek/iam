@@ -59,8 +59,6 @@
 
 	.initial {
 		border: 0;
-
-		/* The brand's blue with a white letter on either theme, as the logo's mark. */
 		background: var(--logo-mark);
 		color: var(--logo-mark-letter);
 		font-size: calc(var(--size) * 0.42);

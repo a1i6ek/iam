@@ -16,7 +16,6 @@
 		issuer: string;
 		protocol: SSOConnection['protocol'];
 		identifier: string;
-		/** The connection as the server has it after its metadata was read again. */
 		onrefreshed: (connection: SSOConnection) => void;
 	};
 

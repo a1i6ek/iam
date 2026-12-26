@@ -48,11 +48,11 @@ type SocialProvider struct {
 	TokenAuth SocialTokenAuth `gorm:"type:varchar(32);not null;default:'';check:chk_social_providers_token_auth,token_auth IN ('','basic','post')" json:"token_auth"`
 
 	// Apple's client secret is a JWT signed per request with the team's key;
-	// PrivateKey is the .p8 contents, sealed.
-	// NativeClientIDs are the provider's client ids of the organisation's
-	// own apps (an iOS or Android client, an Apple bundle id), whose
-	// id_tokens the native sign-in API takes beside those for ClientID (ADR
-	// 0027). Only kinds that publish their keys (SocialSpec.NativeTokens).
+	// PrivateKey is the .p8 contents, sealed. NativeClientIDs are the provider's
+	// client ids of the organisation's own apps (an iOS or Android client, an
+	// Apple bundle id), whose id_tokens the native sign-in API takes beside
+	// those for ClientID. Only kinds that publish their keys
+	// (SocialSpec.NativeTokens).
 	NativeClientIDs StringList `gorm:"type:jsonb;serializer:json" json:"native_client_ids"`
 
 	TeamID     string `gorm:"size:64;not null;default:''" json:"team_id"`
@@ -66,8 +66,6 @@ func (SocialProvider) TableName() string {
 
 type StringList []string
 
-// SocialIdentity links a provider's subject to a user. The subject is the only
-// reliable identifier: addresses change hands, and some providers give none.
 type SocialIdentity struct {
 	Base
 
@@ -86,10 +84,7 @@ func (SocialIdentity) TableName() string {
 	return "social_identities"
 }
 
-// SocialAccount is one provider a user signs in with, as their record shows
-// it: enough to say which account at the provider it is, and to disconnect it.
 type SocialAccount struct {
-	// ID is the identity's, which is what disconnecting it names.
 	ID       uuid.UUID  `json:"id"`
 	Provider string     `json:"provider"`
 	Slug     string     `json:"slug"`
@@ -161,12 +156,9 @@ type SocialClaims struct {
 	HasPicture string `json:"has_picture"`
 }
 
-// SocialSpec is what is the same for a kind in every installation: endpoints,
-// scopes and how to read the answer.
 type SocialSpec struct {
-	Kind SocialKind `json:"kind"`
-	// Label is what the panel calls it, and the name a new provider is given.
-	Label string `json:"label"`
+	Kind  SocialKind `json:"kind"`
+	Label string     `json:"label"`
 
 	// The endpoints. Empty in a kind whose provider is not known in advance,
 	// where the record carries them instead.
@@ -174,7 +166,6 @@ type SocialSpec struct {
 	TokenURL     string `json:"token_url"`
 	UserInfoURL  string `json:"userinfo_url"`
 
-	// Scopes is what to ask for unless the record says otherwise.
 	Scopes []string `json:"scopes"`
 
 	Claims SocialClaims `json:"-"`
@@ -187,8 +178,8 @@ type SocialSpec struct {
 
 	IDTokenIssuer string `json:"-"`
 
-	// AppTokens says the native sign-in takes an id_token from this kind's
-	// own app SDK (ADR 0027), which the panel then asks app client ids for.
+	// AppTokens says the native sign-in takes an id_token from this kind's own
+	// app SDK, which the panel then asks app client ids for.
 	AppTokens bool `json:"app_tokens"`
 
 	// NativeIssuers are the issuers an id_token from the provider's own app
@@ -249,7 +240,6 @@ type SocialSpec struct {
 	// record of a custom kind may say otherwise.
 	TokenAuth SocialTokenAuth `json:"token_auth"`
 
-	// Docs is where an administrator registers this server with the provider.
 	Docs string `json:"docs"`
 }
 
@@ -406,7 +396,6 @@ var SocialSpecs = []SocialSpec{
 	},
 }
 
-// TokenIssuers are the issuers an id_token handed over by an app may name.
 func (s SocialSpec) TokenIssuers() []string {
 	if s.IDTokenIssuer != "" {
 		return []string{s.IDTokenIssuer}
@@ -421,7 +410,6 @@ func (s SocialSpec) NativeTokens() bool {
 	return s.AppTokens && s.JWKSURL != "" && len(s.TokenIssuers()) > 0
 }
 
-// MaxNativeClientIDs bounds a provider's app client ids.
 const MaxNativeClientIDs = 10
 
 func SocialSpecFor(kind SocialKind) (SocialSpec, bool) {
@@ -439,16 +427,10 @@ func (p SocialProvider) Spec() SocialSpec {
 	return spec
 }
 
-// LinksByAddress says whether a first sign-in through this provider may take
-// over the existing account with the same verified address: only when the
-// administrator allows it. No kind offered assumes an address is verified:
-// one its provider does not say it verified (Yandex and VK name no claim for
-// it) neither links nor goes on the account.
 func (p SocialProvider) LinksByAddress() bool {
 	return p.LinkVerifiedEmails
 }
 
-// LinksByPhone is the same for a verified number.
 func (p SocialProvider) LinksByPhone() bool {
 	return p.LinkVerifiedPhones
 }

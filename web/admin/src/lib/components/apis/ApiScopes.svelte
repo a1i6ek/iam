@@ -45,8 +45,6 @@
 			)
 	);
 
-	/** Stored scopes no longer listed: saving takes them from applications and
-	    roles, which is worth saying before it happens. */
 	const removed = $derived(
 		api.scopes.filter((scope) => !rows.some((row) => row.id === scope.id)).map((it) => it.name)
 	);

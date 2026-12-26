@@ -23,12 +23,9 @@ import (
 // The handle is the real secret, as with an emailed code: the code alone is
 // guessable, and works only in the browser that holds the handle.
 
-// PhoneChallenge is a sign-in waiting for the code sent to a number, as the
-// page shows it.
 type PhoneChallenge struct {
 	Handle string `json:"handle"`
 
-	// Phone is masked: enough to recognise one's own number.
 	Phone string `json:"phone"`
 
 	// Channel is how the code went; Channels the ways another may be asked
@@ -40,12 +37,9 @@ type PhoneChallenge struct {
 	ResendAfter  int       `json:"resend_after"`
 	AttemptsLeft int       `json:"attempts_left"`
 
-	// CodeLength is how many digits the code has (CodeChallenge's).
 	CodeLength int `json:"code_length"`
 }
 
-// PhoneStart is what the page sends to start a phone sign-in. Channel is
-// "" to let the server choose.
 type PhoneStart struct {
 	Request string
 	Phone   string
@@ -153,7 +147,6 @@ func (s *Service) ResendPhoneCode(ctx context.Context, handle string, channel mo
 	if err != nil {
 		return nil, err
 	}
-	// The countries may have narrowed since the first code went.
 	if err := s.countryAllowed(ctx, waiting.Phone, client); err != nil {
 		return nil, err
 	}
@@ -196,7 +189,6 @@ func (s *Service) ResendPhoneCode(ctx context.Context, handle string, channel mo
 	return nil, failed
 }
 
-// PhoneCompletion is the code typed back, and what a new account needs.
 type PhoneCompletion struct {
 	Handle string
 	Code   string
@@ -211,7 +203,6 @@ func (s *Service) SubmitPhoneCode(ctx context.Context, done PhoneCompletion, cli
 		return nil, err
 	}
 
-	// Each guess is counted before it is compared (SubmitLoginCode).
 	attempts, ok, err := s.store.RecordPhoneCodeAttempt(ctx, waiting, settings.MaxAttempts)
 	if err != nil {
 		return nil, err
@@ -292,16 +283,12 @@ func (s *Service) SubmitPhoneCode(ctx context.Context, done PhoneCompletion, cli
 	return s.StartSession(ctx, user, flow, waiting.Request, methods, client, "user.login")
 }
 
-// newAccount is what an account made by a code, emailed or sent to a phone,
-// gets beyond its address or number.
 type newAccount struct {
 	app                *model.Application
 	roles              []model.UserRole
 	agreementsAccepted bool
 }
 
-// codeRegistration says whether an address or number a code proved, with no
-// account, may make one here, as Register does with a password.
 func (s *Service) codeRegistration(ctx context.Context, flow *model.LoginFlow, request string, acceptedTerms bool) (*newAccount, error) {
 	var app *model.Application
 	if request != "" {
@@ -377,9 +364,6 @@ func (s *Service) registerByPhone(ctx context.Context, number string, account *n
 	return user, nil
 }
 
-// phoneAttempts are the channels to try, in turn, and those set up now. With
-// no channel named they are every one set up, WhatsApp first; a channel
-// named is the only one tried, and refused unless it is set up.
 func (s *Service) phoneAttempts(ctx context.Context, channel model.PhoneChannel) (attempts, channels []model.PhoneChannel, err error) {
 	if s.phone == nil {
 		return nil, nil, authreq.ErrPhoneChannelUnavailable
@@ -400,8 +384,6 @@ func (s *Service) phoneAttempts(ctx context.Context, channel model.PhoneChannel)
 	return attempts, channels, nil
 }
 
-// countryAllowed refuses a number from a country the panel has not let sign
-// in, before anything is sent to it.
 func (s *Service) countryAllowed(ctx context.Context, number string, client authreq.Client) error {
 	settings, err := s.store.PhoneSettings(ctx)
 	if err != nil {
@@ -414,8 +396,6 @@ func (s *Service) countryAllowed(ctx context.Context, number string, client auth
 	return nil
 }
 
-// isTestNumber says whether the panel lists the number as a test number:
-// its code is the fixed one, and nothing is sent.
 func (s *Service) isTestNumber(ctx context.Context, number string) (bool, error) {
 	settings, err := s.store.PhoneSettings(ctx)
 	if err != nil {
@@ -424,9 +404,6 @@ func (s *Service) isTestNumber(ctx context.Context, number string) (bool, error)
 	return settings.IsTestNumber(number), nil
 }
 
-// sendPhoneCode sends while the person waits, so a number the channel
-// cannot reach is known at once and the next channel can be tried. A test
-// number's code is fixed, so nothing is sent or paid for.
 func (s *Service) sendPhoneCode(ctx context.Context, waiting model.PhoneCode, code string, client authreq.Client, test bool) error {
 	if test {
 		s.log.Info("a test number's sign-in code was not sent", "to", model.MaskPhone(waiting.Phone))
@@ -435,10 +412,9 @@ func (s *Service) sendPhoneCode(ctx context.Context, waiting model.PhoneCode, co
 	}
 
 	err := s.phone.Send(ctx, waiting.Channel, phone.Message{
-		To:   waiting.Phone,
-		Code: code,
-		TTL:  waiting.ExpiresAt.Sub(waiting.SentAt),
-		// The page's language, so the code reads like the page it was asked on.
+		To:       waiting.Phone,
+		Code:     code,
+		TTL:      waiting.ExpiresAt.Sub(waiting.SentAt),
 		Language: s.pageLanguage(ctx, client.Language),
 	})
 
@@ -501,8 +477,6 @@ func phoneChallenge(handle string, code model.PhoneCode, settings model.OTPSetti
 	}
 }
 
-// phoneKeysFor is keysFor for a number: the starts against it, or against
-// a browser known to it, and the network's.
 func (s *Service) phoneKeysFor(number string, client authreq.Client) signInKeys {
 	tag := s.sealer.Tag(throttlePurpose, []byte("phone\x00"+number))
 	address := "phone:" + hex.EncodeToString(tag[:16])

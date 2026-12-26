@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// madeApplication is what creating an application answers.
 type madeApplication struct {
 	Application struct {
 		ID              string   `json:"id"`
@@ -26,9 +25,6 @@ type madeApplication struct {
 	ClientSecret string `json:"client_secret"`
 }
 
-// Each kind of application is made from a name and, to sign people in, a
-// callback URL: the server decides the rest. Only a web app is given a
-// secret; a service is given none, and signs with the key it registered.
 func TestLiveEachProfileIsMadeFromANameAndACallback(t *testing.T) {
 	t.Parallel()
 
@@ -70,19 +66,14 @@ func TestLiveEachProfileIsMadeFromANameAndACallback(t *testing.T) {
 		"profile": "spa", "name": "Front", "token_auth_method": "client_secret_basic",
 		"redirect_uris": []string{"https://front.example.com/"},
 	}, nil)
-	// A mobile app may not come back to loopback, a desktop app's address.
 	f.super.must(http.StatusBadRequest, http.MethodPost, "/applications", map[string]any{
 		"profile": "native", "name": "Phone", "redirect_uris": []string{"http://127.0.0.1/cb"},
 	}, nil)
-	// Something that signs people in needs somewhere to send them back.
 	f.super.must(http.StatusBadRequest, http.MethodPost, "/applications", map[string]any{
 		"profile": "web", "name": "Site",
 	}, nil)
 }
 
-// The acceptance test: a developer makes a web application from its name and
-// callback URL, copies its client ID and secret, and someone signs in with
-// OpenID Connect, with no API made and nothing advanced set.
 func TestLiveANewWebApplicationSignsSomeoneInAtOnce(t *testing.T) {
 	t.Parallel()
 
@@ -116,7 +107,6 @@ func TestLiveANewWebApplicationSignsSomeoneInAtOnce(t *testing.T) {
 		t.Errorf("ID token aud %v, email %v; want %s, %s", claims["aud"], claims["email"], made.Application.ClientID, adaEmail)
 	}
 
-	// Its overview can now say when it last got a token.
 	var read madeApplication
 	f.super.must(http.StatusOK, http.MethodGet, "/applications/"+made.Application.ID, nil, &read)
 	if read.Application.LastUsedAt == nil {
@@ -124,9 +114,6 @@ func TestLiveANewWebApplicationSignsSomeoneInAtOnce(t *testing.T) {
 	}
 }
 
-// An application's life: changed a setting at a time, held to its profile,
-// its secret rotated and the old one ended, an API given and taken away, and
-// every change in its log.
 func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 	t.Parallel()
 
@@ -139,7 +126,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 	id, clientID, first := made.Application.ID, made.Application.ClientID, made.ClientSecret
 	path := "/applications/" + id
 
-	// A rename changes the name alone.
 	var renamed madeApplication
 	f.super.must(http.StatusOK, http.MethodPatch, path, map[string]any{"name": "Office"}, &renamed)
 	if renamed.Application.Name != "Office" || len(renamed.Application.RedirectURIs) != 1 ||
@@ -167,7 +153,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 		}
 	}
 
-	// It may act as itself too, and call the orders API.
 	f.super.must(http.StatusOK, http.MethodPatch, path, map[string]any{
 		"grant_types": []string{"authorization_code", "refresh_token", "client_credentials"},
 	}, nil)
@@ -177,7 +162,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 		}).status
 	}
 	if got := ask(first); got != http.StatusBadRequest {
-		// invalid_target: it may call no API yet, but it did authenticate.
 		t.Fatalf("before it may call the API = %d, want 400", got)
 	}
 	f.authorizeAPI(id, "orders:read")
@@ -185,7 +169,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 		t.Fatalf("with access = %d, want 200", got)
 	}
 
-	// Both directions read the same grant.
 	var fromAPI struct {
 		Applications []struct {
 			ID         string   `json:"id"`
@@ -230,7 +213,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 		t.Errorf("ending it twice: code %q", problem.Code)
 	}
 
-	// Taking the API away stops its tokens for it.
 	f.super.must(http.StatusOK, http.MethodDelete, path+"/apis/"+f.apiID, nil, nil)
 	if got := ask(second); got != http.StatusBadRequest {
 		t.Errorf("after access was taken away = %d, want 400", got)
@@ -266,8 +248,6 @@ func TestLiveAnApplicationsLifeIsHeldToItsProfile(t *testing.T) {
 	}
 }
 
-// A service starts with the key it registered: it signs, its tokens are bound
-// to a key, and a secret is never made for it unasked.
 func TestLiveANewServiceSignsWithItsKey(t *testing.T) {
 	t.Parallel()
 
@@ -289,8 +269,6 @@ func TestLiveANewServiceSignsWithItsKey(t *testing.T) {
 	}
 }
 
-// The server makes admin-cli and the account app's client, and makes them
-// again at its next start: an administrator may turn one off, never delete it.
 func TestLiveTheBuiltInApplicationsCannotBeDeleted(t *testing.T) {
 	t.Parallel()
 

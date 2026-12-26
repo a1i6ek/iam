@@ -15,7 +15,6 @@ import (
 
 func ptr[T any](v T) *T { return &v }
 
-// publicKey is a client's new signing key, as it registers it.
 func publicKey(t *testing.T) jose.JWK {
 	t.Helper()
 	signer, err := jose.Generate(jose.ES256)
@@ -29,7 +28,6 @@ func publicKey(t *testing.T) jose.JWK {
 	return jwk
 }
 
-// request reads a body as the endpoint would: what is left out stays nil.
 func request(t *testing.T, body string) *applicationRequest {
 	t.Helper()
 	var r applicationRequest
@@ -39,7 +37,6 @@ func request(t *testing.T, body string) *applicationRequest {
 	return &r
 }
 
-// created is what Create makes from a body.
 func created(t *testing.T, body string) (*model.Application, error) {
 	t.Helper()
 	r := request(t, body)
@@ -60,8 +57,6 @@ func faultMessage(t *testing.T, err error) string {
 	return fault.Message
 }
 
-// Making an application takes its kind, a name and, to sign users in, where to
-// send them back: the server decides the rest from its profile.
 func TestCreatingTakesOnlyANameAndRedirects(t *testing.T) {
 	tests := []struct {
 		body   string
@@ -150,8 +145,6 @@ func TestTooManyRedirectURIs(t *testing.T) {
 	}
 }
 
-// An update changes what it names and nothing else: a rename keeps the keys,
-// the redirect URIs, the lifetimes and how the application authenticates.
 func TestAnUpdateKeepsWhatItLeavesOut(t *testing.T) {
 	key := publicKey(t)
 	app := model.NewApplication(model.ProfileWeb)
@@ -176,8 +169,6 @@ func TestAnUpdateKeepsWhatItLeavesOut(t *testing.T) {
 	}
 }
 
-// Every update is checked as the whole application it would leave: emptying
-// the only redirect URI of an app that signs users in is refused.
 func TestAnUpdateIsCheckedWhole(t *testing.T) {
 	app := model.NewApplication(model.ProfileSPA)
 	app.Name = "Shop"
@@ -189,8 +180,6 @@ func TestAnUpdateIsCheckedWhole(t *testing.T) {
 	}
 }
 
-// A profile's own settings cannot be turned off: a machine signs nobody in,
-// whatever is sent.
 func TestAProfileKeepsWhatItRequires(t *testing.T) {
 	machine := model.NewApplication(model.ProfileMachine)
 	machine.Name = "Worker"
@@ -203,8 +192,6 @@ func TestAProfileKeepsWhatItRequires(t *testing.T) {
 	}
 }
 
-// Keys sent replace the address, and an address sent replaces the keys: one
-// source of keys at a time.
 func TestKeysAndAnAddressReplaceEachOther(t *testing.T) {
 	key := publicKey(t)
 	app := model.NewApplication(model.ProfileMachine)
@@ -227,8 +214,6 @@ func TestKeysAndAnAddressReplaceEachOther(t *testing.T) {
 	}
 }
 
-// A flag left out of a request keeps what the application had — on a create,
-// the profile's settings — and a flag sent is taken as sent.
 func TestApplyToFlags(t *testing.T) {
 	app, err := created(t, `{"profile":"web","name":"Shop","redirect_uris":["https://shop.example.com/cb"],"is_enabled":false}`)
 	if err != nil {
@@ -240,8 +225,6 @@ func TestApplyToFlags(t *testing.T) {
 	}
 }
 
-// A new machine starts with a secret, but one that brings keys and names no
-// method signs with them (ADR 0015); one that names a secret keeps no keys.
 func TestANewMachineSignsWithKeysItBrings(t *testing.T) {
 	set, _ := json.Marshal(jwkSet{Keys: []jose.JWK{publicKey(t)}})
 	tests := []struct {

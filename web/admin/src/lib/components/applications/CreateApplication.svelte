@@ -14,7 +14,6 @@
 
 	const queryClient = useQueryClient();
 
-	/** What kind it is, then its name and where it sends people back, then what to copy. */
 	let step = $state<'profile' | 'basics' | 'done'>('profile');
 	let profile = $state<ApplicationProfile>('web');
 	let name = $state('');

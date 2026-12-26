@@ -16,7 +16,6 @@ export const actorTypeLabels: Record<ActorType, string> = {
 	system: 'The server'
 };
 
-/** How far back the log is read: a moment ago up to now, or days chosen. */
 export type Range = '1h' | '24h' | '7d' | '30d' | 'custom';
 
 export const rangeLabels: Record<Range, string> = {
@@ -34,9 +33,6 @@ const rangeHours: Record<Exclude<Range, 'custom'>, number> = {
 	'30d': 24 * 30
 };
 
-/** Everything the logs page is narrowed by, as its address says it. The
-    address holds the range's name rather than a time, so a link to "the last
-    hour" stays the last hour. */
 export type LogView = {
 	q: string;
 	kinds: Kind[];
@@ -54,8 +50,6 @@ const isActorType = (value: string): value is ActorType => value in actorTypeLab
 const isRange = (value: string): value is Range => value in rangeLabels;
 const day = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '');
 
-/** The actions a set of kinds covers; none when they cover every action
-    there is, which is the same as not asking. */
 export function actionsOf(kinds: Kind[]): string[] {
 	const every = (Object.keys(categoryLabels) as Category[]).every((kind) => kinds.includes(kind));
 	if (kinds.length === 0 || every) return [];
@@ -113,9 +107,7 @@ export function filterFrom(params: URLSearchParams, now = new Date()): LogView {
 	};
 }
 
-/** True when anything narrows the log. */
 export function isFiltered(view: LogView): boolean {
-	// A custom range with no day chosen yet narrows nothing.
 	const ranged = view.range !== '' && (view.range !== 'custom' || Boolean(view.from || view.to));
 	return Boolean(view.q || view.kinds.length || view.actor || view.actorType || view.ip || ranged);
 }

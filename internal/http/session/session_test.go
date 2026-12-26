@@ -11,8 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// serve runs one request through a guard, as the administrator given (or
-// nobody), and returns the status it was answered with.
 func serve(guard gin.HandlerFunc, admin *model.Admin) int {
 	gin.SetMode(gin.TestMode)
 
@@ -32,7 +30,6 @@ func serve(guard gin.HandlerFunc, admin *model.Admin) int {
 	return w.Code
 }
 
-// assigned is an administrator holding these roles for the whole panel.
 func assigned(roles ...model.AdminRole) *model.Admin {
 	admin := &model.Admin{}
 	for _, role := range roles {
@@ -66,8 +63,6 @@ func TestCan(t *testing.T) {
 	}
 }
 
-// Every permission in the catalog is not enough to manage administrators:
-// that takes the super_admin role itself.
 func TestRequireSuperAdmin(t *testing.T) {
 	everything := assigned(model.AdminRole{Name: "admin", Permissions: model.AdminPermissionNames()})
 	super := assigned(model.AdminRole{Name: model.RoleSuperAdmin})
@@ -83,12 +78,10 @@ func TestRequireSuperAdmin(t *testing.T) {
 	}
 }
 
-// scopedTo is an administrator holding a role for one application only.
 func scopedTo(app uuid.UUID, role model.AdminRole) *model.Admin {
 	return &model.Admin{Assignments: []model.AdminRoleAssignment{{Role: role, ApplicationID: &app}}}
 }
 
-// as is a request context carrying the administrator, as Require leaves it.
 func as(admin *model.Admin) *gin.Context {
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	if admin != nil {
@@ -109,8 +102,6 @@ func TestCanAnywhere(t *testing.T) {
 		t.Errorf("none of the permissions: status = %d, want 403", got)
 	}
 
-	// A permission that cannot be scoped grants nothing when held for one
-	// application.
 	usersForShop := scopedTo(shop, model.AdminRole{Name: "support", Permissions: []string{model.PermUsersRead}})
 	if got := serve(CanAnywhere(model.PermUsersRead), usersForShop); got != http.StatusForbidden {
 		t.Errorf("an unscopable permission held for one application: status = %d, want 403", got)

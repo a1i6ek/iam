@@ -6,13 +6,10 @@ import (
 	"testing"
 )
 
-// field builds a field of the given type for a test to use.
 func field(t FieldType, required bool) UserField {
 	return UserField{Name: "probe", Label: "Probe", Type: t, IsRequired: required}
 }
 
-// TestNormalize covers what a submitted value becomes, which is the one place
-// a field's type actually means something.
 func TestNormalize(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -28,8 +25,6 @@ func TestNormalize(t *testing.T) {
 		{name: "email is trimmed", field: field(FieldEmail, false), input: " a@b.com ", want: "a@b.com"},
 		{name: "a day becomes a timestamp", field: field(FieldDate, false), input: "2026-09-13", want: "2026-09-13T00:00:00Z"},
 
-		// An optional field with nothing in it is stored as nothing, rather
-		// than as an empty string that would have to be handled everywhere.
 		{name: "empty optional text", field: field(FieldText, false), input: "", want: nil},
 		{name: "missing optional text", field: field(FieldText, false), input: nil, want: nil},
 		{name: "empty optional number", field: field(FieldNumber, false), input: "", want: nil},
@@ -72,7 +67,6 @@ func TestNormalizeRejects(t *testing.T) {
 	}
 }
 
-// The error names the field, because it is shown to whoever is editing.
 func TestNormalizeErrorNamesTheField(t *testing.T) {
 	_, err := UserField{Name: "phone_verified", Type: FieldBool}.Normalize("maybe")
 	if err == nil {
@@ -98,16 +92,11 @@ func TestFieldTypeValid(t *testing.T) {
 	}
 }
 
-// bound is a pointer to a number, which is how a field carries a bound it
-// might not have.
-//
 //go:fix inline
 func bound(value float64) *float64 {
 	return new(value)
 }
 
-// TestNormalizeRules covers the rules a field can put on its values: the
-// checks that turn a field definition into something an admin can rely on.
 func TestNormalizeRules(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -181,9 +170,6 @@ func TestNormalizeRules(t *testing.T) {
 	}
 }
 
-// TestFieldValidate covers the definition itself: a rule a field cannot keep
-// is a mistake in the panel, and is refused there rather than confusing
-// whoever edits a record later.
 func TestFieldValidate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -234,9 +220,6 @@ func TestFieldValidate(t *testing.T) {
 	}
 }
 
-// TestBuiltinFieldsAreDescribed checks the list the panel draws its table
-// from: every built-in field says what it is, and none of them claims to be
-// something that could be stored in user_fields.
 func TestBuiltinFieldsAreDescribed(t *testing.T) {
 	seen := map[string]bool{}
 
@@ -264,9 +247,6 @@ func TestBuiltinFieldsAreDescribed(t *testing.T) {
 	}
 }
 
-// The columns of the record and the names of the built-in fields have to be
-// the same set: the panel reads a value by the field's name, so a name with
-// no column behind it would show nothing and save nowhere.
 func TestBuiltinFieldsMatchTheColumns(t *testing.T) {
 	columns := map[string]bool{
 		FieldEmailName:           true,
@@ -307,7 +287,6 @@ func TestIsBuiltinField(t *testing.T) {
 	}
 }
 
-// FullName is what the panel calls a user when it has room for one line.
 func TestUserFullName(t *testing.T) {
 	tests := []struct {
 		name string
@@ -329,8 +308,6 @@ func TestUserFullName(t *testing.T) {
 	}
 }
 
-// SetPassword keeps a hash that checks against the password and nothing else,
-// and refuses a password bcrypt would not read to the end.
 func TestUserSetPassword(t *testing.T) {
 	var user User
 

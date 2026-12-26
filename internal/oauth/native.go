@@ -12,29 +12,20 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// Native sign-in (ADR 0027): a first-party app signs people in from its own
-// screens. It starts an authorization request as /oauth2/authorize would,
-// drives the same sign-in steps over JSON, and is handed the authorization
-// code instead of being redirected with it; the code is exchanged at the
-// token endpoint with the PKCE verifier, as any other.
+// Native sign-in: a first-party app signs people in from its own screens. It
+// starts an authorization request as /oauth2/authorize would, drives the same
+// sign-in steps over JSON, and is handed the authorization code instead of being
+// redirected with it; the code is exchanged at the token endpoint with the PKCE
+// verifier, as any other.
 
-// ErrNativeSignInOff refuses a native call for an application the panel has
-// not let sign people in from its own screens, or a request not started
-// that way.
 var ErrNativeSignInOff = authreq.NewProblem("native_sign_in_off")
 
-// NativeRequest is a native sign-in just started: the handle every later
-// call names it by, and the application it is for.
 type NativeRequest struct {
 	Handle      string
 	Application *model.Application
 	ExpiresAt   time.Time
 }
 
-// StartNative checks an authorization request as /oauth2/authorize does,
-// for an application allowed to sign in natively, holds it to the
-// application's app attestation, and keeps it. Its errors are OAuth errors
-// (*authreq.Error): the caller is the application.
 func (s *Service) StartNative(ctx context.Context, p AuthorizeParams, proof Attestation) (*NativeRequest, error) {
 	if p.Repeated != "" {
 		return nil, authreq.OAuthError(authreq.ErrInvalidRequest, p.Repeated+" is repeated")
@@ -66,7 +57,6 @@ func (s *Service) StartNative(ctx context.Context, p AuthorizeParams, proof Atte
 		return nil, authreq.OAuthError(code, description)
 	}
 
-	// Last of the checks, as it spends the challenge.
 	if err := s.attestNative(ctx, app, proof); err != nil {
 		return nil, err
 	}
@@ -99,22 +89,15 @@ func (s *Service) StartNative(ctx context.Context, p AuthorizeParams, proof Atte
 	return &NativeRequest{Handle: handle, Application: app, ExpiresAt: req.ExpiresAt}, nil
 }
 
-// NativeStatus is where a native sign-in stands after a call.
 type NativeStatus string
 
 const (
-	// NativeAuthorized: the code is issued.
 	NativeAuthorized NativeStatus = "authorized"
-	// NativeAgreements: the person accepts the organisation's terms first.
 	NativeAgreements NativeStatus = "agreements"
-	// NativeConsent: the person allows what the application asks first.
-	NativeConsent NativeStatus = "consent"
-	// NativeRefused: the sign-in is over without a code.
-	NativeRefused NativeStatus = "refused"
+	NativeConsent    NativeStatus = "consent"
+	NativeRefused    NativeStatus = "refused"
 )
 
-// NativeStep is what a native sign-in tells the application after a person
-// is known: the code, the step still to pass, or the refusal.
 type NativeStep struct {
 	Status NativeStatus
 	Code   string
@@ -128,16 +111,11 @@ type NativeStep struct {
 	Agreements *Agreements
 }
 
-// Agreements are the organisation's documents a person accepts.
 type Agreements struct {
 	TermsURL   string
 	PrivacyURL string
 }
 
-// NativePending is a native sign-in still waiting, by its handle. Any
-// other request — one a browser started, or one for an application no
-// longer allowed — is refused, so a handle seen in a browser's address
-// cannot be answered from here.
 func (s *Service) NativePending(ctx context.Context, handle string) (*model.AuthorizationRequest, error) {
 	req, err := s.authreq.Pending(ctx, handle)
 	if err != nil {
@@ -150,7 +128,6 @@ func (s *Service) NativePending(ctx context.Context, handle string) (*model.Auth
 	return req, nil
 }
 
-// ContinueNative carries a native sign-in on once its person is known.
 func (s *Service) ContinueNative(ctx context.Context, handle string, session *signin.Session) (*NativeStep, error) {
 	req, err := s.NativePending(ctx, handle)
 	if err != nil {
@@ -165,8 +142,6 @@ func (s *Service) ContinueNative(ctx context.Context, handle string, session *si
 	return s.nativeStep(ctx, req, next)
 }
 
-// AnswerNativeConsent is the person's answer to the consent the
-// application's screen showed, for the session that sign-in made.
 func (s *Service) AnswerNativeConsent(ctx context.Context, handle string, allow bool, client authreq.Client) (*NativeStep, error) {
 	req, session, err := s.nativeBound(ctx, handle)
 	if err != nil {
@@ -181,8 +156,6 @@ func (s *Service) AnswerNativeConsent(ctx context.Context, handle string, allow 
 	return s.nativeStep(ctx, req, next)
 }
 
-// AnswerNativeAgreements is the person's answer to the organisation's terms,
-// as the application's screen showed them.
 func (s *Service) AnswerNativeAgreements(ctx context.Context, handle string, accept bool, client authreq.Client) (*NativeStep, error) {
 	req, session, err := s.nativeBound(ctx, handle)
 	if err != nil {
@@ -197,9 +170,6 @@ func (s *Service) AnswerNativeAgreements(ctx context.Context, handle string, acc
 	return s.nativeStep(ctx, req, next)
 }
 
-// nativeBound is a native sign-in waiting on a step, with the session that
-// got it there: only a sign-in that met the flow is bound to one, so a step
-// cannot be answered before somebody has signed in.
 func (s *Service) nativeBound(ctx context.Context, handle string) (*model.AuthorizationRequest, *signin.Session, error) {
 	req, err := s.NativePending(ctx, handle)
 	if err != nil {

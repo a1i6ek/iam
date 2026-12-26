@@ -4,8 +4,6 @@ import { onImageError } from './image.js';
 
 const source = new URL('../../', import.meta.url);
 
-// The elements whose load and error events Svelte's server render replays
-// with an inline handler (svelte/src/utils.js, LOAD_ERROR_ELEMENTS).
 const replayed =
 	/<(body|embed|iframe|img|link|object|script|style|track)\b[^>]*?\son(load|error)=/s;
 

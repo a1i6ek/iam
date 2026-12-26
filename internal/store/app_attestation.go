@@ -29,8 +29,6 @@ func (s *Store) TakeAppChallenge(ctx context.Context, applicationID uuid.UUID, h
 	return nil
 }
 
-// CreateAppAttestKey keeps a key Apple attested: ErrDuplicate when the
-// application already has it, as each key is attested only once.
 func (s *Store) CreateAppAttestKey(ctx context.Context, key *model.AppAttestKey) error {
 	return translate(s.db.WithContext(ctx).Create(key).Error)
 }

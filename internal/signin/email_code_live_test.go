@@ -18,8 +18,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// fakeMail keeps every message it is given. The code goes out on its own
-// goroutine, so a test waits for it.
 type fakeMail struct {
 	mu   sync.Mutex
 	sent []mail.Message
@@ -40,8 +38,6 @@ func (f *fakeMail) count() int {
 
 var mailedCode = regexp.MustCompile(`\b\d{6,8}\b`)
 
-// codeFor waits for the n-th message (from 1) and returns the code in it,
-// failing unless it went to `to`.
 func (f *fakeMail) codeFor(t *testing.T, n int, to string) string {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
@@ -64,8 +60,6 @@ func (f *fakeMail) codeFor(t *testing.T, n int, to string) string {
 	return ""
 }
 
-// emailCodeService is a sign-in service on a fresh database whose default
-// flow is the one a fresh installation seeds: an emailed code first.
 func emailCodeService(t *testing.T, change func(*model.LoginFlow)) (*Service, *store.Store, *fakeMail) {
 	t.Helper()
 	ctx := context.Background()
@@ -119,8 +113,6 @@ func submitEmail(s *Service, handle, code string) (*SignInResult, error) {
 	return s.SubmitLoginCode(context.Background(), CodeCompletion{Handle: handle, Code: code}, emailClient)
 }
 
-// An address nobody has signs up by its code: the account has the address,
-// proved, and a session with nothing but the code in its amr.
 func TestLiveEmailCodeSignsUp(t *testing.T) {
 	ctx := context.Background()
 	s, st, sender := emailCodeService(t, nil)
@@ -150,14 +142,11 @@ func TestLiveEmailCodeSignsUp(t *testing.T) {
 		t.Errorf("the new account = %+v, want the session's, proved, without a password", user)
 	}
 
-	// Spent: the same code makes nothing more.
 	if _, err := submitEmail(s, challenge.Handle, code); !errors.Is(err, authreq.ErrCodeExpired) {
 		t.Errorf("the code again = %v, want %v", err, authreq.ErrCodeExpired)
 	}
 }
 
-// An address with an account signs in to it, and the code proves an
-// address nobody had answered for.
 func TestLiveEmailCodeSignsInToTheAccount(t *testing.T) {
 	ctx := context.Background()
 	s, st, sender := emailCodeService(t, nil)
@@ -185,7 +174,6 @@ func TestLiveEmailCodeSignsInToTheAccount(t *testing.T) {
 	}
 }
 
-// What the page is refused, and that nothing is sent or made for it.
 func TestLiveEmailCodeRefusals(t *testing.T) {
 	ctx := context.Background()
 
@@ -204,8 +192,6 @@ func TestLiveEmailCodeRefusals(t *testing.T) {
 	t.Run("a new address where sign-ups are closed", func(t *testing.T) {
 		s, st, sender := emailCodeService(t, func(flow *model.LoginFlow) { flow.AllowRegistration = false })
 
-		// The code still goes: whether the address has an account is told
-		// only to whoever holds it.
 		challenge := startEmail(t, s, "stranger@example.com")
 		if _, err := submitEmail(s, challenge.Handle, sender.codeFor(t, 1, "stranger@example.com")); !errors.Is(err, authreq.ErrRegistrationClosed) {
 			t.Errorf("the right code = %v, want %v", err, authreq.ErrRegistrationClosed)
@@ -251,9 +237,6 @@ func TestLiveEmailCodeRefusals(t *testing.T) {
 	})
 }
 
-// An address gets at most one code every resend wait, however many sign-ins
-// are started for it; a resend replaces the code, and the old one stops
-// working.
 func TestLiveEmailCodeResend(t *testing.T) {
 	ctx := context.Background()
 	s, st, sender := emailCodeService(t, nil)
@@ -290,8 +273,6 @@ func TestLiveEmailCodeResend(t *testing.T) {
 	}
 }
 
-// A password sign-in no longer waits for an emailed code: the code is a way
-// in of its own, and a second factor is what follows a password.
 func TestLiveAPasswordSignInSendsNoCode(t *testing.T) {
 	ctx := context.Background()
 	s, st, sender := emailCodeService(t, nil)

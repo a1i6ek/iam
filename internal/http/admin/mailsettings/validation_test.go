@@ -12,8 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// sealer is the one these tests seal a password with. The key is only ever
-// used here.
 func sealer(t *testing.T) *jose.Sealer {
 	t.Helper()
 
@@ -25,7 +23,6 @@ func sealer(t *testing.T) *jose.Sealer {
 	return s
 }
 
-// stored is the mail server a request in these tests is applied to.
 func stored(t *testing.T) model.MailSettings {
 	t.Helper()
 
@@ -172,7 +169,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 				if fault.Message != tt.want {
 					t.Errorf("message = %q, want %q", fault.Message, tt.want)
 				}
-				// Nothing may be written when a request is refused.
 				if settings.Host != before.Host || settings.Port != before.Port {
 					t.Errorf("the settings were changed by a refused request")
 				}
@@ -194,8 +190,6 @@ func TestSettingsRequestApplyTo(t *testing.T) {
 	}
 }
 
-// The password never leaves the server: the panel is told whether there is
-// one, and nothing else.
 func TestResponseKeepsThePasswordIn(t *testing.T) {
 	answer := newResponse(stored(t))
 
@@ -213,8 +207,6 @@ func TestResponseKeepsThePasswordIn(t *testing.T) {
 	}
 }
 
-// A test message is sent with what the form holds, so a server can be tried
-// before it is saved — and with the stored password where none was typed.
 func TestTestRequestSettings(t *testing.T) {
 	saved := stored(t)
 

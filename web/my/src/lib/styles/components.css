@@ -1,7 +1,3 @@
-/* Colour palettes. A control names a palette (data-palette="danger"), never a
-   colour; the palette sets the variables every variant draws with, all of
-   them VKUI's (palette.css). */
-
 [data-palette='neutral'] {
 	--palette-solid: var(--vk-accent);
 	--palette-solid-hover: var(--vk-accent-hover);
@@ -57,15 +53,6 @@
 	--palette-border: var(--vk-warning);
 }
 
-/* Controls: anything shaped like a button wears .control with data-size
-   (sm 30 | md 36 | lg 44), data-variant and data-palette. VKUI's Button:
-     solid            mode primary — the one main action, in the accent
-     soft             mode secondary — the accent's words on a faint ground
-     subtle, outline  mode outline — no ground, a 1px border
-     ghost            mode tertiary — no ground until pointed at; icon buttons
-     link, plain      mode link — the words alone
-   aria-pressed="true" or data-selected marks a selected one. */
-
 .control {
 	display: inline-flex;
 	flex-shrink: 0;
@@ -98,8 +85,6 @@
 	cursor: progress;
 }
 
-/* ---------------------------------------------------------------- sizes */
-
 .control[data-size='sm'] {
 	height: var(--control-height-sm);
 	padding: 0 var(--space-4);
@@ -120,13 +105,11 @@
 	font: var(--font-button-lg);
 }
 
-/* Tertiary buttons sit closer to their words, as VKUI's do. */
 .control[data-variant='ghost'][data-size='sm'],
 .control[data-variant='ghost'][data-size='md'] {
 	padding: 0 var(--space-3);
 }
 
-/* An icon button is a square control with no text. */
 .control[data-icon] {
 	padding: 0;
 }
@@ -142,8 +125,6 @@
 .control[data-icon][data-size='lg'] {
 	width: var(--control-height-lg);
 }
-
-/* ------------------------------------------------------------- variants */
 
 .control[data-variant='solid'] {
 	background: var(--palette-solid);
@@ -178,7 +159,6 @@
 	background: var(--vk-accent-soft-pressed);
 }
 
-/* VKUI's destructive secondary: a soft red fill, its words in red. */
 .control[data-variant='soft'][data-palette='danger'] {
 	background: var(--vk-danger-soft);
 	color: var(--palette-fg);
@@ -204,8 +184,6 @@
 	color: var(--palette-fg);
 }
 
-/* Plain is a control with no box at all: a link that happens to be a
-   button. */
 .control[data-variant='plain'] {
 	height: auto;
 	padding: 0;
@@ -219,7 +197,6 @@
 	color: var(--vk-text);
 }
 
-/* Link reads as a link: the words alone, underlined when pointed at. */
 .control[data-variant='link'] {
 	height: auto;
 	padding: 0;
@@ -235,12 +212,10 @@
 	opacity: 0.7;
 }
 
-/* A block control spans its container: a form's own buttons. */
 .control[data-block] {
 	width: 100%;
 }
 
-/* Selected: a toggled tool, the chosen one of a set. */
 .control[aria-pressed='true'],
 .control[data-selected] {
 	border-color: var(--vk-accent);
@@ -258,8 +233,6 @@
 	background: var(--vk-accent-soft-pressed);
 }
 
-/* Disabled, after everything else so no hover or press shows through:
-   VKUI's way, the whole button dimmed as it was. */
 .control:disabled,
 .control[aria-disabled='true'] {
 	opacity: 0.64;
@@ -281,11 +254,6 @@
 	background: transparent;
 }
 
-/* -------------------------------------------------------------- loading */
-
-/* Something is on its way. In a control the spinner takes the place of the
-   icon rather than pushing the label along; it draws in the text's colour,
-   so it suits any variant and palette. */
 .spinner {
 	display: inline-block;
 	flex-shrink: 0;
@@ -316,21 +284,6 @@
 	}
 }
 
-/* Fields, exactly as VKUI's FormItem around an Input: .field-root holds
-   .field-box (the top label, then the control) and the bottom text.
-   - The label is VKUI's Subhead (14/18, 13/16 compact) in the subhead
-     grey, 2px over it and 8px (6px compact) under it.
-   - The control is VKUI's FormField: 44 tall (36 compact), 8px corners,
-     the field grey with a 1px border at 12% black, 24% when pointed at,
-     the accent's when focused; red on a red tint when invalid; 52%
-     opacity when disabled. What is typed is 16/20, 12px from each side;
-     the placeholder is the secondary grey.
-   - Something after the value (the password's eye) takes a square slot
-     the field's height, its icon in the secondary icon grey.
-   - The bottom text is VKUI's Footnote (13/16), 8px (6px compact) under.
-   The sign-in pages set data-invalid, data-disabled and data-readonly on
-   the root by hand. */
-
 .field-root {
 	display: flex;
 	flex-direction: column;
@@ -343,8 +296,6 @@
 	flex-direction: column;
 	min-width: 0;
 }
-
-/* -------------------------------------------------------------- the label */
 
 .field-box > [data-part='label'] {
 	overflow: hidden;
@@ -359,15 +310,6 @@
 	margin-left: var(--nudge-3);
 	color: var(--color-danger);
 }
-
-/* ------------------------------------------------------------- the looks
-   A field's label has three looks (FieldBox's look):
-   - default: VKUI's FormItem, the label over the box;
-   - none: no label to see, its words the placeholder, its name kept for
-     a screen reader;
-   - floating: VK ID's, the label inside the box where the value goes,
-     rising over it once the field is focused or filled; the box a space
-     taller for both. */
 
 .field-root[data-look='none'] .field-box > [data-part='label'] {
 	position: absolute;
@@ -416,7 +358,6 @@
 	height: calc(var(--field-height) + var(--space-3));
 }
 
-/* Its own placeholder, where it has one, only once the label has risen. */
 .field-root[data-look='floating'] .field-box [data-part='input']:not(:focus)::placeholder {
 	color: transparent;
 }
@@ -426,8 +367,6 @@
 		transition: none;
 	}
 }
-
-/* ---------------------------------------------------------- the control */
 
 .field-box [data-part='input'] {
 	display: block;
@@ -469,7 +408,6 @@
 	opacity: 0.52;
 }
 
-/* A field nobody may change: no hover and no focus colour. */
 .field-root[data-readonly] [data-part='input'],
 .field-box [data-part='input'][readonly] {
 	border-color: var(--vk-field-line);
@@ -477,25 +415,20 @@
 	cursor: default;
 }
 
-/* A code from a message or an app: its digits evenly spaced. */
 .field-box [data-part='input'][autocomplete='one-time-code'] {
 	font-variant-numeric: tabular-nums;
 	letter-spacing: 0.2em;
 }
 
-/* Its placeholder is words, set as words. */
 .field-box [data-part='input'][autocomplete='one-time-code']::placeholder {
 	letter-spacing: normal;
 }
 
-/* A browser's autofill paints its own fill; this keeps the field's own. */
 .field-box [data-part='input']:autofill {
 	-webkit-text-fill-color: var(--color-text);
 	caret-color: var(--color-text);
 	transition: background-color 100000s 0s;
 }
-
-/* ------------------------------------------------------ the bottom text */
 
 .field-root [data-part='helper-text'],
 .field-root [data-part='error-text'] {
@@ -512,8 +445,6 @@
 .field-root [data-part='error-text'] {
 	color: var(--color-danger);
 }
-
-/* ----------------------------------------------- after the value: a slot */
 
 .field-box:has([data-part='visibility-trigger']) [data-part='input'] {
 	padding-right: var(--field-height);
@@ -571,9 +502,6 @@
 	background: transparent;
 }
 
-/* The border is transparent and the background stops at the padding box, so
-   the thumb is a 6px pill inside a 10px lane: compact, but still an easy
-   target. */
 ::-webkit-scrollbar-thumb {
 	border: 2px solid transparent;
 	border-radius: var(--radius-round);
@@ -586,9 +514,6 @@
 	background-clip: padding-box;
 }
 
-/* Checkbox, as VKUI's: a 20px box with a 2px grey border and 4px corners,
-   filled with the accent when on. Positioned, so the native input hidden
-   absolutely inside it stays inside it. */
 [data-scope='checkbox'][data-part='root'] {
 	position: relative;
 	display: inline-flex;
@@ -634,8 +559,6 @@
 	border-color: var(--vk-danger);
 }
 
-/* The indicator carries the hidden attribute when the box is off, so it must
-   not be given a display of its own. */
 [data-scope='checkbox'][data-part='indicator'] {
 	line-height: 0;
 }
@@ -660,10 +583,6 @@
 	outline: var(--vk-border-width-focus) solid var(--vk-focus);
 	outline-offset: var(--vk-border-width-focus);
 }
-
-/* Toasts, the same look over each app's own engine: .toast holds
-   .toast-glyph, .toast-message (.toast-title, .toast-description) and
-   .toast-close. */
 
 .toast {
 	display: flex;
@@ -732,10 +651,6 @@
 	outline-offset: 1px;
 }
 
-/* Nothing that cannot be changed offers to be: no text cursor, no caret, no pointer. A field is
-   disabled on its own or by a disabled fieldset around a whole form (a panel page the
-   administrator may only read), which sets no data-disabled, so :disabled is matched too.
-   Last in the sheet, so it wins over every hover and pointer above. */
 .field-box :is(input, textarea):disabled {
 	border-color: var(--vk-disabled);
 	background: var(--vk-disabled);

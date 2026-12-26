@@ -8,18 +8,11 @@
 
 	let bar: HTMLDivElement;
 
-	// The jump back to the start is put on the page and read back — the read
-	// makes the browser apply it — before the transition returns, so the bar
-	// starts from nothing rather than sliding back. No animation frame is
-	// waited for: a tab in the background never gets one.
 	const progress = new NavigationProgress(async () => {
 		await tick();
 		void bar.offsetWidth;
 	});
 
-	// SvelteKit runs no second beforeNavigate while one is pending, so finishing is shared, and
-	// an aborted navigation leaves the bar alone if another replaced it. afterNavigate covers
-	// very quick preloads.
 	const finish = () => void progress.finish();
 
 	beforeNavigate((navigation) => {

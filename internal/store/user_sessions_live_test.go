@@ -13,9 +13,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A step-up is one conditional UPDATE: a session that ended after it was read
-// (it expired, was signed out, or another step-up already rotated it) is not
-// brought back under a new token, with Redis configured or not.
 func TestLiveAStepUpNeverRevivesAnEndedSession(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	redis := cachetest.Open(t)
@@ -24,9 +21,7 @@ func TestLiveAStepUpNeverRevivesAnEndedSession(t *testing.T) {
 
 	tests := []struct {
 		name string
-		// end happens between the session being read and the step-up, and
-		// returns when the step-up is tried.
-		end func(st *Store, session *model.UserSession) time.Time
+		end  func(st *Store, session *model.UserSession) time.Time
 	}{
 		{"it expired", func(_ *Store, session *model.UserSession) time.Time {
 			return session.ExpiresAt.Add(time.Second)
@@ -128,9 +123,6 @@ func newHash(t *testing.T) string {
 	return hash
 }
 
-// A session is found by its token hash through a unique index, on every
-// request, since none is cached; and the families a session's end reaches
-// are found by an index too.
 func TestLiveSessionsAreLookedUpByIndex(t *testing.T) {
 	db, _ := databasetest.Open(t)
 
@@ -149,9 +141,6 @@ func TestLiveSessionsAreLookedUpByIndex(t *testing.T) {
 	}
 }
 
-// An administrator's session records being used at most once a SeenEvery,
-// so a busy panel does not write a row on every request, and it is written
-// to the database, which every server reads.
 func TestLiveLastSeenIsWrittenAtMostOnceASeenEvery(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	st := New(db)

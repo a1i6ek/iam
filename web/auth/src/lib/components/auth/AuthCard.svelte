@@ -16,7 +16,6 @@
 		/** The words on the button that goes on: under it, as VK ID's, that pressing it
 		    accepts the terms. */
 		consent?: string;
-		/** A step back within the page, as VK ID's arrow at the box's top left. */
 		onback?: () => void;
 	};
 
@@ -34,11 +33,8 @@
 	const t = useTranslator();
 	const uid = $props.id();
 
-	// The application's own terms: the organisation's are in the footer.
 	const legal = $derived(legalLinks(application, null));
 
-	// What pressing Continue accepts: the application's terms, else the
-	// organisation's. Each part names its link, plain text where none is set.
 	const accepted = $derived(legalLinks(application, organization));
 	const consentParts = $derived.by(() => {
 		const marked = t('legal.consent', {
@@ -62,8 +58,6 @@
 			</button>
 		{/if}
 
-		<!-- The company's logo is the header's; an application's own mark
-		     heads the box, so the person sees what they sign in to. -->
 		{#if application?.logo_url}
 			<AppMark name={nameOf(application, t)} logo={application.logo_url} size={48} />
 		{/if}
@@ -101,9 +95,6 @@
 </section>
 
 <style>
-	/* A sign-in step as VKUI lays one out: a white card with 12px corners
-	   on the grey page, its title and what it asks for centred over the
-	   fields, which span the card. */
 	.card {
 		position: relative;
 		display: flex;
@@ -124,8 +115,6 @@
 		text-align: center;
 	}
 
-	/* VK ID's back button: a round, quiet one at the box's corner, level
-	   with the mark, the arrow in the hint grey until pointed at. */
 	.back {
 		position: absolute;
 		top: var(--space-4);
@@ -172,8 +161,6 @@
 		}
 	}
 
-	/* Beside the back button the title keeps clear of it on both sides,
-	   so it stays centred. */
 	header[data-back] {
 		padding-inline: calc(var(--control-height) + var(--space-1));
 	}
@@ -251,7 +238,6 @@
 		text-decoration: underline;
 	}
 
-	/* From a tablet up: VK ID's narrow box, 360 wide, 24 in from each side. */
 	@media (min-width: 48rem) {
 		.card {
 			padding: var(--space-5);

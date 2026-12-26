@@ -26,10 +26,6 @@ import (
 	"github.com/a1i6ek/iam/internal/outbound"
 )
 
-// Talking to a social provider: trading the code for tokens, proving who the
-// person is from its ID token or profile endpoint, and reading claims out of
-// what it sent.
-
 func challengeFor(verifier string) string {
 	sum := sha256.Sum256([]byte(verifier))
 	return base64.RawURLEncoding.EncodeToString(sum[:])
@@ -196,8 +192,6 @@ type socialIdentity struct {
 	Picture string
 }
 
-// identityInIDToken says the identity is read out of the provider's
-// id_token rather than its userinfo endpoint.
 func identityInIDToken(provider *model.SocialProvider) bool {
 	_, _, userInfoURL := provider.Endpoints()
 	return provider.Spec().IdentityInIDToken || userInfoURL == ""
@@ -235,8 +229,6 @@ func (s *Service) socialIdentity(ctx context.Context, provider *model.SocialProv
 	return identity, nil
 }
 
-// readIdentity reads who the person is out of what a provider of this kind
-// sent: the claims of its id_token or profile, and its token answer.
 func readIdentity(spec model.SocialSpec, claims, tokenAnswer map[string]any) *socialIdentity {
 	identity := &socialIdentity{
 		Subject:   claimString(claims, spec.Claims.Subject),
@@ -268,9 +260,6 @@ func readIdentity(spec model.SocialSpec, claims, tokenAnswer map[string]any) *so
 	return identity
 }
 
-// providerPicture is the address of a picture a provider sent, or "" for
-// one that is not an https address with a host. It is fetched only through
-// the guarded client, like everything a provider names.
 func providerPicture(sent string) string {
 	address, err := url.Parse(sent)
 	if err != nil || address.Scheme != "https" || address.Host == "" || address.User != nil {
@@ -279,9 +268,6 @@ func providerPicture(sent string) string {
 	return address.String()
 }
 
-// providerPhone is a number a provider sent, in E.164 form, or "" for none
-// or one that is not a number. Providers send international numbers, some
-// without their "+" (Telegram's API does), which is put back.
 func providerPhone(sent string) string {
 	sent = strings.TrimSpace(sent)
 	if sent == "" {
@@ -318,10 +304,8 @@ func (s *Service) idTokenClaims(ctx context.Context, provider *model.SocialProvi
 
 // tokenRules are what an id_token is held to beyond its nonce and clock.
 type tokenRules struct {
-	// audiences: aud has one of them, and azp, when present, is one.
 	audiences []string
-	// issuers: iss is one of them; nothing is checked when empty.
-	issuers []string
+	issuers   []string
 	// signed refuses a token whose provider publishes no keys, where
 	// otherwise the TLS of the token endpoint it came from would vouch.
 	signed bool
@@ -439,9 +423,6 @@ func (s *Service) fetchSocialProfile(ctx context.Context, provider *model.Social
 	return claims, nil
 }
 
-// profileRequest asks for the person's profile: a GET with the values in
-// the query, or, for a provider that wants it posted, a form with the client
-// id in the query, so the token never sits in an address.
 func profileRequest(ctx context.Context, spec model.SocialSpec, clientID, userInfoURL string, values url.Values) (*http.Request, error) {
 	if !spec.UserInfoPost {
 		return http.NewRequestWithContext(ctx, http.MethodGet, authreq.WithQuery(userInfoURL, values), nil)
@@ -457,8 +438,6 @@ func profileRequest(ctx context.Context, spec model.SocialSpec, clientID, userIn
 	return request, nil
 }
 
-// decodeClaims keeps numbers as json.Number: as float64, ids above 2^53 round
-// together and different people would share one subject.
 func decodeClaims(payload []byte, claims *map[string]any) error {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.UseNumber()

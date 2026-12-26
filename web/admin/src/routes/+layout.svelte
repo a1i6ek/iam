@@ -14,11 +14,8 @@
 
 	let { children }: LayoutProps = $props();
 
-	// One cache for this visitor, for as long as the tab is open.
 	const queryClient = createQueryClient();
 
-	// After a deploy, a tab that was already open still runs the old code;
-	// the next link it follows loads the new version whole instead.
 	beforeNavigate(({ willUnload, to }) => {
 		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});
@@ -26,8 +23,6 @@
 
 <svelte:head>
 	<link rel="icon" href={BRAND.favicon} type="image/svg+xml" />
-	<!-- The text face's Latin file, fetched with the page instead of after its
-	     stylesheet; fonts are fetched anonymously, so the preload is too. -->
 	<link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 

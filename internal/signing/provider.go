@@ -31,7 +31,6 @@ func (s *Service) RotateKeys(ctx context.Context, immediate, revoke bool) error 
 	return s.keys.Rotate(ctx, immediate, revoke)
 }
 
-// JWKS is the JSON Web Key Set.
 type JWKS struct {
 	Keys []jose.JWK `json:"keys"`
 }

@@ -16,13 +16,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A device, a refresh and leaving a second factor for later, each held to the
-// flow of the application they are for, and two setups for one account at
-// once.
-
-// requiringDevice registers a device client on the vault's flow, which
-// requires a second factor, and starts a device; it returns the codes and a
-// poll for the device's tokens.
 func (f *oauthFixture) requiringDevice(t *testing.T, vault requiringApp) (userCode string, poll func() tokenResult) {
 	t.Helper()
 
@@ -51,8 +44,6 @@ func (f *oauthFixture) requiringDevice(t *testing.T, vault requiringApp) (userCo
 	}
 }
 
-// startAuthenticator begins an authenticator in b's waiting sign-in and
-// returns its key.
 func startAuthenticator(t *testing.T, b *browser) string {
 	t.Helper()
 
@@ -67,10 +58,6 @@ func startAuthenticator(t *testing.T, b *browser) string {
 	return setup.Authenticator.Secret
 }
 
-// Allowing a device for an application whose flow requires a second factor
-// asks a session without one to pass one (or set one up) first: the device
-// page starts a step-up, the second-factor page finishes it, and the device
-// is allowed after. Only from the person's own browser.
 func TestLiveADeviceIsAllowedOnlyAsItsFlowAsks(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +94,6 @@ func TestLiveADeviceIsAllowedOnlyAsItsFlowAsks(t *testing.T) {
 		t.Errorf("the device's step-up names %+v, want the device's application", offer.SecondFactor.Application)
 	}
 
-	// The waiting step-up is held to the device's flow, which requires a
-	// factor, not the default one, which only offers it.
 	secret := startAuthenticator(t, b)
 	var done enrolled
 	if status := b.account(http.MethodPost, "/login/second-factor/authenticator/confirm",
@@ -125,9 +110,6 @@ func TestLiveADeviceIsAllowedOnlyAsItsFlowAsks(t *testing.T) {
 	}
 }
 
-// A refresh family that never passed a second factor ends once its
-// application's flow comes to require one, a retry within the grace too; a
-// family that passed one goes on.
 func TestLiveARefreshEndsWhenItsFlowComesToRequireASecondFactor(t *testing.T) {
 	t.Parallel()
 
@@ -143,7 +125,6 @@ func TestLiveARefreshEndsWhenItsFlowComesToRequireASecondFactor(t *testing.T) {
 		t.Fatalf("refreshing before the requirement = %d %v", second.status, second.body)
 	}
 
-	// The family that will pass a factor: ada adds one and signs in with it.
 	secret, _ := addAuthenticator(t, b)
 	strong := f.s.browser()
 	verifier, challenge = pkce(t)
@@ -174,11 +155,6 @@ func TestLiveARefreshEndsWhenItsFlowComesToRequireASecondFactor(t *testing.T) {
 	}
 }
 
-// "Not now" on a step-up answers the application with access_denied and the
-// state it sent, once: leaving again, answering the factor or setting one up
-// with the same cookie is refused afterwards, and only the browser holding
-// the session may leave. Without an authorization request (a device) it
-// goes to the account page.
 func TestLiveNotNowAnswersTheApplication(t *testing.T) {
 	t.Parallel()
 
@@ -232,16 +208,12 @@ func TestLiveNotNowAnswersTheApplication(t *testing.T) {
 		t.Errorf("answering after leaving = %d %s, want second_factor_expired", status, code)
 	}
 
-	// Nor does the request: the application was told no, so signing in to it
-	// afresh gives it no code after all.
 	afresh := f.s.browser()
 	afresh.signInAs(adaEmail, adaPassword, request, nil)
 	if status, code := answerSecondFactor(afresh, map[string]any{"code": recoveryCodes[0]}); code != "request_expired" {
 		t.Errorf("signing in to the request that was left = %d %s, want request_expired", status, code)
 	}
 
-	// A factor answered first leaves nothing to leave, and the application
-	// is not told access_denied after its code.
 	_, challenge = pkce(t)
 	page(t, owner.visit(vault.authorizeURL(challenge, nil)), "/second-factor")
 	answered := owner.cookieOf(session.SecondFactorCookie, "/")
@@ -264,8 +236,6 @@ func TestLiveNotNowAnswersTheApplication(t *testing.T) {
 		t.Errorf("leaving a device's step-up = %d %s, want the account page", status, left.RedirectTo)
 	}
 
-	// Leaving it denies that device, which is told so at its next poll
-	// rather than waiting out its code; another device waits on.
 	if got := poll().str("error"); got != "access_denied" {
 		t.Errorf("the device after its step-up was left = %s, want access_denied", got)
 	}
@@ -274,8 +244,6 @@ func TestLiveNotNowAnswersTheApplication(t *testing.T) {
 	}
 }
 
-// Leaving a factor's setup for later spends it: setting it up afterwards
-// with the same cookie is refused, and nothing is kept.
 func TestLiveNotNowEndsASetup(t *testing.T) {
 	t.Parallel()
 
@@ -307,8 +275,6 @@ func TestLiveNotNowEndsASetup(t *testing.T) {
 	}
 }
 
-// Two sign-ins setting up an account's first factor at once keep one: the
-// other is refused, never a second factor nobody was asked for.
 func TestLiveTwoSetupsAtOnceKeepOneFactor(t *testing.T) {
 	t.Parallel()
 
@@ -334,8 +300,6 @@ func TestLiveTwoSetupsAtOnceKeepOneFactor(t *testing.T) {
 		}
 		app, phone := waiting(), waiting()
 
-		// One sets up an authenticator, the other a passkey: two
-		// unconfirmed factors, each with its own ceremony.
 		secret := startAuthenticator(t, app)
 		key := newVirtualKey(t)
 		var begun struct {
@@ -382,8 +346,6 @@ func TestLiveTwoSetupsAtOnceKeepOneFactor(t *testing.T) {
 	}
 }
 
-// A device's step-up for an account without a factor sets one up only at a
-// proved address: the verification email goes first.
 func TestLiveADeviceStepUpNeedsAProvedAddress(t *testing.T) {
 	t.Parallel()
 

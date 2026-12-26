@@ -16,9 +16,6 @@
 		untrack(() => data.closedGroups)
 	);
 
-	// The server writes times in the zone the browser last told it. A browser
-	// it has not heard from, or one moved to another zone, tells it once and
-	// has the page's times written again.
 	$effect(() => {
 		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 		if (!zone || untrack(() => data.timeZone) === zone) return;

@@ -11,9 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// A connection's domain is proved by its TXT record carrying the challenge,
-// and by nothing else: another value, a lookup that fails, or the record at
-// another name leave it unproved.
 func TestLiveADomainIsProvedByItsTXTRecordAlone(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -76,7 +73,6 @@ func TestLiveADomainIsProvedByItsTXTRecordAlone(t *testing.T) {
 	}
 }
 
-// A domain the connection does not list cannot be proved for it.
 func TestLiveADomainNotListedIsNotChecked(t *testing.T) {
 	ctx := context.Background()
 	st := testStore(t)

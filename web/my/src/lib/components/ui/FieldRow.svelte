@@ -4,7 +4,6 @@
 	let { children }: { children: Snippet } = $props();
 </script>
 
-<!-- Two fields side by side, one above the other on a narrow screen. -->
 <div class="row">
 	{@render children()}
 </div>

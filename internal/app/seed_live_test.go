@@ -18,10 +18,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-// A company that copies the project names itself and its mail server in its
-// configuration: the server starts with them, refuses details the admin panel
-// would refuse, and sends mail under the company's name when the sender has
-// none of its own.
 func TestLiveTheCompanyAndItsMailComeFromConfiguration(t *testing.T) {
 	t.Parallel()
 
@@ -109,9 +105,6 @@ func mailPassword(t *testing.T, st *store.Store) []byte {
 	return settings.Password
 }
 
-// The phone channels come from configuration until the admin panel saves them:
-// a channel with everything it needs is switched on, its token sealed to its
-// own column, and a start with the same token leaves the row alone.
 func TestLiveThePhoneChannelsComeFromConfiguration(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +169,6 @@ func TestLiveThePhoneChannelsComeFromConfiguration(t *testing.T) {
 		t.Error("starting again with the same token sealed it anew")
 	}
 
-	// WhatsApp without its template is left off; a template name WhatsApp
-	// would refuse stops the start.
 	partial := configured
 	partial.WhatsAppTemplate = ""
 	fresh := store.New(func() *gorm.DB { db, _ := databasetest.Open(t); return db }())

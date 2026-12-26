@@ -21,7 +21,6 @@ type Handler struct {
 	log   *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	Store *store.Store
 	Audit audit.Recorder
@@ -32,8 +31,6 @@ func New(deps Deps) *Handler {
 	return &Handler{store: deps.Store, audit: deps.Audit, log: deps.Log}
 }
 
-// List returns the fields a user record has, in the order they are shown. The
-// panel builds both its table and its form from this.
 func (h *Handler) List(c *gin.Context) {
 	fields, err := h.store.UserFields(c.Request.Context())
 	if err != nil {
@@ -44,8 +41,6 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, newListResponse(fields))
 }
 
-// Create adds a field to every user record. Existing users simply have no
-// value for it until they are edited.
 func (h *Handler) Create(c *gin.Context) {
 	var req fieldRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -76,8 +71,6 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"field": newFieldResponse(*field)})
 }
 
-// Update changes a field's rules. Name and type never change, since records
-// hold values under them.
 func (h *Handler) Update(c *gin.Context) {
 	field, ok := h.find(c)
 	if !ok {
@@ -105,8 +98,6 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"field": newFieldResponse(*field)})
 }
 
-// Delete removes a field; stored values are dropped when each user is next
-// saved.
 func (h *Handler) Delete(c *gin.Context) {
 	field, ok := h.find(c)
 	if !ok {

@@ -20,8 +20,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/totp"
 )
 
-// heldSignIn signs ada in from a fresh browser and expects the sign-in to
-// wait for her second factor.
 func (f *oauthFixture) heldSignIn(t *testing.T) *browser {
 	t.Helper()
 
@@ -50,8 +48,6 @@ type secondFactorOffer struct {
 	} `json:"second_factor"`
 }
 
-// answerSecondFactor posts a second factor and returns the status and the
-// problem code or where the browser goes.
 func answerSecondFactor(b *browser, body map[string]any) (int, string) {
 	var out struct {
 		RedirectTo string `json:"redirect_to"`
@@ -76,10 +72,6 @@ func codeAt(t *testing.T, secret string, step int64) string {
 	return code
 }
 
-// freshStep waits, if it must, until at least room is left of the current
-// TOTP step, so a test that tells codes apart by their step (a spent one
-// from the next) is not run across a step's end, where step-1 becomes the
-// code nobody has used.
 func freshStep(t *testing.T, room time.Duration) {
 	t.Helper()
 
@@ -93,9 +85,6 @@ func freshStep(t *testing.T, room time.Duration) {
 	}
 }
 
-// addAuthenticator sets up an authenticator for whoever b is signed in as,
-// confirming it with the code of the step before this one, and returns its
-// secret and the recovery codes.
 func addAuthenticator(t *testing.T, b *browser) (string, []string) {
 	t.Helper()
 
@@ -119,9 +108,6 @@ func addAuthenticator(t *testing.T, b *browser) (string, []string) {
 	return setup.Authenticator.Secret, confirmed.RecoveryCodes
 }
 
-// A user who turns on an authenticator is asked for it at every sign-in. A
-// code works once, a recovery code works once, the answer has to come from
-// the browser that signed in, and taking the factor away needs the password.
 func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 	t.Parallel()
 
@@ -134,9 +120,6 @@ func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 		t.Fatal("without a second factor the sign-in should go straight through")
 	}
 
-	// From confirming the authenticator to the right code, one step: the
-	// code confirmed with is step-1 only until the step ends. That takes
-	// under a second; five leaves room for a loaded machine.
 	freshStep(t, 5*time.Second)
 	secret, recoveryCodes := addAuthenticator(t, owner)
 	if len(recoveryCodes) != 10 {
@@ -158,7 +141,6 @@ func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 		t.Errorf("answering from another browser = %d %s, want 410 second_factor_expired", status, code)
 	}
 
-	// The code that confirmed the authenticator is spent.
 	if status, code := answerSecondFactor(b, map[string]any{"code": codeAt(t, secret, totp.Step(time.Now())-1)}); code != "second_factor_invalid" {
 		t.Errorf("a spent code = %d %s, want second_factor_invalid", status, code)
 	}
@@ -172,8 +154,6 @@ func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 		t.Error("the browser is not signed in after its second factor")
 	}
 
-	// The same code in another sign-in is refused; a recovery code works,
-	// once.
 	again := f.heldSignIn(t)
 	if _, code := answerSecondFactor(again, map[string]any{"code": current}); code != "second_factor_invalid" {
 		t.Errorf("a code used twice = %s, want second_factor_invalid", code)
@@ -199,7 +179,6 @@ func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 		t.Fatalf("two-step = %+v, want an authenticator and nine recovery codes", status2.TwoStep)
 	}
 
-	// Taking it away asks for the password.
 	path := "/two-step/factors/" + status2.TwoStep.Authenticator.ID
 	if status := owner.account(http.MethodDelete, path, map[string]any{"current_password": "not-the-password"}, nil); status == http.StatusNoContent {
 		t.Fatal("a factor was removed with the wrong password")
@@ -214,8 +193,6 @@ func TestLiveTwoStepWithAnAuthenticator(t *testing.T) {
 	}
 }
 
-// Wrong second factors count towards the account's throttle, as wrong
-// passwords do, so guessing across many held sign-ins is bounded too.
 func TestLiveTwoStepWrongCodesLockTheAccount(t *testing.T) {
 	t.Parallel()
 
@@ -227,8 +204,6 @@ func TestLiveTwoStepWrongCodesLockTheAccount(t *testing.T) {
 	f.signIn(owner, challenge)
 	_, recoveryCodes := addAuthenticator(t, owner)
 
-	// A right password between wrong codes gives nothing back: three rounds
-	// of each spend the five attempts.
 	held := f.heldSignIn(t)
 	for range 2 {
 		answerSecondFactor(held, map[string]any{"code": "000000"})
@@ -236,7 +211,6 @@ func TestLiveTwoStepWrongCodesLockTheAccount(t *testing.T) {
 	}
 	answerSecondFactor(held, map[string]any{"code": "000000"})
 
-	// Locked: even a good recovery code is refused, and so is the password.
 	if _, code := answerSecondFactor(held, map[string]any{"code": recoveryCodes[0]}); code != "invalid_credentials" {
 		t.Errorf("a recovery code on a locked account = %s, want invalid_credentials", code)
 	}
@@ -250,9 +224,6 @@ func TestLiveTwoStepWrongCodesLockTheAccount(t *testing.T) {
 	}
 }
 
-// Two-step verification is each user's choice, where the flow offers it.
-// Where it does not, nobody can add a factor — but someone who already has
-// one is still asked for it.
 func TestLiveTwoStepIsOfferedByTheFlow(t *testing.T) {
 	t.Parallel()
 
@@ -277,21 +248,14 @@ func TestLiveTwoStepIsOfferedByTheFlow(t *testing.T) {
 	f.heldSignIn(t)
 }
 
-// virtualKey is a passkey authenticator in the test: an ES256 key that
-// answers the browser's two ceremonies the way a real one does, with no
-// attestation.
 type virtualKey struct {
 	key   *ecdsa.PrivateKey
 	id    []byte
 	count uint32
-	// user is the handle it was made for, which a passkey sends back when it
-	// is the only thing that says who is signing in.
-	user string
+	user  string
 	// origin is the page the browser says it ran on: the sign-in pages',
 	// unless it is the panel's.
-	origin string
-	// synced is a passkey that may be backed up and synced (BE and BS);
-	// unverified answers without checking its user (no UV).
+	origin             string
 	synced, unverified bool
 }
 
@@ -336,7 +300,6 @@ func (k *virtualKey) authData(rpID string, flags byte) []byte {
 	return binary.BigEndian.AppendUint32(data, k.count)
 }
 
-// create answers navigator.credentials.create.
 func (k *virtualKey) create(t *testing.T, options map[string]any) json.RawMessage {
 	t.Helper()
 
@@ -355,7 +318,6 @@ func (k *virtualKey) create(t *testing.T, options map[string]any) json.RawMessag
 		t.Fatal(err)
 	}
 
-	// User present, verified, and carrying the new credential.
 	data := k.authData(rpID, 0x01|0x04|0x40)
 	data = append(data, make([]byte, 16)...) // AAGUID
 	data = binary.BigEndian.AppendUint16(data, uint16(len(k.id)))
@@ -374,8 +336,6 @@ func (k *virtualKey) create(t *testing.T, options map[string]any) json.RawMessag
 	})
 }
 
-// get answers navigator.credentials.get, counting up as an authenticator
-// does.
 func (k *virtualKey) get(t *testing.T, options map[string]any) json.RawMessage {
 	t.Helper()
 
@@ -414,9 +374,6 @@ func (k *virtualKey) encode(t *testing.T, response map[string]any) json.RawMessa
 	return encoded
 }
 
-// A passkey is a second factor too: added from the account page, asked for
-// at sign-in. An answer is for its own sign-in only, and a key whose counter
-// goes backwards — a copy — is refused.
 func TestLiveTwoStepWithAPasskey(t *testing.T) {
 	t.Parallel()
 
@@ -456,16 +413,12 @@ func TestLiveTwoStepWithAPasskey(t *testing.T) {
 		t.Fatalf("the passkey = %d %s, want the application", status, to)
 	}
 
-	// The same answer cannot finish another sign-in: its challenge is not
-	// that sign-in's.
 	other := f.heldSignIn(t)
 	other.account(http.MethodGet, "/login/second-factor", nil, &offer)
 	if _, code := answerSecondFactor(other, map[string]any{"passkey": answer}); code != "second_factor_invalid" {
 		t.Errorf("an answer replayed into another sign-in = %s, want second_factor_invalid", code)
 	}
 
-	// A challenge is spent on its first answer, even a wrong one: the right
-	// answer to it afterwards is refused, and a fresh challenge is needed.
 	if _, code := answerSecondFactor(other, map[string]any{"passkey": key.get(t, offer.SecondFactor.Passkey)}); code != "second_factor_invalid" {
 		t.Errorf("the right answer to a challenge already answered = %s, want second_factor_invalid", code)
 	}
@@ -478,7 +431,6 @@ func TestLiveTwoStepWithAPasskey(t *testing.T) {
 		t.Errorf("a key whose counter went backwards = %s, want second_factor_invalid", code)
 	}
 
-	// The real key, on a fresh challenge, still signs in.
 	key.count = saved
 	other.account(http.MethodGet, "/login/second-factor", nil, &offer)
 	if status, to := answerSecondFactor(other, map[string]any{"passkey": key.get(t, offer.SecondFactor.Passkey)}); status != http.StatusOK || to == "" {
@@ -486,8 +438,6 @@ func TestLiveTwoStepWithAPasskey(t *testing.T) {
 	}
 }
 
-// An administrator can turn a user's two-step verification off, for someone
-// who lost every factor and recovery code; the panel can tell who has it.
 func TestLiveAdministratorResetsTwoStep(t *testing.T) {
 	t.Parallel()
 
@@ -513,7 +463,6 @@ func TestLiveAdministratorResetsTwoStep(t *testing.T) {
 		t.Fatal("the panel does not see the user's two-step verification")
 	}
 
-	// The list says it too: the user dialog opens from a row.
 	var page struct {
 		Users []struct {
 			Email          string `json:"email"`
@@ -536,10 +485,6 @@ func TestLiveAdministratorResetsTwoStep(t *testing.T) {
 	}
 }
 
-// Another account is a first factor like a password: someone with two-step
-// verification who signs in through a social provider lands on the
-// second-factor page, with no session, and is signed in only once they give
-// it.
 func TestLiveTwoStepAfterASocialSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -580,7 +525,6 @@ func TestLiveTwoStepAfterASocialSignIn(t *testing.T) {
 	}
 }
 
-// addPasskey gives whoever b is signed in as a passkey, and returns it.
 func addPasskey(t *testing.T, b *browser) *virtualKey {
 	t.Helper()
 
@@ -600,10 +544,6 @@ func addPasskey(t *testing.T, b *browser) *virtualKey {
 	return key
 }
 
-// A passkey signs in on its own, with nothing typed and no second factor
-// after it: possession and the device's own check are both factors. Each
-// answer is good once, only a passkey the account has works, and only where
-// the flow offers passkeys at all.
 func TestLiveSignInWithAPasskeyAlone(t *testing.T) {
 	t.Parallel()
 
@@ -676,9 +616,6 @@ func TestLiveSignInWithAPasskeyAlone(t *testing.T) {
 	}
 }
 
-// Adding a way to sign in asks for the password, as taking one away does: a
-// session left open, or stolen, cannot add a passkey of its own and keep a
-// way in after the password changes.
 func TestLiveAddingAFactorAsksForThePassword(t *testing.T) {
 	t.Parallel()
 

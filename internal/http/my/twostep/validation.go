@@ -7,8 +7,6 @@ import (
 	"github.com/a1i6ek/iam/internal/http/validate"
 )
 
-// maxPasskeyResponse is far more than any authenticator's answer, and keeps a
-// body that is not one from being parsed at length.
 const maxPasskeyResponse = 16 << 10
 
 func (r *confirmAuthenticatorRequest) validate() error {

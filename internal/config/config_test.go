@@ -11,9 +11,6 @@ import (
 	"github.com/a1i6ek/iam/internal/brand"
 )
 
-// clearEnv unsets every IAM_ variable for the duration of the test, so a
-// developer's own environment cannot change the result. Viper treats an empty
-// variable as unset.
 func clearEnv(t *testing.T) {
 	t.Helper()
 
@@ -25,8 +22,6 @@ func clearEnv(t *testing.T) {
 	t.Setenv(modeSetting, "")
 }
 
-// writeEnv puts a .env.local in a temporary directory and makes it the working
-// directory, because Load reads ./.env.local first.
 func writeEnv(t *testing.T, contents string) {
 	t.Helper()
 
@@ -95,8 +90,6 @@ func TestLoadUsesDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The listeners serve the APIs to the apps' servers alone, so nothing
-	// beyond this machine reaches them by default.
 	if cfg.AuthAddr != "127.0.0.1:8080" || cfg.MyAddr != "127.0.0.1:8081" || cfg.AdminAddr != "127.0.0.1:8082" {
 		t.Errorf("addresses = %q, %q, %q, want the loopback defaults", cfg.AuthAddr, cfg.MyAddr, cfg.AdminAddr)
 	}
@@ -121,8 +114,6 @@ func TestLoadUsesDefaults(t *testing.T) {
 	if cfg.SecureUserCookies || cfg.SecureAdminCookies {
 		t.Error("cookies are secure on the http defaults, which a browser would not send back")
 	}
-	// A fresh installation leaves the second factor to each administrator;
-	// IAM_ADMIN_MFA=required makes every one set it up.
 	if cfg.AdminMFARequired {
 		t.Error("AdminMFARequired = true, want two-factor sign-in optional by default")
 	}
@@ -137,9 +128,6 @@ func TestLoadUsesDefaults(t *testing.T) {
 	}
 }
 
-// The company and its mail server come from IAM_ORGANIZATION_* and
-// IAM_SMTP_*, trimmed; unset, nothing is said of the company and mail is from
-// no-reply@localhost under the organisation's own name.
 func TestLoadReadsTheCompanyAndItsMail(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://u:p@localhost:5432/db\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 
@@ -198,8 +186,6 @@ IAM_SMTP_FROM=Acme <no-reply@acme.example>
 	}
 }
 
-// The phone channels come from IAM_TELEGRAM_* and IAM_WHATSAPP_*, trimmed;
-// a stand-in's address is refused where it would carry a token in the clear.
 func TestLoadReadsThePhoneChannels(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://u:p@localhost:5432/db\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 
@@ -264,8 +250,6 @@ IAM_WHATSAPP_TEMPLATE_LANGUAGE=ru
 	}
 }
 
-// What would leave the server unable to reach its database, or sweeping the
-// activity log backwards, stops it at startup.
 func TestLoadRefusesLimitsThatCannotWork(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://localhost/x\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 
@@ -284,8 +268,6 @@ func TestLoadRefusesLimitsThatCannotWork(t *testing.T) {
 		// not: a weak old key is exactly what an installation moves away from.
 		{name: "older secret keys", env: base + "IAM_OLD_SECRET_KEYS=old-key-one, a-weak-one\n"},
 		{name: "the current key among the older ones", env: base + "IAM_OLD_SECRET_KEYS=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n", wantErr: true},
-		// Passkeys are bound to a domain the sign-in pages and the account
-		// are both at or under.
 		{name: "passkeys on the one host both are on", env: base + "IAM_ISSUER=https://id.example.com\nIAM_MY_URL=https://id.example.com:8443\nIAM_PASSKEY_RP_ID=id.example.com\n"},
 		{name: "passkeys on the domain above both", env: base + "IAM_ISSUER=https://id.example.com\nIAM_MY_URL=https://my.example.com\nIAM_PASSKEY_RP_ID=Example.com\n"},
 		{name: "passkeys on an unrelated domain", env: base + "IAM_ISSUER=https://id.example.com\nIAM_MY_URL=https://my.example.com\nIAM_PASSKEY_RP_ID=example.org\n", wantErr: true},
@@ -305,8 +287,6 @@ func TestLoadRefusesLimitsThatCannotWork(t *testing.T) {
 	}
 }
 
-// The environment has to win over .env, or a container could not change a
-// single setting without rewriting the file.
 func TestEnvironmentOverridesEnvFile(t *testing.T) {
 	writeEnv(t, "IAM_AUTH_ADDR=:8080\nIAM_DB_DSN=postgres://u:p@localhost:5432/from_file\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n")
 	t.Setenv("IAM_AUTH_ADDR", ":7777")
@@ -321,8 +301,6 @@ func TestEnvironmentOverridesEnvFile(t *testing.T) {
 	}
 }
 
-// The secret key encrypts the signing keys, so a missing or short one has to
-// stop the server rather than fall back to something guessable.
 func TestLoadFailsWithoutSecretKey(t *testing.T) {
 	writeEnv(t, "IAM_DB_DSN=postgres://u:p@localhost:5432/db\n")
 	if _, err := Load(); err == nil {
@@ -335,8 +313,6 @@ func TestLoadFailsWithoutSecretKey(t *testing.T) {
 	}
 }
 
-// Deployed on https, the session cookies are Secure without being told, and
-// the sign-in pages default to the issuer's origin.
 func TestLoadDerivesFromPublicURLs(t *testing.T) {
 	writeEnv(t, `
 IAM_DB_DSN=postgres://u:p@localhost:5432/db
@@ -362,8 +338,6 @@ IAM_ADMIN_URL=https://admin-id.mywebsite.com
 	}
 }
 
-// Served over plain http, a Secure cookie would never be sent back, so the
-// sessions are not marked Secure.
 func TestLoadKeepsCookiesPlainOnHTTP(t *testing.T) {
 	writeEnv(t, `
 IAM_DB_DSN=postgres://u:p@localhost:5432/db
@@ -382,8 +356,6 @@ IAM_ADMIN_URL=http://localhost:5175
 	}
 }
 
-// An installation that still sets the single listener or the account URL of
-// before ADR 0030 starts, and is told those do nothing.
 func TestLoadSaysTheSettingsBeforeTheSplitAreIgnored(t *testing.T) {
 	for _, tt := range []struct {
 		name, env string
@@ -410,8 +382,6 @@ func TestLoadSaysTheSettingsBeforeTheSplitAreIgnored(t *testing.T) {
 	}
 }
 
-// Each API needs a listener of its own: two on one address would answer one
-// API's routes where only the other's should be.
 func TestLoadRefusesAnAPIWithoutAListenerOfItsOwn(t *testing.T) {
 	for _, tt := range []struct{ name, env string }{
 		{"auth and my on one address", "IAM_AUTH_ADDR=127.0.0.1:9000\nIAM_MY_ADDR=127.0.0.1:9000\n"},
@@ -429,8 +399,6 @@ func TestLoadRefusesAnAPIWithoutAListenerOfItsOwn(t *testing.T) {
 	}
 }
 
-// Passkeys are bound to one domain, and made on the account and used on the
-// sign-in pages: both have to be under it.
 func TestLoadBindsPasskeysToTheDomainBothSitesShare(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://u:p@localhost:5432/db\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 
@@ -473,8 +441,6 @@ func TestLoadFailsWithoutDSN(t *testing.T) {
 	}
 }
 
-// A missing .env is normal in a container, where only real environment
-// variables are set.
 func TestLoadWithoutEnvFile(t *testing.T) {
 	clearEnv(t)
 	t.Chdir(t.TempDir())
@@ -490,8 +456,6 @@ func TestLoadWithoutEnvFile(t *testing.T) {
 	}
 }
 
-// Redis is optional: without a host every read goes to the database, which
-// is how the integration tests and a bare checkout run.
 func TestLoadRedis(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://localhost/x\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 
@@ -553,10 +517,6 @@ func TestLoadRedis(t *testing.T) {
 	}
 }
 
-// What would put a production server on plain http, send its session
-// cookies without Secure, or seal its secrets under a guessable key stops it
-// at startup. IAM_ALLOW_INSECURE_HTTP lets a test setup's plain http through,
-// said out loud, and nothing else.
 func TestLoadRefusesInsecureProductionSettings(t *testing.T) {
 	const base = "IAM_DB_DSN=postgres://localhost/x\nIAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=\n"
 	const escape = "IAM_ALLOW_INSECURE_HTTP=true\n"
@@ -644,9 +604,6 @@ func TestLoadRefusesInsecureProductionSettings(t *testing.T) {
 	}
 }
 
-// A key is judged by what it is written in: hex digits carry 4 bits each, so
-// a hex key needs 64 of them whatever digits it happens to use; any other
-// needs 43 characters and 16 distinct ones.
 func TestSecretKeyLooksWeak(t *testing.T) {
 	tests := []struct {
 		name string
@@ -688,8 +645,6 @@ IAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=
 	}
 }
 
-// Development signs in with fixed codes, so it is allowed only where every
-// address is this machine's: a server can never be started in it.
 func TestLoadAllowsDevelopmentOnlyOnThisMachine(t *testing.T) {
 	const base = `
 IAM_DB_DSN=postgres://localhost/id
@@ -730,8 +685,6 @@ MODE=dev
 	}
 }
 
-// MODE is dev or prod, in any case; anything else, the old IAM_ENV's words
-// included, stops the server rather than guessing.
 func TestLoadReadsTheMode(t *testing.T) {
 	const base = `
 IAM_DB_DSN=postgres://localhost/id
@@ -771,8 +724,6 @@ IAM_SECRET_KEY=xFvEeWE5CSVXvWtMDuNo2yKZnyFGHndPbCkRtUnL5QQ=
 	}
 }
 
-// The environment wins over .env, as for every setting: MODE=prod given to a
-// process overrides a file's dev.
 func TestTheEnvironmentDecidesTheMode(t *testing.T) {
 	writeEnv(t, `
 IAM_DB_DSN=postgres://localhost/id

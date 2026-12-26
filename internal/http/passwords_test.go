@@ -8,9 +8,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The pages say how long a password must be before a form is sent; what they
-// say is the server's rule, so a change to one side fails here until the
-// other follows.
 func TestThePagesKnowThePasswordLengths(t *testing.T) {
 	cases := []struct {
 		file    string

@@ -29,8 +29,6 @@
 {#if href}
 	<Menu.Item {value}>
 		{#snippet asChild(item)}
-			<!-- Somewhere else entirely, so there is no route for resolve() to
-			     make of it. -->
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 			<a {...item()} {href} target="_blank" rel="noreferrer noopener">{@render content()}</a>
 		{/snippet}

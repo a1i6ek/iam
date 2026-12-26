@@ -26,11 +26,6 @@ function initialize() {
 	initialized = true;
 }
 
-/**
- * Builds a translator over `messages()`. svelte-i18n is a singleton, so on the server each
- * request keeps its own messages and uses the low-level formatter; messages are read on every
- * lookup, so pages redraw when the language changes.
- */
 export function translator(
 	messages: () => Messages,
 	language: () => string = () => BASE
@@ -123,17 +118,10 @@ export function provideTranslator(translate: Translate) {
 	setTranslator(translate);
 }
 
-/** The page's translator; outside the root layout (a component on its own),
- *  one over the base language. */
 export function useTranslator(): Translate {
 	return hasTranslator() ? getTranslator() : translator(() => base);
 }
 
-/** The languages an application asked for (OpenID Connect `ui_locales`,
- *  space-separated, most wanted first), as chooseLanguage reads them. The
- *  browser's own languages are not asked: nearly every browser lists
- *  English, which would hide the default the panel sets. A reader's own
- *  choice still comes first, and the picker is on every page. */
 export function preferred(uiLocales: string | null): string | null {
 	const asked = (uiLocales ?? '').trim().split(/\s+/).filter(Boolean);
 	return asked.length === 0 ? null : asked.join(', ');

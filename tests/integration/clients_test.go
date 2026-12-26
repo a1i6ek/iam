@@ -12,12 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// These tests hold the provider to what client libraries rely on: PKCE for
-// every client without credentials, a refresh that survives a lost answer,
-// and a native app's redirect on whatever loopback port it opened.
-
-// agoRefreshRotations moves every replaced refresh token's replacement back
-// by d, as if that long had passed since.
 func (s *liveServer) agoRefreshRotations(d time.Duration) {
 	s.t.Helper()
 
@@ -26,8 +20,6 @@ func (s *liveServer) agoRefreshRotations(d time.Duration) {
 	}
 }
 
-// liveRefreshTokens is how many of a user's refresh tokens are live: one per
-// family, whatever retries there were.
 func (s *liveServer) liveRefreshTokens(userID string) int64 {
 	s.t.Helper()
 
@@ -38,9 +30,6 @@ func (s *liveServer) liveRefreshTokens(userID string) int64 {
 	return count
 }
 
-// changeApplication changes an application in the store, past the panel's
-// rules: for a row the panel could not make, as an older version or a
-// hand-edited database might have left it.
 func (s *liveServer) changeApplication(clientID string, change func(*model.Application)) {
 	s.t.Helper()
 
@@ -62,11 +51,6 @@ func (f *oauthFixture) refresh(token string) tokenResult {
 	})
 }
 
-// A phone sends a refresh, loses the answer, and retries with the token it
-// still has. Within the grace that is a retry, not theft: it gets the very
-// refresh token the lost answer carried, so the family still has one live
-// token. Once the grace is over the sealed copy is swept away, and the same
-// token is a replay that takes the family.
 func TestLiveRefreshSurvivesALostAnswer(t *testing.T) {
 	t.Parallel()
 
@@ -97,7 +81,6 @@ func TestLiveRefreshSurvivesALostAnswer(t *testing.T) {
 		t.Errorf("%d live refresh tokens after the retry, want 1: the lost one is replaced, not kept beside it", live)
 	}
 
-	// The retry's token goes on as any other.
 	next := f.refresh(retried.str("refresh_token"))
 	if next.status != http.StatusOK {
 		t.Fatalf("refresh with the retry's token = %d %v", next.status, next.body)
@@ -124,8 +107,6 @@ func TestLiveRefreshSurvivesALostAnswer(t *testing.T) {
 	}
 }
 
-// Two requests refreshing with one token at once — two tabs, or a retry that
-// overtakes the first — both get tokens, and still only one is left live.
 func TestLiveRefreshTakesTwoAtOnce(t *testing.T) {
 	t.Parallel()
 
@@ -150,11 +131,6 @@ func TestLiveRefreshTakesTwoAtOnce(t *testing.T) {
 	}
 }
 
-// Two tabs refresh with one token a moment apart. Each keeps what it was
-// given, and refreshes again only when its access token runs out, long after
-// the grace. Neither may be signed out for it: within the grace the second
-// is given the very token the first was, not a new one that leaves the
-// first holding a dead token to be caught as reuse later.
 func TestLiveRefreshTwoTabsKeepTheirTokens(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +155,6 @@ func TestLiveRefreshTwoTabsKeepTheirTokens(t *testing.T) {
 	}
 }
 
-// The grace is for a lost answer, not for a family that has ended: a token
-// replaced just before its family was revoked stays dead.
 func TestLiveRefreshGraceEndsWithTheFamily(t *testing.T) {
 	t.Parallel()
 
@@ -201,11 +175,6 @@ func TestLiveRefreshGraceEndsWithTheFamily(t *testing.T) {
 	}
 }
 
-// Every client uses PKCE (OAuth 2.1, RFC 9700 §2.1.1): a public client has
-// nothing else to tie a code to the app that asked for it, and for a
-// confidential one it stops a stolen code being injected. A request without
-// a challenge is refused, and a code is never exchanged without its verifier
-// (the downgrade §2.1.1 warns of).
 func TestLivePKCECannotBeLeftOut(t *testing.T) {
 	t.Parallel()
 
@@ -237,16 +206,11 @@ func TestLivePKCECannotBeLeftOut(t *testing.T) {
 	if downgraded := f.exchange(code, ""); downgraded.status != http.StatusBadRequest || downgraded.str("error") != "invalid_grant" {
 		t.Errorf("exchange without the verifier = %d %v, want invalid_grant", downgraded.status, downgraded.body)
 	}
-	// The failed attempt spent the code, as any wrong answer does.
 	if spent := f.exchange(code, verifier); spent.status != http.StatusBadRequest {
 		t.Errorf("the code after a failed exchange = %d %v, want it spent", spent.status, spent.body)
 	}
 }
 
-// A desktop app opens whichever loopback port is free and redirects there: it
-// registers the loopback URI without a port and is answered on any (RFC 8252
-// §7.3), but the path and everything else still match exactly. localhost,
-// which a resolver may point elsewhere (§8.3), it may not register at all.
 func TestLiveDesktopAppRedirectsToAnyLoopbackPort(t *testing.T) {
 	t.Parallel()
 
@@ -320,8 +284,6 @@ func TestLiveDesktopAppRedirectsToAnyLoopbackPort(t *testing.T) {
 	}
 }
 
-// sealedRefreshTokens is how many replaced refresh tokens still hold their
-// successor sealed.
 func (s *liveServer) sealedRefreshTokens() int64 {
 	s.t.Helper()
 
@@ -332,10 +294,6 @@ func (s *liveServer) sealedRefreshTokens() int64 {
 	return count
 }
 
-// A retry within the grace is handed a live refresh token, so it is held to
-// everything a refresh is: the client must authenticate as the one the token
-// was issued to. A retry that fails is refused — not handed the sealed token
-// — and the client's own retry still gets it afterwards.
 func TestLiveRefreshGraceKeepsTheBindings(t *testing.T) {
 	t.Parallel()
 
@@ -363,9 +321,6 @@ func TestLiveRefreshGraceKeepsTheBindings(t *testing.T) {
 	})
 }
 
-// The sealed copy of a token is a copy of a live token, kept only for the
-// grace: within it, nothing clears it; once it is over, reading it clears
-// it, and so does the sweep that runs every grace — whichever comes first.
 func TestLiveSealedRefreshTokensGoWithTheGrace(t *testing.T) {
 	t.Parallel()
 
@@ -412,9 +367,6 @@ func TestLiveSealedRefreshTokensGoWithTheGrace(t *testing.T) {
 	}
 }
 
-// A rotated secret may keep working beside its successor for an overlap the
-// administrator chooses, so the client can be given the new one first; with
-// none it stops at once, and an overlap past MaxSecretOverlap is refused.
 func TestLiveARotatedSecretMayOverlapItsSuccessor(t *testing.T) {
 	t.Parallel()
 
@@ -439,7 +391,6 @@ func TestLiveARotatedSecretMayOverlapItsSuccessor(t *testing.T) {
 	}
 	f.super.must(http.StatusOK, http.MethodPost, "/applications/"+appID+"/secret", map[string]any{"overlap_seconds": 3600}, &rotated)
 	second := rotated.ClientSecret
-	// Asked twice each, so the second answer comes from what is cached.
 	for range 2 {
 		if !works(first) || !works(second) {
 			t.Errorf("during the overlap: the replaced secret works = %v, the new one = %v; want both", works(first), works(second))
@@ -460,9 +411,6 @@ func TestLiveARotatedSecretMayOverlapItsSuccessor(t *testing.T) {
 	}
 }
 
-// A refresh family left unused for the application's idle lifetime ends,
-// however much of its absolute lifetime is left; each rotation gives the
-// new token a fresh idle lifetime, never past the family's end.
 func TestLiveAnIdleRefreshFamilyEnds(t *testing.T) {
 	t.Parallel()
 
@@ -492,12 +440,10 @@ func TestLiveAnIdleRefreshFamilyEnds(t *testing.T) {
 	if second.status != http.StatusOK {
 		t.Fatalf("refreshing = %d %v", second.status, second.body)
 	}
-	// A family has no fixed end (ADR 0037): each use moves both on.
 	if nextIdle, nextEnd := idle(second.str("refresh_token")); !nextIdle.After(idleAt) || !nextEnd.After(endsAt) {
 		t.Errorf("after a rotation: idle %v (was %v), end %v (was %v); want both moved on", nextIdle, idleAt, nextEnd, endsAt)
 	}
 
-	// Unused past its idle expiry, the token is refused.
 	if err := f.s.db.Exec("UPDATE refresh_tokens SET idle_expires_at = now() - interval '1 second' WHERE token_hash = ?",
 		model.HashSecret(second.str("refresh_token"))).Error; err != nil {
 		t.Fatal(err)

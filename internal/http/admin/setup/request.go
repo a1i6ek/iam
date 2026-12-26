@@ -1,7 +1,5 @@
 package setup
 
-// setupRequest is the form the first administrator is made from; the address is
-// the username.
 type setupRequest struct {
 	Email     string `json:"email" validate:"required,email,max=255"`
 	Password  string `json:"password" validate:"required,max=128"`

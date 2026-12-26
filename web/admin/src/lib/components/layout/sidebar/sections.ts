@@ -162,12 +162,6 @@ export const groups: SidebarGroup[] = [
 	}
 ];
 
-/**
- * Whether `route` is the page being read, compared by route id (resolved paths are relative
- * since SvelteKit 2 and never match the pathname). Activity matches only exactly; others also
- * match pages below them.
- */
-/** The current page's icon is drawn filled: the `-fill` twin of its `-line` icon. */
 export function currentIcon(icon: IconName): IconName {
 	return icon.replace(/-line$/, '-fill');
 }

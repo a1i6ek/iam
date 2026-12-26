@@ -12,9 +12,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Every sealed column is resealed, each bound exactly as the model binds it:
-// a column missing here would keep values only the old key opens, and one
-// bound differently would fail to open, or worse, open under another row.
 func TestEverySealedColumnIsResealed(t *testing.T) {
 	id := uuid.New()
 	base := model.Base{ID: id}
@@ -58,7 +55,6 @@ func TestEverySealedColumnIsResealed(t *testing.T) {
 		}
 	}
 
-	// Every binding the model makes is one of them.
 	bindings := 0
 	files, _ := filepath.Glob("../model/*.go")
 	for _, file := range files {

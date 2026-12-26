@@ -17,7 +17,6 @@ const (
 	knownBrowserPurpose = "admin known browser"
 )
 
-// usernameKey is the budget of every browser not known to the username.
 func (s *Service) usernameKey(username string) string {
 	tag := s.sealer.Tag(throttlePurpose, []byte(username))
 	return "admin:" + hex.EncodeToString(tag[:16])
@@ -36,8 +35,6 @@ func (s *Service) throttleKey(username string, req Request) string {
 	return "admin-browser:" + hex.EncodeToString(tag[:16])
 }
 
-// reserve counts an attempt for `username` before it is checked; false when
-// it has to wait.
 func (s *Service) reserve(ctx context.Context, username string, req Request) (bool, error) {
 	key := model.ThrottleKey{Key: s.throttleKey(username, req), Free: model.ThrottleFree}
 	return s.store.ReserveSignIn(ctx, []model.ThrottleKey{key}, s.now())

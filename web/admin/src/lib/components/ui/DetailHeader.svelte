@@ -4,13 +4,9 @@
 
 	type Crumb = { label: string; href: string };
 
-	/** The head of one thing's page: where it sits, its mark, its name and
-	    state, the identifier other systems know it by, and what may be done
-	    with it. */
 	type Props = {
 		trail: Crumb[];
 		title: string;
-		/** Its logo or type, drawn large beside the name. */
 		mark: Snippet;
 		tags?: Snippet;
 		identifier: { value: string; label: string };
@@ -25,7 +21,6 @@
 	<nav class="trail" aria-label="Breadcrumb">
 		{#each trail as crumb, index (crumb.href)}
 			{#if index > 0}<span class="separator" aria-hidden="true">/</span>{/if}
-			<!-- The page resolved the address: it knows the route. -->
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 			<a href={crumb.href}>{crumb.label}</a>
 		{/each}

@@ -9,9 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// Observe counts and times each request by its route's pattern, never its
-// path, so an id in the address adds no series; a path no route matched
-// is "unmatched".
 func Observe(router string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()

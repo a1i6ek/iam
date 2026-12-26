@@ -1,13 +1,3 @@
-/* The panel's two faces: Google Sans for text and Google Sans Code for
-   code, from their @fontsource 5.3 releases under the SIL OFL 1.1 (the
-   licence beside each one's files). Google Sans in Regular (400), Medium
-   (500) and SemiBold (600), the weights the type scale uses, and Regular
-   italic, in Latin and Cyrillic (Kyrgyz's letters are Cyrillic Extended);
-   Google Sans Code in Regular and SemiBold, in Latin. A browser fetches a
-   file only once a page shows a letter from its alphabet in its weight.
-   Google Sans's Regular Latin is also preloaded (+layout.svelte), as nearly
-   every page needs it at once. */
-
 @font-face {
 	font-family: 'Google Sans';
 	font-style: normal;

@@ -29,7 +29,6 @@ type Handler struct {
 	log    *slog.Logger
 }
 
-// Deps are what the handler is built from.
 type Deps struct {
 	SignIn *signin.Service
 	Log    *slog.Logger
@@ -39,12 +38,10 @@ func New(deps Deps) *Handler {
 	return &Handler{signin: deps.SignIn, log: deps.Log}
 }
 
-// Me returns the signed-in user.
 func (h *Handler) Me(c *gin.Context) {
 	h.answerUser(c, signedin.Session(c).User)
 }
 
-// answerUser answers with the person, their picture's version beside.
 func (h *Handler) answerUser(c *gin.Context, user *model.User) {
 	avatar, err := h.signin.AvatarVersion(c.Request.Context(), signedin.Session(c))
 	if err != nil {
@@ -55,7 +52,6 @@ func (h *Handler) answerUser(c *gin.Context, user *model.User) {
 	c.JSON(http.StatusOK, gin.H{"user": newUserResponse(user, avatar)})
 }
 
-// Avatar sends the signed-in person's picture.
 func (h *Handler) Avatar(c *gin.Context) {
 	avatar, err := h.signin.Avatar(c.Request.Context(), signedin.Session(c))
 	if err != nil {
@@ -67,11 +63,9 @@ func (h *Handler) Avatar(c *gin.Context) {
 		return
 	}
 
-	// Private: the picture is the person's, kept by their browser alone.
 	respond.Image(c, avatar.ContentType, avatar.Data, avatar.Version, true)
 }
 
-// SetAvatar puts an uploaded picture in place of the person's own.
 func (h *Handler) SetAvatar(c *gin.Context) {
 	var req avatarRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -100,7 +94,6 @@ func (h *Handler) SetAvatar(c *gin.Context) {
 	h.answerUser(c, session.User)
 }
 
-// RemoveAvatar takes the person's picture away.
 func (h *Handler) RemoveAvatar(c *gin.Context) {
 	session := signedin.Session(c)
 	if err := h.signin.RemoveAvatar(c.Request.Context(), session, signedin.Client(c)); err != nil {
@@ -111,7 +104,6 @@ func (h *Handler) RemoveAvatar(c *gin.Context) {
 	h.answerUser(c, session.User)
 }
 
-// UpdateMe changes the signed-in user's name.
 func (h *Handler) UpdateMe(c *gin.Context) {
 	var req profileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -135,7 +127,6 @@ func (h *Handler) UpdateMe(c *gin.Context) {
 	h.answerUser(c, user)
 }
 
-// ChangePassword replaces the signed-in user's password.
 func (h *Handler) ChangePassword(c *gin.Context) {
 	var req passwordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -156,11 +147,6 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "changed"})
 }
 
-// DeleteMe asks for the signed-in user's account to be deleted in a week,
-// given the password where it has one, from the account app or an
-// application's my.write token (an app store asks that an app which signs
-// people up can close the account too). It answers with the account, which
-// says when.
 func (h *Handler) DeleteMe(c *gin.Context) {
 	var req deleteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -181,7 +167,6 @@ func (h *Handler) DeleteMe(c *gin.Context) {
 	h.answerUser(c, session.User)
 }
 
-// KeepMe cancels the deletion the signed-in user asked for.
 func (h *Handler) KeepMe(c *gin.Context) {
 	session := signedin.Session(c)
 	if err := h.signin.KeepAccount(c.Request.Context(), session, signedin.Client(c)); err != nil {
@@ -192,9 +177,6 @@ func (h *Handler) KeepMe(c *gin.Context) {
 	h.answerUser(c, session.User)
 }
 
-// ChangeEmail starts moving the signed-in user to another address, given their
-// current password. It answers the same whether or not the address is taken,
-// and only to a browser session: an access token is refused.
 func (h *Handler) ChangeEmail(c *gin.Context) {
 	var req emailRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -214,7 +196,6 @@ func (h *Handler) ChangeEmail(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"status": "sent"})
 }
 
-// Sessions lists where the signed-in user is signed in.
 func (h *Handler) Sessions(c *gin.Context) {
 	sessions, err := h.signin.Sessions(c.Request.Context(), signedin.Session(c))
 	if err != nil {
@@ -225,7 +206,6 @@ func (h *Handler) Sessions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"sessions": sessions})
 }
 
-// EndSession signs one of the user's other browsers out.
 func (h *Handler) EndSession(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -241,7 +221,6 @@ func (h *Handler) EndSession(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// EndOtherSessions signs the user out of every browser and device but this one.
 func (h *Handler) EndOtherSessions(c *gin.Context) {
 	if err := h.signin.EndOtherSessions(c.Request.Context(), signedin.Session(c), signedin.Client(c)); err != nil {
 		signedin.Fail(c, h.log, err, "ending the other sessions failed")
@@ -251,7 +230,6 @@ func (h *Handler) EndOtherSessions(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// Connections lists the accounts elsewhere the user signs in with.
 func (h *Handler) Connections(c *gin.Context) {
 	connections, err := h.signin.ProviderConnections(c.Request.Context(), signedin.Session(c))
 	if err != nil {
@@ -262,7 +240,6 @@ func (h *Handler) Connections(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"connections": connections})
 }
 
-// Applications lists the applications that can still act for the user.
 func (h *Handler) Applications(c *gin.Context) {
 	apps, err := h.signin.ConnectedApplications(c.Request.Context(), signedin.Session(c))
 	if err != nil {

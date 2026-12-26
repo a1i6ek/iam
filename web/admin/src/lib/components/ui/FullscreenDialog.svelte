@@ -11,9 +11,7 @@
 		title: string;
 		description?: string;
 		meta?: string;
-		/** The form action the sheet posts to (`/actions/<subject>?/<name>`); none is no form. */
 		action?: string;
-		/** What `use:enhance` does with it: `submit()` from `#lib/forms.js`. */
 		onsubmit?: SubmitFunction;
 		children: Snippet;
 		actions?: Snippet;
@@ -70,10 +68,6 @@
 	{/if}
 {/snippet}
 
-<!--
-	lazyMount with unmountOnExit rebuilds the sheet on every opening, so it always starts fresh.
-	Ark only honours unmountOnExit with a leaving animation to wait for (see styles/ark.css).
--->
 <Dialog.Root bind:open lazyMount unmountOnExit initialFocusEl={() => sheet}>
 	<Portal>
 		<Dialog.Backdrop />

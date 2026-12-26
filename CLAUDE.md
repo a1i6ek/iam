@@ -7,10 +7,10 @@ it true.
 | App         | `make dev`            | `docker-compose.yml` | API it passes on              | What                             |
 | ----------- | --------------------- | -------------------- | ----------------------------- | -------------------------------- |
 | `web/auth`  | http://localhost:5173 | 127.0.0.1:5173       | auth, `IAM_AUTH_ADDR` :8080   | Sign-in pages, at the issuer     |
-| `web/my`    | http://localhost:5174 | 127.0.0.1:5174       | my, `IAM_MY_ADDR` :8081       | Each person's account (ADR 0031) |
+| `web/my`    | http://localhost:5174 | 127.0.0.1:5174       | my, `IAM_MY_ADDR` :8081       | Each person's account |
 | `web/admin` | http://localhost:5175 | 127.0.0.1:5175       | admin, `IAM_ADMIN_ADDR` :8082 | The admin panel                  |
 
-One Go binary serves three listeners, one per API (ADR 0030): the provider,
+One Go binary serves three listeners, one per API: the provider,
 `/webhooks`, `/api/v1/auth` and `/api/v1/native` on the auth one; `/api/v1/my`
 on the my one; `/api/v1/admin` on the admin one. Never publish them. Each app
 is a SvelteKit Node server that renders its pages and passes its `API_PATHS`
@@ -51,7 +51,7 @@ internal/             layered, each importing only what is left of it
                         Telegram Gateway, WhatsApp Cloud API)
   signing/              the token-signing keys
   outbound/             the guarded HTTP client for supplied URLs
-  authreq/              the authorization request every part shares (ADR 0003)
+  authreq/              the authorization request every part shares
   signin/               the sign-in use cases
   oauth/                the token protocol; oidc/ and federation/ on top,
                         neither importing the other; admin/ is the panel's
@@ -75,7 +75,6 @@ web/<app>/            an independent SvelteKit app each; nothing shared
 examples/             integration examples, apps of their own (Go, Spring
                       Boot, SvelteKit, React, Flutter): outside make check,
                       CI's examples job runs each one's checks
-docs/                 clients.md, threat-model.md, adr/ (never rewritten)
 ```
 
 A handler reads a request, asks a service or the store, and answers. Only
@@ -94,7 +93,7 @@ every new case.
   table, column and row (`SealFor(model.X.YWhere(), …)`; a new sealed column
   gets its `…Where` in `model/sealed.go` and joins `store.SealedColumns`).
   `IAM_OLD_SECRET_KEYS` open what older keys sealed until `keys reseal`
-  (ADR 0007). Short codes and throttle keys are keyed hashes (`Sealer.Tag`).
+ . Short codes and throttle keys are keyed hashes (`Sealer.Tag`).
   Nothing keeps a token it hands out, except a just-replaced refresh token's
   successor for the reuse grace.
 - **Single use is one conditional UPDATE** (`… WHERE used_at IS NULL`, checked
@@ -116,20 +115,20 @@ every new case.
   parameter is refused, never ignored. Expo Go's `exp://` is refused for
   every application: a development build has the app's own scheme.
 - **Every client uses PKCE (S256)**, confidential ones too.
-- **Client profiles** (web, spa, native, desktop, machine; ADR 0005, 0012, 0013)
+- **Client profiles** (web, spa, native, desktop, machine)
   decide what an application may use, applied on every save (`Normalize`,
   `Validate`). Machines: `client_credentials` only, tokens of at most 15
   minutes for one `resource`, no refresh token; their own key by default
   (`private_key_jwt`), or a client secret. `admin-cli` signs with its key.
   What a profile starts with is `model.NewApplication`; an update keeps what
   it leaves out, and a method the profile does not allow is refused.
-- **Allowed origins** (ADR 0012): a request carrying `Origin` is held to the
+- **Allowed origins**: a request carrying `Origin` is held to the
   client's (`AllowsOrigin`, checked in `authenticate` once the client has
   proved itself). Web and SPA: those listed, else their redirect URIs'
   origins; native and desktop: those listed, else any; a machine: none.
 - **Client assertions** (`private_key_jwt`) are verified fully, then their
   `jti` taken once, last. One authentication method per request.
-- **Bearer tokens only** (ADR 0014): no DPoP. Only the `Bearer` scheme is a
+- **Bearer tokens only**: no DPoP. Only the `Bearer` scheme is a
   token, to the session and CSRF alike: a request carrying one has no
   session or sign-in cookie (`session.sessionCookie`). A token naming a key (`cnf`) is
   refused in `verifyAccessToken`; registering for bound tokens is refused.
@@ -158,8 +157,8 @@ every new case.
   offers it and the phone code first (both on by default; a phone code
   shows once a channel is set up), the password instead. The sign-in page
   has one field for a number or an address (`POST /login/start`,
-  `model.ParseIdentifier`: an `@` is an address, anything else a number;
-  ADR 0032), the server's reading deciding. Applications that sign people in start with the `phone` scope
+  `model.ParseIdentifier`: an `@` is an address, anything else a number),
+  the server's reading deciding. Applications that sign people in start with the `phone` scope
   before `email`. It follows the phone sign-in's
   rules: a code to any address, throttled per address and network, one per
   address per resend wait (`store.CreateLoginCode`); the account is looked
@@ -209,7 +208,7 @@ every new case.
 - **Only the person, in their browser,** answers Consent, Agreements and
   device prompts or changes two-step settings and the address: these refuse
   other applications' tokens, and a pending page answers only the session
-  `finish` recorded. The exceptions are native sign-in (ADR 0027) and the
+  `finish` recorded. The exceptions are native sign-in and the
   account app's tokens, which are the browser's session.
 - **The My API** (`/api/v1/my`, `signedin.RequireToken`) takes only a bearer
   token for `brand.MyAPIIdentifier` (`my.read` for a `GET`, else
@@ -237,20 +236,20 @@ every new case.
   both are verified here, against Apple's root (shipped) and the Play
   Console's keys (the decryption key sealed), never by calling out. Monitor
   counts (`native_attestations_total`) and refuses nothing.
-  **A mobile app keeps its own configuration** (ADR 0028): the panel
+  **A mobile app keeps its own configuration**: the panel
   exports nothing for it, and holds only what the server checks (the
   builds, attestation, the providers' `native_client_ids`). A provider's
   own app redirects (Telegram's App Link) are the app's to keep: the server
   stores none, and `assetlinks.json` and `apple-app-site-association`
   publish only the applications' builds, for passkeys.
-- **Renewing sessions** (ADR 0036, 0037): a flow's session lifetime is
+- **Renewing sessions**: a flow's session lifetime is
   how long a session lasts unused, always; signing an application
   in, a refresh in its family and the account app's calls renew it, at
   most hourly (`store.RenewUserSession`, an UPDATE held to a live session),
   and authorize writes its cookie again. A step-up is not a use
   (`UserSession.LastUsed`). `DELETE /api/v1/my/sessions` ends every other
   session, browser only.
-- **Staying signed in** (ADR 0036, 0037), never a switch: an application
+- **Staying signed in**, never a switch: an application
   with the `refresh_token` grant gets a refresh token at every sign-in, and
   its families have no fixed end, each token lasting the idle lifetime (six
   months by default, a year at most) from its issue (`oauth.lastsUntil`);
@@ -266,7 +265,7 @@ every new case.
   account page under the default flow.
 - **Passwords** are Argon2id; lengths in `model` mirror the apps'
   `constants.ts`.
-- **A listener per API** (ADR 0030). `http.New` returns the auth, my and
+- **A listener per API**. `http.New` returns the auth, my and
   admin handlers; each keeps its own cookies, CSRF origin, HSTS and rate
   limits, and a path is served by one only. `IAM_AUTH_ADDR`, `IAM_MY_ADDR` and
   `IAM_ADMIN_ADDR` are loopback by default; one address for two is refused.
@@ -301,7 +300,7 @@ every new case.
   block to lift; `DELETE /users/:id` still deletes at once.
 - **Ending a session, family, grant or user** writes `token_revocations` in
   the same transaction; `verifyAccessToken` checks it, never a cache.
-  Back-channel notices are queued in that transaction too (ADR 0008).
+  Back-channel notices are queued in that transaction too.
 - **Administrators** get a new session after their second factor; idle ones
   expire. The first administrator is made once, under an advisory lock.
 - **Nothing internal reaches a browser:** every error is a defined problem
@@ -322,9 +321,13 @@ every new case.
   (`internal/http/<auth|my|admin>/`), mounted in that site's route table
   (`auth.go`, `my.go`, `admin.go`), on the admin site behind
   `session.Require` and its permission. What an app reads or sends has a type
-  in that app's `src/lib/api/types.ts`, written by hand (ADR 0018), and each
+  in that app's `src/lib/api/types.ts`, written by hand, and each
   answer struct an `apitypes.Match` in `types_test.go`, which holds the two
-  to the same fields. `/endpoint` walks through it.
+  to the same fields. A new or changed JSON request type needs
+  `go run ./internal/http/admin/collection/gen`: the admin panel's
+  API collection (`</>` in its header, `GET /api/v1/admin/api-collection`,
+  Postman or Bruno) shows each route's example body from it
+  (`TestTheRequestBodiesAreCurrent`). `/endpoint` walks through it.
 - **An error:** `respond.Define(status, "code", respond.Admin|Public|Both)`
   beside the handler (or `respond/shared.go`), its sentence as
   `error.<code>` in `i18n/<app>/server.en.json` (for `iam`, in `.ru` and `.ky`
@@ -339,8 +342,7 @@ every new case.
   (`make migrate-new`), written out, with a `down`. An index on a growing
   table is `CONCURRENTLY` via `addOutsideTransaction`. The drift test
   (`TestLiveTheMigrationsMakeWhatTheModelsDescribe`) holds models and
-  migrations together. Unreleased changes were folded into the setup
-  (ADRs 0021–0023, 0025, 0029) and goose records versions in
+  migrations together. Unreleased changes were folded into the setup and goose records versions in
   `schema_migrations`: a database with `goose_db_version`, a version not
   here, or a version 1 without `social_providers.native_client_ids` is
   refused (`ErrSquashedHistory`);
@@ -348,7 +350,7 @@ every new case.
 - **A metric:** a package-level vector in `internal/metrics`, labelled only
   with bounded values (a route's pattern, an action, a grant type known
   here), never an address, an id or what a caller typed. Served on
-  `IAM_METRICS_ADDR`, apart from the API (ADR 0020).
+  `IAM_METRICS_ADDR`, apart from the API.
 - **A permission:** `model/admin_permission.go`, `session.Can`, and
   `AdminPermissionName` in the admin panel's `types.ts`.
 - **An activity entry:** `audit.Record`, then its sentence and icon in the
@@ -365,7 +367,7 @@ every new case.
   configuration at every start until the panel first saves them
   (`store.seedSettings`, `Base.Saved`).
 - **A language:** the sign-in pages and emails ship in English, Russian and
-  Kyrgyz (`i18n/iam/*.{en,ru,ky}.json`, `i18n.Shipped`, ADR 0019): a new key
+  Kyrgyz (`i18n/iam/*.{en,ru,ky}.json`, `i18n.Shipped`): a new key
   goes in all three (`TestEveryShippedLanguageTranslatesEverything`). The
   panel and the admin API are English only. Other languages are added in the
   panel; what it saves for a shipped one is stored only where it differs.
@@ -399,7 +401,8 @@ every new case.
   logo: each app's `BrandLogo`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
   and `GateShell`; the admin header is the menu button and the logo
-  alone, and never changes with the sidebar (the menu button folds it, or
+  at the start, the search, the API collection menu, the theme and the
+  account at the end, and never changes with the sidebar (the menu button folds it, or
   opens it as a panel on a narrow screen). It is drawn inline in
   `currentcolor`, so it follows the theme; never an `<img>` of the asset.
   Before the wordmark stands the app mark: the browser icon

@@ -58,7 +58,6 @@ export type Status = 'active' | 'disabled';
 		}
 	}
 
-	// Not an object, not there, and only the start of a name.
 	for _, name := range []string{"Status", "Nothing", "Use"} {
 		if got, err := fieldsOf(source, name); err == nil {
 			t.Errorf("fieldsOf(%s) = %v, want an error", name, got)

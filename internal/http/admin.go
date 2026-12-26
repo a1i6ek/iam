@@ -1,6 +1,3 @@
-// The admin site: managing users, applications, APIs and every setting
-// (/api/v1/admin), on IAM_ADMIN_ADDR, called by the admin panel.
-
 package http
 
 import (
@@ -20,6 +17,7 @@ import (
 	"github.com/a1i6ek/iam/internal/http/admin/admins"
 	"github.com/a1i6ek/iam/internal/http/admin/apis"
 	"github.com/a1i6ek/iam/internal/http/admin/applications"
+	"github.com/a1i6ek/iam/internal/http/admin/collection"
 	"github.com/a1i6ek/iam/internal/http/admin/fields"
 	"github.com/a1i6ek/iam/internal/http/admin/flows"
 	"github.com/a1i6ek/iam/internal/http/admin/keys"
@@ -47,7 +45,7 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-func newAdmin(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logger, provider *services.Provider, shared *cache.Redis) (*gin.Engine, error) {
+func newAdmin(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog.Logger, provider *services.Provider, shared *cache.Redis, others []collection.Site) (*gin.Engine, error) {
 	r, err := engine(cfg, log, "admin", cfg.AdminURL)
 	if err != nil {
 		return nil, err
@@ -86,6 +84,7 @@ func newAdmin(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog
 		apis:         apis.New(apis.Deps{Store: st, Audit: recorder, Log: log, Issuer: cfg.Issuer}),
 		activity:     activity.New(activity.Deps{Store: st, Log: log}),
 		keys:         keys.New(keys.Deps{Signing: provider.Signing, Audit: recorder, Log: log}),
+		collection:   collection.New(collection.Deps{Catalog: func() collection.Catalog { return apiCatalog(cfg, others, r.Routes()) }, Log: log}),
 		limit:        ratelimit.New(cfg.RateLimit).Shared(shared.SessionDB(), "admin").Middleware(),
 		csrf:         csrf.New([]string{config.Origin(cfg.AdminURL)}),
 		ready:        ready(provider.OIDC),
@@ -94,8 +93,6 @@ func newAdmin(cfg config.Config, st *store.Store, sealer *jose.Sealer, log *slog
 	return r, nil
 }
 
-// adminIssuer is what an administrator's authenticator app lists the panel
-// as: by its address, which tells one installation from another.
 func adminIssuer(adminURL string) string {
 	if host := strings.TrimPrefix(strings.TrimPrefix(config.Origin(adminURL), "https://"), "http://"); host != "" {
 		return "Admin panel (" + host + ")"
@@ -125,6 +122,7 @@ type adminHandlers struct {
 	otp          *otp.Handler
 	activity     *activity.Handler
 	keys         *keys.Handler
+	collection   *collection.Handler
 	limit        gin.HandlerFunc
 	csrf         gin.HandlerFunc
 	ready        gin.HandlerFunc
@@ -156,7 +154,6 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 
 		signedIn := v1.Group("/admin", session.Require(service))
 		signedIn.GET("/me", h.auth.Me)
-		// Any administrator: the header shows the organisation's logo.
 		signedIn.GET("/organization/logo", h.organization.Logo)
 		signedIn.PATCH("/me", h.limit, h.auth.UpdateMe)
 		signedIn.POST("/me/password", h.limit, h.auth.ChangePassword)
@@ -167,6 +164,7 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 		signedIn.POST("/mfa/passkeys/finish", h.limit, h.mfa.FinishPasskey)
 		signedIn.DELETE("/mfa/passkeys/:id", h.limit, h.mfa.RemovePasskey)
 		signedIn.GET("/sessions", h.auth.Sessions)
+		signedIn.GET("/api-collection", h.collection.Export)
 		signedIn.DELETE("/sessions/:id", h.auth.EndSession)
 		signedIn.DELETE("/sessions", h.auth.EndOtherSessions)
 
@@ -274,7 +272,6 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 
 		registerApps := managed.Group("", session.Can(model.PermApplicationsWrite))
 		registerApps.POST("/applications", h.applications.Create)
-		// The quick setup makes an API too.
 		registerApps.POST("/applications/starter", session.Can(model.PermAPIsWrite), h.applications.CreateStarter)
 		registerApps.DELETE("/applications/:id", h.applications.Delete)
 

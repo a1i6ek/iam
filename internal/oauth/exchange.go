@@ -24,7 +24,6 @@ const (
 	claimSubjectClientID = "subject_client_id"
 )
 
-// Caller is who sent a request, for the activity log.
 type Caller struct {
 	IP        string
 	UserAgent string
@@ -185,12 +184,10 @@ func (s *Service) exchangeSubject(ctx context.Context, token, kind string) (*exc
 	if err != nil {
 		return nil, err
 	}
-	// A turned-off application's tokens speak for nobody any more.
 	if !subject.app.IsEnabled {
 		return nil, errBadSubject
 	}
 
-	// A user's token speaks for them only while they can sign in.
 	if subject.subject != subject.originClient {
 		id, err := uuid.Parse(subject.subject)
 		if err != nil {
@@ -246,9 +243,6 @@ func (s *Service) accessSubject(ctx context.Context, token string) (*exchangeSub
 	}, nil
 }
 
-// idTokenSubject checks an ID token this server issued: it names the user
-// and the client they signed in to, and holds no scope, so a token
-// exchanged from it holds none either.
 func (s *Service) idTokenSubject(ctx context.Context, token string) (*exchangeSubject, error) {
 	var claims struct {
 		Issuer   string          `json:"iss"`
@@ -324,8 +318,6 @@ func (s *Service) checkActor(ctx context.Context, app *model.Application, token,
 	return nil
 }
 
-// recordExchange writes the exchange to the activity log, under the acting
-// client's id, as a token-authenticated call to the admin API is.
 func (s *Service) recordExchange(ctx context.Context, app *model.Application, api *model.API, subject *exchangeSubject, scopes []string, from Caller) {
 	metadata := map[string]any{
 		"application":    app.Name,

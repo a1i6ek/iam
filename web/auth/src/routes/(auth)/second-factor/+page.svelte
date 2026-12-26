@@ -20,22 +20,18 @@
 	const t = useTranslator();
 
 	const challenge = $derived(data.challenge);
-	/** The sign-in request's application, or the one a device step-up names. */
 	const app = $derived(data.application ?? challenge?.application ?? null);
 	const offers = $derived({
 		authenticator: challenge?.methods.includes('totp') ?? false,
 		passkey: (challenge?.methods.includes('passkey') ?? false) && challenge?.passkey !== undefined
 	});
 
-	/** Typing a recovery code instead: the default when there is no authenticator. */
 	// svelte-ignore state_referenced_locally
 	let recovering = $state(!offers.authenticator);
 	let code = $state('');
 	let error = $state('');
 	let sending = $state<'code' | 'passkey' | null>(null);
 
-	/** Setting a first factor up: which one is open, and the sign-in it finished, held while
-	    its recovery codes are shown. */
 	let setting = $state<'authenticator' | 'passkey' | null>(null);
 	let finished = $state<SignedIn | null>(null);
 
@@ -50,7 +46,6 @@
 
 	let leaving = $state(false);
 
-	/** "Not now": the waiting sign-in ends, and the application hears so. */
 	async function notNow() {
 		error = '';
 		leaving = true;
@@ -89,7 +84,6 @@
 		}
 	}
 
-	/** A new kind of code starts clean: the last one's mistake is not about it. */
 	function switchMode() {
 		recovering = !recovering;
 		code = '';
@@ -169,7 +163,6 @@
 		{/if}
 
 		{#snippet below()}
-			<!-- Once set up, the sign-in is finished: nothing is left to go back to. -->
 			{#if !finished}{@render leave(challenge.step_up)}{/if}
 		{/snippet}
 	</AuthCard>
@@ -251,8 +244,6 @@
 	</AuthCard>
 {/if}
 
-<!-- A step-up is asked of somebody already signed in: there is no sign-in to go back to.
-     Leaving tells the application they did not continue, or goes to their account. -->
 {#snippet leave(stepUp: boolean)}
 	{#if stepUp}
 		<Button variant="link" disabled={leaving} onclick={notNow}>

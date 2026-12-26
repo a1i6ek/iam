@@ -21,8 +21,6 @@ const (
 	Digits = 6
 )
 
-// Skew accepts one step either side, for clock drift and codes typed as they
-// change.
 const Skew = 1
 
 var encoding = base32.StdEncoding.WithPadding(base32.NoPadding)

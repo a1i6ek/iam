@@ -23,9 +23,6 @@ type UserQuery struct {
 	Offset   int
 }
 
-// userSearch is the record as one lower-cased text, searched by one box. It
-// must match idx_users_search exactly, because Postgres uses a trigram index
-// only for the expression it was built on.
 const userSearch = `LOWER(email || ' ' || phone || ' ' || username || ' ' || COALESCE(first_name, '') || ' ' || COALESCE(last_name, '') || ' ' || COALESCE(data::text, ''))`
 
 func (s *Store) Users(ctx context.Context, q UserQuery) ([]model.User, int64, error) {
@@ -70,15 +67,10 @@ func (s *Store) User(ctx context.Context, id uuid.UUID) (*model.User, error) {
 	return &user, nil
 }
 
-// usernameAttempts is how many usernames CreateUser tries before giving up.
 const usernameAttempts = 12
 
-// ErrNoFreeUsername is an account no free username could be found for.
 var ErrNoFreeUsername = errors.New("no free username")
 
-// CreateUser makes a user with its roles. One given no username gets one:
-// the address's (model.UsernameBase), or that with random digits after it
-// where it is taken, short, or the fallback.
 func (s *Store) CreateUser(ctx context.Context, user *model.User) error {
 	if user.Username != "" {
 		return s.insertUser(ctx, user)
@@ -115,7 +107,6 @@ func (s *Store) CreateUser(ctx context.Context, user *model.User) error {
 }
 
 func (s *Store) insertUser(ctx context.Context, user *model.User) error {
-	// The user and the rows giving its roles go together.
 	return translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Omit("Roles.*").Create(user).Error
 	}))
@@ -127,14 +118,10 @@ func (s *Store) usernameTaken(ctx context.Context, name string) (bool, error) {
 	return taken, err
 }
 
-// SaveUser writes everything but whether the user is blocked: a copy read
-// before a block and saved after it would undo it (SetUserBlocked).
 func (s *Store) SaveUser(ctx context.Context, user *model.User) error {
 	return translate(s.db.WithContext(ctx).Omit(clause.Associations, "IsBlocked", "DeleteAfter").Save(user).Error)
 }
 
-// SaveUserProfile writes only the name, so a stale snapshot cannot roll back a
-// reset or deactivation committed meanwhile.
 func (s *Store) SaveUserProfile(ctx context.Context, user *model.User) error {
 	return translate(s.db.WithContext(ctx).Model(user).Updates(map[string]any{
 		"first_name": user.FirstName,
@@ -142,8 +129,6 @@ func (s *Store) SaveUserProfile(ctx context.Context, user *model.User) error {
 	}).Error)
 }
 
-// ScheduleUserDeletion sets the account to be deleted at deleteAfter. Asking
-// again keeps the first date, so a repeated request never puts it off.
 func (s *Store) ScheduleUserDeletion(ctx context.Context, user *model.User, deleteAfter time.Time) error {
 	result := s.db.WithContext(ctx).Model(&model.User{}).
 		Where("id = ? AND delete_after IS NULL", user.ID).
@@ -159,7 +144,6 @@ func (s *Store) ScheduleUserDeletion(ctx context.Context, user *model.User, dele
 		Where("id = ?", user.ID).Scan(&user.DeleteAfter).Error)
 }
 
-// KeepUser cancels the account's deletion, reporting whether one was waiting.
 func (s *Store) KeepUser(ctx context.Context, user *model.User) (bool, error) {
 	result := s.db.WithContext(ctx).Model(&model.User{}).
 		Where("id = ? AND delete_after IS NOT NULL", user.ID).
@@ -195,10 +179,6 @@ func (s *Store) DeleteDueUsers(ctx context.Context, now time.Time) (int64, error
 	return deleted, nil
 }
 
-// DeleteUser removes a user. Their sessions and refresh families are ended
-// first, with their access tokens' revocations, so the applications they were
-// signed in to hear of it before the record of which ones goes with the rows,
-// and no token issued to them reads as live anywhere this server answers.
 func (s *Store) DeleteUser(ctx context.Context, user *model.User) error {
 	_, err := s.deleteUserWhere(ctx, user.ID, "TRUE")
 	return err
@@ -267,7 +247,6 @@ func (s *Store) FieldValueTaken(ctx context.Context, field string, value any, ex
 }
 
 func (s *Store) UserByEmail(ctx context.Context, email string) (*model.User, error) {
-	// An account without an address has "" for one: no address finds nobody.
 	if model.NormalizeEmail(email) == "" {
 		return nil, ErrNotFound
 	}
@@ -281,8 +260,6 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (*model.User, err
 	return &user, nil
 }
 
-// MarkUserSignedIn records the sign-in. It writes only this column, so roles
-// removed by SSO role sync during the sign-in are not written back.
 func (s *Store) MarkUserSignedIn(ctx context.Context, user *model.User, at time.Time) error {
 	return s.db.WithContext(ctx).Model(user).Omit(clause.Associations).Updates(map[string]any{
 		"last_login_at": at,

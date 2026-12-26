@@ -12,7 +12,6 @@
 	let { href, label, icon, disabled = false }: Props = $props();
 </script>
 
-<!-- A full navigation off this app, not a route of it. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
 	class="provider"

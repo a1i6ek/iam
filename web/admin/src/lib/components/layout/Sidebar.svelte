@@ -8,10 +8,6 @@
 
 	const shell = useShell();
 
-	/**
-	 * Below this width the sidebar becomes a slide-in panel; it is a script decision because it
-	 * changes which component is drawn.
-	 */
 	const narrow = new MediaQuery('max-width: 55rem');
 
 	const folded = $derived(shell.collapsed && !narrow.current);

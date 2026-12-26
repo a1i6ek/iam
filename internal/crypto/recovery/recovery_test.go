@@ -20,8 +20,6 @@ func testSealer(t *testing.T) *jose.Sealer {
 	return sealer
 }
 
-// The shape a code is read off paper in, and the shape check that tells one
-// from an authenticator's six digits.
 func TestNewRecoveryCodesAreTheShapeTheyAreReadIn(t *testing.T) {
 	sealer := testSealer(t)
 	codes, hashes, err := New(sealer, purpose)
@@ -63,17 +61,6 @@ func TestNewRecoveryCodesAreTheShapeTheyAreReadIn(t *testing.T) {
 	}
 }
 
-// Every letter has to be as likely as every other. Taking a byte modulo the
-// alphabet made the first eight a ninth more common, which this is here to
-// keep from coming back.
-//
-// It is a count rather than a proof, so the numbers are worth stating. Of the
-// alphabet's 31 letters, 8 are the ones a modulo would favour: they should be
-// 8/31 of what comes out, which is 0.258. The biased version produced 72/256,
-// which is 0.281. Over this many letters the standard error is about 0.0014,
-// so the gap of 0.023 is some sixteen of them — never a coincidence — while
-// the bound below is nearly six, which an even spread will not cross in the
-// life of this repository.
 func TestRecoveryCodeLettersAreEvenlySpread(t *testing.T) {
 	sealer := testSealer(t)
 

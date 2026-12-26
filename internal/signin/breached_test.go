@@ -12,15 +12,11 @@ import (
 	"testing"
 )
 
-// suffixOf is what the range API lists for a password: its SHA-1 after the
-// five characters the request names.
 func suffixOf(password string) string {
 	sum := sha1.Sum([]byte(password))
 	return strings.ToUpper(hex.EncodeToString(sum[:]))[5:]
 }
 
-// The check lets a password through whenever it cannot say, and says why in
-// the log, so a failing API never stops anybody choosing a password.
 func TestThePasswordBreachCheck(t *testing.T) {
 	const password = "correct horse battery staple"
 	listed := suffixOf(password) + ":42\r\n"
@@ -51,7 +47,6 @@ func TestThePasswordBreachCheck(t *testing.T) {
 		{
 			name: "an answer cut off before the password",
 			answer: func(w http.ResponseWriter) {
-				// Promised longer than it is, then the connection drops.
 				w.Header().Set("Content-Length", "4096")
 				fmt.Fprint(w, "0000000000000000000000000000000000A:3\r\n")
 				w.(http.Flusher).Flush()

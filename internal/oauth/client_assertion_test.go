@@ -14,9 +14,6 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// Every check an assertion has to pass before its jti is spent: a failure
-// here never reaches the store, so a forged or stale assertion cannot use up
-// a real one's jti. The jti itself is proved in tests/integration.
 func TestAClientAssertionIsCheckedBeforeItsJTIIsSpent(t *testing.T) {
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	const issuer = "https://id.example"
@@ -75,8 +72,6 @@ func TestAClientAssertionIsCheckedBeforeItsJTIIsSpent(t *testing.T) {
 	}
 }
 
-// aud names this server by its issuer, or by the token endpoint or the
-// endpoint the assertion was sent to, as a string or among a list.
 func TestAClientAssertionIsAddressedHere(t *testing.T) {
 	s := &Service{issuer: "https://id.example"}
 

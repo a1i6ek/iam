@@ -17,23 +17,15 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// The services' own API addresses. Configuration may point elsewhere only
-// for tests (IAM_TELEGRAM_GATEWAY_URL, IAM_WHATSAPP_API_URL). Telegram's
-// API is gatewayapi.telegram.org; gateway.telegram.org is the account's
-// dashboard, where the token comes from, and answers with web pages.
 const (
 	TelegramGatewayURL = "https://gatewayapi.telegram.org"
 	WhatsAppAPIURL     = "https://graph.facebook.com/v23.0"
 )
 
-// sendTimeout bounds one message: the person is waiting on the page.
 const sendTimeout = 10 * time.Second
 
-// Message is one code to one number.
 type Message struct {
-	// To is the number in E.164 form.
-	To string
-	// Code is the code itself, digits only.
+	To   string
 	Code string
 	// TTL is how long the code works, for a service that can remove the
 	// message once it no longer does.
@@ -44,16 +36,10 @@ type Message struct {
 	Language string
 }
 
-// ErrUndeliverable is a number the channel cannot reach: not on Telegram, or
-// not on WhatsApp. The person may pick the other channel.
 var ErrUndeliverable = errors.New("the number cannot be reached this way")
 
-// ErrUnavailable is a channel that is not set up, or switched off.
 var ErrUnavailable = errors.New("codes are not sent this way")
 
-// Failure is a send the service refused for a reason of ours (a token that
-// does not work, no balance left, a template that does not exist): logged,
-// and never shown to the person.
 type Failure struct {
 	Channel model.PhoneChannel
 	Reason  string
@@ -63,9 +49,6 @@ func (f *Failure) Error() string {
 	return fmt.Sprintf("sending a code by %s failed: %s", f.Channel, f.Reason)
 }
 
-// Telegram sends through Telegram's verification gateway
-// (https://core.telegram.org/gateway/api), with our own code, so a code is
-// checked here whichever way it went.
 type Telegram struct {
 	Token   string
 	BaseURL string
@@ -74,7 +57,6 @@ type Telegram struct {
 
 func (t Telegram) Send(ctx context.Context, msg Message) error {
 	ttl := int(msg.TTL.Seconds())
-	// The gateway takes 30 seconds to an hour.
 	ttl = min(max(ttl, 30), 3600)
 
 	body := map[string]any{
@@ -109,9 +91,6 @@ func (t Telegram) Send(ctx context.Context, msg Message) error {
 	return &Failure{Channel: model.PhoneTelegram, Reason: reason}
 }
 
-// WhatsApp sends an authentication template through WhatsApp's Cloud API
-// (https://developers.facebook.com/docs/whatsapp/business-management-api/authentication-templates):
-// the code in the text and on its copy-code button.
 type WhatsApp struct {
 	PhoneNumberID string
 	Token         string
@@ -121,8 +100,6 @@ type WhatsApp struct {
 	Client        *http.Client
 }
 
-// The Cloud API's error codes for a number it cannot deliver to: not on
-// WhatsApp, not one a test number may write to, or the sender itself.
 var whatsAppUndeliverable = map[int]bool{131026: true, 131030: true, 131021: true}
 
 func (w WhatsApp) Send(ctx context.Context, msg Message) error {
@@ -171,8 +148,6 @@ func (w WhatsApp) Send(ctx context.Context, msg Message) error {
 	return &Failure{Channel: model.PhoneWhatsApp, Reason: fmt.Sprintf("%d %s", answer.Error.Code, answer.Error.Message)}
 }
 
-// post sends JSON with a bearer token and reads a JSON answer, whatever its
-// status: both services explain a refusal in the body.
 func post(ctx context.Context, client *http.Client, url, token string, body, answer any) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()

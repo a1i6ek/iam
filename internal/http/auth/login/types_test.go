@@ -9,7 +9,6 @@ import (
 	"github.com/a1i6ek/iam/internal/signin"
 )
 
-// Each answer has the fields of its type in web/auth's types.ts.
 func TestAnswersMatchTheAppsTypes(t *testing.T) {
 	apitypes.Match(t, apitypes.Auth, "DevicePage", oauth.DevicePage{})
 	apitypes.Match(t, apitypes.Auth, "DeviceOrigin", oauth.DeviceOrigin{})
