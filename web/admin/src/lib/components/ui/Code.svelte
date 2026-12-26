@@ -11,32 +11,11 @@
 	let { children, tone = 'default', truncate = false, title }: Props = $props();
 </script>
 
-<code class={tone} class:truncate {title}>{@render children()}</code>
-
-<style>
-	code {
-		display: inline-flex;
-		align-items: center;
-		max-width: 100%;
-		min-height: 24px;
-		padding: 0 var(--nudge-7);
-		border-radius: var(--radius-sm);
-		background: var(--color-secondary-alt);
-		color: var(--color-text);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		vertical-align: middle;
-		white-space: nowrap;
-	}
-
-	.quiet {
-		color: var(--color-text-hint);
-	}
-
-	.truncate {
-		display: inline-block;
-		overflow: hidden;
-		line-height: var(--line-height-lg);
-		text-overflow: ellipsis;
-	}
-</style>
+<code
+	class={[
+		'bg-muted inline-flex max-w-full items-center rounded-md px-1.5 py-0.5 align-middle font-mono text-[0.8125rem] whitespace-nowrap',
+		tone === 'quiet' ? 'text-muted-foreground' : 'text-foreground',
+		truncate && 'inline-block truncate'
+	]}
+	{title}>{@render children()}</code
+>

@@ -50,8 +50,6 @@
 		"vitest": "5.0.5"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "6.0.0",
-		"@fontsource-variable/geist-mono": "6.0.0",
 		"@simplewebauthn/browser": "14.0.0",
 		"@tanstack/svelte-query": "6.3.5",
 		"libphonenumber-js": "1.13.18",

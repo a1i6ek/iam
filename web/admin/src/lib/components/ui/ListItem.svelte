@@ -11,91 +11,30 @@
 	};
 
 	let { lead, title, description, end, children, href }: Props = $props();
+
+	const item =
+		'flex min-h-13 flex-wrap items-center gap-2.5 px-3 py-2.5 text-sm [overflow-wrap:anywhere] sm:flex-nowrap';
 </script>
 
 {#snippet row()}
-	{#if lead}<span class="lead">{@render lead()}</span>{/if}
-
-	<div class="content">
-		{#if title}<span class="title">{title}</span>{/if}
-		{#if description}<span class="description">{description}</span>{/if}
+	{#if lead}<span class="inline-flex flex-none items-center gap-1">{@render lead()}</span>{/if}
+	<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+		{#if title}<span class="leading-snug font-medium">{title}</span>{/if}
+		{#if description}<span class="text-muted-foreground leading-normal">{description}</span>{/if}
 		{@render children?.()}
 	</div>
-
-	{#if end}<span class="end">{@render end()}</span>{/if}
+	{#if end}<span class="ml-auto inline-flex flex-none items-center gap-1">{@render end()}</span
+		>{/if}
 {/snippet}
 
 {#if href}
-	<li class="linked">
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a class="item" {href}>{@render row()}</a>
+	<li>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves it -->
+		<a
+			class="{item} hover:bg-muted/50 focus-visible:ring-ring/50 text-inherit no-underline transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+			{href}>{@render row()}</a
+		>
 	</li>
 {:else}
-	<li class="item">{@render row()}</li>
+	<li class={item}>{@render row()}</li>
 {/if}
-
-<style>
-	.item {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 54px;
-		padding: var(--space-2) var(--list-inset, var(--space-4));
-		overflow-wrap: anywhere;
-	}
-
-	.item:not(:first-child),
-	.linked:not(:first-child) {
-		box-shadow: 0 calc(-1 * var(--nudge-1)) 0 0 var(--color-secondary);
-	}
-
-	a.item {
-		color: inherit;
-		text-decoration: none;
-		transition: background-color var(--speed-fast);
-	}
-
-	a.item:hover {
-		background: var(--row-hover);
-	}
-
-	a.item:focus-visible {
-		outline: 2px solid var(--color-info);
-		outline-offset: -2px;
-	}
-
-	.lead,
-	.end {
-		display: inline-flex;
-		flex-shrink: 0;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.content {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.5;
-	}
-
-	.title {
-		font-size: var(--font-size-md);
-	}
-
-	.description {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	@media (max-width: 34rem) {
-		.item {
-			flex-wrap: wrap;
-		}
-
-		.end {
-			margin-left: auto;
-		}
-	}
-</style>

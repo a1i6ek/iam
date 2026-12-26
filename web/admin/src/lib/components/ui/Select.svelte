@@ -85,7 +85,7 @@
 				{#if canClear}
 					<button
 						type="button"
-						class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-7 flex size-6 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-3"
+						class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-7 flex size-6 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-3"
 						aria-label="Clear {label}"
 						onclick={() => choose('')}
 					>

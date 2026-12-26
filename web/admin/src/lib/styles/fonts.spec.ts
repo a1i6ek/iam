@@ -18,21 +18,20 @@ const shipped = readdirSync(fonts, { recursive: true, encoding: 'utf8' }).filter
 );
 
 describe('the shipped fonts', () => {
-	it('are Geist and Geist Mono, variable, in Latin and Cyrillic', () => {
-		expect(faces.map((face) => face.family)).toEqual([
-			...Array(4).fill('Geist'),
-			...Array(4).fill('Geist Mono')
-		]);
+	it('are Inter, variable, in Latin and Cyrillic', () => {
+		expect(faces.map((face) => face.family)).toEqual(Array(4).fill('Inter'));
 		for (const face of faces) expect(face.body).toContain('font-weight: 100 900;');
 	});
 
-	it('cover Kyrgyz: ң, ө and ү are in the Cyrillic extension', () => {
-		const extension = faces.find(
-			(face) => face.url === 'geist/geist-cyrillic-ext-wght-normal.woff2'
+	it.each(['ң', 'ө', 'ү'])('cover Kyrgyz: %s is in a face', (letter) => {
+		const point = letter.codePointAt(0)!;
+		const covered = faces.some((face) =>
+			[...face.body.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].some(([, from, to]) => {
+				const start = parseInt(from, 16);
+				return point >= start && point <= parseInt(to ?? from, 16);
+			})
 		);
-		for (const range of ['U+4A2-4A3', 'U+4AE-4AF', 'U+4E8-4E9']) {
-			expect(extension?.body).toContain(range);
-		}
+		expect(covered).toBe(true);
 	});
 
 	it.each(faces)('$url is shipped, swapped in and limited to its alphabet', (face) => {
@@ -41,15 +40,16 @@ describe('the shipped fonts', () => {
 		expect(face.body).toMatch(/unicode-range:\s+U\+/);
 	});
 
-	it('ships no file the stylesheet does not use, and each licence', () => {
+	it('ships no file the stylesheet does not use, and its licence', () => {
 		expect(shipped.sort()).toEqual(faces.map((face) => face.url).sort());
-		expect(existsSync(new URL('geist/OFL.txt', fonts))).toBe(true);
-		expect(existsSync(new URL('geist-mono/OFL.txt', fonts))).toBe(true);
+		expect(existsSync(new URL('inter/OFL.txt', fonts))).toBe(true);
 	});
 
-	it("sets text in Geist and code in Geist Mono, the system's faces behind them", () => {
-		expect(themesCss).toMatch(/--font-family-sans: 'Geist', -apple-system,/);
-		expect(themesCss).toMatch(/--font-family-mono: 'Geist Mono', ui-monospace,/);
+	// Consolas is Microsoft's and cannot be shipped: it is named first, and
+	// the system's monospace stands in where it is not installed.
+	it("sets text in Inter and code in Consolas, the system's faces behind them", () => {
+		expect(themesCss).toMatch(/--font-family-sans:\s+'Inter', -apple-system,/);
+		expect(themesCss).toMatch(/--font-family-mono:\s+Consolas, ui-monospace,/);
 	});
 
 	it('are declared only in fonts.css', () => {

@@ -29,7 +29,8 @@
 								class={cn(
 									controlClass({ variant: 'ghost', iconOnly: shape !== 'labelled' }),
 									'aria-expanded:bg-accent',
-									shape === 'avatar' && 'rounded-full',
+									shape === 'avatar' &&
+										'hover:ring-ring/30 aria-expanded:ring-ring/50 rounded-full p-0 hover:bg-transparent hover:ring-2 aria-expanded:bg-transparent aria-expanded:ring-2',
 									shape === 'labelled' && 'max-w-64 font-semibold'
 								)}
 								data-icon={shape === 'labelled' ? undefined : 'true'}

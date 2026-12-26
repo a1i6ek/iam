@@ -1,78 +1,37 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { badgeVariants } from '#lib/components/shadcn/badge/index.js';
+	import { cn } from '#lib/utils.js';
 	import type { IconName } from './icon';
 
 	type Props = {
 		tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 		size?: 'sm' | 'md';
 		icon?: IconName;
+		/** Kept for the callers: shadcn's badges are never upper case. */
 		verbatim?: boolean;
 		children: Snippet;
 	};
 
-	let { tone = 'neutral', size = 'md', icon, verbatim = false, children }: Props = $props();
+	let { tone = 'neutral', size = 'md', icon, children }: Props = $props();
+
+	const tones = {
+		neutral: badgeVariants({ variant: 'secondary' }),
+		danger: badgeVariants({ variant: 'destructive' }),
+		success: 'bg-(--color-success)/10 text-(--color-success)',
+		warning: 'bg-(--color-warning)/10 text-(--color-warning)',
+		info: 'bg-(--color-info)/10 text-(--color-info)'
+	};
 </script>
 
-<span class={['badge', tone, size, verbatim && 'verbatim']}>
-	{#if icon}<i class={icon} aria-hidden="true"></i>{/if}
+<span
+	class={cn(
+		badgeVariants({ variant: 'secondary' }),
+		tones[tone],
+		'tabular-nums',
+		size === 'sm' && 'h-4 px-1.5 text-[0.7rem]'
+	)}
+>
+	{#if icon}<i class="{icon} text-[1.1em] leading-none" aria-hidden="true"></i>{/if}
 	{@render children()}
 </span>
-
-<style>
-	.badge {
-		display: inline-flex;
-		align-items: center;
-		justify-self: start;
-		gap: var(--nudge-2);
-		border-radius: var(--radius-sm);
-		font-weight: var(--font-weight-semibold);
-		font-variant-numeric: tabular-nums;
-		text-transform: uppercase;
-		white-space: nowrap;
-	}
-
-	.verbatim {
-		text-transform: none;
-	}
-
-	.badge i {
-		font-size: 1.1em;
-	}
-
-	.sm {
-		height: 16px;
-		padding: 0 var(--nudge-4);
-		font-size: var(--font-size-sm);
-	}
-
-	.md {
-		height: 20px;
-		padding: 0 var(--nudge-4);
-		font-size: var(--font-size-sm);
-	}
-
-	.neutral {
-		background: var(--secondary);
-		color: var(--color-text-hint);
-	}
-
-	.success {
-		background: var(--surface-success);
-		color: var(--color-success);
-	}
-
-	.warning {
-		background: var(--surface-warning);
-		color: var(--color-warning);
-	}
-
-	.danger {
-		background: var(--surface-danger);
-		color: var(--color-danger);
-	}
-
-	.info {
-		background: var(--surface-info);
-		color: var(--color-info);
-	}
-</style>

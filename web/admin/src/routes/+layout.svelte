@@ -8,8 +8,8 @@
 	import { createQueryClient } from '#lib/query/index.js';
 	import 'remixicon/fonts/remixicon.css';
 	import '#lib/styles/fonts.css';
-	import latinText from '#lib/assets/fonts/geist/geist-latin-wght-normal.woff2';
-	import cyrillicText from '#lib/assets/fonts/geist/geist-cyrillic-wght-normal.woff2';
+	import latinText from '#lib/assets/fonts/inter/inter-latin-wght-normal.woff2';
+	import cyrillicText from '#lib/assets/fonts/inter/inter-cyrillic-wght-normal.woff2';
 	import '#lib/styles/app.css';
 	import type { LayoutProps } from './$types';
 

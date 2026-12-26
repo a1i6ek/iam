@@ -50,6 +50,16 @@ import DomainProofList from './sso/DomainProofList.svelte';
 import SSOSignInTab from './sso/SSOSignInTab.svelte';
 import { SSOForm } from './sso/form.svelte';
 import Avatar from './ui/Avatar.svelte';
+import ActivityChart from './activity/ActivityChart.svelte';
+import Card from './ui/Card.svelte';
+import Code from './ui/Code.svelte';
+import FilterChip from './ui/FilterChip.svelte';
+import Kbd from './ui/Kbd.svelte';
+import List from './ui/List.svelte';
+import PageHeader from './ui/PageHeader.svelte';
+import StatCard from './ui/StatCard.svelte';
+import Tabs from './ui/Tabs.svelte';
+import Tag from './ui/Tag.svelte';
 import Button from './ui/Button.svelte';
 import Checkbox from './ui/Checkbox.svelte';
 import Panel from './ui/Panel.svelte';
@@ -437,6 +447,75 @@ describe('the panel is usable without seeing it', () => {
 
 	it("an administrator's avatar, the default standing in for a picture", () =>
 		expectAccessible(Avatar, {}));
+
+	it("an administrator's avatar, initials standing in for a picture", () =>
+		expectAccessible(Avatar, { name: 'Ada Lovelace', src: 'https://cdn.test/ada.png' }));
+
+	it('a page header, its trail, count and actions', () =>
+		expectAccessible(PageHeader, {
+			crumbs: [{ label: 'Dashboard', href: '/' }, 'Users'],
+			description: 'Everyone with an account here.',
+			count: 4,
+			actions: text('New user')
+		}));
+
+	it('a figure on a card that opens its entries', () =>
+		expectAccessible(StatCard, {
+			label: 'Users',
+			value: 4,
+			icon: 'ri-user-line',
+			note: '4 active',
+			href: '/users',
+			delta: { direction: 'up', text: '+4', title: '4 more than before', good: true }
+		}));
+
+	it('tabs and their panels', () =>
+		expectAccessible(Tabs, {
+			tabs: [
+				{ value: 'user', label: 'User', icon: 'ri-user-line' },
+				{ value: 'sessions', label: 'Sessions', count: 2 }
+			],
+			value: 'user',
+			label: 'User sections',
+			panel: createRawSnippet((tab: () => string) => ({ render: () => `<p>${tab()}</p>` }))
+		}));
+
+	it('a filter that can be cleared', () =>
+		expectAccessible(FilterChip, {
+			title: 'Clear the filter',
+			onclear: () => {},
+			children: text('Verified')
+		}));
+
+	it('a list of rows', () =>
+		expectAccessible(List, {
+			label: 'Values',
+			children: createRawSnippet(() => ({ render: () => '<li>Ada</li>' }))
+		}));
+
+	it('tags, a card, code and a key', async () => {
+		await expectAccessible(Tag, { tone: 'success', dot: true, children: text('Enabled') });
+		await expectAccessible(Card, { children: text('A card') });
+		await expectAccessible(Code, { children: text('admin-cli') });
+		await expectAccessible(Kbd, { children: text('/') });
+	});
+
+	it('an empty state with an action', () =>
+		expectAccessible(EmptyState, {
+			icon: 'ri-user-line',
+			title: 'No users yet.',
+			children: text('People get an account when they register.'),
+			actions: text('New user')
+		}));
+
+	it('a chart of events per day, its days a slider and a table', () =>
+		expectAccessible(ActivityChart, {
+			daily: [
+				{ day: '2026-12-26', events: 3, failures: 0 },
+				{ day: '2026-12-27', events: 6, failures: 1 }
+			],
+			href: (day: string) => `/logs?day=${day}`
+		}));
 
 	it('a token lifetime, a preset', () =>
 		expectAccessible(LifetimeField, { label: 'Access token', minutes: '10', maxMinutes: 60 }));

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/utils.js';
 	import type { IconName } from './icon';
 	import { controlClass, type ControlProps, type Size } from './control';
 	import Spinner from './Spinner.svelte';
@@ -10,6 +11,7 @@
 		placement?: 'top' | 'bottom' | 'left' | 'right';
 		expanded?: boolean;
 		controls?: string;
+		class?: string;
 		onclick?: () => void;
 	};
 
@@ -24,6 +26,7 @@
 		placement = 'bottom',
 		expanded,
 		controls,
+		class: className,
 		onclick
 	}: Props = $props();
 
@@ -35,7 +38,7 @@
 		<button
 			{...trigger()}
 			type="button"
-			class={controlClass({ variant, colorPalette, size, iconOnly: true })}
+			class={cn(controlClass({ variant, colorPalette, size, iconOnly: true }), className)}
 			data-icon="true"
 			data-loading={loading || undefined}
 			aria-busy={loading || undefined}

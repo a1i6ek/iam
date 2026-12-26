@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import * as Empty from '#lib/components/shadcn/empty/index.js';
 	import type { IconName } from './icon';
 
 	type Props = {
@@ -13,76 +14,15 @@
 	let { icon, title, size = 'md', children, actions }: Props = $props();
 </script>
 
-<section class={['empty', size]}>
-	<span class="mark" aria-hidden="true"><i class={icon} aria-hidden="true"></i></span>
-	<div>
-		<strong>{title}</strong>
-		{#if children}<p>{@render children()}</p>{/if}
-		{#if actions}<div class="actions">{@render actions()}</div>{/if}
-	</div>
-</section>
-
-<style>
-	.empty {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-4);
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-box);
-		color: var(--color-text-hint);
-	}
-
-	strong {
-		display: block;
-		color: var(--color-text);
-	}
-
-	p {
-		margin: var(--nudge-2) 0 0;
-		font-size: var(--font-size-md);
-	}
-
-	p :global(a) {
-		color: var(--color-text);
-	}
-
-	.mark {
-		display: grid;
-		flex-shrink: 0;
-		place-items: center;
-		font-size: var(--icon-lg);
-	}
-
-	.actions {
-		display: flex;
-		gap: var(--space-2);
-		margin-top: var(--space-3);
-	}
-
-	.lg {
-		align-items: flex-start;
-		gap: var(--space-4);
-		padding: var(--space-5) var(--space-4);
-	}
-
-	.lg strong {
-		font-size: var(--font-size-lg);
-	}
-
-	.lg p {
-		max-width: 40rem;
-		margin-top: var(--space-1);
-		font-size: var(--font-size-md);
-		line-height: 1.55;
-	}
-
-	.lg .mark {
-		width: 56px;
-		height: 56px;
-		border-radius: var(--radius-tile);
-		background: var(--color-primary);
-		color: var(--color-primary-text);
-		font-size: var(--icon-xl);
-	}
-</style>
+<Empty.Root class={size === 'lg' ? 'py-16' : 'gap-4 py-10'}>
+	<Empty.Header>
+		<Empty.Media variant="icon">
+			<i class="{icon} text-base leading-none" aria-hidden="true"></i>
+		</Empty.Media>
+		<Empty.Title>{title}</Empty.Title>
+		{#if children}<Empty.Description>{@render children()}</Empty.Description>{/if}
+	</Empty.Header>
+	{#if actions}
+		<Empty.Content class="flex-row justify-center">{@render actions()}</Empty.Content>
+	{/if}
+</Empty.Root>

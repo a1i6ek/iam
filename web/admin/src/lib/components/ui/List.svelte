@@ -10,33 +10,13 @@
 	let { bordered = false, label, children }: Props = $props();
 </script>
 
-<ul class="list" class:bordered aria-label={label}>
+<!-- shadcn's item group: rows split by a rule, framed when bordered. -->
+<ul
+	class={[
+		'm-0 flex w-full list-none flex-col divide-y p-0',
+		bordered && 'bg-card overflow-hidden rounded-lg border'
+	]}
+	aria-label={label}
+>
 	{@render children()}
 </ul>
-
-<style>
-	.list {
-		--list-inset: var(--space-4);
-
-		display: block;
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.bordered {
-		--list-inset: 13px;
-
-		overflow: hidden;
-		border: 1px solid var(--color-secondary-alt);
-		border-radius: var(--radius-box);
-		background: var(--color-surface);
-	}
-
-	@media (max-width: 34rem) {
-		.list:not(.bordered) {
-			--list-inset: var(--space-3);
-		}
-	}
-</style>

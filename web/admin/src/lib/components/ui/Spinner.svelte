@@ -7,17 +7,17 @@
 	};
 
 	let { label, size = 'sm' }: Props = $props();
+
+	const sizes = { sm: 'text-[1em]', md: 'text-[1.5em]', lg: 'text-[2.25em]' };
 </script>
 
-<span
-	class="spinner"
-	data-size={size}
+<!-- shadcn's spinner, in Remix's loader. -->
+<i
+	class={[
+		'ri-loader-4-line inline-flex shrink-0 animate-spin leading-none motion-reduce:animate-[spin_2.4s_linear_infinite]',
+		sizes[size]
+	]}
 	role={label ? 'status' : undefined}
 	aria-label={label}
 	aria-hidden={label ? undefined : 'true'}
->
-	<svg viewBox="0 0 16 16" focusable="false">
-		<circle class="spinner-track" cx="8" cy="8" r="6.5" />
-		<circle class="spinner-arc" cx="8" cy="8" r="6.5" />
-	</svg>
-</span>
+></i>

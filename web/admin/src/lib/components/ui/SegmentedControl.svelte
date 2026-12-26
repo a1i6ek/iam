@@ -9,23 +9,6 @@
 	let { label, options, value, onChange }: Props = $props();
 
 	let group = $state<HTMLElement | null>(null);
-	let thumb = $state<{ left: number; width: number } | null>(null);
-
-	function measure() {
-		const chosen = group?.querySelector<HTMLElement>('[aria-checked="true"]');
-		thumb = chosen ? { left: chosen.offsetLeft, width: chosen.offsetWidth } : null;
-	}
-
-	$effect(() => {
-		void value;
-		measure();
-		// The fonts arriving, or the page reflowing, change the options' widths;
-		// without a ResizeObserver, the first measure stands.
-		if (!group || typeof ResizeObserver === 'undefined') return;
-		const resized = new ResizeObserver(measure);
-		resized.observe(group);
-		return () => resized.disconnect();
-	});
 
 	function onKeydown(event: KeyboardEvent) {
 		const usable = options.filter((option) => !option.disabled);
@@ -50,23 +33,13 @@
 </script>
 
 <div
-	class="segmented"
-	class:measured={thumb !== null}
+	class="bg-muted text-muted-foreground inline-flex h-8 w-fit flex-none items-center rounded-full p-[3px]"
 	role="radiogroup"
 	aria-label={label}
 	tabindex="-1"
 	bind:this={group}
 	onkeydown={onKeydown}
 >
-	{#if thumb}
-		<span
-			class="thumb"
-			style:transform={`translateX(${thumb.left}px)`}
-			style:width={`${thumb.width}px`}
-			aria-hidden="true"
-		></span>
-	{/if}
-
 	{#each options as option, index (option.value)}
 		{@const chosen = option.value === value}
 		<button
@@ -75,125 +48,19 @@
 			aria-checked={chosen}
 			tabindex={chosen ? 0 : -1}
 			disabled={option.disabled}
-			data-label={option.label}
 			data-value={option.value}
+			class={[
+				'focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-full items-center justify-center rounded-full border border-transparent px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50',
+				chosen
+					? 'bg-background text-foreground dark:border-input dark:bg-input/30 shadow-sm'
+					: 'text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground'
+			]}
 			onclick={() => onChange(option.value)}
 		>
 			{option.label}
 		</button>
 		{#if option.reset && index < options.length - 1}
-			<span class="rule" aria-hidden="true"></span>
+			<span class="bg-border mx-1 h-4 w-px flex-none" aria-hidden="true"></span>
 		{/if}
 	{/each}
 </div>
-
-<style>
-	.segmented {
-		position: relative;
-		display: flex;
-		flex: none;
-		align-items: center;
-		gap: var(--nudge-2);
-		height: var(--control-height);
-		padding: var(--nudge-2);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: transparent;
-		isolation: isolate;
-	}
-
-	.segmented:focus {
-		outline: none;
-	}
-
-	.thumb {
-		position: absolute;
-		top: var(--nudge-2);
-		bottom: var(--nudge-2);
-		left: 0;
-		z-index: -1;
-		border-radius: var(--radius-sm);
-		background: var(--accent);
-		box-shadow: inset 0 0 0 var(--nudge-1) var(--foreground);
-		transition:
-			transform var(--speed-slow) cubic-bezier(0.3, 0.7, 0.2, 1),
-			width var(--speed-slow) cubic-bezier(0.3, 0.7, 0.2, 1);
-	}
-
-	button {
-		display: inline-flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		height: 100%;
-		padding: 0 var(--space-3);
-		border: none;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		color: var(--color-text-hint);
-		font: inherit;
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-medium);
-		white-space: nowrap;
-		cursor: pointer;
-		transition: color var(--speed-fast);
-	}
-
-	button::after {
-		content: attr(data-label);
-		height: 0;
-		overflow: hidden;
-		font-weight: var(--font-weight-semibold);
-		visibility: hidden;
-		pointer-events: none;
-	}
-
-	button:hover:not(:disabled, [aria-checked='true']) {
-		color: var(--color-text);
-	}
-
-	button[aria-checked='true'] {
-		color: var(--foreground);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.segmented:not(.measured) button[aria-checked='true'] {
-		background: var(--accent);
-		box-shadow: inset 0 0 0 var(--nudge-1) var(--foreground);
-	}
-
-	button:disabled {
-		color: var(--color-text-disabled);
-		cursor: not-allowed;
-	}
-
-	button:focus-visible {
-		outline: 2px solid var(--color-focus);
-		outline-offset: -2px;
-	}
-
-	.rule {
-		align-self: stretch;
-		width: 1px;
-		margin: var(--nudge-8) var(--nudge-2);
-		background: var(--color-border);
-	}
-
-	@media (max-width: 40rem) {
-		.segmented {
-			overflow-x: auto;
-			scrollbar-width: none;
-		}
-
-		.segmented::-webkit-scrollbar {
-			display: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.thumb,
-		button {
-			transition: none;
-		}
-	}
-</style>

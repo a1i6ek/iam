@@ -8,20 +8,18 @@
 	const uid = $props.id();
 </script>
 
-<section class="facts" aria-labelledby="{uid}-title">
+<section
+	class="facts bg-card text-card-foreground ring-foreground/10 rounded-xl ring-1"
+	aria-labelledby="{uid}-title"
+>
 	<h2 id="{uid}-title">{title}</h2>
 	<dl>{@render children()}</dl>
 </section>
 
 <style>
-	.facts {
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-surface);
-		background: var(--color-surface);
-	}
-
 	h2 {
-		font: var(--font-heading-xs);
+		font: var(--font-heading-sm);
+		font-weight: var(--font-weight-medium);
 		margin: 0;
 		padding: var(--space-3) var(--space-4);
 		border-bottom: 1px solid var(--color-border);

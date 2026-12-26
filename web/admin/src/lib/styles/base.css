@@ -12,6 +12,8 @@ body {
 }
 
 html {
+	/* What is scrolled to, or focused, clears the fixed header. */
+	scroll-padding-top: calc(var(--header-height) + var(--space-3));
 	min-height: 100dvh;
 }
 
@@ -111,6 +113,45 @@ pre {
 	:focus-visible {
 		outline: 2px solid var(--color-focus);
 		outline-offset: 1px;
+	}
+
+	/* Tailwind 4 leaves buttons the arrow; everything that acts on a click
+	   points, and what is turned off says it cannot. */
+	:is(
+		button,
+		summary,
+		select,
+		label[for],
+		input:is([type='checkbox'], [type='radio'], [type='file'], [type='color']),
+		[role='button'],
+		[role='tab'],
+		[role='radio'],
+		[role='checkbox'],
+		[role='switch'],
+		[role='option'],
+		[role='menuitem'],
+		[role='menuitemcheckbox'],
+		[role='menuitemradio'],
+		button[role='combobox'],
+		[data-slot='select-trigger']
+	) {
+		cursor: pointer;
+	}
+
+	:is(
+		button,
+		select,
+		input,
+		[role='button'],
+		[role='tab'],
+		[role='radio'],
+		[role='checkbox'],
+		[role='switch'],
+		[role='option'],
+		[role='menuitem'],
+		[role='combobox']
+	):is(:disabled, [aria-disabled='true'], [data-disabled]) {
+		cursor: not-allowed;
 	}
 }
 

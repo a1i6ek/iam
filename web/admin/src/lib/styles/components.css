@@ -1,73 +1,6 @@
-/* What the panel's own primitives share: the spinner and skeleton, a field's
+/* What the panel's own primitives share: the skeleton (shadcn's), a field's
    frame (label, box, hint and error) around shadcn's controls, and the
    scrollbars. Colours come from shadcn's theme (tailwind.css). */
-
-.spinner {
-	display: inline-flex;
-	flex-shrink: 0;
-	width: 1em;
-	height: 1em;
-	line-height: 0;
-}
-
-.spinner svg {
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-	animation: spin 0.86s cubic-bezier(0.4, 0.15, 0.6, 0.85) infinite;
-}
-
-.spinner circle {
-	fill: none;
-	stroke: currentcolor;
-	stroke-width: 2;
-}
-
-.spinner-track {
-	opacity: 0.2;
-}
-
-.spinner-arc {
-	stroke-dasharray: 40.84;
-	stroke-dashoffset: 30;
-	stroke-linecap: round;
-	transform-origin: center;
-	animation: arc 1.6s ease-in-out infinite;
-}
-
-.spinner[data-size='md'] {
-	width: 1.5em;
-	height: 1.5em;
-}
-
-.spinner[data-size='lg'] {
-	width: 2.25em;
-	height: 2.25em;
-}
-
-.spinner[data-size='lg'] circle {
-	stroke-width: 1.5;
-}
-
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-@keyframes arc {
-	0% {
-		stroke-dashoffset: 36;
-	}
-
-	50% {
-		stroke-dashoffset: 12;
-	}
-
-	100% {
-		stroke-dashoffset: 36;
-	}
-}
 
 @keyframes fade-in {
 	from {
@@ -75,8 +8,7 @@
 	}
 }
 
-form[aria-busy='true']
-	:is(.field-root, .field-box, [data-scope='switch'], [data-scope='checkbox']) {
+form[aria-busy='true'] :is(.field-root, [data-slot='switch'], [data-slot='checkbox']) {
 	opacity: 0.72;
 	pointer-events: none;
 	transition: opacity var(--speed) ease;
@@ -84,9 +16,9 @@ form[aria-busy='true']
 
 .skeleton {
 	display: block;
-	border-radius: var(--radius-sm);
-	background: var(--color-field);
-	animation: breathe 1.4s ease-in-out infinite;
+	border-radius: var(--radius-md);
+	background: var(--accent);
+	animation: breathe 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .skeleton[data-round] {
@@ -113,18 +45,8 @@ form[aria-busy='true']
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.control,
-	.control-content,
-	.control-spinner,
-	.spinner-arc,
 	.skeleton {
-		transition: none;
 		animation: none;
-	}
-
-	.spinner svg {
-		animation-duration: 2.4s;
-		animation-timing-function: linear;
 	}
 }
 

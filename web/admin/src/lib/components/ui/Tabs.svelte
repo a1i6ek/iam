@@ -24,13 +24,13 @@
 	});
 </script>
 
-<div class="tabs">
+<div class="flex flex-col gap-4">
 	<TabList {tabs} bind:value {label} {tabId} {panelId} />
 
 	{#each tabs as tab (tab.value)}
 		{#if opened.has(tab.value) || tab.value === value}
 			<div
-				class="panel"
+				class="min-w-0"
 				role="tabpanel"
 				id={panelId(tab.value)}
 				aria-labelledby={tabId(tab.value)}
@@ -41,9 +41,3 @@
 		{/if}
 	{/each}
 </div>
-
-<style>
-	.panel {
-		padding-top: var(--space-5);
-	}
-</style>

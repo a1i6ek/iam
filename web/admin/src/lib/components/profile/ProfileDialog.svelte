@@ -22,7 +22,7 @@
 
 <FullscreenDialog bind:open title="Your account">
 	<section class="summary" aria-label="Signed in as">
-		<Avatar src={admin.avatar_url} size="md" />
+		<Avatar src={admin.avatar_url} name={admin.full_name.trim() || admin.email} size="lg" />
 		<div class="who">
 			<strong title={name}>{name}</strong>
 			{#if admin.email !== name}<span title={admin.email}>{admin.email}</span>{/if}
