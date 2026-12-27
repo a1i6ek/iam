@@ -35,6 +35,7 @@
 		Kbd,
 		List,
 		ListItem,
+		Loadable,
 		Menu,
 		ModalPage,
 		MultiSelect,
@@ -309,6 +310,10 @@
 		</div>
 		<Progress value={64} label="64% done" />
 		<Skeleton lines={3} />
+		<Loadable {loading} lines={2}>
+			<p>Loaded again in place: “Press me” above does it.</p>
+			<p>It keeps its room meanwhile.</p>
+		</Loadable>
 		<Spinner />
 	</Panel>
 

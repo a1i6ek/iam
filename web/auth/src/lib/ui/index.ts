@@ -34,6 +34,7 @@ export { default as Tooltip } from './components/Tooltip.svelte';
 /* Messages */
 export { default as Alert } from './components/Alert.svelte';
 export { default as EmptyState } from './components/EmptyState.svelte';
+export { default as Loadable } from './components/Loadable.svelte';
 export { default as Note } from './components/Note.svelte';
 export { default as Progress } from './components/Progress.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
