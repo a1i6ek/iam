@@ -1,104 +1,101 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { Admin } from '#lib/api/index.js';
-	import * as Collapsible from '#lib/components/shadcn/collapsible/index.js';
-	import * as Sidebar from '#lib/components/shadcn/sidebar/index.js';
 	import { useShell } from '#lib/state/shell.svelte.js';
-	import {
-		currentIcon,
-		isCurrentSection,
-		visibleGroups,
-		type SidebarGroup
-	} from './sidebar/sections';
+	import { BrandLogo, Dialog, IconButton, SideNav } from '#lib/ui/index.js';
+	import { currentIcon, isCurrentSection, visibleGroups } from './sidebar/sections';
 
 	const shell = useShell();
-	const sidebar = Sidebar.useSidebar();
+	const wide = new MediaQuery('min-width: 48rem', true);
 
-	const admin = $derived(page.data.admin as Admin | undefined);
-	const groups = $derived(visibleGroups(admin));
-	const iconsOnly = $derived(sidebar.state === 'collapsed' && !sidebar.isMobile);
+	const groups = $derived(
+		visibleGroups(page.data.admin as Admin | undefined).map(({ id, label, items }) => ({
+			id,
+			label,
+			closed: !shell.isOpen(id),
+			items: items.map((item) => ({
+				href: resolve(item.route),
+				label: item.label,
+				icon: item.icon,
+				currentIcon: currentIcon(item.icon),
+				current: isCurrentSection(item.route, page.route.id)
+			}))
+		}))
+	);
 
+	// The panel is for a narrow screen, until a page is chosen.
 	$effect(() => {
 		void page.url.pathname;
-		sidebar.setOpenMobile(false);
+		void wide.current;
+		shell.panelOpen = false;
 	});
 </script>
 
-{#snippet items(group: SidebarGroup)}
-	<Sidebar.Menu class="gap-0.5">
-		{#each group.items as item (item.route)}
-			{@const current = isCurrentSection(item.route, page.route.id)}
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton isActive={current} tooltipContent={iconsOnly ? item.label : undefined}>
-					{#snippet child({ props })}
-						<a {...props} href={resolve(item.route)} aria-current={current ? 'page' : undefined}>
-							<i
-								class="{current ? currentIcon(item.icon) : item.icon} text-base leading-none"
-								aria-hidden="true"
-							></i>
-							<span>{item.label}</span>
-						</a>
-					{/snippet}
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		{/each}
-	</Sidebar.Menu>
-{/snippet}
+<div id="sidebar" class:mini={shell.collapsed}>
+	<SideNav label="Sections" {groups} mini={shell.collapsed} ontoggle={shell.toggleGroup} />
+</div>
 
-<Sidebar.Root
-	id="sidebar"
-	collapsible="icon"
-	class="top-(--header-height) h-[calc(100svh-var(--header-height))]"
-	aria-label="Sections"
->
-	<Sidebar.Content class="gap-0 py-2">
-		{#each groups as group, index (group.id)}
-			{#if iconsOnly}
-				<!-- Icons only: no headings to fold, a rule between the groups. -->
-				{#if index > 0}<Sidebar.Separator class="my-1" />{/if}
-				<Sidebar.Group class="py-1" aria-label={group.label}>
-					{@render items(group)}
-				</Sidebar.Group>
-			{:else}
-				{@const holdsCurrent = group.items.some((item) =>
-					isCurrentSection(item.route, page.route.id)
-				)}
-				{@const open = shell.isOpen(group.id)}
-				<Collapsible.Root {open} onOpenChange={() => shell.toggleGroup(group.id)}>
-					<Sidebar.Group class="py-1">
-						<Sidebar.GroupLabel
-							class="text-muted-foreground hover:text-sidebar-foreground h-7 rounded-full text-xs font-medium"
-						>
-							{#snippet child({ props })}
-								<Collapsible.Trigger {...props}>
-									<span class="truncate">{group.label}</span>
-									{#if holdsCurrent && !open}
-										<span
-											class="bg-sidebar-primary ml-1.5 size-1.5 flex-none rounded-full"
-											aria-hidden="true"
-										></span>
-										<span class="sr-only">, holds the page you are on</span>
-									{/if}
-									<i
-										class={[
-											'ri-arrow-down-s-line ml-auto text-sm leading-none transition-transform duration-200',
-											!open && '-rotate-90'
-										]}
-										aria-hidden="true"
-									></i>
-								</Collapsible.Trigger>
-							{/snippet}
-						</Sidebar.GroupLabel>
-						<Collapsible.Content>
-							<Sidebar.GroupContent class="pt-0.5">
-								{@render items(group)}
-							</Sidebar.GroupContent>
-						</Collapsible.Content>
-					</Sidebar.Group>
-				</Collapsible.Root>
-			{/if}
-		{/each}
-	</Sidebar.Content>
-	<Sidebar.Rail />
-</Sidebar.Root>
+<Dialog bind:open={shell.panelOpen} kind="drawer" side="left" label="Menu">
+	<div class="head">
+		<BrandLogo height={30} />
+		<IconButton
+			icon="ri-close-line"
+			label="Close the menu"
+			variant="soft"
+			rounded
+			onclick={() => (shell.panelOpen = false)}
+		/>
+	</div>
+	<div class="panel">
+		<SideNav label="Sections" {groups} ontoggle={shell.toggleGroup} />
+	</div>
+</Dialog>
+
+<style>
+	#sidebar {
+		position: fixed;
+		top: calc(var(--bar-height) + env(safe-area-inset-top));
+		bottom: 0;
+		left: 0;
+		z-index: 10;
+		width: var(--sidebar-width);
+		overflow: hidden;
+		border-right: var(--vk-border-width) solid var(--color-border);
+		background: var(--color-surface);
+		transition: width var(--speed-slow) var(--ease-platform);
+	}
+
+	#sidebar.mini {
+		width: var(--sidebar-width-mini);
+	}
+
+	.head {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: space-between;
+		height: calc(var(--bar-height) + env(safe-area-inset-top));
+		padding: env(safe-area-inset-top) var(--space-3) 0 var(--space-4);
+		border-bottom: var(--vk-border-width) solid var(--color-border);
+	}
+
+	.panel {
+		flex: 1;
+		min-height: 0;
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	@media (max-width: 47.99rem) {
+		#sidebar {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		#sidebar {
+			transition: none;
+		}
+	}
+</style>

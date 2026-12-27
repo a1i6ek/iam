@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Admin, Application, Role } from '#lib/api/index.js';
-	import { Button, IconButton } from '#lib/components/ui/index.js';
+	import { Button, IconButton } from '#lib/ui/index.js';
 	import RolePicker from './RolePicker.svelte';
 	import { canAssign } from './roles';
 
@@ -46,7 +46,7 @@
 			? 'Nothing selected'
 			: `${picked.length} ${picked.length === 1 ? 'role' : 'roles'} selected`}
 	</span>
-	<Button variant="subtle" onclick={oncancel} disabled={busy}>Cancel</Button>
+	<Button variant="outline" onclick={oncancel} disabled={busy}>Cancel</Button>
 	<Button onclick={() => onassign(picked)} disabled={busy || picked.length === 0} loading={busy}>
 		Assign{picked.length > 0 ? ` ${picked.length}` : ''}
 	</Button>
@@ -61,9 +61,9 @@
 	}
 
 	.head p {
+		font: var(--font-body-sm);
 		margin: var(--nudge-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.foot {
@@ -73,12 +73,12 @@
 		gap: var(--space-2);
 		margin-top: var(--space-4);
 		padding-top: var(--space-3);
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.hint {
+		font: var(--font-body-sm);
 		flex: 1;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>

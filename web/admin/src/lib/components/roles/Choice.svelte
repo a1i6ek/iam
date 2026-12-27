@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Checkbox } from '#lib/components/ui/index.js';
+	import { Checkbox } from '#lib/ui/index.js';
 
 	type Props = {
 		name: string;
@@ -16,7 +16,7 @@
 </script>
 
 <div class="choice" class:checked class:disabled>
-	<Checkbox {checked} {onChange} {disabled} title={name} />
+	<Checkbox {checked} onchange={onChange} {disabled} title={name} />
 
 	<button
 		type="button"
@@ -51,11 +51,11 @@
 	}
 
 	.choice:hover:not(.disabled) {
-		background: var(--row-hover);
+		background: var(--vk-hover);
 	}
 
 	.choice :global([data-slot='checkbox']) {
-		padding-top: var(--nudge-1);
+		padding-top: var(--vk-border-width);
 	}
 
 	.body {
@@ -78,10 +78,8 @@
 	}
 
 	.name {
+		font: var(--font-heading-sm);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
-		line-height: var(--line-height-md);
 	}
 
 	.disabled .name {
@@ -90,9 +88,8 @@
 
 	.description,
 	.reason {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.4;
 	}
 
 	.reason {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Application } from '#lib/api/index.js';
-	import { FormSection, SwitchField } from '#lib/components/ui/index.js';
+	import { FormSection, SwitchField } from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	type Props = { form: ApplicationForm; current: Application | null };
@@ -46,12 +46,11 @@
 	}
 
 	.link {
+		font: var(--font-heading-sm);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--nudge-4);
 		color: var(--color-text);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 		text-decoration: none;
 		white-space: nowrap;
 	}

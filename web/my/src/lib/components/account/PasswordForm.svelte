@@ -2,9 +2,9 @@
 	import { refreshAll } from '$app/navigation';
 	import { account } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { NewPasswordFields } from '#lib/components/common/index.js';
+	import { Button, Form, notify, Panel, PasswordField } from '#lib/ui/index.js';
 	import { newPasswordReady } from '#lib/utils/password.js';
-	import { Button, Form, NewPasswordFields, Panel, PasswordField } from '../ui/index.js';
 
 	const t = useTranslator();
 

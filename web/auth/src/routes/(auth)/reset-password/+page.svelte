@@ -2,14 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { signIn } from '#lib/api/index.js';
 	import { AuthCard } from '#lib/components/auth/index.js';
-	import {
-		Alert,
-		Button,
-		Form,
-		LinkButton,
-		NewPasswordFields,
-		PageTitle
-	} from '#lib/components/ui/index.js';
+	import { NewPasswordFields, PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { authHref } from '#lib/utils/links.js';
@@ -53,9 +47,9 @@
 	<AuthCard organization={data.organization} application={app} title={t('reset.done_title')}>
 		<Alert tone="success">{t('reset.done_body')}</Alert>
 
-		<LinkButton block href={authHref('/login', data.openRequest)}>
+		<Button block href={authHref('/login', data.openRequest)}>
 			{app ? t('reset.done_action_app', { app: nameOf(app, t) }) : t('reset.done_action')}
-		</LinkButton>
+		</Button>
 	</AuthCard>
 {:else if !data.valid}
 	<AuthCard organization={data.organization} application={app} title={t('reset.expired_title')}>

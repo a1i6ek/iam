@@ -4,8 +4,7 @@
 	import { account, type User } from '#lib/api/index.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
-	import { Button, Cell, FieldRow, Form, Panel, TextField } from '../ui/index.js';
+	import { Button, Cell, FieldRow, Form, notify, Panel, TextField } from '#lib/ui/index.js';
 	import EmailChange from './EmailChange.svelte';
 
 	type Props = {
@@ -137,7 +136,7 @@
 {/snippet}
 
 {#snippet actions()}
-	<Button variant="subtle" disabled={saving} onclick={() => (editing = false)}>
+	<Button variant="outline" disabled={saving} onclick={() => (editing = false)}>
 		{t('action.cancel')}
 	</Button>
 	<Button type="submit" loading={saving} disabled={!changed}>

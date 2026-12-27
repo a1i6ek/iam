@@ -12,7 +12,7 @@
 
 <script lang="ts">
 	import type { Role } from '#lib/api/index.js';
-	import { FieldGrid, FormSection, Input, Select, SwitchField } from '#lib/components/ui/index.js';
+	import { FieldGrid, FormSection, Select, SwitchField, TextField } from '#lib/ui/index.js';
 	import type { SSOForm } from './form.svelte';
 	import RoleMappings from './RoleMappings.svelte';
 
@@ -42,7 +42,7 @@
 		hint={form.domains.length === 0
 			? 'A connection without domains never links to existing accounts: add its domains first.'
 			: 'It links only at a domain proved on Domains & sign-in.'}
-		readOnly={readOnly || form.domains.length === 0}
+		readonly={readOnly || form.domains.length === 0}
 	/>
 	<SwitchField
 		label="Create accounts on first sign-in"
@@ -63,29 +63,29 @@
 	description="The claim or attribute names. Empty reads the usual ones."
 >
 	<FieldGrid>
-		<Input
+		<TextField
 			label="Email"
 			bind:value={form.emailAttribute}
 			placeholder={placeholders.email}
-			{readOnly}
+			readonly={readOnly}
 		/>
-		<Input
+		<TextField
 			label="Groups"
 			bind:value={form.groupsAttribute}
 			placeholder={placeholders.groups}
-			{readOnly}
+			readonly={readOnly}
 		/>
-		<Input
+		<TextField
 			label="First name"
 			bind:value={form.firstNameAttribute}
 			placeholder={placeholders.firstName}
-			{readOnly}
+			readonly={readOnly}
 		/>
-		<Input
+		<TextField
 			label="Last name"
 			bind:value={form.lastNameAttribute}
 			placeholder={placeholders.lastName}
-			{readOnly}
+			readonly={readOnly}
 		/>
 	</FieldGrid>
 </FormSection>

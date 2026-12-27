@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { SocialProvider, SocialSpec } from '#lib/api/index.js';
-	import { Badge, Code, type Column, DataTable, Tag } from '#lib/components/ui/index.js';
-	import { hostOf, markFor, missingFrom } from './providers';
+	import { Badge, CellCode, CellCount, CellText, type Column, DataTable } from '#lib/ui/index.js';
+	import { hostOf, missingFrom } from './providers';
 
 	type Props = {
 		emptyHint?: string;
@@ -21,8 +21,9 @@
 	const columns: Column<SocialProvider>[] = [
 		{ key: 'provider', label: 'Provider', min: '13rem', grow: true, cell: providerCell },
 		{ key: 'client_id', label: 'Client ID', min: '16rem', cell: clientIdCell },
-		{ key: 'accounts', label: 'Accounts', min: '8rem', cell: accountsCell },
-		{ key: 'status', label: 'Status', min: '11rem', cell: statusCell }
+		{ key: 'host', label: 'Signs in at', min: '12rem', hideBelow: '64rem', cell: hostCell },
+		{ key: 'status', label: 'Status', min: '9rem', cell: statusCell },
+		{ key: 'accounts', label: 'Accounts', min: '6rem', align: 'end', cell: accountsCell }
 	];
 
 	function kindOf(provider: SocialProvider): SocialSpec | undefined {
@@ -31,44 +32,31 @@
 </script>
 
 {#snippet providerCell(provider: SocialProvider)}
-	{@const mark = markFor(provider.kind)}
-	<span class="provider">
-		<span class="mark"><i class={mark} style:font-size="17px" aria-hidden="true"></i></span>
-		<span class="names">
-			<strong>{provider.name}</strong>
-			<span class="slug">{provider.slug}</span>
-		</span>
-	</span>
+	<CellText title={provider.name} detail={provider.slug} />
 {/snippet}
 
 {#snippet clientIdCell(provider: SocialProvider)}
-	<Code tone="quiet" truncate title={provider.client_id}>{provider.client_id}</Code>
+	<CellCode value={provider.client_id} label={`${provider.name}'s client ID`} />
 {/snippet}
 
 {#snippet accountsCell(provider: SocialProvider)}
-	{#if provider.identities > 0}
-		<span class="text">{provider.identities.toLocaleString()}</span>
-	{:else}
-		<span class="empty">N/A</span>
-	{/if}
+	<CellCount count={provider.identities} />
+{/snippet}
+
+{#snippet hostCell(provider: SocialProvider)}
+	{@const kind = kindOf(provider)}
+	{hostOf(kind?.custom ? provider.authorize_url : (kind?.authorize_url ?? ''))}
 {/snippet}
 
 {#snippet statusCell(provider: SocialProvider)}
-	<span class="status">
-		{#if missingFrom(provider, kindOf(provider))}
-			<Tag tone="warning" strong>{missingFrom(provider, kindOf(provider))}</Tag>
-		{:else if provider.is_enabled}
-			<Badge tone="success">offered</Badge>
-		{:else}
-			<Badge>off</Badge>
-		{/if}
-
-		{#if !kindOf(provider)?.custom}
-			<span class="host">{hostOf(kindOf(provider)?.authorize_url ?? '')}</span>
-		{:else}
-			<span class="host">{hostOf(provider.authorize_url)}</span>
-		{/if}
-	</span>
+	{@const missing = missingFrom(provider, kindOf(provider))}
+	{#if missing}
+		<Badge size="sm" tone="warning" dot>{missing}</Badge>
+	{:else if provider.is_enabled}
+		<Badge size="sm" tone="success" dot>Offered</Badge>
+	{:else}
+		<Badge size="sm" dot>Off</Badge>
+	{/if}
 {/snippet}
 
 <DataTable
@@ -77,60 +65,8 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(provider) => `Edit ${provider.name}`}
 	{selected}
-	{onSelect}
+	onselect={onSelect}
 />
-
-<style>
-	.provider {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	.mark {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		width: 30px;
-		height: 30px;
-		border: 1px solid var(--color-secondary-alt);
-		border-radius: var(--radius-lg);
-		background: var(--color-surface-alt);
-		color: var(--color-text-hint);
-	}
-
-	.names {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-
-	.slug,
-	.host {
-		color: var(--color-text-hint);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-	}
-
-	.status {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	.host {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.empty {
-		color: var(--color-text-disabled);
-	}
-</style>

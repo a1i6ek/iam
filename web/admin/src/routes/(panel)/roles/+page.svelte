@@ -15,21 +15,21 @@
 		uniqueById
 	} from '#lib/query/index.js';
 	import { canEditRoles } from '#lib/components/roles/roles.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
 		IconButton,
+		Note,
 		PageHeader,
 		SearchInput,
 		SegmentedControl,
 		SelectionBar,
-		Note,
 		ShowMore,
+		type Tab,
 		TabList,
-		Toolbar,
-		notify,
-		type Tab
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import RoleDialog from '#lib/components/roles/RoleDialog.svelte';
 	import RoleTable from '#lib/components/roles/RoleTable.svelte';
 	import { countOf, typedConfirmation } from '#lib/utils/format.js';
@@ -177,7 +177,7 @@
 <svelte:head><title>{pageTitle('Roles')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Roles']}
+	title="Roles"
 	description="Roles say what users may do in your applications. A global role is the same everywhere; an application role only means something in its own application."
 >
 	{#snippet secondary()}
@@ -192,10 +192,7 @@
 
 	{#snippet actions()}
 		{#if canCreate}
-			<Button onclick={() => openRole(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New role
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openRole(null)}>New role</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -222,10 +219,11 @@
 	/>
 
 	<SegmentedControl
+		fit="hug"
 		label="Filter by default"
 		options={filters}
 		value={data.isDefault}
-		onChange={(value) => setSearchParams({ default: value })}
+		onchange={(value) => setSearchParams({ default: value })}
 	/>
 </Toolbar>
 
@@ -243,14 +241,11 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', default: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '', default: '' })}>
 				Clear search and filters
 			</Button>
 		{:else if canCreate}
-			<Button onclick={() => openRole(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New role
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openRole(null)}>New role</Button>
 		{/if}
 	{/snippet}
 </RoleTable>
@@ -264,8 +259,8 @@
 	/>
 {/if}
 
-<SelectionBar count={chosen.length} noun="role" onReset={reset}>
-	<Button variant="subtle" icon="ri-download-line" disabled={busy} onclick={download}>
+<SelectionBar count={chosen.length} noun="role" onreset={reset}>
+	<Button variant="outline" icon="ri-download-line" disabled={busy} onclick={download}>
 		Export JSON
 	</Button>
 	<Button
@@ -290,7 +285,7 @@
 		: 'Nobody holds them. This cannot be undone.'}
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

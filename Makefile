@@ -22,7 +22,7 @@ COMPOSE := docker compose
 each-app = for app in $(APPS); do echo "==> web/$$app"; (cd web/$$app && $(1)) || exit 1; done
 
 .PHONY: help setup deps deps-web tidy dev start run build build-api build-web \
-	fmt lint lint-go lint-web test test-go test-web test-integration bench vuln audit check ci \
+	ui fmt lint lint-go lint-web test test-go test-web test-integration bench vuln audit check ci \
 	migrate-up migrate-down migrate-status migrate-new db-create db-reset db-psql \
 	docker-up db-backup docker-down docker-logs docker-build docker-ps docker-config stack-test \
 	clean
@@ -70,8 +70,13 @@ clean: ## Remove build output and logs
 
 ## Quality
 
+ui: ## Copy the design system (web/ui) into every app
+	@scripts/ui.sh sync
+
 fmt: ## Format every Go and app file in place
 	gofmt -w $(GO_DIRS)
+	cd web/admin && ./node_modules/.bin/prettier --config prettier.config.js --log-level warn --write ../ui
+	@scripts/ui.sh sync
 	@$(call each-app,bun run format)
 
 lint: lint-go lint-web ## Check formatting, vet, staticcheck, lint and type-check, changing nothing
@@ -82,6 +87,7 @@ lint-go: ## Lint the Go code only
 	go tool staticcheck $(PKGS)
 
 lint-web: ## Lint and type-check both apps: Prettier, ESLint, Stylelint, svelte-check
+	@scripts/ui.sh check
 	@$(call each-app,bun run lint && bun run check)
 
 test: test-go test-web ## Run the Go and app unit tests

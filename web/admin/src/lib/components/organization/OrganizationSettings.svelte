@@ -2,16 +2,16 @@
 	import { enhance } from '$app/forms';
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import type { Organization } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
+		Badge,
 		FieldGrid,
 		FormSection,
-		Input,
 		SaveBar,
 		Select,
-		Tag,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys, organizationOptions } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import LogoField from './LogoField.svelte';
@@ -83,11 +83,11 @@
 			icon="ri-mail-star-line"
 		>
 			{#snippet meta()}
-				<Tag small>Emails</Tag>
-				<Tag small>Sign-in codes</Tag>
+				<Badge size="sm">Emails</Badge>
+				<Badge size="sm">Sign-in codes</Badge>
 			{/snippet}
 
-			<Input
+			<TextField
 				label="Name"
 				bind:value={form.name}
 				required
@@ -109,10 +109,10 @@
 			icon="ri-building-line"
 		>
 			{#snippet meta()}
-				{#if offset}<Tag small>{offset}</Tag>{/if}
+				{#if offset}<Badge size="sm">{offset}</Badge>{/if}
 			{/snippet}
 
-			<Input
+			<TextField
 				label="Identifier"
 				bind:value={form.slug}
 				required
@@ -136,11 +136,11 @@
 			icon="ri-customer-service-2-line"
 		>
 			{#snippet meta()}
-				<Tag small>Shown when signing in</Tag>
+				<Badge size="sm">Shown when signing in</Badge>
 			{/snippet}
 
 			<FieldGrid spacing="comfortable">
-				<Input
+				<TextField
 					label="Support email"
 					icon="ri-mail-line"
 					bind:value={form.support_email}
@@ -149,7 +149,7 @@
 					placeholder="support@example.com"
 				/>
 
-				<Input
+				<TextField
 					label="Support number"
 					icon="ri-phone-line"
 					bind:value={form.support_phone}
@@ -166,11 +166,11 @@
 			icon="ri-file-text-line"
 		>
 			{#snippet meta()}
-				<Tag small>Sign-in pages</Tag>
-				<Tag small>Discovery document</Tag>
+				<Badge size="sm">Sign-in pages</Badge>
+				<Badge size="sm">Discovery document</Badge>
 			{/snippet}
 
-			<Input
+			<TextField
 				label="Terms of service"
 				icon="ri-file-text-line"
 				bind:value={form.terms_url}
@@ -179,7 +179,7 @@
 				hint="Published as op_tos_uri, and linked under the sign-in card."
 			/>
 
-			<Input
+			<TextField
 				label="Privacy policy"
 				icon="ri-shield-check-line"
 				bind:value={form.privacy_url}

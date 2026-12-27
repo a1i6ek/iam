@@ -3,9 +3,8 @@
 	import { page } from '$app/state';
 	import { signOut as endSession, type User } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
-	import { displayName, identifierOf } from '#lib/utils/format.js';
-	import { Avatar, Button, Menu, type MenuItem } from '../ui/index.js';
-	import ModalPage from '../ui/ModalPage.svelte';
+	import { avatarOf, displayName, identifierOf } from '#lib/utils/format.js';
+	import { Avatar, Button, Menu, type MenuItem, ModalPage } from '#lib/ui/index.js';
 
 	let { user }: { user: User } = $props();
 
@@ -60,13 +59,13 @@
 <div class="account">
 	<Menu {items} label={t('account.menu')} busy={signingOut}>
 		{#snippet button()}
-			<Avatar {user} />
+			<Avatar src={avatarOf(user)} />
 			<i class="ri-arrow-down-s-line arrow" aria-hidden="true"></i>
 		{/snippet}
 
 		{#snippet header()}
 			<div class="who">
-				<Avatar {user} size="lg" />
+				<Avatar src={avatarOf(user)} size="lg" />
 				<div class="lines">
 					<span class="name" title={name}>{name}</span>
 					{#if identifier && identifier !== name}<span class="identifier" title={identifier}

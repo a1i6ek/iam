@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { AppBar } from '#lib/ui/index.js';
 	import { resolve } from '$app/paths';
 	import type { PublicLanguage } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { BRAND } from '#lib/brand.js';
-	import BrandLogo from './BrandLogo.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
@@ -17,69 +17,9 @@
 	const t = useTranslator();
 </script>
 
-<header>
-	<div class="bar">
-		<a class="logo" href={resolve('/')} aria-label={t('shell.home', { name: BRAND.company })}>
-			<BrandLogo height={30} />
-		</a>
-
-		<div class="end">
-			<LanguageMenu {languages} current={language} />
-			<ThemeToggle />
-		</div>
-	</div>
-</header>
-
-<style>
-	header {
-		position: fixed;
-		top: 0;
-		right: 0;
-		left: 0;
-		z-index: 20;
-		padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-		border-bottom: var(--vk-border-width) solid var(--color-border);
-		background: var(--color-header);
-	}
-
-	.bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		width: 100%;
-		height: var(--bar-height);
-		padding: 0 var(--space-4);
-	}
-
-	@media (min-width: 48rem) {
-		.bar {
-			padding: 0 var(--space-6);
-		}
-	}
-
-	.logo {
-		display: flex;
-		align-items: center;
-		border-radius: var(--radius-xs);
-		color: var(--color-text);
-		text-decoration: none;
-		transition: opacity var(--speed);
-	}
-
-	.logo:hover {
-		opacity: 0.72;
-	}
-
-	.logo:focus-visible {
-		outline: var(--nudge-2) solid var(--color-focus);
-		outline-offset: var(--space-1);
-	}
-
-	.end {
-		display: flex;
-		align-items: center;
-		gap: var(--nudge-2);
-		margin-inline-end: calc((var(--control-height) - var(--field-icon)) / -2);
-	}
-</style>
+<AppBar home={resolve('/')} homeLabel={t('shell.home', { name: BRAND.company })}>
+	{#snippet end()}
+		<LanguageMenu {languages} current={language} />
+		<ThemeToggle />
+	{/snippet}
+</AppBar>

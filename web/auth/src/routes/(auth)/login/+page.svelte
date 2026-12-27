@@ -22,16 +22,8 @@
 		SocialButtons,
 		SSOButtons
 	} from '#lib/components/auth/index.js';
-	import {
-		Alert,
-		Button,
-		Form,
-		IdentifierField,
-		Note,
-		PageTitle,
-		PasswordField,
-		SegmentedControl
-	} from '#lib/components/ui/index.js';
+	import { IdentifierField, PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form, Note, PasswordField, SegmentedControl } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { kindOf, type IdentifierKind } from '#lib/utils/identifier.js';
@@ -329,7 +321,7 @@
 
 		{#if ways.password}
 			<div class="or"><span>{t('login.or')}</span></div>
-			<Button block variant="subtle" icon="ri-lock-password-line" onclick={passwordInstead}>
+			<Button block variant="outline" icon="ri-lock-password-line" onclick={passwordInstead}>
 				{t('login.with_password')}
 			</Button>
 		{/if}
@@ -437,7 +429,7 @@
 				{#if offeredSSO}
 					<Button
 						block
-						variant="subtle"
+						variant="outline"
 						onclick={() =>
 							leaveTo(
 								ssoHref(offeredSSO!.slug, {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Application } from '#lib/api/index.js';
-	import { Badge, Button, Fact, Facts } from '#lib/components/ui/index.js';
+	import { Badge, Button, Fact, Facts } from '#lib/ui/index.js';
 	import { formatDateTime, formatRelative } from '#lib/utils/format.js';
 	import { connectionValues, credentialStatus } from './connection';
 	import ValueList from './ValueList.svelte';
@@ -18,7 +18,7 @@
 
 <div class="overview">
 	<div class="main">
-		<section class="card" aria-labelledby="connect-title">
+		<section class="card" data-ground="card" aria-labelledby="connect-title">
 			<header>
 				<h2 id="connect-title">Connect it</h2>
 				<p>
@@ -83,8 +83,7 @@
 			<p class="off">Disabled: it signs nobody in and gets no tokens until it is enabled again.</p>
 		{/if}
 
-		<Button variant="subtle" onclick={() => onTab('settings')}>
-			<i class="ri-settings-3-line" aria-hidden="true"></i>
+		<Button icon="ri-settings-3-line" variant="outline" onclick={() => onTab('settings')}>
 			Edit settings
 		</Button>
 	</aside>
@@ -116,9 +115,9 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		padding: var(--space-4);
-		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.card header {
@@ -128,7 +127,7 @@
 	}
 
 	h2 {
-		font: var(--font-heading-sm);
+		font: var(--font-heading-md);
 		margin: 0;
 	}
 
@@ -149,23 +148,23 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 		color: var(--color-text);
 		font: var(--font-body);
 		text-align: left;
 		cursor: pointer;
-		transition: border-color var(--speed-fast);
+		transition: background-color var(--speed-fast);
 	}
 
 	.step:hover {
-		border-color: var(--color-border-strong);
+		background: linear-gradient(var(--vk-hover), var(--vk-hover)) var(--color-surface);
 	}
 
 	.step > i:first-child {
+		font: var(--font-heading-lg);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-xl);
 	}
 
 	.step span {
@@ -198,7 +197,7 @@
 		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-box);
-		background: var(--surface-warning);
+		background: var(--vk-warning-soft);
 	}
 
 	a {

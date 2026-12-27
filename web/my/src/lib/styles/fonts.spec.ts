@@ -5,7 +5,7 @@ const styles = new URL('./', import.meta.url);
 const fonts = new URL('../assets/fonts/', import.meta.url);
 
 const fontsCss = readFileSync(new URL('fonts.css', styles), 'utf8');
-const themesCss = readFileSync(new URL('themes.css', styles), 'utf8');
+const tokensCss = readFileSync(new URL('../ui/styles/tokens.css', styles), 'utf8');
 
 const faces = [...fontsCss.matchAll(/@font-face \{(.*?)\}/gs)].map(([, body]) => ({
 	family: /font-family: '([^']+)';/.exec(body)?.[1],
@@ -48,8 +48,8 @@ describe('the shipped fonts', () => {
 	// Consolas is Microsoft's and cannot be shipped: it is named first, and
 	// the system's monospace stands in where it is not installed.
 	it("sets text in Inter and code in Consolas, the system's faces behind them", () => {
-		expect(themesCss).toMatch(/--font-family-sans:\s+'Inter', -apple-system,/);
-		expect(themesCss).toMatch(/--font-family-mono:\s+Consolas, ui-monospace,/);
+		expect(tokensCss).toMatch(/--font-family-sans:\s+'Inter', -apple-system,/);
+		expect(tokensCss).toMatch(/--font-family-mono:\s+Consolas, ui-monospace,/);
 	});
 
 	it('are declared only in fonts.css', () => {

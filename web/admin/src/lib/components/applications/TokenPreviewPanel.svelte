@@ -7,13 +7,8 @@
 		type TokenPreview,
 		type UserRecord
 	} from '#lib/api/index.js';
-	import {
-		Button,
-		SegmentedControl,
-		Select,
-		type SelectOption,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button, SegmentedControl, Select, type SelectOption } from '#lib/ui/index.js';
 	import { can } from '#lib/permissions.js';
 	import { applicationAccessOptions } from '#lib/query/index.js';
 	import { userGrants } from './applications';
@@ -115,15 +110,16 @@
 	rules the token endpoint uses.
 </p>
 
-<div class="form">
+<div class="form" data-ground="card">
 	<div class="field">
 		<span class="label">Token for</span>
 		<div class="subject">
 			<SegmentedControl
+				fit="hug"
 				label="Token for"
 				options={subjects}
 				value={subject}
-				onChange={(value) => (picked = value)}
+				onchange={(value) => (picked = value)}
 			/>
 		</div>
 	</div>
@@ -132,13 +128,12 @@
 		<UserPicker bind:user allowed={can(admin, 'users.read')} />
 	{/if}
 
-	<Select label="Audience" bind:value={audience} options={audienceOptions} onChange={setAudience} />
+	<Select label="Audience" bind:value={audience} options={audienceOptions} onchange={setAudience} />
 
 	<ScopePicker {offered} bind:chosen bind:extra param={scopeParam} onenter={run} />
 
 	<div class="run">
-		<Button onclick={run} disabled={!canRun} loading={running}>
-			<i class="ri-shield-check-line" aria-hidden="true"></i>
+		<Button icon="ri-shield-check-line" onclick={run} disabled={!canRun} loading={running}>
 			Evaluate
 		</Button>
 	</div>
@@ -150,10 +145,9 @@
 
 <style>
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.45;
 	}
 
 	.form {
@@ -161,8 +155,9 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		padding: var(--space-4);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-box);
+		border-radius: var(--radius-surface);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.field {
@@ -172,8 +167,7 @@
 	}
 
 	.label {
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
+		font: var(--font-heading-sm);
 	}
 
 	.subject {

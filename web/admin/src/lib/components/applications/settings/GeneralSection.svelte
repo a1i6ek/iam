@@ -1,25 +1,19 @@
 <script lang="ts">
-	import {
-		FieldGrid,
-		FormSection,
-		Input,
-		SwitchField,
-		Textarea
-	} from '#lib/components/ui/index.js';
+	import { FieldGrid, FormSection, SwitchField, Textarea, TextField } from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	let { form }: { form: ApplicationForm } = $props();
 </script>
 
 <FormSection title="General" description="How the application is named and presented.">
-	<Input
+	<TextField
 		label="Type"
 		value={form.kind.label}
-		readOnly
+		readonly
 		hint="The type cannot change: copies of the app already in use depend on it. Make a new application for another kind."
 	/>
 
-	<Input label="Name" bind:value={form.input.name} placeholder="Shop" required />
+	<TextField label="Name" bind:value={form.input.name} placeholder="Shop" required />
 
 	<Textarea
 		label="Description"
@@ -30,13 +24,13 @@
 
 	{#if !form.machine}
 		<FieldGrid>
-			<Input
+			<TextField
 				label="Homepage URL"
 				bind:value={form.input.website_url}
 				type="url"
 				placeholder="https://shop.example.com"
 			/>
-			<Input
+			<TextField
 				label="Logo URL"
 				bind:value={form.input.logo_url}
 				type="url"

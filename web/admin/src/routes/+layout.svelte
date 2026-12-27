@@ -4,7 +4,7 @@
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { BRAND } from '#lib/brand.js';
 	import NavigationProgress from '#lib/components/layout/NavigationProgress.svelte';
-	import { Toaster } from '#lib/components/ui/index.js';
+	import { Toaster } from '#lib/ui/index.js';
 	import { createQueryClient } from '#lib/query/index.js';
 	import 'remixicon/fonts/remixicon.css';
 	import '#lib/styles/fonts.css';

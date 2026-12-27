@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ActivityEvent } from '#lib/api/index.js';
 	import { formatDateTime, formatDayHeading, formatTime } from '#lib/utils/format.js';
-	import { EmptyState, Tag } from '#lib/components/ui/index.js';
+	import { Badge, EmptyState } from '#lib/ui/index.js';
 	import { describe } from './actions';
 
 	type Props = {
@@ -41,7 +41,7 @@
 				{@const said = describe(event)}
 				<li>
 					<span class="level">
-						<Tag tone={said.tone} dot strong>{said.label}</Tag>
+						<Badge size="sm" tone={said.tone} dot>{said.label}</Badge>
 					</span>
 
 					<div class="content">
@@ -52,9 +52,11 @@
 							{said.after}
 						</p>
 						<div class="secondary">
-							{#if event.ip}<Tag small>{event.ip}</Tag>{/if}
+							{#if event.ip}<Badge size="sm">{event.ip}</Badge>{/if}
 							{#if said.detail}
-								<Tag small tone={said.tone === 'danger' ? 'danger' : 'neutral'}>{said.detail}</Tag>
+								<Badge size="sm" tone={said.tone === 'danger' ? 'danger' : 'neutral'}
+									>{said.detail}</Badge
+								>
 							{/if}
 						</div>
 					</div>
@@ -74,15 +76,15 @@
 	}
 
 	.day {
+		font: var(--font-body-sm);
 		padding: var(--space-1) var(--space-4);
-		border-bottom: 1px solid var(--color-secondary-alt);
-		background: var(--color-surface-alt);
+		border-bottom: var(--vk-border-width) solid var(--color-secondary-alt);
+		background: var(--color-well);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.day:not(:first-child) {
-		border-top: 1px solid var(--color-secondary-alt);
+		border-top: var(--vk-border-width) solid var(--color-secondary-alt);
 	}
 
 	ol {
@@ -101,18 +103,18 @@
 	}
 
 	li + li {
-		box-shadow: 0 calc(-1 * var(--nudge-1)) 0 0 var(--color-secondary);
+		box-shadow: 0 calc(-1 * var(--vk-border-width)) 0 0 var(--color-secondary);
 	}
 
 	li:hover {
-		background: var(--color-surface-alt);
+		background: var(--color-well);
 	}
 
 	.level {
 		display: flex;
 		flex-shrink: 0;
 		width: 9.5rem;
-		padding-top: var(--nudge-1);
+		padding-top: var(--vk-border-width);
 	}
 
 	.content {
@@ -123,7 +125,6 @@
 	.primary {
 		margin: 0;
 		color: var(--color-text-hint);
-		line-height: 1.5;
 		overflow-wrap: anywhere;
 	}
 
@@ -145,10 +146,10 @@
 	}
 
 	time {
+		font: var(--font-body-sm);
 		flex-shrink: 0;
 		padding-top: var(--nudge-3);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		white-space: nowrap;
 	}
 

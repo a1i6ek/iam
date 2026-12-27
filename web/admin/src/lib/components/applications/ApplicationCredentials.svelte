@@ -7,6 +7,7 @@
 		type ApplicationWithSecret,
 		type AuthMethod
 	} from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
 		Badge,
@@ -15,9 +16,8 @@
 		FormSection,
 		Note,
 		Select,
-		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		Textarea
+	} from '#lib/ui/index.js';
 	import { keys as queryKeys } from '#lib/query/index.js';
 	import { formatDateTime } from '#lib/utils/format.js';
 	import { saveJson } from '#lib/utils/download.js';
@@ -239,13 +239,12 @@
 
 				{#if editable}
 					<div class="row">
-						<Button onclick={() => (confirmRotate = true)} disabled={busy}>
-							<i class="ri-refresh-line" aria-hidden="true"></i>
+						<Button icon="ri-refresh-line" onclick={() => (confirmRotate = true)} disabled={busy}>
 							Rotate secret
 						</Button>
 						{#if application.previous_secret_until}
 							<Button
-								variant="subtle"
+								variant="outline"
 								colorPalette="danger"
 								onclick={() => (confirmEnd = true)}
 								disabled={busy}
@@ -282,8 +281,7 @@
 
 				{#if editable}
 					<div class="row">
-						<Button onclick={() => (confirmKey = true)} disabled={busy}>
-							<i class="ri-key-2-line" aria-hidden="true"></i>
+						<Button icon="ri-key-2-line" onclick={() => (confirmKey = true)} disabled={busy}>
 							Generate a new key
 						</Button>
 					</div>
@@ -298,7 +296,7 @@
 					/>
 					<div class="row">
 						<Button
-							variant="subtle"
+							variant="outline"
 							onclick={register}
 							disabled={busy || (reading.kind !== 'jwks' && reading.kind !== 'jwks_uri')}
 						>
@@ -319,7 +317,7 @@
 				<Select label="Method" bind:value={method} options={methods} />
 				<div class="row">
 					<Button
-						variant="subtle"
+						variant="outline"
 						onclick={() => (confirmMethod = true)}
 						disabled={busy || method === application.token_auth_method}
 					>
@@ -344,7 +342,7 @@
 	icon="ri-refresh-line"
 	confirmLabel="Rotate now"
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		busy = true;
 		rotate.mutate();
 	}}
@@ -359,7 +357,7 @@
 	tone="danger"
 	confirmLabel="Stop it"
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		busy = true;
 		end.mutate();
 	}}
@@ -373,7 +371,7 @@
 	icon="ri-key-2-line"
 	confirmLabel="Generate and replace"
 	busy={busy || generating}
-	onConfirm={() => void newKey()}
+	onconfirm={() => void newKey()}
 />
 
 <ConfirmDialog
@@ -383,7 +381,7 @@
 	tone="warning"
 	confirmLabel="Change"
 	{busy}
-	onConfirm={switchMethod}
+	onconfirm={switchMethod}
 />
 
 <style>
@@ -401,13 +399,13 @@
 	}
 
 	.facts {
+		font: var(--font-body-sm);
 		display: flex;
 		flex-direction: column;
 		gap: var(--nudge-2);
 		margin: 0;
 		overflow-wrap: anywhere;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.facts span:first-child {

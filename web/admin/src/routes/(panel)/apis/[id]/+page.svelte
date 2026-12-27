@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { DetailHeader, Note, Tabs, Tag, Thumb } from '#lib/components/ui/index.js';
+	import { Badge, DetailHeader, Note, Tabs, Thumb } from '#lib/ui/index.js';
 	import { apiIcon } from '#lib/components/apis/scopes.js';
 	import { can } from '#lib/permissions.js';
 	import { apiOptions } from '#lib/query/index.js';
@@ -68,11 +68,11 @@
 		{/snippet}
 		{#snippet tags()}
 			{#if api.system}
-				<Tag tone="neutral">Built-in</Tag>
+				<Badge size="sm" tone="neutral">Built-in</Badge>
 			{/if}
-			<Tag tone={api.enforce_roles ? 'success' : 'neutral'} dot>
+			<Badge size="sm" tone={api.enforce_roles ? 'success' : 'neutral'} dot>
 				{api.enforce_roles ? 'Access by roles' : 'Access by application'}
-			</Tag>
+			</Badge>
 		{/snippet}
 	</DetailHeader>
 

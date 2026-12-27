@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Input, Tag } from '#lib/components/ui/index.js';
+	import { Badge, Button, TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		domains: string[];
@@ -39,13 +39,14 @@
 		<ul class="chips">
 			{#each domains as domain (domain)}
 				<li>
-					<Tag
+					<Badge
+						size="sm"
 						mono
 						onremove={readOnly ? undefined : () => remove(domain)}
 						removeLabel="Remove {domain}"
 					>
 						{domain}
-					</Tag>
+					</Badge>
 				</li>
 			{/each}
 		</ul>
@@ -53,7 +54,7 @@
 
 	{#if !readOnly}
 		<div class="add">
-			<Input
+			<TextField
 				label="Add a domain"
 				bind:value={typed}
 				placeholder="acme.com"
@@ -62,8 +63,7 @@
 				autocomplete="off"
 				spellcheck={false}
 			/>
-			<Button variant="subtle" onclick={add} disabled={typed.trim() === ''}>
-				<i class="ri-add-line" aria-hidden="true"></i>
+			<Button icon="ri-add-line" variant="outline" onclick={add} disabled={typed.trim() === ''}>
 				Add
 			</Button>
 		</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { FormSection, Input, LifetimeField, Select } from '#lib/components/ui/index.js';
+	import { LifetimeField } from '#lib/components/common/index.js';
+	import { FormSection, Select, TextField } from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	type Props = { form: ApplicationForm };
@@ -24,7 +25,13 @@
 			maxMinutes={form.maxAccessMinutes}
 		/>
 		{#if !form.machine}
-			<Input label="ID token" bind:value={form.idMinutes} type="number" min="1" suffix="minutes" />
+			<TextField
+				label="ID token"
+				bind:value={form.idMinutes}
+				type="number"
+				min="1"
+				suffix="minutes"
+			/>
 		{/if}
 	</div>
 	{#if !form.machine}

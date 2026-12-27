@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { apisApi, type API, type APIExchangeRule } from '#lib/api/index.js';
-	import { Alert, Note, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Note } from '#lib/ui/index.js';
 	import { apiExchangeRulesOptions, apiIntrospectorsOptions, keys } from '#lib/query/index.js';
 	import ExchangeRuleList from './ExchangeRuleList.svelte';
 
@@ -60,15 +61,14 @@
 	}
 
 	h2 {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-lg);
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-2);
 		max-width: 75ch;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 </style>

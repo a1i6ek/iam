@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { usersApi, type UserRecord } from '#lib/api/index.js';
-	import {
-		Button,
-		ConfirmDialog,
-		FormSection,
-		List,
-		ListItem,
-		Thumb,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button, ConfirmDialog, FormSection, List, ListItem, Thumb } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 
 	type Props = {
@@ -52,7 +45,7 @@
 	title="Block"
 	description="Takes effect at once, without saving. Saving the user never changes it."
 >
-	<List bordered label="Block">
+	<List look="box" label="Block">
 		<ListItem
 			title={blocked ? 'Blocked' : 'Not blocked'}
 			description={blocked
@@ -66,7 +59,7 @@
 			{#snippet end()}
 				{#if editable}
 					<Button
-						variant="subtle"
+						variant="outline"
 						colorPalette={blocked ? 'neutral' : 'danger'}
 						onclick={() => (confirming = true)}
 					>
@@ -88,5 +81,5 @@
 	tone={blocked ? 'info' : 'danger'}
 	confirmLabel={blocked ? 'Unblock' : 'Block'}
 	{busy}
-	onConfirm={change}
+	onconfirm={change}
 />

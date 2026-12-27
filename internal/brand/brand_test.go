@@ -44,18 +44,16 @@ func TestTheAppsBuildTheSameNames(t *testing.T) {
 	}
 }
 
-var logoApps = map[string]string{
-	"web/admin": "src/lib/components/ui/BrandLogo.svelte",
-	"web/auth":  "src/lib/components/layout/BrandLogo.svelte",
-	"web/my":    "src/lib/components/layout/BrandLogo.svelte",
-}
+const logoComponent = "src/lib/ui/components/BrandLogo.svelte"
+
+var logoApps = []string{"web/admin", "web/auth", "web/my"}
 
 func TestTheAppsShowTheSameLogo(t *testing.T) {
 	root := repoRoot(t)
 	path := regexp.MustCompile(`<path[^>]*\sd="([^"]+)"`)
 
 	assets := map[string]string{}
-	for app, component := range logoApps {
+	for _, app := range logoApps {
 		t.Run(app, func(t *testing.T) {
 			for _, asset := range []string{"app-logo.svg", "favicon.svg"} {
 				source := read(t, filepath.Join(root, filepath.FromSlash(app), "src/lib/assets", asset))
@@ -69,10 +67,10 @@ func TestTheAppsShowTheSameLogo(t *testing.T) {
 			if len(outlines) == 0 {
 				t.Fatalf("%s's app-logo.svg has no outline", app)
 			}
-			drawn := read(t, filepath.Join(root, filepath.FromSlash(app), filepath.FromSlash(component)))
+			drawn := read(t, filepath.Join(root, filepath.FromSlash(app), filepath.FromSlash(logoComponent)))
 			for index, outline := range outlines {
 				if !strings.Contains(drawn, "'"+outline[1]+"'") {
-					t.Errorf("%s does not draw outline %d of %s/src/lib/assets/app-logo.svg", component, index+1, app)
+					t.Errorf("%s does not draw outline %d of %s/src/lib/assets/app-logo.svg", logoComponent, index+1, app)
 				}
 			}
 		})

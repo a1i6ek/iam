@@ -1,5 +1,5 @@
 import type { RouteId } from '$app/types';
-import type { IconName } from '#lib/components/ui/index.js';
+import type { IconName } from '#lib/ui/index.js';
 import type { Admin } from '#lib/api/index.js';
 import { can, canAnywhere } from '#lib/permissions.js';
 

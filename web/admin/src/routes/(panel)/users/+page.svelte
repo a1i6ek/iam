@@ -16,6 +16,7 @@
 		usersOptions
 	} from '#lib/query/index.js';
 	import { can } from '#lib/permissions.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
@@ -26,9 +27,8 @@
 		SegmentedControl,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import FieldsDialog from '#lib/components/users/FieldsDialog.svelte';
 	import UserDialog from '#lib/components/users/UserDialog.svelte';
 	import UserTable from '#lib/components/users/UserTable.svelte';
@@ -146,7 +146,7 @@
 <svelte:head><title>{pageTitle('Users')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Users']}
+	title="Users"
 	count={total}
 	description="Everyone with an account here, and the fields each of them carries."
 >
@@ -170,10 +170,7 @@
 
 	{#snippet actions()}
 		{#if canWrite}
-			<Button onclick={() => openUser(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New user
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openUser(null)}>New user</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -195,10 +192,11 @@
 	{/if}
 
 	<SegmentedControl
+		fit="hug"
 		label="Filter by verified"
 		options={filters}
 		value={data.verified}
-		onChange={(verified) => setSearchParams({ verified })}
+		onchange={(verified) => setSearchParams({ verified })}
 	/>
 </Toolbar>
 
@@ -216,16 +214,13 @@
 	{#snippet emptyAction()}
 		{#if narrowed}
 			<Button
-				variant="subtle"
+				variant="outline"
 				onclick={() => setSearchParams({ search: '', verified: '', role: '' })}
 			>
 				Clear search and filters
 			</Button>
 		{:else if canWrite}
-			<Button onclick={() => openUser(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New user
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openUser(null)}>New user</Button>
 		{/if}
 	{/snippet}
 </UserTable>
@@ -239,8 +234,8 @@
 	/>
 {/if}
 
-<SelectionBar count={chosen.length} noun="user" onReset={reset}>
-	<Button variant="subtle" icon="ri-download-line" disabled={busy} onclick={download}>
+<SelectionBar count={chosen.length} noun="user" onreset={reset}>
+	<Button variant="outline" icon="ri-download-line" disabled={busy} onclick={download}>
 		Export JSON
 	</Button>
 	<Button
@@ -263,7 +258,7 @@
 	description="They are blocked and signed out everywhere at once, and deleted for good in 7 days, with the roles they hold. Until then each can be restored from their details."
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

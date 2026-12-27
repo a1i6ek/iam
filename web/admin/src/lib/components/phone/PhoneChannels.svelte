@@ -8,20 +8,19 @@
 		type PhoneResponse,
 		type PhoneSettings
 	} from '#lib/api/index.js';
+	import { notify, PhoneField } from '#lib/components/common/index.js';
 	import {
 		Alert,
+		Badge,
 		Button,
 		FieldGrid,
 		FormSection,
-		Input,
-		PhoneField,
 		SaveBar,
 		Select,
 		SwitchField,
-		Tag,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import { formatDateTime } from '#lib/utils/format.js';
@@ -265,9 +264,9 @@
 	>
 		{#snippet meta()}
 			{#if stored.channels.includes('telegram')}
-				<Tag tone="success" dot small>Sending</Tag>
+				<Badge size="sm" tone="success" dot>Sending</Badge>
 			{:else}
-				<Tag tone="neutral" dot small>Off</Tag>
+				<Badge size="sm" tone="neutral" dot>Off</Badge>
 			{/if}
 		{/snippet}
 
@@ -277,7 +276,7 @@
 			bind:checked={form.telegram_enabled}
 		/>
 
-		<Input
+		<TextField
 			label="API token"
 			icon="ri-lock-line"
 			bind:value={telegramToken}
@@ -294,7 +293,7 @@
 				label="Forget the stored token"
 				description="Removed when you save. Telegram must be off first."
 				bind:checked={forgetTelegram}
-				onChange={() => (telegramToken = '')}
+				onchange={() => (telegramToken = '')}
 			/>
 		{/if}
 	</FormSection>
@@ -306,9 +305,9 @@
 	>
 		{#snippet meta()}
 			{#if stored.channels.includes('whatsapp')}
-				<Tag tone="success" dot small>Sending</Tag>
+				<Badge size="sm" tone="success" dot>Sending</Badge>
 			{:else}
-				<Tag tone="neutral" dot small>Off</Tag>
+				<Badge size="sm" tone="neutral" dot>Off</Badge>
 			{/if}
 		{/snippet}
 
@@ -319,7 +318,7 @@
 		/>
 
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="Phone number ID"
 				bind:value={form.whatsapp_phone_number_id}
 				maxlength={64}
@@ -327,7 +326,7 @@
 				hint="The sending number's ID in WhatsApp Manager — not the number itself."
 			/>
 
-			<Input
+			<TextField
 				label="Access token"
 				icon="ri-lock-line"
 				bind:value={whatsAppToken}
@@ -339,7 +338,7 @@
 				hint="A system user's permanent token. Sealed, and never read back."
 			/>
 
-			<Input
+			<TextField
 				label="Template name"
 				bind:value={form.whatsapp_template}
 				maxlength={512}
@@ -347,7 +346,7 @@
 				hint="An approved Authentication template with a copy-code button."
 			/>
 
-			<Input
+			<TextField
 				label="Template language"
 				bind:value={form.whatsapp_language}
 				maxlength={16}
@@ -365,7 +364,7 @@
 				</p>
 				<FieldGrid spacing="comfortable">
 					{#each languages as language (language.code)}
-						<Input
+						<TextField
 							label="{language.name} pages ({language.code})"
 							bind:value={
 								() => form.template_languages[language.code] ?? '',
@@ -388,7 +387,7 @@
 				label="Forget the stored token"
 				description="Removed when you save. WhatsApp must be off first."
 				bind:checked={forgetWhatsApp}
-				onChange={() => (whatsAppToken = '')}
+				onchange={() => (whatsAppToken = '')}
 			/>
 		{/if}
 	</FormSection>
@@ -400,25 +399,25 @@
 	>
 		{#snippet meta()}
 			{#if stored.whatsapp_reported_at}
-				<Tag tone="success" dot small>Reporting</Tag>
+				<Badge size="sm" tone="success" dot>Reporting</Badge>
 			{:else}
-				<Tag tone="neutral" dot small>No report yet</Tag>
+				<Badge size="sm" tone="neutral" dot>No report yet</Badge>
 			{/if}
 		{/snippet}
 
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="Callback URL"
 				value={stored.whatsapp_callback_url}
-				readOnly
+				readonly
 				copyable
 				hint="The sign-in pages' address, with /webhooks/whatsapp."
 			/>
 
-			<Input
+			<TextField
 				label="Verify token"
 				value={stored.whatsapp_verify_token}
-				readOnly
+				readonly
 				copyable
 				hint="Meta sends it back once, to prove the address is yours."
 			/>
@@ -431,7 +430,7 @@
 			</Alert>
 		{/if}
 
-		<Input
+		<TextField
 			label="App secret"
 			icon="ri-lock-line"
 			bind:value={appSecret}
@@ -448,7 +447,7 @@
 				label="Forget the stored app secret"
 				description="Removed when you save. No report is taken without it."
 				bind:checked={forgetAppSecret}
-				onChange={() => (appSecret = '')}
+				onchange={() => (appSecret = '')}
 			/>
 		{/if}
 
@@ -470,9 +469,9 @@
 	>
 		{#snippet meta()}
 			{#if stored.countries.length > 0}
-				<Tag tone="neutral" small>{stored.countries.length} ticked</Tag>
+				<Badge size="sm" tone="neutral">{stored.countries.length} ticked</Badge>
 			{:else}
-				<Tag tone="neutral" small>Every country</Tag>
+				<Badge size="sm" tone="neutral">Every country</Badge>
 			{/if}
 		{/snippet}
 
@@ -506,7 +505,7 @@
 	>
 		{#snippet meta()}
 			{#if stored.test_numbers.length > 0}
-				<Tag tone="warning" small>{stored.test_numbers.length} listed</Tag>
+				<Badge size="sm" tone="warning">{stored.test_numbers.length} listed</Badge>
 			{/if}
 		{/snippet}
 
@@ -592,5 +591,13 @@
 	.try > :global(:has(.phone)) {
 		flex: 1;
 		min-width: 0;
+	}
+
+	@media (max-width: 34rem) {
+		.try {
+			flex-direction: column;
+			align-items: stretch;
+			gap: var(--space-3);
+		}
 	}
 </style>

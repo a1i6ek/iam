@@ -4,17 +4,17 @@
 	import { resolve } from '$app/paths';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { apisApi, type SigningAlgorithm } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		Disclosure,
-		FullscreenDialog,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Select,
 		SwitchField,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import ScopeEditor from './ScopeEditor.svelte';
@@ -91,9 +91,9 @@
 		title="API"
 		description="Something of yours that accepts access tokens: an orders service, a reporting backend. Applications never need one to sign people in."
 	>
-		<Input label="Name" bind:value={name} placeholder="Orders API" required />
+		<TextField label="Name" bind:value={name} placeholder="Orders API" required />
 
-		<Input
+		<TextField
 			label="Identifier"
 			icon="ri-links-line"
 			bind:value={identifier}
@@ -142,7 +142,7 @@
 				hint="The API checks tokens with the public keys at this server's JWKS URI."
 			/>
 
-			<Input
+			<TextField
 				label="Access token lifetime"
 				bind:value={lifetimeMinutes}
 				type="number"
@@ -162,7 +162,7 @@
 	</Disclosure>
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 		<Button type="submit" loading={saving} disabled={saving || !ready}>Create API</Button>
 	{/snippet}
 </FullscreenDialog>

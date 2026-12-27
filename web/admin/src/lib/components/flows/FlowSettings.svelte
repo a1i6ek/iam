@@ -3,22 +3,22 @@
 	import { resolve } from '$app/paths';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { flowsApi, type LoginFlow, type LoginStep } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
+		Badge,
 		Button,
 		ConfirmDialog,
 		DangerZone,
 		FieldGrid,
-		Input,
 		PageHeader,
 		Panel,
 		SaveBar,
 		Select,
 		SwitchField,
-		Tag,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { draftOf, freeSlug, problemsOf, slugFrom, withStep, type FlowDraft } from './steps';
 
@@ -154,11 +154,12 @@
 </script>
 
 <PageHeader
-	crumbs={['Dashboard', 'Login flows', creating ? 'New flow' : draft.name || flow!.name]}
+	title={creating ? 'New flow' : draft.name || flow!.name}
+	trail={[{ label: 'Login flows', href: resolve('/(panel)/flows') }]}
 	description="How people sign in to the applications that use this flow. Turn on what they may do; everything else is off."
 >
 	{#snippet actions()}
-		{#if !creating && flow!.is_default}<Tag tone="info">Default</Tag>{/if}
+		{#if !creating && flow!.is_default}<Badge size="sm" tone="info">Default</Badge>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -166,18 +167,18 @@
 	<div class="wide">
 		<Panel title="About this flow" icon="ri-information-line">
 			<FieldGrid>
-				<Input
+				<TextField
 					label="Name"
 					value={draft.name}
 					oninput={(event) => rename(event.currentTarget.value)}
 					maxlength={100}
 					required
 				/>
-				<Input
+				<TextField
 					label="Identifier"
 					bind:value={draft.slug}
 					oninput={() => (slugTouched = true)}
-					readOnly={!creating}
+					readonly={!creating}
 					maxlength={64}
 					hint={creating
 						? 'Lower case letters, numbers and dashes. It cannot change later.'
@@ -201,7 +202,7 @@
 					: 'Applications with no flow of their own use the default.'}
 				bind:checked={draft.is_default}
 				disabled={!creating && flow!.is_default}
-				onChange={(on) => {
+				onchange={(on) => {
 					if (on) draft.is_enabled = true;
 				}}
 			/>
@@ -223,7 +224,7 @@
 				label="Emailed code"
 				description="Sign in, or sign up, with a one-time code emailed to the address: no password. Offered first when passwords are on too; set on the One-time codes page."
 				checked={has('email_code')}
-				onChange={(on) => toggle('email_code', on)}
+				onchange={(on) => toggle('email_code', on)}
 			/>
 			<SwitchField
 				label="Password"
@@ -231,19 +232,19 @@
 					? 'Offered instead of the emailed code: “Sign in with a password”.'
 					: 'Sign in with an email address and a password.'}
 				checked={has('password')}
-				onChange={(on) => toggle('password', on)}
+				onchange={(on) => toggle('password', on)}
 			/>
 			<SwitchField
 				label="Phone number"
 				description="Sign in, or sign up, with a code sent to the number by Telegram or WhatsApp; set on the Phone page. No password."
 				checked={has('phone_code')}
-				onChange={(on) => toggle('phone_code', on)}
+				onchange={(on) => toggle('phone_code', on)}
 			/>
 			<SwitchField
 				label="Other accounts"
 				description="Offer the providers on the Social sign-in page, such as Google."
 				checked={has('social')}
-				onChange={(on) => toggle('social', on)}
+				onchange={(on) => toggle('social', on)}
 			/>
 			<SwitchField
 				label="Stay signed in after the browser closes"
@@ -261,7 +262,7 @@
 				label="Sign out after not being used for"
 				value={String(draft.session_lifetime_hours)}
 				options={lifetimeOptions}
-				onChange={(value) => (draft.session_lifetime_hours = Number(value))}
+				onchange={(value) => (draft.session_lifetime_hours = Number(value))}
 				hint="Signing out, or ending the session from the account’s devices, ends it at once."
 			/>
 		</Panel>
@@ -308,7 +309,7 @@
 				label="Offer two-step verification"
 				description="An authenticator app or a passkey, asked at every sign-in of anyone who set one up."
 				checked={has('totp')}
-				onChange={(on) => toggle('totp', on)}
+				onchange={(on) => toggle('totp', on)}
 			/>
 			<SwitchField
 				label="Require it"
@@ -325,13 +326,13 @@
 				label="Agreements"
 				description="Ask for the terms and privacy policy to be accepted, and again when they change."
 				checked={has('terms')}
-				onChange={(on) => toggle('terms', on)}
+				onchange={(on) => toggle('terms', on)}
 			/>
 			<SwitchField
 				label="Consent screen"
 				description="Show what the application asks for and wait to be allowed, once for each new thing."
 				checked={has('consent')}
-				onChange={(on) => toggle('consent', on)}
+				onchange={(on) => toggle('consent', on)}
 			/>
 		</Panel>
 
@@ -355,7 +356,7 @@
 
 	{#if editable && creating}
 		<div class="create">
-			<Button variant="subtle" onclick={() => goto(resolve('/(panel)/flows'))}>Cancel</Button>
+			<Button variant="outline" onclick={() => goto(resolve('/(panel)/flows'))}>Cancel</Button>
 			<Button type="submit" loading={saving} disabled={problems.length > 0}>Create flow</Button>
 		</div>
 	{:else if editable && dirty}
@@ -372,7 +373,7 @@
 		confirmLabel="Delete flow"
 		confirmText={flow!.name}
 		busy={deleting}
-		onConfirm={remove}
+		onconfirm={remove}
 	/>
 {/if}
 
@@ -382,7 +383,7 @@
 	description="The changes made to this flow are lost."
 	confirmLabel="Leave"
 	cancelLabel="Stay"
-	onConfirm={leave}
+	onconfirm={leave}
 />
 
 <style>

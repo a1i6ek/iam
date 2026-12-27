@@ -7,7 +7,8 @@
 		type Role,
 		type RoleMapping
 	} from '#lib/api/index.js';
-	import { Alert, Button, EmptyState, Switch, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, EmptyState, Switch } from '#lib/ui/index.js';
 	import { canAnywhere } from '#lib/permissions.js';
 	import { keys, roleMappingsOptions } from '#lib/query/index.js';
 	import { countOf } from '#lib/utils/format.js';
@@ -113,8 +114,7 @@
 		{/if}
 
 		{#if mayAssign}
-			<Button onclick={() => (mode = 'assign')} disabled={busy}>
-				<i class="ri-add-line" aria-hidden="true"></i>
+			<Button icon="ri-add-line" onclick={() => (mode = 'assign')} disabled={busy}>
 				Assign roles
 			</Button>
 		{/if}
@@ -167,10 +167,10 @@
 	}
 
 	.summary {
+		font: var(--font-body-sm);
 		flex: 1;
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		white-space: nowrap;
 	}
 
@@ -184,7 +184,7 @@
 
 	.loading {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -196,7 +196,7 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.skeleton {

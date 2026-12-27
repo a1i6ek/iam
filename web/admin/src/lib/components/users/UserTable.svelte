@@ -1,19 +1,17 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Application, UserRecord } from '#lib/api/index.js';
+	import { shortId, Time } from '#lib/components/common/index.js';
 	import {
 		Badge,
+		CellCode,
+		CellEmpty,
+		CellTags,
 		CellText,
-		Code,
 		type Column,
-		CopyButton,
 		DataTable,
-		firstFew,
-		shortId,
-		Tag,
-		Time,
 		Tooltip
-	} from '#lib/components/ui/index.js';
+	} from '#lib/ui/index.js';
 	import { identifierOf } from '#lib/utils/format.js';
 	import { nameOf } from './table';
 
@@ -65,14 +63,11 @@
 
 {#snippet proved(proof: boolean, what: string)}
 	<Tooltip label={proof ? `${what} verified` : `${what} not verified`}>
-		{#snippet children(trigger)}
-			<i
-				{...trigger()}
-				class={['proof', proof ? 'ri-checkbox-circle-fill yes' : 'ri-error-warning-line no']}
-				role="img"
-				aria-label={proof ? 'Verified' : 'Not verified'}
-			></i>
-		{/snippet}
+		<i
+			class={['proof', proof ? 'ri-checkbox-circle-fill yes' : 'ri-error-warning-line no']}
+			role="img"
+			aria-label={proof ? 'Verified' : 'Not verified'}
+		></i>
 	</Tooltip>
 {/snippet}
 
@@ -87,7 +82,7 @@
 			{@render proved(user.is_email_verified, 'Email')}
 		</span>
 	{:else}
-		<span class="none">None</span>
+		<CellEmpty />
 	{/if}
 {/snippet}
 
@@ -98,56 +93,36 @@
 			{@render proved(user.is_phone_verified, 'Phone')}
 		</span>
 	{:else}
-		<span class="none">None</span>
+		<CellEmpty />
 	{/if}
 {/snippet}
 
 {#snippet statusCell(user: UserRecord)}
 	{#if user.delete_after}
-		<Tag tone="warning" dot>Deletion scheduled</Tag>
+		<Badge size="sm" tone="warning" dot>Deletion scheduled</Badge>
 	{:else if user.is_blocked}
-		<Tag tone="danger" dot>Blocked</Tag>
+		<Badge size="sm" tone="danger" dot>Blocked</Badge>
 	{:else if user.is_active}
-		<Tag tone="success" dot>Active</Tag>
+		<Badge size="sm" tone="success" dot>Active</Badge>
 	{:else}
-		<Tag tone="neutral" dot>Inactive</Tag>
+		<Badge size="sm" tone="neutral" dot>Inactive</Badge>
 	{/if}
 {/snippet}
 
 {#snippet rolesCell(user: UserRecord)}
-	{@const roles = firstFew(user.roles ?? [])}
-	{#if roles.shown.length > 0}
-		<span class="roles">
-			{#each roles.shown as role (role.id)}
-				<Badge>{roleName(role)}</Badge>
-			{/each}
-			{#if roles.more.length > 0}
-				<Tooltip label={roles.more.map(roleName).join(', ')}>
-					{#snippet children(trigger)}
-						<span class="more" {...trigger()}>+{roles.more.length}</span>
-					{/snippet}
-				</Tooltip>
-			{/if}
-		</span>
-	{:else}
-		<span class="none">None</span>
-	{/if}
+	<CellTags tags={(user.roles ?? []).map(roleName)} />
 {/snippet}
 
 {#snippet lastLoginAtCell(user: UserRecord)}
 	{#if user.last_login_at}
 		<Time value={user.last_login_at} relative />
 	{:else}
-		<span class="none">Never</span>
+		<CellEmpty label="Never" />
 	{/if}
 {/snippet}
 
 {#snippet idCell(user: UserRecord)}
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<span class="id" onclick={(event) => event.stopPropagation()}>
-		<Code tone="quiet" title={user.id}>{shortId(user.id)}</Code>
-		<CopyButton value={user.id} label={`${identifierOf(user)}'s ID`} />
-	</span>
+	<CellCode value={user.id} shown={shortId(user.id)} label={`${identifierOf(user)}'s ID`} />
 {/snippet}
 
 <DataTable
@@ -156,10 +131,10 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(user) => `Open ${identifierOf(user)}`}
 	{selected}
-	{onSelect}
+	onselect={onSelect}
 />
 
 <style>
@@ -190,27 +165,6 @@
 	}
 
 	.no {
-		color: var(--muted-foreground);
-	}
-
-	.roles {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.more {
 		color: var(--color-text-hint);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.none {
-		color: var(--color-text-disabled);
-	}
-
-	.id {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
 	}
 </style>

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { ProviderConnection, User } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { Cell, IconButton, notify, Panel } from '#lib/ui/index.js';
 	import { formatDate, timeAgo } from '#lib/utils/format.js';
 	import { providerMark } from '#lib/utils/providers.js';
-	import { Cell, Panel } from '../ui/index.js';
 
 	type Props = {
 		user: User;
@@ -57,19 +56,7 @@
 </Panel>
 
 {#snippet copy()}
-	<button
-		type="button"
-		class="control"
-		data-size="md"
-		data-variant="ghost"
-		data-palette="neutral"
-		data-icon
-		aria-label={t('profile.copy_id')}
-		title={t('profile.copy_id')}
-		onclick={copyId}
-	>
-		<i class="ri-file-copy-line" aria-hidden="true"></i>
-	</button>
+	<IconButton icon="ri-file-copy-line" label={t('profile.copy_id')} onclick={copyId} />
 {/snippet}
 
 <style>

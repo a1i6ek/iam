@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { apisApi, type API } from '#lib/api/index.js';
-	import { ConfirmDialog, DangerZone, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { ConfirmDialog, DangerZone } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 
 	let { api }: { api: API } = $props();
@@ -54,7 +55,7 @@
 	confirmText={api.name}
 	confirmLabel="Delete API"
 	busy={deleting}
-	onConfirm={() => {
+	onconfirm={() => {
 		deleting = true;
 		remove.mutate();
 	}}

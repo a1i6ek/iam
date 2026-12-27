@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Role, SSORoleMapping } from '#lib/api/index.js';
-	import { Button, IconButton, Input, Note, Select } from '#lib/components/ui/index.js';
+	import { Button, IconButton, Note, Select, TextField } from '#lib/ui/index.js';
 	import { resolve } from '$app/paths';
 
 	type Props = {
@@ -36,11 +36,11 @@
 <div class="mappings">
 	{#each mappings as mapping, index (index)}
 		<div class="row">
-			<Input
+			<TextField
 				label="Group"
 				bind:value={() => mapping.group, (group) => update(index, { group })}
 				placeholder="engineering"
-				{readOnly}
+				readonly={readOnly}
 				autocomplete="off"
 			/>
 			{#if roles.length > 0}
@@ -48,10 +48,10 @@
 					label="Role"
 					bind:value={() => mapping.role_id, (role_id) => update(index, { role_id })}
 					{options}
-					{readOnly}
+					readonly={readOnly}
 				/>
 			{:else}
-				<Input label="Role" value={mapping.role_id} readOnly />
+				<TextField label="Role" value={mapping.role_id} readonly />
 			{/if}
 			{#if !readOnly}
 				<IconButton
@@ -72,10 +72,7 @@
 		</Note>
 	{:else if !readOnly}
 		<div>
-			<Button variant="subtle" onclick={add}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				Add mapping
-			</Button>
+			<Button icon="ri-add-line" variant="outline" onclick={add}>Add mapping</Button>
 		</div>
 	{/if}
 </div>

@@ -2,18 +2,18 @@
 	import { enhance } from '$app/forms';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { usersApi, type FieldType, type UserField } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Badge,
 		Button,
-		FullscreenDialog,
 		FormSection,
+		FullscreenDialog,
 		IconButton,
-		Input,
 		Select,
+		type SelectOption,
 		Switch,
-		notify
-	} from '#lib/components/ui/index.js';
-	import type { SelectOption } from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import { additional, builtins } from './fields';
@@ -179,7 +179,7 @@
 
 					<span class="rules">
 						{#each summary(field) as rule (rule)}
-							<Badge verbatim>{rule}</Badge>
+							<Badge>{rule}</Badge>
 						{/each}
 					</span>
 				</li>
@@ -202,7 +202,7 @@
 
 					<span class="rules">
 						{#each summary(field) as rule (rule)}
-							<Badge verbatim>{rule}</Badge>
+							<Badge>{rule}</Badge>
 						{/each}
 					</span>
 
@@ -245,7 +245,7 @@
 			use:enhance={save}
 		>
 			<div class="row">
-				<Input
+				<TextField
 					label="Label"
 					value={label}
 					oninput={(event) => {
@@ -255,27 +255,27 @@
 					placeholder="Phone number"
 				/>
 
-				<Input
+				<TextField
 					label="Name"
 					bind:value={name}
 					placeholder="phone_number"
-					readOnly={editing !== null}
+					readonly={editing !== null}
 				/>
 
-				<Select label="Type" bind:value={type} options={types} readOnly={editing !== null} />
+				<Select label="Type" bind:value={type} options={types} readonly={editing !== null} />
 			</div>
 
 			{#if bounded || prefixed}
 				<div class="row">
 					{#if bounded}
-						<Input
+						<TextField
 							label={lengths ? 'Least characters' : 'Smallest value'}
 							bind:value={min}
 							type="number"
 							placeholder="any"
 						/>
 
-						<Input
+						<TextField
 							label={lengths ? 'Most characters' : 'Largest value'}
 							bind:value={max}
 							type="number"
@@ -284,7 +284,7 @@
 					{/if}
 
 					{#if prefixed}
-						<Input label="Must start with" bind:value={startsWith} placeholder="+" />
+						<TextField label="Must start with" bind:value={startsWith} placeholder="+" />
 					{/if}
 				</div>
 			{/if}
@@ -296,13 +296,14 @@
 
 			<div class="actions">
 				{#if editing}
-					<Button variant="subtle" onclick={blank} disabled={busy}>Cancel</Button>
+					<Button variant="outline" onclick={blank} disabled={busy}>Cancel</Button>
 				{/if}
 
-				<Button type="submit" disabled={busy || (name.trim() === '' && label.trim() === '')}>
-					{#if !editing}
-						<i class="ri-add-line" aria-hidden="true"></i>
-					{/if}
+				<Button
+					icon={editing ? undefined : 'ri-add-line'}
+					type="submit"
+					disabled={busy || (name.trim() === '' && label.trim() === '')}
+				>
 					{editing ? 'Save field' : 'Add field'}
 				</Button>
 			</div>
@@ -310,7 +311,7 @@
 	</FormSection>
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)}>Done</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Done</Button>
 	{/snippet}
 </FullscreenDialog>
 
@@ -325,16 +326,16 @@
 	}
 
 	.fields li {
+		font: var(--font-body);
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-2);
 		border-radius: var(--radius-lg);
-		font-size: var(--font-size-md);
 	}
 
 	.fields li:hover {
-		background: var(--row-hover);
+		background: var(--vk-hover);
 	}
 
 	.fields li.locked {
@@ -346,18 +347,17 @@
 	}
 
 	.fields li.editing {
-		background: var(--surface-info);
+		background: var(--vk-info-soft);
 	}
 
 	.name {
+		font: var(--font-heading-sm);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.hint {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.rules {

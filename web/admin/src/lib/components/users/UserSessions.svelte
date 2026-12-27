@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { createInfiniteQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { sessionsApi, type UserRecord, type UserSessionRecord } from '#lib/api/index.js';
-	import {
-		Alert,
-		Button,
-		ConfirmDialog,
-		IconButton,
-		ShowMore,
-		Skeleton,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, ConfirmDialog, IconButton, ShowMore, Skeleton } from '#lib/ui/index.js';
 	import SessionTable from '#lib/components/sessions/SessionTable.svelte';
 	import { keys, sessionsOptions } from '#lib/query/index.js';
 	import { countOf } from '#lib/utils/format.js';
@@ -72,7 +65,7 @@
 			/>
 			{#if editable}
 				<Button
-					variant="subtle"
+					variant="outline"
 					colorPalette="danger"
 					icon="ri-logout-box-r-line"
 					disabled={rows.length === 0}
@@ -114,7 +107,7 @@
 	tone="warning"
 	confirmLabel="Sign out everywhere"
 	busy={signOut.isPending}
-	onConfirm={() => signOut.mutate()}
+	onconfirm={() => signOut.mutate()}
 />
 
 <style>
@@ -133,10 +126,10 @@
 	}
 
 	.summary {
+		font: var(--font-body-sm);
 		flex: 1 1 20rem;
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.tools {

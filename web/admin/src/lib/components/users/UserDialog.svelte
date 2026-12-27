@@ -8,20 +8,18 @@
 		type UserField,
 		type UserRecord
 	} from '#lib/api/index.js';
+	import { notify, PhoneField, Time } from '#lib/components/common/index.js';
 	import {
 		Alert,
 		Button,
 		FieldGrid,
 		FormSection,
 		FullscreenDialog,
-		Input,
-		PasswordInput,
-		PhoneField,
+		PasswordField,
 		SwitchField,
 		Tabs,
-		Time,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { MIN_USER_PASSWORD } from '#lib/constants.js';
 	import { keys, roleMappingsOptions } from '#lib/query/index.js';
 	import RoleMappings from '#lib/components/roles/RoleMappings.svelte';
@@ -175,7 +173,7 @@
 						description="Who the user is, and the email address or phone number they sign in with. A user with only a number signs in with a code sent to it."
 					>
 						<FieldGrid>
-							<Input
+							<TextField
 								label="Email"
 								icon="ri-mail-line"
 								bind:value={form.email}
@@ -188,7 +186,7 @@
 							{/key}
 						</FieldGrid>
 
-						<Input
+						<TextField
 							label="Username"
 							icon="ri-at-line"
 							bind:value={form.username}
@@ -198,12 +196,12 @@
 						/>
 
 						<FieldGrid>
-							<Input label="First name" bind:value={form.firstName} />
-							<Input label="Last name" bind:value={form.lastName} />
+							<TextField label="First name" bind:value={form.firstName} />
+							<TextField label="Last name" bind:value={form.lastName} />
 						</FieldGrid>
 
 						{#if editing}
-							<Input label="User ID" value={current?.id ?? ''} readOnly copyable />
+							<TextField label="User ID" value={current?.id ?? ''} readonly copyable />
 						{/if}
 					</FormSection>
 
@@ -217,13 +215,13 @@
 								: `At least ${MIN_USER_PASSWORD} characters.`}
 						>
 							<FieldGrid>
-								<PasswordInput
+								<PasswordField
 									label={editing ? 'New password' : 'Password'}
 									bind:value={form.password}
 									autocomplete="new-password"
 									required={!editing}
 								/>
-								<PasswordInput
+								<PasswordField
 									label="Confirm password"
 									bind:value={form.confirmPassword}
 									autocomplete="new-password"
@@ -314,7 +312,7 @@
 	{#snippet actions()}
 		{#if editable && tab === 'user'}
 			{#if !created}
-				<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+				<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 			{/if}
 			<Button type="submit" loading={saving} disabled={!canSubmit}>
 				{editing ? 'Save changes' : 'Create user'}
@@ -336,9 +334,9 @@
 	}
 
 	.mismatch {
+		font: var(--font-body);
 		margin: calc(var(--space-2) * -1) 0 0;
 		color: var(--color-danger);
-		font-size: var(--font-size-md);
 	}
 
 	.switches {

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { ssoApi, type SSOConnection } from '#lib/api/index.js';
-	import { Alert, Button, FormSection, Input, Note, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, FormSection, Note, TextField } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { saveFile } from '#lib/utils/download.js';
 
@@ -58,10 +59,10 @@
 			: 'Give the provider these two. Its metadata file and the signing certificate are here once the connection is created.'}
 	>
 		{#if protocol === 'oidc'}
-			<Input label="Redirect URI" value={preview.callback} readOnly copyable />
+			<TextField label="Redirect URI" value={preview.callback} readonly copyable />
 		{:else}
-			<Input label="ACS URL (reply URL)" value={preview.acs} readOnly copyable />
-			<Input label="Entity ID (audience)" value={preview.entityId} readOnly copyable />
+			<TextField label="ACS URL (reply URL)" value={preview.acs} readonly copyable />
+			<TextField label="Entity ID (audience)" value={preview.entityId} readonly copyable />
 		{/if}
 	</FormSection>
 {:else if current.protocol === 'oidc'}
@@ -69,18 +70,18 @@
 		title="What to give the provider"
 		description="Register this redirect URI with the application at the provider."
 	>
-		<Input
+		<TextField
 			label="Redirect URI"
 			value={current.service_provider.callback_url ?? ''}
-			readOnly
+			readonly
 			copyable
 		/>
 		{#if current.service_provider.jwks_url}
-			<Input
+			<TextField
 				label="JWKS URL"
 				value={current.service_provider.jwks_url}
 				hint="Where the provider finds the key this server signs its client assertions with."
-				readOnly
+				readonly
 				copyable
 			/>
 		{/if}
@@ -90,28 +91,31 @@
 		title="What to give the provider"
 		description="Give the provider the metadata URL — or, if it asks for them one by one, these."
 	>
-		<Input
+		<TextField
 			label="ACS URL (reply URL)"
 			value={current.service_provider.acs_url ?? ''}
-			readOnly
+			readonly
 			copyable
 		/>
-		<Input
+		<TextField
 			label="Entity ID (audience)"
 			value={current.service_provider.entity_id ?? ''}
-			readOnly
+			readonly
 			copyable
 		/>
-		<Input
+		<TextField
 			label="Service provider metadata"
 			value={current.service_provider.metadata_url ?? ''}
-			readOnly
+			readonly
 			copyable
 		/>
 
 		<div>
-			<Button variant="subtle" onclick={() => downloadCertificate(current)}>
-				<i class="ri-download-2-line" aria-hidden="true"></i>
+			<Button
+				icon="ri-download-2-line"
+				variant="outline"
+				onclick={() => downloadCertificate(current)}
+			>
 				Download signing certificate
 			</Button>
 		</div>
@@ -152,8 +156,12 @@
 
 			{#if canWrite && current.metadata_url}
 				<div>
-					<Button variant="subtle" onclick={() => refresh.mutate()} loading={refresh.isPending}>
-						<i class="ri-refresh-line" aria-hidden="true"></i>
+					<Button
+						icon="ri-refresh-line"
+						variant="outline"
+						onclick={() => refresh.mutate()}
+						loading={refresh.isPending}
+					>
 						Refresh metadata
 					</Button>
 				</div>
@@ -164,11 +172,11 @@
 
 <style>
 	.facts {
+		font: var(--font-body);
 		display: grid;
 		grid-template-columns: max-content 1fr;
 		gap: var(--space-1) var(--space-3);
 		margin: 0;
-		font-size: var(--font-size-md);
 	}
 
 	.facts dt {

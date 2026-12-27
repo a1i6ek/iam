@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Language, LocaleApp } from '#lib/api/index.js';
-	import { Badge, Code, type Column, DataTable, Tag, Tooltip } from '#lib/components/ui/index.js';
+	import { Badge, CellText, Code, type Column, DataTable, Tooltip } from '#lib/ui/index.js';
 
 	type Props = {
 		languages: Language[];
@@ -33,10 +33,7 @@
 </script>
 
 {#snippet languageCell(language: Language)}
-	<span class="names">
-		<strong lang={language.code}>{language.native_name}</strong>
-		<span class="english">{language.name}</span>
-	</span>
+	<CellText title={language.native_name} detail={language.name} lang={language.code} />
 {/snippet}
 
 {#snippet codeCell(language: Language)}
@@ -51,46 +48,30 @@
 			<Tooltip
 				label={missing > 0 ? `${appName(app)} · ${missing} missing` : `${appName(app)} · Complete`}
 			>
-				{#snippet children(trigger)}
-					<span class="bar" {...trigger()}>
-						<span class="track">
-							<span class="fill" class:whole={percent === 100} style:--filled="{percent}%"></span>
-						</span>
-						<span class="percent">{percent}%</span>
+				<span class="bar">
+					<span class="track">
+						<span class="fill" class:whole={percent === 100} style:--filled="{percent}%"></span>
 					</span>
-				{/snippet}
+					<span class="percent">{percent}%</span>
+				</span>
 			</Tooltip>
 		{/each}
 	</span>
 {/snippet}
 
 {#snippet statusCell(language: Language)}
-	<span class="status">
-		{#if language.is_default}
-			<Tag tone="info" strong>default</Tag>
-		{:else if language.is_enabled}
-			<Badge tone="success">offered</Badge>
-		{:else}
-			<Badge>off</Badge>
-		{/if}
-	</span>
+	{#if language.is_default}
+		<Badge size="sm" tone="info" dot>Default</Badge>
+	{:else if language.is_enabled}
+		<Badge size="sm" tone="success" dot>Offered</Badge>
+	{:else}
+		<Badge size="sm" dot>Off</Badge>
+	{/if}
 {/snippet}
 
-<DataTable {columns} {rows} {empty} onOpen={(row) => onOpen(row)} label={(row) => row.name} />
+<DataTable {columns} {rows} {empty} onopen={(row) => onOpen(row)} label={(row) => row.name} />
 
 <style>
-	.names {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-
-	.english {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
 	.bars {
 		display: flex;
 		align-items: center;
@@ -124,21 +105,9 @@
 		background: var(--color-success);
 	}
 
-	.bar.none {
-		justify-content: center;
-		width: calc(4.5rem + 2.75rem);
-		color: var(--color-text-hint);
-	}
-
 	.percent {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.status {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
 	}
 </style>

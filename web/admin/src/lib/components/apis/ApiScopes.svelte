@@ -3,7 +3,8 @@
 	import { untrack } from 'svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { apisApi, type API } from '#lib/api/index.js';
-	import { Button, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import ScopeEditor from './ScopeEditor.svelte';
@@ -85,7 +86,8 @@
 		{/if}
 
 		<div class="actions">
-			<Button variant="subtle" onclick={() => fill(api)} disabled={!dirty || saving}>Discard</Button
+			<Button variant="outline" onclick={() => fill(api)} disabled={!dirty || saving}
+				>Discard</Button
 			>
 			<Button type="submit" loading={saving} disabled={!dirty || !valid || saving}>
 				Save scopes
@@ -100,16 +102,15 @@
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 
 	.warning {
+		font: var(--font-body);
 		margin: var(--space-3) 0 0;
 		color: var(--color-danger);
-		font-size: var(--font-size-md);
 	}
 
 	.actions {

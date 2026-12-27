@@ -1,4 +1,4 @@
-import type { Delta } from '#lib/components/ui/index.js';
+import type { Delta } from '#lib/ui/index.js';
 
 export function countDelta(
 	now: number,

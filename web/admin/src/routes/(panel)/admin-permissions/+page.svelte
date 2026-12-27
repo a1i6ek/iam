@@ -4,15 +4,15 @@
 	import { adminPermissionsOptions, adminRolesOptions } from '#lib/query/index.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
+		Card,
 		Badge,
 		Button,
 		EmptyState,
-		LinkButton,
 		PageHeader,
 		SearchInput,
 		Select,
 		Toolbar
-	} from '#lib/components/ui/index.js';
+	} from '#lib/ui/index.js';
 	import PermissionMatrix from '#lib/components/admins/PermissionMatrix.svelte';
 	import { byGroup, matchingPermissions } from '#lib/components/admins/permissions.js';
 	import { debounce, setSearchParams } from '#lib/utils/url.js';
@@ -37,7 +37,7 @@
 <svelte:head><title>{pageTitle('Permissions')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Permissions']}
+	title="Permissions"
 	count={catalog.data.length}
 	description="Every permission an admin role can grant, and which roles grant it. The catalog is fixed by the server; roles choose from it. A built-in role grants everything."
 >
@@ -48,13 +48,9 @@
 	{/snippet}
 
 	{#snippet actions()}
-		<LinkButton
-			href={resolve('/(panel)/admin-roles')}
-			variant="subtle"
-			icon="ri-shield-keyhole-line"
-		>
+		<Button href={resolve('/(panel)/admin-roles')} variant="outline" icon="ri-shield-keyhole-line">
 			Manage admin roles
-		</LinkButton>
+		</Button>
 	{/snippet}
 </PageHeader>
 
@@ -69,13 +65,13 @@
 
 	<div class="select">
 		<Select
-			compact
+			look="inline"
 			label="Granted by"
 			value={data.role}
 			options={roleOptions}
 			placeholder="Any role"
 			clearable
-			onChange={(id) => setSearchParams({ role: id })}
+			onchange={(id) => setSearchParams({ role: id })}
 		/>
 	</div>
 </Toolbar>
@@ -83,14 +79,16 @@
 {#if shown.length > 0}
 	<PermissionMatrix permissions={shown} roles={roles.data} total={catalog.data.length} />
 {:else}
-	<EmptyState icon="ri-shield-keyhole-line" title="No permissions match this.">
-		Try other words, or clear the search and the role.
-		{#snippet actions()}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', role: '' })}>
-				Clear search and filters
-			</Button>
-		{/snippet}
-	</EmptyState>
+	<Card>
+		<EmptyState icon="ri-shield-keyhole-line" title="No permissions match this.">
+			Try other words, or clear the search and the role.
+			{#snippet actions()}
+				<Button variant="outline" onclick={() => setSearchParams({ search: '', role: '' })}>
+					Clear search and filters
+				</Button>
+			{/snippet}
+		</EmptyState>
+	</Card>
 {/if}
 
 <style>

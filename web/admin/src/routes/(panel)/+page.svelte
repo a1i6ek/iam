@@ -17,17 +17,18 @@
 	import TopActors from '#lib/components/activity/TopActors.svelte';
 	import SessionList from '#lib/components/profile/SessionList.svelte';
 	import {
+		Badge,
 		EmptyState,
 		IconButton,
-		LinkButton,
+		Loadable,
+		Button,
 		Note,
 		PageHeader,
 		Panel,
 		SegmentedControl,
-		Skeleton,
-		StatCard,
-		Tag
-	} from '#lib/components/ui/index.js';
+		StatCard
+	} from '#lib/ui/index.js';
+	import { steady } from '#lib/state/steady.svelte.js';
 	import { can, canAnywhere } from '#lib/permissions.js';
 	import type { PageData } from './$types';
 
@@ -77,9 +78,11 @@
 
 	const count = (n: number) => n.toLocaleString('en');
 
-	const loading = $derived(
-		navigating.to?.route.id === '/(panel)' && navigating.from?.route.id === '/(panel)'
+	// The page loading itself again: another range, or the logo pressed here.
+	const reloading = steady(
+		() => navigating.to?.route.id === '/(panel)' && navigating.from?.route.id === '/(panel)'
 	);
+	const loading = $derived(reloading.shown);
 
 	// Successful sign-ins in the panel's ink, refused ones in the reserved
 	// red: told apart by colour-blind readers too, and named in the legend.
@@ -223,7 +226,7 @@
 
 <div class="page">
 	<PageHeader
-		crumbs={['Dashboard', 'Activity']}
+		title="Activity"
 		description={overview
 			? `Who signs in, how, and what needs you, over the last ${data.days} days. Every number opens what is behind it.`
 			: undefined}
@@ -240,11 +243,18 @@
 
 		{#snippet actions()}
 			{#if overview}
-				<SegmentedControl label="Range" options={ranges} value={`${data.days}`} onChange={pick} />
-				<LinkButton href={resolve('/(panel)/logs')} variant="subtle">
-					<i class="ri-file-list-3-line" aria-hidden="true"></i>
-					Logs
-				</LinkButton>
+				<SegmentedControl
+					fit="hug"
+					label="Range"
+					options={ranges}
+					value={`${data.days}`}
+					onchange={pick}
+				/>
+				<span class="logs">
+					<Button icon="ri-file-list-3-line" href={resolve('/(panel)/logs')} variant="outline">
+						Logs
+					</Button>
+				</span>
 			{/if}
 		{/snippet}
 	</PageHeader>
@@ -297,39 +307,40 @@
 				icon="ri-bar-chart-box-line"
 			>
 				{#snippet meta()}
-					{#if !loading}<Tag>{countOf(totals.signIns, 'attempt')}</Tag>{/if}
+					<Badge size="sm">{countOf(totals.signIns, 'attempt')}</Badge>
 				{/snippet}
-				{#if loading}
-					<ChartSkeleton columns={Math.min(data.days, 14)} />
-				{:else if totals.signIns === 0}
-					<EmptyState icon="ri-bar-chart-box-line" title="No sign-ins in these days">
-						Every sign-in, let in or refused, is counted here day by day.
-					</EmptyState>
-				{:else}
-					<DailyChart
-						days={overview.daily}
-						series={signInSeries}
-						noun="sign-in"
-						label="Sign-ins per day"
-						href={links.day}
-					/>
-				{/if}
+				<Loadable {loading}>
+					{#snippet skeleton()}<ChartSkeleton columns={Math.min(data.days, 14)} />{/snippet}
+					{#if totals.signIns === 0}
+						<EmptyState icon="ri-bar-chart-box-line" title="No sign-ins in these days">
+							Every sign-in, let in or refused, is counted here day by day.
+						</EmptyState>
+					{:else}
+						<DailyChart
+							days={overview.daily}
+							series={signInSeries}
+							noun="sign-in"
+							label="Sign-ins per day"
+							href={links.day}
+						/>
+					{/if}
+				</Loadable>
 			</Panel>
 
 			<Panel title="Outcomes" description="Why sign-ins were refused" icon="ri-shield-check-line">
-				{#if loading}
-					<Skeleton lines={4} />
-				{:else if overview.sign_ins.succeeded + overview.sign_ins.failed + overview.sign_ins.blocked === 0}
-					<EmptyState icon="ri-shield-check-line" title="No sign-ins in these days">
-						Each one is counted here, let in or refused.
-					</EmptyState>
-				{:else}
-					<SignInHealth
-						signIns={overview.sign_ins}
-						locked={counts.locked_admins}
-						hrefs={{ succeeded: links.access, failed: links.refused, blocked: links.refused }}
-					/>
-				{/if}
+				<Loadable {loading}>
+					{#if overview.sign_ins.succeeded + overview.sign_ins.failed + overview.sign_ins.blocked === 0}
+						<EmptyState icon="ri-shield-check-line" title="No sign-ins in these days">
+							Each one is counted here, let in or refused.
+						</EmptyState>
+					{:else}
+						<SignInHealth
+							signIns={overview.sign_ins}
+							locked={counts.locked_admins}
+							hrefs={{ succeeded: links.access, failed: links.refused, blocked: links.refused }}
+						/>
+					{/if}
+				</Loadable>
 			</Panel>
 		</div>
 
@@ -339,71 +350,69 @@
 				description="The way in each sign-in used"
 				icon="ri-key-2-line"
 			>
-				{#if loading}
-					<Skeleton lines={5} />
-				{:else if totals.methods === 0}
-					<EmptyState icon="ri-key-2-line" title="No one signed in to an application">
-						Passwords, codes, passkeys and social sign-ins are counted here; administrators signing
-						in to this panel are not.
-					</EmptyState>
-				{:else}
-					<SignInMethods methods={overview.methods} />
-				{/if}
+				<Loadable {loading} lines={5}>
+					{#if totals.methods === 0}
+						<EmptyState icon="ri-key-2-line" title="No one signed in to an application">
+							Passwords, codes, passkeys and social sign-ins are counted here; administrators
+							signing in to this panel are not.
+						</EmptyState>
+					{:else}
+						<SignInMethods methods={overview.methods} />
+					{/if}
+				</Loadable>
 			</Panel>
 
 			<Panel title="New accounts" description="Registered or made each day" icon="ri-user-add-line">
 				{#snippet meta()}
-					{#if !loading}<Tag>{count(totals.newUsers)}</Tag>{/if}
+					<Badge size="sm">{count(totals.newUsers)}</Badge>
 				{/snippet}
-				{#if loading}
-					<ChartSkeleton height={168} columns={Math.min(data.days, 14)} />
-				{:else if totals.newUsers === 0}
-					<EmptyState icon="ri-user-add-line" title="No new accounts">
-						Accounts people register, and those made here, are counted by day.
-					</EmptyState>
-				{:else}
-					<DailyChart
-						days={overview.daily}
-						series={newUserSeries}
-						noun="new account"
-						label="New accounts per day"
-						height={168}
-					/>
-				{/if}
+				<Loadable {loading}>
+					{#snippet skeleton()}<ChartSkeleton
+							height={168}
+							columns={Math.min(data.days, 14)}
+						/>{/snippet}
+					{#if totals.newUsers === 0}
+						<EmptyState icon="ri-user-add-line" title="No new accounts">
+							Accounts people register, and those made here, are counted by day.
+						</EmptyState>
+					{:else}
+						<DailyChart
+							days={overview.daily}
+							series={newUserSeries}
+							noun="new account"
+							label="New accounts per day"
+							height={168}
+						/>
+					{/if}
+				</Loadable>
 			</Panel>
 
 			<Panel title="Needs attention" icon="ri-alarm-warning-line" flush>
-				{#if loading}
-					<div class="padded"><Skeleton lines={4} /></div>
-				{:else}
-					<NeedsAttention items={attention} />
-				{/if}
+				<Loadable {loading} padded><NeedsAttention items={attention} /></Loadable>
 			</Panel>
 		</div>
 
 		<div class="row wide">
 			<Panel title="Recent activity" icon="ri-history-line" flush>
 				{#snippet meta()}
-					<LinkButton href={resolve('/(panel)/logs')} variant="ghost">View all</LinkButton>
+					<Button href={resolve('/(panel)/logs')} variant="ghost">View all</Button>
 				{/snippet}
-				<ActivityFeed events={overview.activity} />
+				<Loadable {loading} lines={8} padded><ActivityFeed events={overview.activity} /></Loadable>
 			</Panel>
 
 			<div class="side">
 				<Panel title="This installation" icon="ri-database-2-line">
-					<Inventory items={inventory} />
+					<Loadable {loading} lines={5}><Inventory items={inventory} /></Loadable>
 				</Panel>
 
 				<Panel title="Most active administrators" icon="ri-user-star-line" flush>
-					{#if loading}
-						<div class="padded"><Skeleton lines={3} /></div>
-					{:else}
-						<TopActors actors={overview.top_actors} href={links.actor} />
-					{/if}
+					<Loadable {loading} lines={3} padded
+						><TopActors actors={overview.top_actors} href={links.actor} /></Loadable
+					>
 				</Panel>
 
 				<Panel title="Your sessions" icon="ri-computer-line" flush>
-					<SessionList sessions={data.sessions} limit={4} />
+					<Loadable {loading} padded><SessionList sessions={data.sessions} limit={4} /></Loadable>
 				</Panel>
 			</div>
 		</div>
@@ -431,10 +440,6 @@
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: var(--space-3);
-	}
-
-	.padded {
-		padding: var(--space-4);
 	}
 
 	.row {
@@ -486,7 +491,12 @@
 		}
 	}
 
+	/* The menu and the list below open the logs too. */
 	@media (max-width: 34rem) {
+		.logs {
+			display: none;
+		}
+
 		.row,
 		.side,
 		.page,

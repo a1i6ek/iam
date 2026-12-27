@@ -3,18 +3,17 @@
 	import { untrack } from 'svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { apisApi, type API, type SigningAlgorithm } from '#lib/api/index.js';
+	import { LifetimeField, notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		FieldGrid,
 		FormSection,
-		Input,
-		LifetimeField,
 		Note,
 		Select,
 		SwitchField,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import { algorithms, apiInput, roleBasedAccess } from './scopes';
@@ -90,13 +89,13 @@
 <form method="POST" action="/actions/apis?/update" use:enhance={save}>
 	<fieldset disabled={!editable}>
 		<FormSection title="General" description="How the API is named and described in this panel.">
-			<Input label="Name" bind:value={name} required />
+			<TextField label="Name" bind:value={name} required />
 
-			<Input
+			<TextField
 				label="Identifier"
 				icon="ri-links-line"
 				value={api.identifier}
-				readOnly
+				readonly
 				copyable
 				hint="The audience of its tokens. It cannot change: every service validating them compares against it. Register a new API to use another."
 			/>
@@ -126,7 +125,7 @@
 					label="Signing algorithm"
 					bind:value={algorithm}
 					options={algorithms}
-					readOnly={!editable}
+					readonly={!editable}
 				/>
 
 				<LifetimeField
@@ -148,7 +147,8 @@
 
 	{#if editable}
 		<div class="actions">
-			<Button variant="subtle" onclick={() => fill(api)} disabled={!dirty || saving}>Discard</Button
+			<Button variant="outline" onclick={() => fill(api)} disabled={!dirty || saving}
+				>Discard</Button
 			>
 			<Button type="submit" loading={saving} disabled={!dirty || saving || name.trim() === ''}>
 				Save changes

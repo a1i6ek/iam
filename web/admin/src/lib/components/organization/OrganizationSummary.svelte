@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { organizationApi, type Organization, type OrganizationSettings } from '#lib/api/index.js';
-	import { Code, Logo, Tag } from '#lib/components/ui/index.js';
+	import { Badge, Code, Thumb } from '#lib/ui/index.js';
 	import { formatDate } from '#lib/utils/format.js';
 	import { publicDetails } from './settings';
 
@@ -17,9 +17,9 @@
 	const missing = $derived(details.filter((detail) => !detail.filled));
 </script>
 
-<section class="summary" aria-label="Organization">
+<section class="summary" data-ground="card" aria-label="Organization">
 	<div class="identity">
-		<Logo src={logo} name={input.name} size="md" />
+		<Thumb src={logo} name={input.name} size="md" tone="accent" />
 
 		<div class="names">
 			<strong title={input.name}>{input.name || 'Unnamed organization'}</strong>
@@ -50,7 +50,7 @@
 		</div>
 		{#if missing.length > 0}
 			<div class="missing">
-				{#each missing as detail (detail.label)}<Tag small>{detail.label}</Tag>{/each}
+				{#each missing as detail (detail.label)}<Badge size="sm">{detail.label}</Badge>{/each}
 			</div>
 			<small>The sign-in pages leave these out until they are filled in.</small>
 		{:else}
@@ -67,10 +67,9 @@
 		justify-content: space-between;
 		gap: var(--space-4);
 		padding: var(--space-4);
-		border: 1px solid var(--color-secondary-alt);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
-		box-shadow: var(--shadow-panel);
+		box-shadow: var(--shadow-card);
 	}
 
 	.identity {
@@ -89,21 +88,19 @@
 	}
 
 	.names strong {
+		font: var(--font-heading-lg);
 		overflow: hidden;
-		font-size: var(--font-size-xl);
-		font-weight: var(--font-weight-semibold);
-		line-height: 1.25;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.line {
+		font: var(--font-body-sm);
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
 		min-width: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		white-space: nowrap;
 	}
 
@@ -116,10 +113,10 @@
 	}
 
 	.count {
+		font: var(--font-body-sm);
 		display: flex;
 		justify-content: space-between;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.count strong {
@@ -150,8 +147,8 @@
 	}
 
 	.progress small {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

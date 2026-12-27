@@ -10,7 +10,7 @@
 	import { LIMITS } from '#lib/constants.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { legalLinks } from '#lib/utils/legal.js';
-	import { Alert, Button, Checkbox, Form, TextField } from '../ui/index.js';
+	import { Alert, Button, Checkbox, Form, TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		challenge: CodeChallenge;

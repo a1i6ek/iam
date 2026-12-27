@@ -2,7 +2,8 @@
 	import { BRAND } from '#lib/brand.js';
 	import { signIn } from '#lib/api/index.js';
 	import { AuthCard, Decision, LegalLinkList } from '#lib/components/auth/index.js';
-	import { Alert, PageTitle } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { legalLinks } from '#lib/utils/legal.js';

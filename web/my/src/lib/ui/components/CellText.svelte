@@ -1,0 +1,61 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	type Props = {
+		title: string;
+		detail?: string;
+		mono?: boolean;
+		lang?: string;
+		children?: Snippet;
+	};
+
+	let { title, detail, mono = false, lang, children }: Props = $props();
+</script>
+
+<span class="cell-text">
+	<span class="line">
+		<span class="title" class:mono {lang} {title}>{title}</span>
+		{@render children?.()}
+	</span>
+	{#if detail}
+		<span class="detail" title={detail}>{detail}</span>
+	{/if}
+</span>
+
+<style>
+	.cell-text {
+		display: flex;
+		flex-direction: column;
+		gap: var(--nudge-2);
+		min-width: 0;
+		max-width: 28rem;
+	}
+
+	.line {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+	}
+
+	.title {
+		overflow: hidden;
+		color: var(--color-text);
+		font-weight: var(--font-weight-medium);
+		text-overflow: ellipsis;
+	}
+
+	.mono {
+		font: var(--font-body-sm);
+		font-family: var(--font-family-mono);
+	}
+
+	.detail {
+		width: 0;
+		min-width: 100%;
+		overflow: hidden;
+		color: var(--color-text-hint);
+		font: var(--font-body-sm);
+		text-overflow: ellipsis;
+	}
+</style>

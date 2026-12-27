@@ -12,6 +12,9 @@ Connect provider in Go, with three SvelteKit apps.
 |             | 8081 | The My API (the account app)                    |
 |             | 8082 | The admin API (the admin panel)                 |
 
+All three are drawn with one design system, [`web/ui`](web/ui/README.md).
+With `make dev` running, http://localhost:5175/design shows every component.
+
 ## How it works
 
 ```
@@ -54,6 +57,7 @@ administrator.
 | Command                 | What                                       |
 | ----------------------- | ------------------------------------------ |
 | `make check`            | Lint and unit tests                        |
+| `make ui`               | Copies the design system into the apps     |
 | `make test-integration` | Tests against a real Postgres              |
 | `make ci`               | Everything CI runs                         |
 | `make stack-test`       | Builds the images and runs the whole stack |

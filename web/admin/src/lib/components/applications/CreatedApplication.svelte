@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Application } from '#lib/api/index.js';
-	import { Alert } from '#lib/components/ui/index.js';
+	import { Alert } from '#lib/ui/index.js';
 	import { connectionValues } from './connection';
 	import ValueList from './ValueList.svelte';
 
@@ -19,7 +19,7 @@
 	<header>
 		<span class="mark" aria-hidden="true"><i class="ri-checkbox-circle-line"></i></span>
 		<div>
-			<h3 id="created-title">{application.name} is ready</h3>
+			<h2 id="created-title">{application.name} is ready</h2>
 			<p>
 				{application.profile === 'machine'
 					? 'Copy these into its configuration.'
@@ -66,20 +66,20 @@
 	}
 
 	.mark {
+		font: var(--font-heading-xl);
 		color: var(--color-success);
-		font-size: var(--font-size-2xl);
 		line-height: 1;
 	}
 
-	h3 {
+	h2 {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-lg);
 	}
 
 	header p,
 	.next {
+		font: var(--font-body-sm);
 		margin: var(--nudge-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>

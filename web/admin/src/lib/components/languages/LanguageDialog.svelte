@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { languagesApi, type Language, type LocaleApp } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
 		DangerZone,
-		FullscreenDialog,
 		FieldGrid,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Note,
 		SwitchField,
 		Tabs,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import TranslationEditor from './TranslationEditor.svelte';
@@ -165,18 +165,18 @@
 					{#if value === 'settings'}
 						<FormSection title="Names" description="What it is called, here and to its readers.">
 							<FieldGrid>
-								<Input
+								<TextField
 									label="Name in English"
 									bind:value={name}
 									hint="What this panel calls it."
-									readOnly={!canWrite}
+									readonly={!canWrite}
 									required
 								/>
-								<Input
+								<TextField
 									label="Name in itself"
 									bind:value={native}
 									hint="What the language picker shows, so people can find their own."
-									readOnly={!canWrite}
+									readonly={!canWrite}
 									lang={language.code}
 									required
 								/>
@@ -232,7 +232,7 @@
 								label="The default language"
 								description="What somebody sees before they have chosen. Making this the default takes the mark from whichever language has it."
 								bind:checked={isDefault}
-								onChange={defaultChanged}
+								onchange={defaultChanged}
 								disabled={!canWrite || language.is_default}
 							/>
 
@@ -246,14 +246,14 @@
 							/>
 
 							<div class="position">
-								<Input
+								<TextField
 									label="Place in the picker"
 									bind:value={position}
 									hint="Lower comes first."
 									type="number"
 									min="0"
 									step="1"
-									readOnly={!canWrite}
+									readonly={!canWrite}
 								/>
 							</div>
 						</FormSection>
@@ -283,7 +283,7 @@
 	{/if}
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 		{#if canWrite}
 			<Button
 				type="submit"
@@ -303,7 +303,7 @@
 	confirmText={language?.name}
 	confirmLabel="Remove language"
 	busy={remove.isPending}
-	onConfirm={() => remove.mutate()}
+	onconfirm={() => remove.mutate()}
 />
 
 <style>
@@ -325,8 +325,8 @@
 	}
 
 	.app {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.track {
@@ -349,8 +349,8 @@
 	}
 
 	.value {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}

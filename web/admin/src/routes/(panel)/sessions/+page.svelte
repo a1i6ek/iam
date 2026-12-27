@@ -3,17 +3,17 @@
 	import { sessionsApi, type UserSessionRecord } from '#lib/api/index.js';
 	import { pageTitle } from '#lib/brand.js';
 	import { keys, sessionsOptions } from '#lib/query/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
+		Button,
 		ConfirmDialog,
 		FilterChip,
-		Button,
 		IconButton,
 		PageHeader,
 		SearchInput,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import SessionTable from '#lib/components/sessions/SessionTable.svelte';
 	import { can } from '#lib/permissions.js';
 	import { countOf } from '#lib/utils/format.js';
@@ -86,7 +86,7 @@
 <svelte:head><title>{pageTitle('Sessions')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Sessions']}
+	title="Sessions"
 	count={rows.length}
 	description="Everyone signed in right now, where from and since when. Signing a user out everywhere also revokes the tokens their applications hold — the step to take after a lost device or a compromised account."
 >
@@ -139,7 +139,7 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', user: '', who: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '', user: '', who: '' })}>
 				Clear search and filters
 			</Button>
 		{/if}
@@ -161,5 +161,5 @@
 	tone="warning"
 	confirmLabel="Sign out everywhere"
 	busy={signOut.isPending}
-	onConfirm={() => confirming && signOut.mutate(confirming)}
+	onconfirm={() => confirming && signOut.mutate(confirming)}
 />

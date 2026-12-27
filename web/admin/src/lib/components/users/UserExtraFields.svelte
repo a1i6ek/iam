@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { UserField } from '#lib/api/index.js';
-	import { FormSection } from '#lib/components/ui/index.js';
+	import { FormSection } from '#lib/ui/index.js';
 	import FieldInput from './FieldInput.svelte';
 	import type { FieldValues } from './form.svelte';
 

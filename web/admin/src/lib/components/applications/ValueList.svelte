@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts">
-	import { CopyButton } from '#lib/components/ui/index.js';
+	import { CopyButton } from '#lib/ui/index.js';
 
 	let { values }: { values: Value[] } = $props();
 </script>
@@ -31,7 +31,7 @@
 		display: flex;
 		flex-direction: column;
 		margin: 0;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -44,17 +44,16 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.row.secret {
-		background: var(--color-surface-alt);
+		background: var(--color-well);
 	}
 
 	dt {
+		font: var(--font-heading-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	dd {
@@ -67,9 +66,9 @@
 	}
 
 	code {
+		font: var(--font-body);
 		overflow-wrap: anywhere;
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 	}
 
 	@media (max-width: 36rem) {

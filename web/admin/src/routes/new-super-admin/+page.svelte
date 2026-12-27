@@ -5,7 +5,7 @@
 	import { messageOf, type adminApi } from '#lib/api/index.js';
 	import { pageTitle } from '#lib/brand.js';
 	import GateShell from '#lib/components/layout/GateShell.svelte';
-	import { Alert, Button, FieldGrid, Input, PasswordInput } from '#lib/components/ui/index.js';
+	import { Alert, Button, FieldGrid, PasswordField, TextField } from '#lib/ui/index.js';
 	import { MIN_ADMIN_PASSWORD } from '#lib/constants.js';
 	import { longEnoughForAdmin } from '#lib/utils/password.js';
 	import { submit } from '#lib/forms.js';
@@ -54,11 +54,11 @@
 		{#if error}<Alert>{error}</Alert>{/if}
 
 		<FieldGrid>
-			<Input label="First name" bind:value={firstName} disabled={creating} required />
-			<Input label="Last name" bind:value={lastName} disabled={creating} />
+			<TextField label="First name" bind:value={firstName} disabled={creating} required />
+			<TextField label="Last name" bind:value={lastName} disabled={creating} />
 		</FieldGrid>
 
-		<Input
+		<TextField
 			label="Email"
 			bind:value={email}
 			type="email"
@@ -70,7 +70,7 @@
 			required
 		/>
 
-		<PasswordInput
+		<PasswordField
 			label="Password"
 			bind:value={password}
 			autocomplete="new-password"

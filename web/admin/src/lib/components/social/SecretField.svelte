@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { messageOf, socialApi } from '#lib/api/index.js';
-	import { Button, CopyButton, Input, Textarea } from '#lib/components/ui/index.js';
+	import { Button, CopyButton, Textarea, TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		providerId?: string | null;
@@ -75,7 +75,7 @@
 				hint={hint ?? 'Encrypted here, and never sent anywhere else.'}
 			/>
 		{:else}
-			<Input
+			<TextField
 				{label}
 				bind:value
 				type="password"
@@ -87,14 +87,14 @@
 
 		{#if stored}
 			<div class="actions">
-				<Button variant="subtle" onclick={keep}>Keep the stored one</Button>
+				<Button variant="outline" onclick={keep}>Keep the stored one</Button>
 			</div>
 		{/if}
 	{:else}
-		<Input
+		<TextField
 			{label}
 			value={showing === 'revealed' ? secret : '••••••••••••••••'}
-			readOnly
+			readonly
 			hint={showing === 'revealed'
 				? 'Reading this was recorded in the activity log.'
 				: (hint ?? 'Stored and encrypted. Reveal it to check it against the provider.')}
@@ -103,21 +103,14 @@
 		<div class="actions">
 			{#if showing === 'revealed'}
 				<span class="copy"><CopyButton value={secret} {label} /></span>
-				<Button variant="subtle" onclick={hide}>
-					<i class="ri-eye-off-line" aria-hidden="true"></i>
-					Hide
-				</Button>
+				<Button icon="ri-eye-off-line" variant="outline" onclick={hide}>Hide</Button>
 			{:else}
-				<Button variant="subtle" {loading} disabled={loading} onclick={reveal}>
-					<i class="ri-eye-line" aria-hidden="true"></i>
+				<Button icon="ri-eye-line" variant="outline" {loading} disabled={loading} onclick={reveal}>
 					Reveal
 				</Button>
 			{/if}
 
-			<Button variant="subtle" onclick={replace}>
-				<i class="ri-pencil-line" aria-hidden="true"></i>
-				Replace
-			</Button>
+			<Button icon="ri-pencil-line" variant="outline" onclick={replace}>Replace</Button>
 		</div>
 	{/if}
 
@@ -144,8 +137,8 @@
 	}
 
 	.error {
+		font: var(--font-body);
 		margin: 0;
 		color: var(--color-danger);
-		font-size: var(--font-size-md);
 	}
 </style>

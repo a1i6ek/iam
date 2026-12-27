@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ApplicationProfile } from '#lib/api/index.js';
-	import { FormSection, Input, Textarea } from '#lib/components/ui/index.js';
+	import { FormSection, Textarea, TextField } from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	type Props = { form: ApplicationForm };
@@ -72,7 +72,7 @@
 	/>
 
 	{#if form.input.profile === 'web'}
-		<Input
+		<TextField
 			label="Back-channel logout URI"
 			type="url"
 			bind:value={form.input.backchannel_logout_uri}

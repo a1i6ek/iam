@@ -2,8 +2,7 @@
 	import { account } from '#lib/api/index.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
-	import { Button, PasswordField, TextField } from '../ui/index.js';
+	import { Button, notify, PasswordField, TextField } from '#lib/ui/index.js';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 
@@ -55,7 +54,7 @@
 	<PasswordField label={t('field.current_password')} bind:value={password} disabled={sending} />
 
 	<div class="actions">
-		<Button variant="subtle" disabled={sending} onclick={() => (open = false)}>
+		<Button variant="outline" disabled={sending} onclick={() => (open = false)}>
 			{t('account.email_change_cancel')}
 		</Button>
 		<Button loading={sending} disabled={!canSend} onclick={send}>

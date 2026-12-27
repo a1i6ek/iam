@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { AdminPermission, AdminRole, Application } from '#lib/api/index.js';
 	import {
+		Badge,
 		Button,
 		FormSection,
 		IconButton,
 		Select,
-		Tag,
 		type SelectOption
-	} from '#lib/components/ui/index.js';
+	} from '#lib/ui/index.js';
 	import { PANEL, withRole, type Row } from './assignments';
 	import { grantedBy } from './permissions';
 
@@ -90,16 +90,16 @@
 					value={row.role}
 					options={roleOptions}
 					placeholder="Choose a role"
-					readOnly={locked(row)}
-					onChange={(value) => (rows = withRole(rows, row.key, value, superRole?.id))}
+					readonly={locked(row)}
+					onchange={(value) => (rows = withRole(rows, row.key, value, superRole?.id))}
 				/>
 
 				<Select
 					label="For"
 					value={row.scope}
 					options={scopeOptions}
-					readOnly={locked(row) || row.role === superRole?.id}
-					onChange={(value) => setScope(row.key, value)}
+					readonly={locked(row) || row.role === superRole?.id}
+					onchange={(value) => setScope(row.key, value)}
 				/>
 
 				<IconButton
@@ -124,10 +124,10 @@
 
 	<div>
 		<Button
-			variant="subtle"
+			icon="ri-add-line"
+			variant="outline"
 			onclick={() => (rows = [...rows, { key: nextKey(), role: '', scope: PANEL }])}
 		>
-			<i class="ri-add-line" aria-hidden="true"></i>
 			Add a role
 		</Button>
 	</div>
@@ -136,7 +136,7 @@
 		<span class="label">Whole panel</span>
 		<div class="badges">
 			{#each panelPermissions as permission (permission)}
-				<Tag small mono>{permission}</Tag>
+				<Badge size="sm" mono>{permission}</Badge>
 			{:else}
 				<span class="hint">nothing</span>
 			{/each}
@@ -146,7 +146,7 @@
 			<span class="label">{app.name}</span>
 			<div class="badges">
 				{#each permissions as permission (permission)}
-					<Tag small mono>{permission}</Tag>
+					<Badge size="sm" mono>{permission}</Badge>
 				{:else}
 					<span class="hint">nothing beyond the whole panel</span>
 				{/each}
@@ -157,10 +157,9 @@
 
 <style>
 	.hint {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.4;
 	}
 
 	.rows {
@@ -177,10 +176,10 @@
 	}
 
 	.note {
+		font: var(--font-body-sm);
 		grid-column: 1 / -1;
 		margin: calc(var(--space-2) * -1) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		font-style: italic;
 	}
 
@@ -192,9 +191,8 @@
 	}
 
 	.label {
+		font: var(--font-heading-sm);
 		padding-top: var(--nudge-4);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.badges {

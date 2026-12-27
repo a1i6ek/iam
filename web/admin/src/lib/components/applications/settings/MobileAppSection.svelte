@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Alert, FormSection, Textarea } from '#lib/components/ui/index.js';
+	import { Alert, FormSection, Textarea } from '#lib/ui/index.js';
 	import { redirectSchemeWarning, lines } from '../applications';
 	import type { ApplicationForm } from '../form.svelte';
 

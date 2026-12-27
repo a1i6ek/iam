@@ -15,6 +15,7 @@
 		keys,
 		uniqueById
 	} from '#lib/query/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
@@ -25,9 +26,8 @@
 		SegmentedControl,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import AdminDialog from '#lib/components/admins/AdminDialog.svelte';
 	import AdminTable from '#lib/components/admins/AdminTable.svelte';
 	import SecurityPanel from '#lib/components/admins/SecurityPanel.svelte';
@@ -124,7 +124,7 @@
 
 <svelte:head><title>{pageTitle('Administrators')}</title></svelte:head>
 
-<PageHeader crumbs={['Dashboard', 'Administrators']} count={total}>
+<PageHeader title="Administrators" count={total}>
 	{#snippet secondary()}
 		<IconButton
 			icon="ri-refresh-line"
@@ -136,10 +136,7 @@
 	{/snippet}
 
 	{#snippet actions()}
-		<Button onclick={() => openAdmin(null)}>
-			<i class="ri-add-line" aria-hidden="true"></i>
-			New administrator
-		</Button>
+		<Button icon="ri-add-line" onclick={() => openAdmin(null)}>New administrator</Button>
 	{/snippet}
 </PageHeader>
 
@@ -161,10 +158,11 @@
 	{/if}
 
 	<SegmentedControl
+		fit="hug"
 		label="Filter by status"
 		options={filters}
 		value={data.status}
-		onChange={(status) => setSearchParams({ status })}
+		onchange={(status) => setSearchParams({ status })}
 	/>
 </Toolbar>
 
@@ -182,16 +180,13 @@
 	{#snippet emptyAction()}
 		{#if narrowed}
 			<Button
-				variant="subtle"
+				variant="outline"
 				onclick={() => setSearchParams({ search: '', status: '', role: '' })}
 			>
 				Clear search and filters
 			</Button>
 		{:else}
-			<Button onclick={() => openAdmin(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New administrator
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openAdmin(null)}>New administrator</Button>
 		{/if}
 	{/snippet}
 </AdminTable>
@@ -205,7 +200,7 @@
 	/>
 {/if}
 
-<SelectionBar count={chosen.length} noun="administrator" onReset={reset}>
+<SelectionBar count={chosen.length} noun="administrator" onreset={reset}>
 	<Button
 		colorPalette="danger"
 		icon="ri-delete-bin-line"
@@ -226,7 +221,7 @@
 	description="Their sessions end and they can no longer sign in. This cannot be undone."
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

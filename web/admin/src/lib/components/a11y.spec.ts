@@ -9,8 +9,9 @@ import {
 	expectDescribed
 } from '#lib/testing/a11y.js';
 import ApiCollectionButton from './layout/ApiCollectionButton.svelte';
+import Gallery from '#lib/ui/Gallery.svelte';
 import CountryChecklist from './phone/CountryChecklist.svelte';
-import PhoneField from './ui/PhoneField.svelte';
+import PhoneField from './common/PhoneField.svelte';
 import PhoneChannels from './phone/PhoneChannels.svelte';
 import MailServer from './mail/MailServer.svelte';
 import ActivityTable from './activity/ActivityTable.svelte';
@@ -23,12 +24,46 @@ import UserDeletion from './users/UserDeletion.svelte';
 import ApplicationMark from './applications/ApplicationMark.svelte';
 import ApiOverview from './apis/ApiOverview.svelte';
 import ApiTable from './apis/ApiTable.svelte';
-import DetailHeader from './ui/DetailHeader.svelte';
-import Thumb from './ui/Thumb.svelte';
+import {
+	Alert,
+	Avatar,
+	Badge,
+	BrandLogo,
+	Button,
+	Card,
+	Checkbox,
+	Code,
+	DataTable,
+	DatePicker,
+	DetailHeader,
+	Disclosure,
+	EmptyState,
+	FilterChip,
+	IconButton,
+	Kbd,
+	List,
+	MultiSelect,
+	Note,
+	PageHeader,
+	Panel,
+	PasswordField,
+	SearchInput,
+	SegmentedControl,
+	Select,
+	SelectionBar,
+	Skeleton,
+	Spinner,
+	StatCard,
+	SwitchField,
+	TabList,
+	Tabs,
+	Textarea,
+	TextField,
+	Thumb
+} from '#lib/ui/index.js';
 import ClientSetup from './applications/ClientSetup.svelte';
 import CreatedApplication from './applications/CreatedApplication.svelte';
 import ValueList from './applications/ValueList.svelte';
-import Disclosure from './ui/Disclosure.svelte';
 import MachineSetup from './applications/MachineSetup.svelte';
 import LogoutDeliveryList from './applications/LogoutDeliveryList.svelte';
 import ProfilePicker from './applications/ProfilePicker.svelte';
@@ -49,47 +84,13 @@ import RoleCodes from './profile/RoleCodes.svelte';
 import DomainProofList from './sso/DomainProofList.svelte';
 import SSOSignInTab from './sso/SSOSignInTab.svelte';
 import { SSOForm } from './sso/form.svelte';
-import Avatar from './ui/Avatar.svelte';
 import ChartSkeleton from './activity/ChartSkeleton.svelte';
 import DailyChart from './activity/DailyChart.svelte';
 import Inventory from './activity/Inventory.svelte';
 import NeedsAttention from './activity/NeedsAttention.svelte';
 import SignInMethods from './activity/SignInMethods.svelte';
-import Card from './ui/Card.svelte';
-import Code from './ui/Code.svelte';
-import FilterChip from './ui/FilterChip.svelte';
-import Kbd from './ui/Kbd.svelte';
-import List from './ui/List.svelte';
-import PageHeader from './ui/PageHeader.svelte';
-import StatCard from './ui/StatCard.svelte';
-import Tabs from './ui/Tabs.svelte';
-import Tag from './ui/Tag.svelte';
-import Button from './ui/Button.svelte';
-import Checkbox from './ui/Checkbox.svelte';
-import Panel from './ui/Panel.svelte';
-import Alert from './ui/Alert.svelte';
-import Badge from './ui/Badge.svelte';
-import BrandLogo from './ui/BrandLogo.svelte';
-import LinkButton from './ui/LinkButton.svelte';
-import Note from './ui/Note.svelte';
-import Skeleton from './ui/Skeleton.svelte';
-import Spinner from './ui/Spinner.svelte';
-import DataTable from './ui/DataTable.svelte';
 import SessionTable from './sessions/SessionTable.svelte';
-import EmptyState from './ui/EmptyState.svelte';
-import LifetimeField from './ui/LifetimeField.svelte';
-import MultiSelect from './ui/MultiSelect.svelte';
-import DatePicker from './ui/DatePicker.svelte';
-import IconButton from './ui/IconButton.svelte';
-import Input from './ui/Input.svelte';
-import SearchInput from './ui/SearchInput.svelte';
-import SelectionBar from './ui/SelectionBar.svelte';
-import PasswordInput from './ui/PasswordInput.svelte';
-import SegmentedControl from './ui/SegmentedControl.svelte';
-import Select from './ui/Select.svelte';
-import SwitchField from './ui/SwitchField.svelte';
-import TabList from './ui/TabList.svelte';
-import Textarea from './ui/Textarea.svelte';
+import LifetimeField from './common/LifetimeField.svelte';
 
 const everyCountry = 30_000;
 
@@ -338,10 +339,10 @@ describe('the panel is usable without seeing it', () => {
 			onUser: () => {}
 		}));
 
-	it('a text input', () => expectAccessible(Input, { label: 'Name', value: '' }));
+	it('a text input', () => expectAccessible(TextField, { label: 'Name', value: '' }));
 
 	it('a text input looking something up', () =>
-		expectAccessible(Input, { label: 'Domain', value: 'example.com', loading: true }));
+		expectAccessible(TextField, { label: 'Domain', value: 'example.com', loading: true }));
 
 	it('a search box waiting for its results', () =>
 		expectAccessible(SearchInput, { label: 'Search', value: 'ada', loading: true }));
@@ -380,7 +381,7 @@ describe('the panel is usable without seeing it', () => {
 		expectAccessible(SelectionBar, {
 			count: 3,
 			noun: 'user',
-			onReset: () => {},
+			onreset: () => {},
 			children: createRawSnippet(() => ({ render: () => '<button type="button">Delete</button>' }))
 		}));
 
@@ -433,7 +434,7 @@ describe('the panel is usable without seeing it', () => {
 		}));
 
 	it('a text input with a hint and an error', () =>
-		expectAccessible(Input, {
+		expectAccessible(TextField, {
 			label: 'Slug',
 			value: 'a b',
 			hint: 'Lower case',
@@ -441,7 +442,7 @@ describe('the panel is usable without seeing it', () => {
 		}));
 
 	it('a password input', () =>
-		expectAccessible(PasswordInput, { label: 'Password', value: '', hint: 'At least 10' }));
+		expectAccessible(PasswordField, { label: 'Password', value: '', hint: 'At least 10' }));
 
 	it('a switch', () =>
 		expectAccessible(SwitchField, {
@@ -460,7 +461,8 @@ describe('the panel is usable without seeing it', () => {
 
 	it('a page header, its trail, count and actions', () =>
 		expectAccessible(PageHeader, {
-			crumbs: [{ label: 'Dashboard', href: '/' }, 'Users'],
+			title: 'Users',
+			trail: [{ label: 'Dashboard', href: '/' }],
 			description: 'Everyone with an account here.',
 			count: 4,
 			actions: text('New user')
@@ -501,7 +503,7 @@ describe('the panel is usable without seeing it', () => {
 		}));
 
 	it('tags, a card, code and a key', async () => {
-		await expectAccessible(Tag, { tone: 'success', dot: true, children: text('Enabled') });
+		await expectAccessible(Badge, { tone: 'success', dot: true, children: text('Enabled') });
 		await expectAccessible(Card, { children: text('A card') });
 		await expectAccessible(Code, { children: text('admin-cli') });
 		await expectAccessible(Kbd, { children: text('/') });
@@ -625,7 +627,7 @@ describe('the panel is usable without seeing it', () => {
 		expectAccessible(Button, { loading: true, children: text('Saving') }));
 
 	it('a button in every variant', async () => {
-		for (const variant of ['solid', 'subtle', 'outline', 'ghost', 'plain', 'link'] as const)
+		for (const variant of ['solid', 'soft', 'outline', 'ghost', 'link'] as const)
 			await expectAccessible(Button, {
 				variant,
 				colorPalette: 'danger' as const,
@@ -634,10 +636,10 @@ describe('the panel is usable without seeing it', () => {
 	});
 
 	it('a link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', block: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', block: true, children: text('Continue') }));
 
 	it('a disabled link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', disabled: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', disabled: true, children: text('Continue') }));
 
 	it('a panel with a description, a status and actions', () =>
 		expectAccessible(Panel, {
@@ -653,7 +655,7 @@ describe('the panel is usable without seeing it', () => {
 		expectAccessible(Panel, { title: 'Sessions', flush: true, children: text('Rows') }));
 
 	it('a checkbox', () =>
-		expectAccessible(Checkbox, { checked: true, onChange: () => {}, label: 'Select this row' }));
+		expectAccessible(Checkbox, { checked: true, onchange: () => {}, label: 'Select this row' }));
 
 	it('a spinner that says what it waits for', () =>
 		expectAccessible(Spinner, { label: 'Loading', size: 'lg' }));
@@ -819,9 +821,9 @@ describe('a field tells a screen reader what its hint says', () => {
 
 	it('a switch', () =>
 		expectDescribed(SwitchField, { label: 'Sync roles', description: hint, checked: false }, hint));
-	it('an input', () => expectDescribed(Input, { label: 'Scopes', value: '', hint }, hint));
+	it('an input', () => expectDescribed(TextField, { label: 'Scopes', value: '', hint }, hint));
 	it('a password', () =>
-		expectDescribed(PasswordInput, { label: 'Secret', value: '', hint }, hint));
+		expectDescribed(PasswordField, { label: 'Secret', value: '', hint }, hint));
 	it('a text area', () => expectDescribed(Textarea, { label: 'Metadata', value: '', hint }, hint));
 	it('a select', () =>
 		expectDescribed(
@@ -831,7 +833,11 @@ describe('a field tells a screen reader what its hint says', () => {
 		));
 	it('a date', () => expectDescribed(DatePicker, { label: 'Expires', value: '', hint }, hint));
 	it("an error, which takes the hint's place", () =>
-		expectDescribed(Input, { label: 'Scopes', value: '', hint, error: 'Too many.' }, 'Too many.'));
+		expectDescribed(
+			TextField,
+			{ label: 'Scopes', value: '', hint, error: 'Too many.' },
+			'Too many.'
+		));
 	it("a select's error", () =>
 		expectDescribed(
 			Select,
@@ -1152,4 +1158,8 @@ describe('a field tells a screen reader what its hint says', () => {
 			value: '14',
 			onChange: () => {}
 		}));
+
+	it('every component of the design system', { timeout: everyCountry }, () =>
+		expectAccessible(Gallery, {})
+	);
 });

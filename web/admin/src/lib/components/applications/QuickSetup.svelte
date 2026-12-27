@@ -2,7 +2,8 @@
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import type { StarterSet } from '#lib/api/index.js';
 	import { submit } from '#lib/forms.js';
-	import { Alert, Button, FullscreenDialog, Input, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, FullscreenDialog, TextField } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import CreatedApplication from './CreatedApplication.svelte';
 	import ValueList from './ValueList.svelte';
@@ -71,7 +72,7 @@
 	{#if made}
 		<Button onclick={() => (open = false)}>Done</Button>
 	{:else}
-		<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 		<Button type="submit" loading={saving} disabled={!ready}>Create all three</Button>
 	{/if}
 {/snippet}
@@ -88,7 +89,7 @@
 			<CreatedApplication application={made.website} secret={made.website_client_secret} />
 			<CreatedApplication application={made.mobile} secret="" />
 			<section class="api" aria-labelledby="api-title">
-				<h3 id="api-title">{made.api.name}</h3>
+				<h2 id="api-title">{made.api.name}</h2>
 				<p>
 					Both apps may ask for tokens for it: they send its identifier as
 					<code>resource</code> when signing in. Your backend accepts only tokens whose audience is this
@@ -108,7 +109,7 @@
 				backend API they call, both already allowed to. People stay signed in until they sign out.
 			</p>
 
-			<Input
+			<TextField
 				label="Name"
 				bind:value={name}
 				placeholder="Avtotet"
@@ -116,7 +117,7 @@
 				autofocus
 				hint="Shown to people on the sign-in pages, as “Avtotet website” and “Avtotet mobile app”."
 			/>
-			<Input
+			<TextField
 				label="Website callback URL"
 				bind:value={website}
 				oninput={suggestBackend}
@@ -124,14 +125,14 @@
 				hint="The address on your website’s server that finishes signing in. https, or http on localhost while you develop."
 				required
 			/>
-			<Input
+			<TextField
 				label="Mobile app callback URL"
 				bind:value={mobile}
 				placeholder="kg.avtotet.app:/callback"
 				hint="Your app’s own scheme, or a Universal Link or App Link it claims."
 				required
 			/>
-			<Input
+			<TextField
 				label="Backend address"
 				bind:value={backend}
 				oninput={() => (backendTouched = true)}
@@ -162,7 +163,7 @@
 		gap: var(--space-6);
 	}
 
-	.api h3 {
+	.api h2 {
 		margin: 0 0 var(--space-1);
 		font: var(--font-heading-xs);
 	}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormSection, Note, Select } from '#lib/components/ui/index.js';
+	import { FormSection, Note, Select } from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 	import { unusedChoices } from '../form.svelte';
 

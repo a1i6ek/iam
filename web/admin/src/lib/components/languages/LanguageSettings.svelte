@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Language, LanguageList, LocaleApp } from '#lib/api/index.js';
-	import { Button, SearchInput, ShowMore, Toolbar } from '#lib/components/ui/index.js';
+	import { Button, SearchInput, ShowMore, Toolbar } from '#lib/ui/index.js';
 	import { firstPage, languagesOptions, LIST_PAGE_SIZE } from '#lib/query/index.js';
 	import LanguageDialog from './LanguageDialog.svelte';
 	import LanguageTable from './LanguageTable.svelte';
@@ -63,10 +63,7 @@
 			<span class="total">{`${list.data.languages.length} available`}</span>
 
 			{#if canWrite}
-				<Button onclick={() => (creating = true)}>
-					<i class="ri-add-line" aria-hidden="true"></i>
-					New language
-				</Button>
+				<Button icon="ri-add-line" onclick={() => (creating = true)}>New language</Button>
 			{/if}
 		{/snippet}
 	</Toolbar>
@@ -95,15 +92,14 @@
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 
 	.total {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		white-space: nowrap;
 	}
 </style>

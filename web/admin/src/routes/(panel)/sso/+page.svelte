@@ -3,6 +3,7 @@
 	import type { SSOConnection } from '#lib/api/index.js';
 	import { pageTitle } from '#lib/brand.js';
 	import {
+		Card,
 		Button,
 		EmptyState,
 		IconButton,
@@ -10,7 +11,7 @@
 		SearchInput,
 		ShowMore,
 		Toolbar
-	} from '#lib/components/ui/index.js';
+	} from '#lib/ui/index.js';
 	import SSODialog from '#lib/components/sso/SSODialog.svelte';
 	import SSOTable from '#lib/components/sso/SSOTable.svelte';
 	import { can } from '#lib/permissions.js';
@@ -68,7 +69,7 @@
 <svelte:head><title>{pageTitle('SSO integrations')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'SSO integrations']}
+	title="SSO integrations"
 	count={list.data.connections.length}
 	description="Let an organisation sign its people in through its own identity provider — Okta, Microsoft Entra ID, Google Workspace, ADFS — over OpenID Connect or SAML 2.0. A connection owns email domains: the people at them sign in through it, can be made to, and get accounts and roles from what the provider says."
 >
@@ -84,29 +85,25 @@
 
 	{#snippet actions()}
 		{#if canWrite}
-			<Button onclick={() => open(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New connection
-			</Button>
+			<Button icon="ri-add-line" onclick={() => open(null)}>New connection</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
 {#if list.data.connections.length === 0}
-	<EmptyState icon="ri-building-2-line" title="No identity providers connected yet" size="lg">
-		Connect a company's identity provider and its people sign in with their work account: routed
-		there by their email domain, given an account the first time, and roles from the groups the
-		provider puts them in.
+	<Card>
+		<EmptyState icon="ri-building-2-line" title="No identity providers connected yet" size="lg">
+			Connect a company's identity provider and its people sign in with their work account: routed
+			there by their email domain, given an account the first time, and roles from the groups the
+			provider puts them in.
 
-		{#snippet actions()}
-			{#if canWrite}
-				<Button onclick={() => open(null)}>
-					<i class="ri-add-line" aria-hidden="true"></i>
-					New connection
-				</Button>
-			{/if}
-		{/snippet}
-	</EmptyState>
+			{#snippet actions()}
+				{#if canWrite}
+					<Button icon="ri-add-line" onclick={() => open(null)}>New connection</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
+	</Card>
 {:else}
 	<Toolbar>
 		<SearchInput
@@ -123,7 +120,7 @@
 		emptyHint="Try other words, or clear the search."
 	>
 		{#snippet emptyAction()}
-			<Button variant="subtle" onclick={() => (search = '')}>Clear search</Button>
+			<Button variant="outline" onclick={() => (search = '')}>Clear search</Button>
 		{/snippet}
 	</SSOTable>
 

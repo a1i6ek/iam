@@ -1,0 +1,40 @@
+/* What a control stands on. A card is white and the page is grey, and no one
+   fill reads on both: so whatever is a ground says so, with data-ground, and
+   what stands on it is filled to match. A component takes these names, never
+   the palette's own. */
+:root,
+[data-ground='card'] {
+	--fill-field: var(--vk-field);
+	--fill-field-hover: var(--vk-field-hover);
+	--fill-field-off: var(--vk-disabled);
+	--fill-outline: transparent;
+	--fill-outline-hover: var(--vk-hover);
+	--fill-outline-pressed: var(--vk-pressed);
+	--fill-soft: var(--vk-accent-soft);
+	--fill-soft-hover: var(--vk-accent-soft-hover);
+	--fill-soft-pressed: var(--vk-accent-soft-pressed);
+	--fill-ghost-hover: var(--vk-hover);
+	--fill-ghost-pressed: var(--vk-pressed);
+	--fill-chip: var(--vk-neutral);
+	--fill-thumb: var(--vk-well);
+	--fill-track: var(--vk-segment-track);
+	--fill-chosen: var(--vk-segment-chosen);
+}
+
+[data-ground='page'] {
+	--fill-field: var(--vk-card);
+	--fill-field-hover: var(--vk-card);
+	--fill-field-off: var(--vk-page-disabled);
+	--fill-outline: var(--vk-card);
+	--fill-outline-hover: var(--vk-card-hover);
+	--fill-outline-pressed: var(--vk-card-pressed);
+	--fill-soft: var(--vk-card);
+	--fill-soft-hover: var(--vk-card-hover);
+	--fill-soft-pressed: var(--vk-card-pressed);
+	--fill-ghost-hover: var(--vk-page-hover);
+	--fill-ghost-pressed: var(--vk-page-pressed);
+	--fill-chip: var(--vk-card);
+	--fill-thumb: var(--vk-card);
+	--fill-track: var(--vk-page-track);
+	--fill-chosen: var(--vk-page-chosen);
+}

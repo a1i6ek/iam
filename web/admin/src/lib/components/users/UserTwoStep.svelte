@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { usersApi, type UserRecord } from '#lib/api/index.js';
-	import {
-		Button,
-		ConfirmDialog,
-		FormSection,
-		List,
-		ListItem,
-		Thumb,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button, ConfirmDialog, FormSection, List, ListItem, Thumb } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 
 	type Props = {
@@ -46,7 +39,7 @@
 	title="Two-step verification"
 	description="The user turned it on themselves. Reset it only for someone who lost every device and recovery code."
 >
-	<List bordered label="Two-step verification">
+	<List look="box" label="Two-step verification">
 		<ListItem
 			title="On"
 			description="Asked for an authenticator code or a passkey at every sign-in."
@@ -57,7 +50,7 @@
 
 			{#snippet end()}
 				{#if editable}
-					<Button variant="subtle" colorPalette="danger" onclick={() => (confirming = true)}>
+					<Button variant="outline" colorPalette="danger" onclick={() => (confirming = true)}>
 						Reset
 					</Button>
 				{/if}
@@ -73,5 +66,5 @@
 	icon="ri-shield-cross-line"
 	confirmLabel="Reset"
 	busy={resetting}
-	onConfirm={reset}
+	onconfirm={reset}
 />

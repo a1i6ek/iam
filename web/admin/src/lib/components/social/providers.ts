@@ -1,7 +1,6 @@
-import type { IconName } from '#lib/components/ui/index.js';
+import type { IconName, SelectOption } from '#lib/ui/index.js';
 
 import type { SocialKind, SocialProvider, SocialSpec } from '#lib/api/index.js';
-import type { SelectOption } from '#lib/components/ui/index.js';
 
 const marks: Record<SocialKind, IconName> = {
 	google: 'ri-google-fill',

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Overview, SignInWay } from '#lib/api/index.js';
-	import type { IconName } from '#lib/components/ui/icon.js';
+	import { Progress, type IconName } from '#lib/ui/index.js';
 	import { countOf } from '#lib/utils/format.js';
 
 	type Props = { methods: Overview['methods'] };
@@ -35,49 +35,105 @@
 	const twoStep = $derived(share(methods.two_step));
 </script>
 
-<div class="flex flex-col gap-4">
-	<ul class="m-0 flex list-none flex-col gap-3 p-0" aria-label="Sign-ins by way in">
+<div class="methods">
+	<ul aria-label="Sign-ins by way in">
 		{#each rows as row (row.method + row.provider)}
-			<li class="flex flex-col gap-1.5">
-				<div class="flex items-center gap-2 text-sm">
-					<i class="{row.icon} text-muted-foreground text-base leading-none" aria-hidden="true"></i>
-					<span class={['truncate', row.method === '' && 'text-muted-foreground']}>
-						{row.label}
-					</span>
-					{#if row.detail}
-						<span class="text-muted-foreground hidden truncate text-xs sm:inline">{row.detail}</span
-						>
-					{/if}
-					<span class="ml-auto font-medium tabular-nums">{row.sign_ins.toLocaleString('en')}</span>
-					<span class="text-muted-foreground w-10 text-right text-xs tabular-nums"
-						>{row.share}%</span
-					>
+			<li class:unknown={row.method === ''}>
+				<div class="line">
+					<i class={row.icon} aria-hidden="true"></i>
+					<span class="name">{row.label}</span>
+					{#if row.detail}<span class="detail">{row.detail}</span>{/if}
+					<span class="count">{row.sign_ins.toLocaleString('en')}</span>
+					<span class="share">{row.share}%</span>
 				</div>
-				<div class="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-					<div
-						class={[
-							'h-full rounded-full transition-[width] duration-300',
-							row.method === '' ? 'bg-muted-foreground/40' : 'bg-primary'
-						]}
-						style:width="{row.share}%"
-					></div>
-				</div>
+				<Progress value={row.share} label="{row.label}: {row.share}% of sign-ins" />
 			</li>
 		{/each}
 	</ul>
 
-	<div class="bg-muted/50 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm">
-		<i
-			class="ri-shield-keyhole-line text-muted-foreground text-base leading-none"
-			aria-hidden="true"
-		></i>
-		<span class="min-w-0 flex-1">
-			<span class="font-medium tabular-nums">{twoStep}%</span>
-			<span class="text-muted-foreground">
-				met a second factor, {countOf(methods.two_step, 'sign-in')} of {total.toLocaleString(
-					'en'
-				)}</span
-			>
+	<p class="second">
+		<i class="ri-shield-keyhole-line" aria-hidden="true"></i>
+		<span>
+			<strong>{twoStep}%</strong>
+			met a second factor, {countOf(methods.two_step, 'sign-in')} of {total.toLocaleString('en')}
 		</span>
-	</div>
+	</p>
 </div>
+
+<style>
+	.methods,
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: var(--nudge-6);
+	}
+
+	.line {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font: var(--font-body);
+	}
+
+	i {
+		color: var(--vk-icon-secondary);
+		font-size: var(--field-icon-sm);
+	}
+
+	.name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.unknown .name,
+	.detail,
+	.share {
+		color: var(--color-text-hint);
+	}
+
+	.detail,
+	.share {
+		font: var(--font-caption);
+		white-space: nowrap;
+	}
+
+	.count {
+		margin-left: auto;
+		font-weight: var(--font-weight-medium);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.share {
+		min-width: 2.25rem;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.second {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border-radius: var(--radius-lg);
+		background: var(--color-well);
+		color: var(--color-text-hint);
+		font: var(--font-body-sm);
+	}
+
+	.second strong {
+		color: var(--color-text);
+	}
+</style>

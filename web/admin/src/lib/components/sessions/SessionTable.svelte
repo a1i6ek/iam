@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { UserSessionRecord } from '#lib/api/index.js';
-	import { Button, CellText, DataTable, Time, type Column } from '#lib/components/ui/index.js';
+	import { Time } from '#lib/components/common/index.js';
+	import { Button, CellText, type Column, DataTable } from '#lib/ui/index.js';
 	import { markFor } from '#lib/components/social/providers.js';
 	import { describeUserAgent } from '#lib/utils/format.js';
 
@@ -37,10 +38,6 @@
 				]
 			: [])
 	]);
-
-	function isMobile(agent: string): boolean {
-		return /iPhone|iPad|Android|Mobile/.test(agent);
-	}
 </script>
 
 {#snippet userCell(session: UserSessionRecord)}
@@ -58,18 +55,10 @@
 {/snippet}
 
 {#snippet deviceCell(session: UserSessionRecord)}
-	<span class="device">
-		<span class="icon">
-			<i
-				class={isMobile(session.user_agent) ? 'ri-smartphone-line' : 'ri-computer-line'}
-				aria-hidden="true"
-			></i>
-		</span>
-		<CellText
-			title={describeUserAgent(session.user_agent)}
-			detail={session.ip || 'Unknown address'}
-		/>
-	</span>
+	<CellText
+		title={describeUserAgent(session.user_agent)}
+		detail={session.ip || 'Unknown address'}
+	/>
 {/snippet}
 
 {#snippet signedInCell(session: UserSessionRecord)}
@@ -88,13 +77,13 @@
 {/snippet}
 
 {#snippet expiresCell(session: UserSessionRecord)}
-	<span class="quiet"><Time value={session.expires_at} /></span>
+	<Time value={session.expires_at} />
 {/snippet}
 
 {#snippet actionsCell(session: UserSessionRecord)}
 	<span class="actions">
 		<Button
-			variant="subtle"
+			variant="outline"
 			title="Sign this session out"
 			loading={ending === session.id}
 			onclick={() => onEnd?.(session)}
@@ -103,12 +92,11 @@
 		</Button>
 		{#if onSignOutUser}
 			<Button
-				variant="subtle"
+				variant="outline"
 				colorPalette="danger"
 				title={`End every session ${session.user.identifier} has and revoke their applications' tokens`}
 				onclick={() => onSignOutUser(session)}
 			>
-				<i class="ri-logout-box-r-line" aria-hidden="true"></i>
 				Sign out everywhere
 			</Button>
 		{/if}
@@ -137,32 +125,13 @@
 
 	.user:focus-visible {
 		border-radius: var(--radius-sm);
-		outline: 2px solid var(--ring);
+		outline: 2px solid var(--color-focus);
 		outline-offset: var(--nudge-2);
 	}
 
-	.device {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-width: 0;
-	}
-
-	.device > :global(.cell-text) {
+	.user > :global(.cell-text) {
 		flex: 1;
 		min-width: 0;
-	}
-
-	.icon {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: var(--radius-tile);
-		background: var(--color-field);
-		color: var(--color-text-hint);
-		font-size: var(--icon-md);
 	}
 
 	.signed-in {
@@ -172,16 +141,12 @@
 	}
 
 	.via {
+		font: var(--font-body-sm);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--nudge-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		white-space: nowrap;
-	}
-
-	.quiet {
-		color: var(--color-text-hint);
 	}
 
 	.actions {

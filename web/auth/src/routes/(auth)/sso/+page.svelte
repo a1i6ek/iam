@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { signIn } from '#lib/api/index.js';
 	import { AuthCard } from '#lib/components/auth/index.js';
-	import { Alert, Button, Form, PageTitle, TextField } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form, TextField } from '#lib/ui/index.js';
 	import { LIMITS } from '#lib/constants.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { authHref, leaveTo, ssoHref } from '#lib/utils/links.js';

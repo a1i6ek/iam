@@ -2,7 +2,7 @@
 	import { BRAND } from '#lib/brand.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { saveText } from '#lib/utils/download.js';
-	import { Alert, Button } from '../ui/index.js';
+	import { Alert, Button } from '#lib/ui/index.js';
 
 	type Props = { codes: string[]; ondone: () => void };
 
@@ -22,11 +22,11 @@
 
 	<div class="actions">
 		<Button
-			variant="subtle"
+			icon="ri-download-line"
+			variant="outline"
 			size="sm"
 			onclick={() => saveText(`${BRAND.slug}-recovery-codes.txt`, codes.join('\n') + '\n')}
 		>
-			<i class="ri-download-line" aria-hidden="true"></i>
 			{t('security.recovery_download')}
 		</Button>
 		<Button size="sm" onclick={ondone}>{t('security.recovery_done')}</Button>

@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import type { IconName } from '../ui/index.js';
+	import type { IconName } from '#lib/ui/index.js';
 
 	const standard: Record<string, IconName> = {
 		openid: 'ri-user-line',

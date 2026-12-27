@@ -1,0 +1,764 @@
+[data-palette='neutral'] {
+	--palette-solid: var(--vk-accent);
+	--palette-solid-hover: var(--vk-accent-hover);
+	--palette-solid-pressed: var(--vk-accent-pressed);
+	--palette-solid-text: var(--vk-on-accent);
+	--palette-subtle: var(--vk-hover);
+	--palette-subtle-hover: var(--vk-pressed);
+	--palette-fg: var(--vk-text);
+	--palette-border: var(--vk-field-line);
+}
+
+[data-palette='danger'] {
+	--palette-solid: var(--vk-danger);
+	--palette-solid-hover: var(--vk-danger-hover);
+	--palette-solid-pressed: var(--vk-danger-pressed);
+	--palette-solid-text: var(--vk-on-accent);
+	--palette-subtle: var(--vk-danger-soft);
+	--palette-subtle-hover: var(--vk-danger-soft-hover);
+	--palette-fg: var(--vk-danger-text);
+	--palette-border: var(--vk-danger);
+}
+
+[data-palette='success'] {
+	--palette-solid: var(--vk-success);
+	--palette-solid-hover: var(--vk-success-hover);
+	--palette-solid-pressed: var(--vk-success-pressed);
+	--palette-solid-text: var(--vk-on-accent);
+	--palette-subtle: var(--vk-success-soft);
+	--palette-subtle-hover: var(--vk-success-soft-hover);
+	--palette-fg: var(--vk-success-text);
+	--palette-border: var(--vk-success);
+}
+
+[data-palette='info'] {
+	--palette-solid: var(--vk-accent);
+	--palette-solid-hover: var(--vk-accent-hover);
+	--palette-solid-pressed: var(--vk-accent-pressed);
+	--palette-solid-text: var(--vk-on-accent);
+	--palette-subtle: var(--vk-info-soft);
+	--palette-subtle-hover: var(--vk-info-soft-hover);
+	--palette-fg: var(--vk-info-text);
+	--palette-border: var(--vk-accent);
+}
+
+[data-palette='warning'] {
+	--palette-solid: var(--vk-warning);
+	--palette-solid-hover: var(--vk-warning-hover);
+	--palette-solid-pressed: var(--vk-warning-pressed);
+	--palette-solid-text: var(--vk-on-warning);
+	--palette-subtle: var(--vk-warning-soft);
+	--palette-subtle-hover: var(--vk-warning-soft-hover);
+	--palette-fg: var(--vk-warning-text);
+	--palette-border: var(--vk-warning);
+}
+
+/* Button and IconButton. A variant says its colours in the five --control-*
+   names; the rules after them draw every state from those. */
+.control {
+	--control-bg: transparent;
+	--control-bg-hover: var(--palette-subtle);
+	--control-bg-pressed: var(--palette-subtle-hover);
+	--control-fg: var(--palette-fg);
+	--control-line: transparent;
+
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	gap: var(--nudge-6);
+	max-width: 100%;
+	height: var(--control-height);
+	margin: 0;
+	padding: 0 var(--space-4);
+	border: var(--vk-border-width) solid var(--control-line);
+	border-radius: var(--radius-control);
+	background: var(--control-bg);
+	color: var(--control-fg);
+	font: var(--font-button-md);
+	white-space: nowrap;
+	text-decoration: none;
+	vertical-align: middle;
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		background-color 0.15s ease-out,
+		border-color 0.15s ease-out,
+		color 0.15s ease-out,
+		opacity 0.15s ease-out;
+}
+
+.control[data-variant='solid'] {
+	--control-bg: var(--palette-solid);
+	--control-bg-hover: var(--palette-solid-hover);
+	--control-bg-pressed: var(--palette-solid-pressed);
+	--control-fg: var(--palette-solid-text);
+}
+
+.control[data-variant='soft'] {
+	--control-bg: var(--palette-subtle);
+}
+
+.control[data-variant='soft'][data-palette='neutral'] {
+	--control-bg: var(--fill-soft);
+	--control-bg-hover: var(--fill-soft-hover);
+	--control-bg-pressed: var(--fill-soft-pressed);
+	--control-fg: var(--vk-accent-text);
+}
+
+.control[data-variant='outline'] {
+	--control-bg: var(--fill-outline);
+	--control-line: var(--palette-border);
+}
+
+.control[data-variant='outline'][data-palette='neutral'] {
+	--control-bg-hover: var(--fill-outline-hover);
+	--control-bg-pressed: var(--fill-outline-pressed);
+}
+
+.control[data-variant='ghost'][data-palette='neutral'] {
+	--control-bg-hover: var(--fill-ghost-hover);
+	--control-bg-pressed: var(--fill-ghost-pressed);
+}
+
+/* An icon alone is quiet until it is pointed at. */
+.control[data-icon][data-palette='neutral']:not([data-variant='solid'], [aria-pressed='true']) {
+	--control-fg: var(--color-text-hint);
+}
+
+.control[data-palette][aria-pressed='true'] {
+	--control-bg: var(--vk-info-soft);
+	--control-bg-hover: var(--vk-info-soft-hover);
+	--control-bg-pressed: var(--vk-info-soft-hover);
+	--control-fg: var(--vk-info-text);
+}
+
+.control[aria-haspopup][aria-expanded='true'] {
+	--control-bg: var(--control-bg-hover);
+	--control-fg: var(--color-text);
+}
+
+.control[data-size='sm'] {
+	height: var(--control-height-sm);
+	border-radius: var(--radius-control-sm);
+	gap: var(--space-1);
+	font: var(--font-button-sm);
+}
+
+.control[data-size='lg'] {
+	height: var(--control-height-lg);
+	padding: 0 var(--control-padding-lg);
+	gap: var(--space-2);
+	font: var(--font-button-lg);
+}
+
+.control[data-variant='ghost']:not([data-size='lg']) {
+	padding: 0 var(--space-3);
+}
+
+.control[data-block] {
+	width: 100%;
+}
+
+.control > i {
+	display: flex;
+	flex: none;
+	font-size: var(--control-icon);
+	line-height: 1;
+}
+
+.control[data-size='sm'] > i {
+	font-size: var(--control-icon-sm);
+}
+
+/* An icon carries its own air: the side it stands on is drawn in to match. */
+.control:not([data-icon]) > .control-before {
+	margin-inline-start: calc(-1 * var(--nudge-4));
+}
+
+.control:not([data-icon]) > .control-after {
+	margin-inline-end: calc(-1 * var(--nudge-4));
+}
+
+.control-words {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.control[data-icon] {
+	width: var(--control-height);
+	padding: 0;
+}
+
+.control[data-icon] > i {
+	font-size: var(--field-icon);
+}
+
+.control[data-icon][data-size='sm'] {
+	width: var(--control-height-sm);
+}
+
+.control[data-icon][data-size='sm'] > i {
+	font-size: var(--control-icon-only-sm);
+}
+
+.control[data-icon][data-size='lg'] {
+	width: var(--control-height-lg);
+}
+
+.control[data-rounded] {
+	border-radius: var(--radius-round);
+}
+
+.control[data-variant='link'] {
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-xs);
+	background: none;
+	color: var(--vk-link);
+	font-size: inherit;
+}
+
+/* A touch leaves its hover behind, so only a pointer that can hover has one. */
+@media (hover: hover) {
+	.control:not(:disabled, [aria-disabled='true']):hover {
+		background: var(--control-bg-hover);
+	}
+
+	.control[data-icon][data-palette='neutral']:not(
+			[data-variant='solid'],
+			[aria-pressed='true'],
+			:disabled,
+			[aria-disabled='true']
+		):hover {
+		color: var(--color-text);
+	}
+
+	.control[data-variant='link']:not(:disabled, [aria-disabled='true']):hover {
+		background: none;
+		opacity: 0.8;
+	}
+}
+
+.control:not(:disabled, [aria-disabled='true']):active {
+	background: var(--control-bg-pressed);
+}
+
+.control[data-variant='link']:not(:disabled, [aria-disabled='true']):active {
+	background: none;
+	color: var(--vk-link-pressed);
+}
+
+.control:focus-visible {
+	outline: var(--vk-border-width-focus) solid var(--vk-focus);
+	outline-offset: var(--vk-border-width-focus);
+}
+
+.control:disabled,
+.control[aria-disabled='true'] {
+	opacity: 0.64;
+	cursor: not-allowed;
+}
+
+/* Hidden by sight alone: what it says is still its name. */
+.control[data-loading] {
+	opacity: 1;
+	cursor: progress;
+}
+
+.control[data-loading] > :not(.control-busy) {
+	opacity: 0;
+}
+
+.control-busy {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+}
+
+.spinner {
+	display: inline-block;
+	flex-shrink: 0;
+	font-size: 1.25em;
+	line-height: 1;
+	animation: spin 700ms linear infinite;
+}
+
+.spinner[data-size='md'] {
+	font-size: 1.75em;
+}
+
+.spinner[data-size='lg'] {
+	font-size: 2.5em;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.control,
+	.spinner {
+		transition: none;
+		animation: none;
+	}
+}
+
+.field-root {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.field-box {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.field-box > [data-part='label'] {
+	overflow: hidden;
+	padding: var(--nudge-2) 0 var(--field-label-gap);
+	color: var(--vk-text-subhead);
+	font: var(--font-field-label);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.field-box [data-part='required-indicator'] {
+	margin-left: var(--nudge-3);
+	color: var(--color-danger);
+}
+
+.field-root[data-look='none'] .field-box > [data-part='label'] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	padding: 0;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.field-root[data-look='floating'] .field-box > [data-part='label'] {
+	position: absolute;
+	z-index: 1;
+	inset: 0 var(--space-3) auto;
+	display: flex;
+	align-items: center;
+	height: calc(var(--field-height) + var(--space-3));
+	padding: 0;
+	color: var(--color-placeholder);
+	font: var(--font-field);
+	pointer-events: none;
+	transform-origin: left center;
+	transition:
+		transform var(--speed) ease,
+		color var(--speed);
+}
+
+.field-root[data-look='floating']
+	.field-box:has(
+		[data-part='input']:focus,
+		[data-part='input']:not(:placeholder-shown),
+		[data-part='input']:autofill
+	)
+	> [data-part='label'] {
+	color: var(--vk-text-subhead);
+	transform: translateY(calc(var(--space-2) * -1.25)) scale(0.8125);
+}
+
+.field-root[data-look='floating'] .field-box [data-part='input'] {
+	height: calc(var(--field-height) + var(--space-3));
+	padding-top: var(--space-4);
+}
+
+.field-root[data-look='floating'] .field-box [data-part='visibility-trigger'] {
+	height: calc(var(--field-height) + var(--space-3));
+}
+
+.field-root[data-look='floating'] .field-box [data-part='input']:not(:focus)::placeholder {
+	color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.field-root[data-look='floating'] .field-box > [data-part='label'] {
+		transition: none;
+	}
+}
+
+.field-box [data-part='input'] {
+	display: block;
+	width: 100%;
+	height: var(--field-height);
+	margin: 0;
+	padding: 0 var(--space-3);
+	border: var(--vk-border-width) solid var(--vk-field-line);
+	border-radius: var(--radius-field);
+	background: var(--fill-field);
+	color: var(--color-text);
+	font: var(--font-field);
+	outline: none;
+}
+
+.field-box [data-part='input']:hover {
+	border-color: var(--vk-field-line-hover);
+}
+
+.field-box [data-part='input']:focus {
+	border-color: var(--vk-stroke-accent);
+}
+
+.field-box [data-part='input']::placeholder {
+	color: var(--color-placeholder);
+	opacity: 1;
+}
+
+.field-root[data-invalid] [data-part='input'] {
+	border-color: var(--vk-stroke-negative);
+	background: var(--vk-danger-soft);
+}
+
+.field-root[data-disabled] [data-part='input'] {
+	cursor: not-allowed;
+}
+
+.field-root[data-disabled] .field-box > :not([data-part='label']) {
+	opacity: 0.52;
+}
+
+.field-root[data-readonly] [data-part='input'],
+.field-box [data-part='input'][readonly] {
+	border-color: var(--vk-field-line);
+	color: var(--color-text-hint);
+	cursor: default;
+}
+
+.field-box [data-part='input'][autocomplete='one-time-code'] {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.2em;
+}
+
+.field-box [data-part='input'][autocomplete='one-time-code']::placeholder {
+	letter-spacing: normal;
+}
+
+.field-box [data-part='input']:autofill {
+	-webkit-text-fill-color: var(--color-text);
+	caret-color: var(--color-text);
+	transition: background-color 100000s 0s;
+}
+
+.field-root [data-part='helper-text'],
+.field-root [data-part='error-text'] {
+	display: block;
+	margin: 0;
+	padding: var(--field-bottom-gap) 0 0;
+	font: var(--font-caption);
+}
+
+.field-root [data-part='helper-text'] {
+	color: var(--color-text-hint);
+}
+
+.field-root [data-part='error-text'] {
+	color: var(--color-danger);
+}
+
+.field-box:has([data-part='visibility-trigger']) [data-part='input'] {
+	padding-right: var(--field-height);
+}
+
+.field-box [data-part='visibility-trigger'] {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: grid;
+	place-items: center;
+	width: var(--field-height);
+	height: var(--field-height);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-field);
+	background: transparent;
+	color: var(--vk-icon-secondary);
+	cursor: pointer;
+}
+
+.field-box [data-part='visibility-trigger'] > i {
+	font-size: var(--field-icon);
+}
+
+.field-box [data-part='visibility-trigger']:hover {
+	color: var(--color-text-hint);
+}
+
+.field-box [data-part='visibility-trigger']:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: -2px;
+}
+
+/* Scrollbars, styled once for the whole app.
+
+   Firefox and Safari 18 take the two standard properties; Chrome and older
+   Safari take the -webkit- pseudo-elements. Both are listed, and both read
+   the same tokens, so the bars follow the theme with nothing per-component
+   to remember. */
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+	width: var(--scrollbar-size);
+	height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+	border: 2px solid transparent;
+	border-radius: var(--radius-round);
+	background: var(--scrollbar-thumb);
+	background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--scrollbar-thumb-hover);
+	background-clip: padding-box;
+}
+
+[data-scope='checkbox'][data-part='root'] {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	cursor: pointer;
+}
+
+[data-scope='checkbox'][data-part='control'] {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	border: 2px solid var(--vk-line-strong);
+	border-radius: var(--radius-check);
+	background: transparent;
+	color: var(--vk-on-accent);
+	transition:
+		border-color 0.2s ease-in-out,
+		background-color 0.2s ease-in-out;
+}
+
+[data-scope='checkbox'][data-part='root']:not([data-disabled]):hover [data-part='control'] {
+	background: var(--vk-hover);
+}
+
+[data-scope='checkbox'][data-part='control'][data-state='checked'],
+[data-scope='checkbox'][data-part='control'][data-state='indeterminate'] {
+	border-color: var(--vk-accent);
+	background: var(--vk-accent);
+}
+
+[data-scope='checkbox'][data-part='root']:not([data-disabled]):hover
+	[data-part='control'][data-state='checked'],
+[data-scope='checkbox'][data-part='root']:not([data-disabled]):hover
+	[data-part='control'][data-state='indeterminate'] {
+	border-color: var(--vk-accent-hover);
+	background: var(--vk-accent-hover);
+}
+
+[data-scope='checkbox'][data-part='control'][data-invalid] {
+	border-color: var(--vk-danger);
+}
+
+[data-scope='checkbox'][data-part='root']:is([data-disabled], :has(input:disabled)) {
+	color: var(--vk-text-disabled);
+	cursor: not-allowed;
+}
+
+[data-scope='checkbox'][data-part='root']:is([data-disabled], :has(input:disabled))
+	[data-part='control'] {
+	border-color: var(--vk-disabled);
+	background: var(--fill-field-off);
+	color: var(--vk-text-disabled);
+}
+
+[data-scope='checkbox'][data-part='label'] {
+	font: var(--font-body);
+}
+
+[data-scope='checkbox'][data-part='root']:has(:focus-visible) [data-part='control'] {
+	outline: var(--vk-border-width-focus) solid var(--vk-focus);
+	outline-offset: var(--vk-border-width-focus);
+}
+
+.toast {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-2);
+	width: max-content;
+	max-width: min(26rem, calc(100vw - 2 * var(--space-4)));
+	min-height: 44px;
+	padding: var(--nudge-8) var(--nudge-8) var(--nudge-8) var(--nudge-12);
+	border-radius: var(--radius-box);
+	background: var(--toast-surface);
+	color: var(--toast-text);
+	box-shadow: var(--shadow-toast);
+}
+
+.toast-glyph {
+	display: inline-flex;
+	flex: none;
+	margin-top: var(--nudge-4);
+	color: var(--toast-icon);
+	font-size: var(--icon-lg);
+}
+
+.toast-message {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--nudge-2);
+	min-width: 0;
+	margin: 0;
+	padding-top: var(--nudge-4);
+	overflow-wrap: anywhere;
+}
+
+.toast-title {
+	font: var(--font-heading-sm);
+}
+
+.toast-description {
+	color: var(--toast-hint);
+	font: var(--font-body-sm);
+}
+
+.toast-close {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border: none;
+	border-radius: var(--radius-round);
+	background: color-mix(in srgb, var(--toast-text), transparent 90%);
+	color: var(--toast-text);
+	font-size: var(--icon-md);
+	cursor: pointer;
+	transition: background-color var(--speed-fast);
+}
+
+.toast-close:hover {
+	background: color-mix(in srgb, var(--toast-text), transparent 80%);
+}
+
+.toast-close:focus-visible {
+	outline: 2px solid var(--toast-icon);
+	outline-offset: 1px;
+}
+
+.field-box :is(input, textarea):disabled {
+	border-color: var(--vk-disabled);
+	background: var(--fill-field-off);
+	color: var(--color-text-disabled);
+	cursor: not-allowed;
+}
+
+.field-root[data-disabled] :is(label, [data-part='label']),
+.field-box:has(:is(input, textarea):disabled) :is(label, [data-part='label']) {
+	cursor: not-allowed;
+}
+
+:is(input, textarea):is(:disabled, [readonly]) {
+	caret-color: transparent;
+}
+
+:is(input, textarea)[readonly],
+.field-root[data-readonly] :is([data-part='input'], label) {
+	cursor: default;
+}
+
+/* A field's many-line box. */
+.field-box textarea[data-part='input'] {
+	height: auto;
+	min-height: calc(2 * var(--field-height));
+	max-height: 20rem;
+	padding: var(--space-2) var(--space-3);
+	resize: vertical;
+}
+
+/* What stands at the end of a field's box: a unit, a copy button, a calendar. */
+.field-end {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	height: var(--field-height);
+	padding-right: var(--space-1);
+	color: var(--color-text-hint);
+	font: var(--font-body-sm);
+}
+
+.field-box:has(.field-end) [data-part='input'] {
+	padding-right: var(--field-height);
+}
+
+.field-box:has(.field-end[data-wide]) [data-part='input'],
+.field-box [data-part='input'][data-clearable] {
+	padding-right: calc(2 * var(--field-height));
+}
+
+/* A filter in a toolbar: its label before the value, in one box. */
+.field-root[data-look='inline'] .field-box {
+	flex-direction: row;
+	align-items: center;
+	height: var(--control-height);
+	border: var(--vk-border-width) solid var(--vk-field-line);
+	border-radius: var(--radius-field);
+	background: var(--fill-field);
+}
+
+.field-root[data-look='inline'] .field-box:hover {
+	border-color: var(--vk-field-line-hover);
+}
+
+.field-root[data-look='inline'] .field-box:focus-within {
+	border-color: var(--vk-stroke-accent);
+}
+
+.field-root[data-look='inline'] .field-box > [data-part='label'] {
+	flex: none;
+	padding: 0 0 0 var(--space-3);
+	font: var(--font-body-sm);
+}
+
+.field-root[data-look='inline'] .field-box [data-part='input'] {
+	width: 9.5rem;
+	height: 100%;
+	padding-left: var(--nudge-6);
+	border: 0;
+	background: none;
+	font: var(--font-button-md);
+}
+
+.field-root[data-look='inline'] .field-end {
+	height: 100%;
+}

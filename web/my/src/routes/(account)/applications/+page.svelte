@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ConnectedApplication, ConnectedAppsEmpty } from '#lib/components/account/index.js';
-	import { PageHeading, PageTitle, Stack } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { PageHeader, Stack } from '#lib/ui/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import type { PageProps } from './$types';
 
@@ -12,7 +13,7 @@
 <PageTitle name={t('apps.head')} />
 
 <Stack gap="lg">
-	<PageHeading title={t('apps.title')} description={t('apps.subtitle')} />
+	<PageHeader title={t('apps.title')} description={t('apps.subtitle')} />
 
 	{#each data.applications as application (application.client_id)}
 		<ConnectedApplication {application} timezone={data.timezone} />

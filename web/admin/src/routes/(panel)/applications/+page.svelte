@@ -6,6 +6,7 @@
 	import { pageTitle } from '#lib/brand.js';
 	import { applicationsOptions, keys, uniqueById } from '#lib/query/index.js';
 	import { can } from '#lib/permissions.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
@@ -15,9 +16,8 @@
 		SegmentedControl,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import CreateApplication from '#lib/components/applications/CreateApplication.svelte';
 	import QuickSetup from '#lib/components/applications/QuickSetup.svelte';
 	import ApplicationTable from '#lib/components/applications/ApplicationTable.svelte';
@@ -118,7 +118,7 @@
 <svelte:head><title>{pageTitle('Applications')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Applications']}
+	title="Applications"
 	count={total}
 	description="The apps that sign people in here, and the services that call your APIs. Pick a kind, give it a name and a callback URL, and copy its settings."
 >
@@ -134,16 +134,12 @@
 
 	{#snippet actions()}
 		{#if canSetUp}
-			<Button variant="subtle" onclick={() => (settingUp = true)}>
-				<i class="ri-flashlight-line" aria-hidden="true"></i>
+			<Button icon="ri-flashlight-line" variant="outline" onclick={() => (settingUp = true)}>
 				Quick setup
 			</Button>
 		{/if}
 		{#if canRegister}
-			<Button onclick={() => openApplication(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New application
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openApplication(null)}>New application</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -158,10 +154,11 @@
 	/>
 
 	<SegmentedControl
+		fit="hug"
 		label="Filter by profile"
 		options={filters}
 		value={data.profile}
-		onChange={(profile) => setSearchParams({ profile })}
+		onchange={(profile) => setSearchParams({ profile })}
 	/>
 </Toolbar>
 
@@ -177,14 +174,11 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', profile: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '', profile: '' })}>
 				Clear search and filters
 			</Button>
 		{:else if canRegister}
-			<Button onclick={() => openApplication(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New application
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openApplication(null)}>New application</Button>
 		{/if}
 	{/snippet}
 </ApplicationTable>
@@ -198,7 +192,7 @@
 	/>
 {/if}
 
-<SelectionBar count={chosen.length} noun="application" onReset={reset}>
+<SelectionBar count={chosen.length} noun="application" onreset={reset}>
 	<Button
 		colorPalette="danger"
 		icon="ri-delete-bin-line"
@@ -219,7 +213,7 @@
 	description="Their roles, and everyone's hold on them, go too. This cannot be undone."
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

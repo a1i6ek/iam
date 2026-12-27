@@ -13,11 +13,9 @@
 	import { refreshAll } from '$app/navigation';
 	import { account, type ConnectedApplication } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { Button, ModalPage, notify } from '#lib/ui/index.js';
 	import { formatDate, timeAgo } from '#lib/utils/format.js';
 	import AppMark from './AppMark.svelte';
-	import { Button } from '../ui/index.js';
-	import ModalPage from '../ui/ModalPage.svelte';
 
 	type Props = {
 		application: ConnectedApplication;

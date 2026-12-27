@@ -22,7 +22,7 @@
 	<div class="options">
 		{#each order as profile (profile)}
 			{@const kind = profiles[profile]}
-			<label class="option" class:chosen={value === profile}>
+			<label class="option" data-ground="card" class:chosen={value === profile}>
 				<input
 					type="radio"
 					name="profile"
@@ -55,15 +55,14 @@
 	}
 
 	legend {
+		font: var(--font-heading-md);
 		padding: 0;
-		font-size: var(--font-size-lg);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.options {
@@ -78,12 +77,13 @@
 		align-items: flex-start;
 		gap: var(--space-3);
 		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		cursor: pointer;
 		transition:
 			border-color var(--speed),
 			background var(--speed);
+		background: var(--color-surface);
 	}
 
 	.option:hover {
@@ -92,7 +92,7 @@
 
 	.option.chosen {
 		border-color: var(--color-primary);
-		background: var(--color-brand-subtle);
+		background: var(--vk-info-soft);
 	}
 
 	.option:has(input:focus-visible) {
@@ -110,6 +110,7 @@
 	}
 
 	.mark {
+		font: var(--font-body);
 		display: grid;
 		flex: none;
 		place-items: center;
@@ -117,7 +118,6 @@
 		height: 36px;
 		border-radius: var(--radius-lg);
 		background: var(--color-secondary);
-		font-size: var(--font-size-lg);
 	}
 
 	.chosen .mark {
@@ -126,14 +126,14 @@
 	}
 
 	.text {
+		font: var(--font-body);
 		display: grid;
 		gap: var(--nudge-2);
 		min-width: 0;
-		font-size: var(--font-size-md);
 	}
 
 	.text strong {
-		font-size: var(--font-size-md);
+		font: var(--font-body);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -143,12 +143,12 @@
 	}
 
 	.facts {
+		font: var(--font-body-sm);
 		display: flex;
 		flex-direction: column;
 		gap: var(--nudge-2);
 		margin-top: var(--space-1);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.facts i {

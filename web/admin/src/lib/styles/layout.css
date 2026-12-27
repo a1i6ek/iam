@@ -1,3 +1,20 @@
+html {
+	/* What is scrolled to, or focused, clears the fixed header. */
+	scroll-padding-top: calc(var(--bar-height) + var(--space-3));
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+form[aria-busy='true'] :is(.field-root, .switch, [data-scope='checkbox'][data-part='root']) {
+	opacity: 0.72;
+	pointer-events: none;
+	transition: opacity var(--speed) ease;
+}
+
 pre.shiki {
 	margin: 0;
 	color: var(--syntax-foreground);
@@ -6,4 +23,13 @@ pre.shiki {
 
 pre.shiki code {
 	font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0s !important;
+		animation-duration: 0s !important;
+	}
 }

@@ -2,6 +2,7 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { socialApi, type SocialProvider } from '#lib/api/index.js';
 	import { pageTitle } from '#lib/brand.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
@@ -11,9 +12,8 @@
 		SegmentedControl,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import SocialDialog from '#lib/components/social/SocialDialog.svelte';
 	import SocialTable from '#lib/components/social/SocialTable.svelte';
 	import { can } from '#lib/permissions.js';
@@ -165,7 +165,7 @@
 
 <svelte:head><title>{pageTitle('Social')}</title></svelte:head>
 
-<PageHeader crumbs={['Dashboard', 'Social']} count={social.data.providers.length}>
+<PageHeader title="Social sign-in" count={social.data.providers.length}>
 	{#snippet secondary()}
 		<IconButton
 			icon="ri-refresh-line"
@@ -178,10 +178,7 @@
 
 	{#snippet actions()}
 		{#if canWrite}
-			<Button onclick={() => open(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				Add provider
-			</Button>
+			<Button icon="ri-add-line" onclick={() => open(null)}>Add provider</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -196,10 +193,11 @@
 	/>
 
 	<SegmentedControl
+		fit="hug"
 		label="Filter by whether it is offered"
 		options={filters}
 		value={data.status}
-		onChange={(status) => setSearchParams({ status })}
+		onchange={(status) => setSearchParams({ status })}
 	/>
 </Toolbar>
 
@@ -216,14 +214,11 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '', status: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '', status: '' })}>
 				Clear search and filters
 			</Button>
 		{:else if canWrite}
-			<Button onclick={() => open(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				Add provider
-			</Button>
+			<Button icon="ri-add-line" onclick={() => open(null)}>Add provider</Button>
 		{/if}
 	{/snippet}
 </SocialTable>
@@ -232,11 +227,11 @@
 	<ShowMore {shown} total={providers.length} onclick={() => (shown += LIST_PAGE_SIZE)} />
 {/if}
 
-<SelectionBar count={chosen.length} noun="provider" onReset={reset}>
-	<Button variant="subtle" icon="ri-eye-line" disabled={busy} onclick={() => run('enable')}>
+<SelectionBar count={chosen.length} noun="provider" onreset={reset}>
+	<Button variant="outline" icon="ri-eye-line" disabled={busy} onclick={() => run('enable')}>
 		Offer
 	</Button>
-	<Button variant="subtle" icon="ri-eye-off-line" disabled={busy} onclick={() => run('disable')}>
+	<Button variant="outline" icon="ri-eye-off-line" disabled={busy} onclick={() => run('disable')}>
 		Turn off
 	</Button>
 	<Button
@@ -262,7 +257,7 @@
 		: 'Nobody signs in with these yet.'}
 	confirmLabel={`Remove ${chosen.length}`}
 	{busy}
-	onConfirm={() => run('remove')}
+	onconfirm={() => run('remove')}
 />
 
 <SocialDialog bind:open={dialogOpen} provider={editing} kinds={social.data.kinds} />

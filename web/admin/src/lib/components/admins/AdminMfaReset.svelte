@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { adminsApi, type AdminRecord } from '#lib/api/index.js';
-	import { Badge, Button, ConfirmDialog, FormSection, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Badge, Button, ConfirmDialog, FormSection } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 
 	type Props = {
@@ -43,7 +44,7 @@
 	<div class="mfa">
 		<Badge>{admin.mfa_enabled ? 'On' : 'Off'}</Badge>
 		{#if admin.mfa_enabled}
-			<Button variant="subtle" onclick={() => (confirming = true)}>Reset two-factor</Button>
+			<Button variant="outline" onclick={() => (confirming = true)}>Reset two-factor</Button>
 		{/if}
 	</div>
 	<p class="hint">
@@ -60,7 +61,7 @@
 	icon="ri-shield-keyhole-line"
 	confirmLabel="Reset two-factor"
 	busy={resetting}
-	onConfirm={reset}
+	onconfirm={reset}
 />
 
 <style>
@@ -72,9 +73,8 @@
 	}
 
 	.hint {
+		font: var(--font-body-sm);
 		margin: calc(var(--space-2) * -1) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.4;
 	}
 </style>

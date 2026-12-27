@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Application, Role } from '#lib/api/index.js';
-	import { Badge, SearchInput } from '#lib/components/ui/index.js';
+	import { Badge, SearchInput } from '#lib/ui/index.js';
 	import Choice from './Choice.svelte';
 	import { byScope } from './roles';
 
@@ -108,7 +108,7 @@
 		max-height: min(26rem, 55vh);
 		padding: var(--space-1);
 		overflow-y: auto;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -119,6 +119,7 @@
 	}
 
 	.heading {
+		font: var(--font-caption);
 		position: sticky;
 		top: calc(var(--space-1) * -1);
 		z-index: 1;
@@ -128,17 +129,14 @@
 		padding: var(--nudge-6) var(--space-2);
 		background: var(--color-surface);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 		font-weight: var(--font-weight-semibold);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 
 	.empty {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-4) var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		text-align: center;
 	}
 </style>

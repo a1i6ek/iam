@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ApplicationProfile } from '#lib/api/index.js';
-	import { Thumb } from '#lib/components/ui/index.js';
+	import { Thumb } from '#lib/ui/index.js';
 	import { profiles } from './applications';
 
 	type Props = {

@@ -2,16 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { applicationsApi, type Admin, type API, type APIApplication } from '#lib/api/index.js';
-	import {
-		Alert,
-		Badge,
-		Checkbox,
-		EmptyState,
-		Note,
-		SearchInput,
-		Switch,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Badge, Checkbox, EmptyState, Note, SearchInput, Switch } from '#lib/ui/index.js';
 	import { can } from '#lib/permissions.js';
 	import { keys, apiApplicationsOptions } from '#lib/query/index.js';
 	import { profiles } from '#lib/components/applications/applications.js';
@@ -122,7 +114,7 @@
 		{#each shown as app (app.id)}
 			{@const editable = can(admin, 'applications.write', app.id)}
 			{@const kind = profiles[app.profile]}
-			<section class:authorized={app.authorized} class:busy={saving === app.id}>
+			<section data-ground="card" class:authorized={app.authorized} class:busy={saving === app.id}>
 				<header>
 					<span class="kind" title={kind.label}><i class={kind.icon} aria-hidden="true"></i></span>
 
@@ -138,7 +130,7 @@
 						label={app.authorized ? 'Authorised' : 'Not authorised'}
 						checked={app.authorized}
 						disabled={!editable || saving !== null}
-						onChange={(on) => save(app, on ? [] : null)}
+						onchange={(on) => save(app, on ? [] : null)}
 					/>
 				</header>
 
@@ -152,7 +144,7 @@
 								<li>
 									<Checkbox
 										checked={app.allowed.includes(scope.id)}
-										onChange={(on) => toggleScope(app, scope.id, on)}
+										onchange={(on) => toggleScope(app, scope.id, on)}
 										disabled={!editable || saving !== null}
 										title={scope.name}
 									/>
@@ -177,10 +169,9 @@
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 
 	.toolbar {
@@ -193,9 +184,9 @@
 	}
 
 	.summary {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.summary strong {
@@ -209,9 +200,10 @@
 	}
 
 	section {
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		transition: opacity var(--speed-fast);
+		background: var(--color-surface);
 	}
 
 	section.authorized {
@@ -244,7 +236,7 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: var(--nudge-1);
+		gap: var(--vk-border-width);
 		min-width: 0;
 	}
 
@@ -255,14 +247,14 @@
 	}
 
 	code {
+		font: var(--font-body);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		overflow-wrap: anywhere;
 	}
 
 	.identity code {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.scopes {
@@ -270,12 +262,12 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3) var(--space-3);
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.count {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	ul {

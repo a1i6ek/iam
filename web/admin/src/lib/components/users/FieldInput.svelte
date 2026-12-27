@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { UserField } from '#lib/api/index.js';
-	import { DatePicker, Input, Switch } from '#lib/components/ui/index.js';
+	import { DatePicker, Switch, TextField } from '#lib/ui/index.js';
 	import { fieldIcons } from './fieldIcons';
 
 	type Props = {
@@ -14,18 +14,18 @@
 </script>
 
 {#if field.type === 'bool'}
-	<Switch label={field.label} checked={value === true} onChange={(on) => (value = on)} />
+	<Switch label={field.label} checked={value === true} onchange={(on) => (value = on)} />
 {:else if field.type === 'date'}
 	<DatePicker
 		label={field.label}
 		icon={fieldIcons.date}
 		value={String(value ?? '')}
-		onChange={(day) => (value = day)}
+		onchange={(day) => (value = day)}
 		required={field.is_required}
 		clearable={!field.is_required}
 	/>
 {:else}
-	<Input
+	<TextField
 		label={field.label}
 		icon={fieldIcons[field.type]}
 		value={String(value ?? '')}

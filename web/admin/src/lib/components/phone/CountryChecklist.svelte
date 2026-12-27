@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Checkbox } from '#lib/components/ui/index.js';
+	import { Checkbox } from '#lib/ui/index.js';
 	import { countryList } from '#lib/utils/phone.js';
 
 	type Props = {
@@ -55,7 +55,7 @@
 			<Checkbox
 				label="Ticked only ({value.length})"
 				checked={onlyChosen}
-				onChange={(checked) => (onlyChosen = checked)}
+				onchange={(checked) => (onlyChosen = checked)}
 				{disabled}
 			/>
 		</div>
@@ -68,7 +68,7 @@
 					<Checkbox
 						label="{country.flag}  {country.name}"
 						checked={value.includes(country.code)}
-						onChange={(checked) => toggle(country.code, checked)}
+						onchange={(checked) => toggle(country.code, checked)}
 						{disabled}
 					/>
 				</span>
@@ -83,7 +83,7 @@
 <style>
 	.checklist {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-md);
 	}
 
@@ -92,8 +92,8 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3);
-		border-bottom: 1px solid var(--color-border);
-		background: var(--color-surface-alt);
+		border-bottom: var(--vk-border-width) solid var(--color-border);
+		background: var(--color-well);
 	}
 
 	.search {
@@ -141,7 +141,7 @@
 	}
 
 	li:hover {
-		background: var(--row-hover);
+		background: var(--vk-hover);
 	}
 
 	.name {

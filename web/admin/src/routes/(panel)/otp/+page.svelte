@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { IconButton, PageContainer, PageHeader } from '#lib/components/ui/index.js';
+	import { IconButton, PageContainer, PageHeader } from '#lib/ui/index.js';
 	import OtpSettings from '#lib/components/otp/OtpSettings.svelte';
 	import { keys, otpOptions } from '#lib/query/index.js';
 	import type { PageData } from './$types';
@@ -16,7 +16,7 @@
 <svelte:head><title>{pageTitle('One-time codes')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'One-time codes']}
+	title="One-time codes"
 	description="The codes this server emails people as they sign in: how long one is, how long it lasts, and how many guesses it takes. The codes an authenticator app shows are not these — those are fixed by the apps that read them."
 >
 	{#snippet secondary()}

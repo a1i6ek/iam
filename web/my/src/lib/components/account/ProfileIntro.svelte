@@ -3,7 +3,7 @@
 	import type { TwoStep, User } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { identifierOf } from '#lib/utils/format.js';
-	import { Badge, LinkButton } from '../ui/index.js';
+	import { Badge, Button } from '#lib/ui/index.js';
 	import AvatarEditor from './AvatarEditor.svelte';
 
 	type Props = {
@@ -55,7 +55,7 @@
 				<strong>{t('profile.protect_title')}</strong>
 				<span>{t('profile.protect_body')}</span>
 			</div>
-			<LinkButton href={resolve('security')} size="md">{t('profile.protect_action')}</LinkButton>
+			<Button href={resolve('security')} size="md">{t('profile.protect_action')}</Button>
 		</div>
 	{/if}
 </section>

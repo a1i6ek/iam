@@ -2,21 +2,32 @@
 import { createRawSnippet } from 'svelte';
 import { describe, it } from 'vitest';
 import { expectAccessible } from '#lib/testing/a11y.js';
-import ModalPage from './ui/ModalPage.svelte';
+import { NewPasswordFields } from '#lib/components/common/index.js';
+import {
+	Alert,
+	Badge,
+	BrandLogo,
+	Button,
+	Cell,
+	Menu,
+	ModalPage,
+	Note,
+	Panel,
+	PasswordField,
+	Select,
+	Spinner,
+	TextField
+} from '#lib/ui/index.js';
 import AuthenticatorSetup from './account/AuthenticatorSetup.svelte';
 import AuthShell from './layout/AuthShell.svelte';
-import BrandLogo from './layout/BrandLogo.svelte';
 import SiteFooter from './layout/SiteFooter.svelte';
 import SupportHelp from './layout/SupportHelp.svelte';
-import Select from './ui/Select.svelte';
-import Menu from './ui/Menu.svelte';
 import HeaderSearch from './account/HeaderSearch.svelte';
 import ThemeToggle from './layout/ThemeToggle.svelte';
 import AccountMenu from './account/AccountMenu.svelte';
 import ProfileIntro from './account/ProfileIntro.svelte';
 import AccountDetails from './account/AccountDetails.svelte';
 import AccountDeletion from './account/AccountDeletion.svelte';
-import Cell from './ui/Cell.svelte';
 import ErrorCard from './layout/ErrorCard.svelte';
 import PasskeyAdd from './account/PasskeyAdd.svelte';
 import PresenceCheck from './account/PresenceCheck.svelte';
@@ -24,16 +35,6 @@ import RecoveryCodeSheet from './account/RecoveryCodeSheet.svelte';
 import SessionList from './account/SessionList.svelte';
 import ConnectedApplication from './account/ConnectedApplication.svelte';
 import ConnectedAppsEmpty from './account/ConnectedAppsEmpty.svelte';
-import Alert from './ui/Alert.svelte';
-import Button from './ui/Button.svelte';
-import Panel from './ui/Panel.svelte';
-import Badge from './ui/Badge.svelte';
-import LinkButton from './ui/LinkButton.svelte';
-import Note from './ui/Note.svelte';
-import Spinner from './ui/Spinner.svelte';
-import NewPasswordFields from './ui/NewPasswordFields.svelte';
-import PasswordField from './ui/PasswordField.svelte';
-import TextField from './ui/TextField.svelte';
 
 const text = (words: string) => createRawSnippet(() => ({ render: () => `<span>${words}</span>` }));
 const nothing = () => {};
@@ -307,7 +308,7 @@ describe('the account pages are usable without seeing them', () => {
 		expectAccessible(Button, { loading: true, children: text('Saving') }));
 
 	it('a button in every variant', async () => {
-		for (const variant of ['solid', 'subtle', 'outline', 'ghost', 'plain', 'link'] as const)
+		for (const variant of ['solid', 'soft', 'outline', 'ghost', 'link'] as const)
 			await expectAccessible(Button, {
 				variant,
 				colorPalette: 'danger' as const,
@@ -316,10 +317,10 @@ describe('the account pages are usable without seeing them', () => {
 	});
 
 	it('a link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', block: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', block: true, children: text('Continue') }));
 
 	it('a disabled link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', disabled: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', disabled: true, children: text('Continue') }));
 
 	it('a panel with a description, a status and actions', () =>
 		expectAccessible(Panel, {

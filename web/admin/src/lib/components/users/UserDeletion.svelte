@@ -1,16 +1,8 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { usersApi, type UserDeletion, type UserRecord } from '#lib/api/index.js';
-	import {
-		Button,
-		ConfirmDialog,
-		FormSection,
-		List,
-		ListItem,
-		Thumb,
-		Time,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify, Time } from '#lib/components/common/index.js';
+	import { Button, ConfirmDialog, FormSection, List, ListItem, Thumb } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { identifierOf, typedConfirmation } from '#lib/utils/format.js';
 
@@ -79,7 +71,7 @@
 	title="Deletion"
 	description="Takes effect at once, without saving. A user marked deleted is kept for 7 days, then deleted for good."
 >
-	<List bordered label="Deletion">
+	<List look="box" label="Deletion">
 		<ListItem
 			title={marked ? 'Marked deleted' : 'Not marked'}
 			description={marked
@@ -103,19 +95,19 @@
 				{#if editable}
 					<span class="actions">
 						{#if marked}
-							<Button variant="subtle" onclick={restore} loading={busy && !confirmingNow}>
+							<Button variant="outline" onclick={restore} loading={busy && !confirmingNow}>
 								Restore
 							</Button>
 						{:else}
 							<Button
-								variant="subtle"
+								variant="outline"
 								colorPalette="danger"
 								onclick={() => (confirmingMark = true)}
 							>
 								Mark deleted
 							</Button>
 						{/if}
-						<Button variant="subtle" colorPalette="danger" onclick={() => (confirmingNow = true)}>
+						<Button variant="outline" colorPalette="danger" onclick={() => (confirmingNow = true)}>
 							Delete now
 						</Button>
 					</span>
@@ -133,7 +125,7 @@
 	tone="danger"
 	confirmLabel="Mark deleted"
 	{busy}
-	onConfirm={mark}
+	onconfirm={mark}
 />
 
 <ConfirmDialog
@@ -145,7 +137,7 @@
 	tone="danger"
 	confirmLabel="Delete now"
 	{busy}
-	onConfirm={deleteNow}
+	onconfirm={deleteNow}
 />
 
 <style>

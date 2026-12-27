@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { AuthCard } from '#lib/components/auth/index.js';
-	import { Alert, Note, PageTitle } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Note } from '#lib/ui/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import type { PageProps } from './$types';
 

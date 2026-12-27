@@ -2,9 +2,8 @@
 	import { refreshAll } from '$app/navigation';
 	import { account, type Factor } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { Button, type IconName, ListItem, notify } from '#lib/ui/index.js';
 	import { formatDate, timeAgo } from '#lib/utils/format.js';
-	import { Button, ItemRow, type IconName } from '../ui/index.js';
 	import PresenceCheck from './PresenceCheck.svelte';
 
 	type Props = {
@@ -54,13 +53,13 @@
 	/>
 {/snippet}
 
-<ItemRow {icon} {detail} below={confirming ? check : undefined}>
+<ListItem {icon} description={detail} below={confirming ? check : undefined}>
 	{#snippet title()}{name}{/snippet}
-	{#snippet actions()}
+	{#snippet end()}
 		{#if !confirming}
 			<Button variant="outline" colorPalette="danger" size="sm" onclick={() => (confirming = true)}>
 				{t('security.remove')}
 			</Button>
 		{/if}
 	{/snippet}
-</ItemRow>
+</ListItem>

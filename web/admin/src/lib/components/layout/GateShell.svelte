@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { BRAND } from '#lib/brand.js';
-	import { BrandLogo, Card, ThemeToggle } from '../ui/index.js';
+	import { BrandLogo, Card } from '#lib/ui/index.js';
 
 	type Props = {
 		title: string;
@@ -11,6 +11,7 @@
 	};
 
 	let { title, description, width = 'sm', children }: Props = $props();
+	import ThemeToggle from './ThemeToggle.svelte';
 </script>
 
 <main>
@@ -85,11 +86,10 @@
 	}
 
 	h1 {
-		font-size: var(--font-size-lg);
+		font: var(--font-body);
 	}
 
 	header p {
 		color: var(--color-text-hint);
-		line-height: 1.5;
 	}
 </style>

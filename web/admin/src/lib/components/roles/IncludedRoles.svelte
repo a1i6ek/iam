@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Admin, Application, Role } from '#lib/api/index.js';
-	import { Badge, Button, FormSection, IconButton } from '#lib/components/ui/index.js';
+	import { Badge, Button, FormSection, IconButton } from '#lib/ui/index.js';
 	import AddPanel from './AddPanel.svelte';
 	import RolePicker from './RolePicker.svelte';
 	import { canEditRoles, mayInherit, reachable, scopeName, wouldCycle } from './roles';
@@ -71,8 +71,12 @@
 >
 	{#snippet action()}
 		{#if editable && !adding}
-			<Button variant="subtle" onclick={() => (adding = true)} disabled={scope === undefined}>
-				<i class="ri-add-line" aria-hidden="true"></i>
+			<Button
+				icon="ri-add-line"
+				variant="outline"
+				onclick={() => (adding = true)}
+				disabled={scope === undefined}
+			>
 				Add roles
 			</Button>
 		{/if}
@@ -125,7 +129,7 @@
 			<span>Counting what those include, users also get</span>
 			<div class="badges">
 				{#each effective as other (other.id)}
-					<Badge verbatim>{label(other)}</Badge>
+					<Badge>{label(other)}</Badge>
 				{/each}
 			</div>
 		</div>
@@ -137,7 +141,7 @@
 		margin: 0;
 		padding: 0;
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		list-style: none;
 	}
@@ -153,40 +157,39 @@
 	}
 
 	.included li + li {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.name {
+		font: var(--font-heading-sm);
 		color: var(--color-text);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 		white-space: nowrap;
 	}
 
 	.description {
+		font: var(--font-body);
 		overflow: hidden;
-		font-size: var(--font-size-md);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.none {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-3);
 		border: 1px dashed var(--color-border);
 		border-radius: var(--radius-box);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		text-align: center;
 	}
 
 	.effective {
+		font: var(--font-body-sm);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.badges {

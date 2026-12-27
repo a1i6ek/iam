@@ -2,10 +2,8 @@
 	import { refreshAll } from '$app/navigation';
 	import { account, type User } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { Alert, Button, ModalPage, notify, Panel } from '#lib/ui/index.js';
 	import { formatDate } from '#lib/utils/format.js';
-	import { Alert, Button, Panel } from '../ui/index.js';
-	import ModalPage from '../ui/ModalPage.svelte';
 	import PresenceCheck from './PresenceCheck.svelte';
 
 	type Props = {

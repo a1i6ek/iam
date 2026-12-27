@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Button, Checkbox, IconButton } from '#lib/components/ui/index.js';
+	import { Button, Checkbox, IconButton } from '#lib/ui/index.js';
 	import { scopeProblem, scopeRow, type ScopeRow } from './scopes';
 
 	type Props = {
@@ -20,7 +20,7 @@
 
 <div class="editor">
 	{#if rows.length > 0}
-		<div class="table" role="table" aria-label="Scopes">
+		<div class="table" data-ground="card" role="table" aria-label="Scopes">
 			<div class="head" role="row">
 				<span role="columnheader">Scope</span>
 				<span role="columnheader">Description</span>
@@ -57,7 +57,7 @@
 					<span class="center">
 						<Checkbox
 							checked={row.is_default}
-							onChange={(on) => (row.is_default = on)}
+							onchange={(on) => (row.is_default = on)}
 							disabled={!editable}
 							title="Default scope: {row.name || 'new scope'}"
 						/>
@@ -85,10 +85,7 @@
 
 	{#if editable}
 		<div>
-			<Button variant="subtle" onclick={add}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				Add scope
-			</Button>
+			<Button icon="ri-add-line" variant="outline" onclick={add}>Add scope</Button>
 		</div>
 	{/if}
 </div>
@@ -102,8 +99,9 @@
 
 	.table {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
+		background: var(--color-surface);
 	}
 
 	.head,
@@ -116,20 +114,20 @@
 	}
 
 	.head {
+		font: var(--font-caption);
 		padding-block: var(--nudge-8);
-		border-bottom: 1px solid var(--color-border);
+		border-bottom: var(--vk-border-width) solid var(--color-border);
 		background: var(--color-secondary-alt);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 		font-weight: var(--font-weight-semibold);
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.row.invalid {
-		background: var(--surface-danger);
+		background: var(--vk-danger-soft);
 	}
 
 	.center {
@@ -139,24 +137,23 @@
 	}
 
 	input {
+		font: var(--font-body);
 		min-width: 0;
 		height: 34px;
 		padding: 0 var(--space-2);
 		border: none;
 		border-radius: var(--radius-control-sm);
-		background: var(--color-field);
+		background: var(--fill-field);
 		color: var(--color-text);
-		font: inherit;
-		font-size: var(--font-size-md);
 	}
 
 	input:hover:not(:focus) {
-		background: var(--color-field-hover);
+		background: var(--fill-field-hover);
 	}
 
 	input:focus {
 		outline: none;
-		background: var(--color-field-focus);
+		background: var(--color-surface);
 		box-shadow: inset 0 0 0 var(--nudge-2) var(--color-brand);
 	}
 
@@ -169,19 +166,19 @@
 	}
 
 	.issue {
+		font: var(--font-caption);
 		grid-column: 1 / -1;
 		padding: 0 var(--nudge-2) var(--nudge-2);
 		color: var(--color-danger);
-		font-size: var(--font-size-sm);
 	}
 
 	.none {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-3);
 		border: 1px dashed var(--color-border);
 		border-radius: var(--radius-box);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		text-align: center;
 	}
 
