@@ -84,7 +84,7 @@ func TestPostmanHasEveryRoute(t *testing.T) {
 	}
 	text := string(raw)
 	for _, want := range []string{
-		"POST /oauth2/token", "GET /oauth2/authorize", "GET /api/v1/admin/users", "DELETE /api/v1/admin/users/:id",
+		"POST /oauth2/token", "GET /oauth2/authorize", `"name": "GET /users"`, `"name": "DELETE /users/:id"`, `"raw": "{{admin_url}}/api/v1/admin/users/:id"`,
 		"Get an admin API token", `"raw": "{{auth_url}}/oauth2/token"`, `"key": "id"`, "pm.collectionVariables.set(\\\"admin_token\\\"",
 		`\"is_password_temporary\": false`, "code_challenge_method",
 	} {
@@ -100,6 +100,72 @@ func TestPostmanHasEveryRoute(t *testing.T) {
 	}
 	if !strings.Contains(text, `"raw": "{}"`) {
 		t.Error("a write with no known body has no empty JSON body")
+	}
+}
+
+type postmanItem struct {
+	Name    string
+	Item    []postmanItem
+	Request *struct {
+		Method string
+		URL    struct{ Raw string }
+	}
+}
+
+func postmanItems(t *testing.T, catalog Catalog) (items []postmanItem, variableTypes []string) {
+	t.Helper()
+	raw, err := catalog.Postman()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Item     []postmanItem
+		Variable []struct{ Type string }
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range doc.Variable {
+		variableTypes = append(variableTypes, v.Type)
+	}
+	return doc.Item, variableTypes
+}
+
+// Postman's schema knows string, boolean, any and number: "text" is a form field's.
+func TestTheVariablesHaveATypePostmanKnows(t *testing.T) {
+	_, types := postmanItems(t, testCatalog())
+	if len(types) == 0 {
+		t.Fatal("no variables")
+	}
+	for _, kind := range types {
+		if kind != "string" {
+			t.Errorf("a variable's type is %q", kind)
+		}
+	}
+}
+
+func TestRequestsAreEasyToFind(t *testing.T) {
+	catalog := testCatalog()
+	catalog.Sites = append(catalog.Sites, Site{Name: "My API", Variable: "my_url", Flat: true, Routes: []gin.RouteInfo{
+		{Method: "GET", Path: "/api/v1/my/me"},
+		{Method: "PATCH", Path: "/api/v1/my/me"},
+	}})
+	sites, _ := postmanItems(t, catalog)
+
+	for _, site := range sites {
+		for _, item := range site.Item {
+			if item.Request == nil && len(item.Item) < 2 {
+				t.Errorf("%s: the folder %q holds %d request", site.Name, item.Name, len(item.Item))
+			}
+			if site.Name == "My API" && item.Request == nil {
+				t.Errorf("a flat site has the folder %q", item.Name)
+			}
+			for _, inner := range item.Item {
+				if inner.Request == nil || inner.Request.Method == "" || inner.Request.URL.Raw == "" {
+					t.Errorf("%s: %q in %q is not a request", site.Name, inner.Name, item.Name)
+				}
+			}
+		}
 	}
 }
 

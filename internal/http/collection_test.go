@@ -25,9 +25,11 @@ func TestTheAPICollectionHasEveryRouteOfTheThreeAPIs(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(raw)
-	for _, engine := range [][]string{routesOf(auth.Routes()), routesOf(my.Routes()), routesOf(admin.Routes())} {
-		for _, route := range engine {
-			if !strings.Contains(text, `"name": "`+route+`"`) {
+	requests := requestsIn(t, raw)
+	for variable, routes := range map[string]gin.RoutesInfo{"auth_url": auth.Routes(), "my_url": my.Routes(), "admin_url": admin.Routes()} {
+		for _, route := range routesOf(routes) {
+			method, path, _ := strings.Cut(route, " ")
+			if !requests[method+" {{"+variable+"}}"+path] {
 				t.Errorf("%s is not in the collection", route)
 			}
 		}
@@ -52,6 +54,36 @@ func TestTheAPICollectionHasEveryRouteOfTheThreeAPIs(t *testing.T) {
 	if urls["client_secret"] != "" || urls["admin_token"] != "" {
 		t.Error("the collection ships a credential")
 	}
+}
+
+// requestsIn is every request of a collection, however deep, as "GET {{url}}/path".
+func requestsIn(t *testing.T, raw []byte) map[string]bool {
+	t.Helper()
+	type item struct {
+		Item    []json.RawMessage
+		Request *struct {
+			Method string
+			URL    struct {
+				Host, Path []string
+			}
+		}
+	}
+	found := map[string]bool{}
+	var walk func(raw json.RawMessage)
+	walk = func(raw json.RawMessage) {
+		var one item
+		if err := json.Unmarshal(raw, &one); err != nil {
+			t.Fatal(err)
+		}
+		if r := one.Request; r != nil {
+			found[r.Method+" "+strings.Join(r.URL.Host, ".")+"/"+strings.Join(r.URL.Path, "/")] = true
+		}
+		for _, inner := range one.Item {
+			walk(inner)
+		}
+	}
+	walk(raw)
+	return found
 }
 
 func routesOf(routes gin.RoutesInfo) []string {

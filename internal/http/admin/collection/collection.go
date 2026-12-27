@@ -1,4 +1,4 @@
-// Package collection exports every route of the three APIs as a Postman or
+// Package collection exports every route of the three APIs as a Postman
 // collection, for trying the API by hand.
 package collection
 
@@ -28,7 +28,9 @@ type Site struct {
 	BaseURL     string
 	Description string
 	Auth        Auth
-	Routes      []gin.RouteInfo
+	// Flat puts every request straight in the site's folder.
+	Flat   bool
+	Routes []gin.RouteInfo
 }
 
 // Catalog is what the collections are made of.
@@ -110,13 +112,15 @@ func (c Catalog) folders() []*folder {
 			}
 			group := groupOf(route.Path)
 			f, ok := groups[group]
-			if !ok {
+			if site.Flat {
+				f = root
+			} else if !ok {
 				f = &folder{name: group, site: site}
 				groups[group] = f
 				root.children = append(root.children, f)
 			}
 			r := request{
-				name:   route.Method + " " + route.Path,
+				name:   nameOf(route),
 				method: route.Method,
 				path:   route.Path,
 				body:   bodies[strings.TrimSuffix(route.Handler, "-fm")],
@@ -133,9 +137,38 @@ func (c Catalog) folders() []*folder {
 			}
 			f.requests = append(f.requests, r)
 		}
+		root.liftLone()
 		out = append(out, root)
 	}
 	return out
+}
+
+// liftLone puts a request that would be alone in a folder beside the folders:
+// Postman shows a folder's documentation when it is opened, not its requests,
+// so each folder is one more place to look.
+func (f *folder) liftLone() {
+	f.children = slices.DeleteFunc(f.children, func(child *folder) bool {
+		if len(child.requests) != 1 {
+			return false
+		}
+		f.requests = append(f.requests, child.requests[0])
+		return true
+	})
+}
+
+// apiPrefixes are left out of a request's name, which Postman's sidebar cuts
+// short: its folder says which API it is, and its address says the rest.
+var apiPrefixes = []string{"/api/v1/admin", "/api/v1/my", "/api/v1/auth", "/api/v1/native"}
+
+func nameOf(route gin.RouteInfo) string {
+	path := route.Path
+	for _, prefix := range apiPrefixes {
+		if rest, ok := strings.CutPrefix(path, prefix+"/"); ok {
+			path = "/" + rest
+			break
+		}
+	}
+	return route.Method + " " + path
 }
 
 func (r request) baseVariable(site Site) string {
@@ -153,16 +186,21 @@ func methodOrder(method string) int {
 	return slices.Index([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, method)
 }
 
-// groupOf names a route's folder: the segment after its API's prefix.
+// groupOf names a route's folder: the part of the API it belongs to at the
+// issuer, else the segment after its API's prefix.
 func groupOf(path string) string {
 	segments := strings.Split(strings.Trim(path, "/"), "/")
 	switch {
+	case strings.HasPrefix(path, "/api/v1/auth/"):
+		return "Sign-in pages"
+	case strings.HasPrefix(path, "/api/v1/native/"):
+		return "Native sign-in"
 	case len(segments) >= 4 && segments[0] == "api" && segments[1] == "v1":
 		return segments[3]
-	case len(segments) >= 2 && segments[0] == "oauth2" && (segments[1] == "social" || segments[1] == "sso"):
-		return "oauth2 " + segments[1]
+	case strings.HasPrefix(path, "/oauth2/social/"), strings.HasPrefix(path, "/oauth2/sso/"):
+		return "Social and SSO"
 	case segments[0] == ".well-known" || segments[0] == "oauth2":
-		return "oauth2"
+		return "OAuth 2.0 and OpenID Connect"
 	}
 	return segments[0]
 }
@@ -189,6 +227,23 @@ func bearerVariable(a Auth) string {
 		return "my_token"
 	}
 	return ""
+}
+
+// description is what Postman shows when the collection is opened.
+func (c Catalog) description() string {
+	count := 0
+	lines := []string{}
+	for _, f := range c.folders() {
+		in := len(f.requests)
+		for _, child := range f.children {
+			in += len(child.requests)
+		}
+		count += in
+		lines = append(lines, fmt.Sprintf("- **%s**: %d requests at `{{%s}}`", f.name, in, f.site.Variable))
+	}
+	return fmt.Sprintf("%d requests, ready to send. They are in the sidebar: press the arrow beside a folder to see them.\n\n%s\n\n"+
+		"For the admin API, set `client_id` and `client_secret` in this collection's variables and send \"Get an admin API token\" first.",
+		count, strings.Join(lines, "\n"))
 }
 
 // Postman is a Postman collection, schema v2.1.
@@ -272,13 +327,20 @@ func (c Catalog) Postman() ([]byte, error) {
 		items = append(items, folderItem)
 	}
 
+	// A variable's type is one of the schema's own, unlike a form field's.
+	variables := []kv{}
+	for _, v := range c.variables() {
+		variables = append(variables, kv{"key": v[0], "value": v[1], "type": "string"})
+	}
+
 	return json.MarshalIndent(kv{
 		"info": kv{
-			"name":   c.Name,
-			"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+			"name":        c.Name,
+			"description": c.description(),
+			"schema":      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		},
 		"item":     items,
-		"variable": pair(c.variables()),
+		"variable": variables,
 	}, "", "  ")
 }
 
