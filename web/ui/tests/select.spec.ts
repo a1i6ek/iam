@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Select from '../components/Select.svelte';
 
@@ -13,13 +13,13 @@ describe('the custom select', () => {
 	let cleanup = () => {};
 	afterEach(() => cleanup());
 
-	function render(value = 'en') {
+	function render(value = 'en', more: Partial<ComponentProps<typeof Select>> = {}) {
 		const onchange = vi.fn();
 		const target = document.createElement('main');
 		document.body.append(target);
 		const component = mount(Select, {
 			target,
-			props: { options, value, label: 'Language', look: 'none' as const, onchange }
+			props: { options, value, label: 'Language', look: 'none' as const, onchange, ...more }
 		});
 		flushSync();
 		cleanup = () => {
@@ -97,5 +97,83 @@ describe('the custom select', () => {
 		list.querySelectorAll('li')[2].click();
 		flushSync();
 		expect(onchange).toHaveBeenCalledExactlyOnceWith('ky');
+	});
+
+	const zones = ['UTC', 'Africa/Abidjan', 'America/New York', 'Asia/Bishkek', 'Asia/New Delhi'];
+	const at = (trigger: HTMLElement) =>
+		Number(trigger.getAttribute('aria-activedescendant')?.split('-').at(-1));
+
+	it.each([
+		['the start of a name', 'af', 1],
+		['the start of a word inside one', 'bish', 3],
+		['a name with a space in it', 'new d', 4]
+	])('finds an option by %s', (_, letters, index) => {
+		const { trigger, press } = render('UTC', { options: zones });
+
+		press('Enter');
+		for (const letter of letters) press(letter);
+
+		expect(at(trigger)).toBe(index);
+	});
+
+	it('opens on Space again right after a typed choice', () => {
+		const { list, press } = render('UTC', { options: zones });
+
+		press('Enter');
+		press('b');
+		press('Enter');
+		expect(list.hidden).toBe(true);
+
+		press(' ');
+		expect(list.hidden).toBe(false);
+	});
+
+	it('moves by a page, and to the very ends', () => {
+		const many = Array.from({ length: 30 }, (_, index) => `Option ${index}`);
+		const { trigger, press } = render('Option 0', { options: many });
+
+		press('Enter');
+		press('PageDown');
+		expect(at(trigger)).toBe(8);
+		press('End');
+		expect(at(trigger)).toBe(29);
+		press('PageUp');
+		expect(at(trigger)).toBe(21);
+	});
+
+	it('closes when the focus goes elsewhere', () => {
+		const { trigger, list, press } = render();
+		const other = document.createElement('input');
+		document.body.append(other);
+
+		trigger.focus();
+		press('Enter');
+		other.focus();
+		flushSync();
+
+		expect(list.hidden).toBe(true);
+		expect(document.activeElement).toBe(other);
+		other.remove();
+	});
+
+	it('opens and closes by its label', () => {
+		const { list } = render('en', { look: 'default' });
+		const label = document.querySelector('label')!;
+		const click = () => {
+			label.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+			label.click();
+			flushSync();
+		};
+
+		click();
+		expect(list.hidden).toBe(false);
+		click();
+		expect(list.hidden).toBe(true);
+	});
+
+	it('says so while nothing is chosen', () => {
+		expect(render('').trigger.textContent).toContain('Choose…');
+		cleanup();
+		expect(render('', { placeholder: 'Anyone' }).trigger.textContent).toContain('Anyone');
 	});
 });

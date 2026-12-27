@@ -311,6 +311,52 @@
 	}
 }
 
+/* What opens over the page beside its anchor (lib/anchor.ts): a list, a menu, a
+   calendar. One surface for all of them. */
+.popover {
+	position: fixed;
+	inset: auto;
+	z-index: 30;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 0;
+	border-radius: var(--radius-popover);
+	background: var(--popover-surface);
+	color: var(--color-text);
+	box-shadow: var(--shadow-md);
+	animation: popover-down var(--speed-slow) var(--ease-platform);
+}
+
+.popover[data-side='top'] {
+	animation-name: popover-up;
+}
+
+.popover[hidden] {
+	display: none;
+}
+
+@keyframes popover-down {
+	from {
+		opacity: 0;
+		transform: translateY(calc(-1 * var(--space-1)));
+	}
+}
+
+@keyframes popover-up {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-1));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popover {
+		animation: none;
+	}
+}
+
 .field-root {
 	display: flex;
 	flex-direction: column;

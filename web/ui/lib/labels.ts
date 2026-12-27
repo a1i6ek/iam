@@ -14,6 +14,7 @@ export type Labels = {
 	nextMonth: string;
 	month: string;
 	year: string;
+	choose: string;
 	nothingToChoose: string;
 	openSearch: string;
 	closeSearch: string;
@@ -36,6 +37,7 @@ const ENGLISH: Labels = {
 	nextMonth: 'Next month',
 	month: 'Month',
 	year: 'Year',
+	choose: 'Choose…',
 	nothingToChoose: 'Nothing to choose from',
 	openSearch: 'Open the search',
 	closeSearch: 'Close the search',

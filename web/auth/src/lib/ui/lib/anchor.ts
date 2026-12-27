@@ -9,8 +9,8 @@ type Options = {
 	gap?: number;
 	/** As wide as the anchor, and never narrower than this many pixels. */
 	match?: number;
-	/** Told the side it went to, each time it is placed. */
-	onplace?: (side: Side) => void;
+	/** The page was scrolled until the anchor was out of sight: close it. */
+	onaway?: () => void;
 };
 
 const EDGE = 8;
@@ -22,10 +22,11 @@ const opposite: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'righ
  * dialog can clip it: `<div {@attach anchored(() => trigger)}>`.
  * It turns to the other side where there is no room, stays inside the window,
  * and follows its anchor as the page scrolls. `data-side` says where it went.
+ * Its surface is the class `popover` (styles/controls.css).
  */
 export function anchored(
 	anchor: () => Element | null | undefined,
-	{ side = 'bottom', align = 'start', gap = 4, match, onplace }: Options = {}
+	{ side = 'bottom', align = 'start', gap = 4, match, onaway }: Options = {}
 ): Attachment<HTMLElement> {
 	return (popup) => {
 		// Not in jsdom, where the tests mount components.
@@ -48,6 +49,8 @@ export function anchored(
 			};
 			const upright = side === 'top' || side === 'bottom';
 
+			// Measured at its full height, which would lose how far it is scrolled.
+			const scrolled = popup.scrollTop;
 			popup.style.maxHeight = '';
 			const wanted = upright ? popup.offsetHeight : popup.offsetWidth;
 			const at = room[side] < wanted && room[opposite[side]] > room[side] ? opposite[side] : side;
@@ -78,19 +81,30 @@ export function anchored(
 			popup.style.left = `${left}px`;
 			popup.style.top = `${top}px`;
 			popup.dataset.side = at;
-			onplace?.(at);
+			popup.scrollTop = scrolled;
+		}
+
+		function scroll(event: Event) {
+			if (popup.contains(event.target as Node)) return;
+
+			place();
+			const at = anchor();
+			if (!onaway || !at) return;
+			const box = at.getBoundingClientRect();
+			const seen = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+			if (!at.contains(seen) && !popup.contains(seen)) onaway();
 		}
 
 		place();
 
 		const sizes = new ResizeObserver(place);
 		sizes.observe(popup);
-		addEventListener('scroll', place, { capture: true, passive: true });
+		addEventListener('scroll', scroll, { capture: true, passive: true });
 		addEventListener('resize', place);
 
 		return () => {
 			sizes.disconnect();
-			removeEventListener('scroll', place, { capture: true });
+			removeEventListener('scroll', scroll, { capture: true });
 			removeEventListener('resize', place);
 			if (popup.matches(':popover-open')) popup.hidePopover();
 		};

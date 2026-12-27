@@ -200,13 +200,13 @@
 		<div
 			bind:this={list}
 			id={menuId}
-			class="list"
+			class="popover list"
 			data-ground="card"
 			data-radio={radio || undefined}
 			role="menu"
 			aria-label={label}
 			onkeydown={onMenuKey}
-			{@attach anchored(() => trigger, { align })}
+			{@attach anchored(() => trigger, { align, onaway: () => close(false) })}
 		>
 			{#if header}
 				<div class="header">{@render header()}</div>
@@ -330,36 +330,12 @@
 	}
 
 	.list {
-		position: fixed;
-		inset: auto;
-		z-index: 30;
 		display: flex;
 		flex-direction: column;
-		margin: 0;
-		border: 0;
-		color: var(--color-text);
 		width: 17.5rem;
 		max-width: min(20rem, calc(100vw - 2 * var(--space-2)));
 		max-height: min(28rem, 70dvh);
 		padding: var(--space-2) 0;
-		overflow-y: auto;
-		border-radius: var(--radius-popover);
-		background: var(--popover-surface);
-		box-shadow: var(--shadow-md);
-		animation: rise var(--speed-slow) var(--ease-platform);
-	}
-
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateY(var(--space-1));
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.list {
-			animation: none;
-		}
 	}
 
 	.header {
