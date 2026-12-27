@@ -30,6 +30,7 @@ func mySite(cfg config.Config, routes []gin.RouteInfo) collection.Site {
 		BaseURL:     "http://" + loopback(cfg.MyAddr),
 		Description: "The signed-in person's own account, with a token for " + brand.MyAPIIdentifier + " (my.read, my.write) in my_token. The API listens only on IAM_MY_ADDR, so it is reached from the machine it runs on.",
 		Auth:        collection.MyToken,
+		Flat:        true,
 		Routes:      routes,
 	}
 }
@@ -61,6 +62,6 @@ func apiCatalog(cfg config.Config, others []collection.Site, admin []gin.RouteIn
 	return collection.Catalog{
 		Name:     strings.ToUpper(brand.Slug) + " API",
 		Resource: brand.AdminAPIIdentifier,
-		Sites:    append(append([]collection.Site{}, others...), adminSite(cfg, admin)),
+		Sites:    append([]collection.Site{adminSite(cfg, admin)}, others...),
 	}
 }

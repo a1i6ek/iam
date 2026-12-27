@@ -38,7 +38,9 @@ browser ─▶ web/auth  ─▶ API :8080   /oauth2, /.well-known, /api/v1/auth
 - **Admin panel:** applications, APIs and scopes, users and roles, login
   flows, providers, mail and phone settings, languages, activity.
 - **Trying the API:** the Postman button in the admin panel's header
-  downloads every endpoint as a Postman collection. For the admin
+  downloads every endpoint as a Postman collection. The requests are
+  in Postman's sidebar, inside the folders: opening a folder shows only its
+  documentation. For the admin
   API, make a machine application with a client secret, put its
   `client_id` and `client_secret` in the collection's variables, and run
   "Get an admin API token" first.
