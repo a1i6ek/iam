@@ -22,7 +22,7 @@ COMPOSE := docker compose
 each-app = for app in $(APPS); do echo "==> web/$$app"; (cd web/$$app && $(1)) || exit 1; done
 
 .PHONY: help setup deps deps-web tidy dev start run build build-api build-web \
-	ui fmt lint lint-go lint-web test test-go test-web test-integration bench vuln audit check ci \
+	ui brand fmt lint lint-go lint-web test test-go test-web test-integration bench vuln audit check ci \
 	migrate-up migrate-down migrate-status migrate-new db-create db-reset db-psql \
 	docker-up db-backup docker-down docker-logs docker-build docker-ps docker-config stack-test \
 	clean
@@ -72,6 +72,11 @@ clean: ## Remove build output and logs
 
 ui: ## Copy the design system (web/ui) into every app
 	@scripts/ui.sh sync
+
+# Only what is typed after make counts, never a "name" in the environment.
+typed = $(if $(filter command,$(origin $(1))),$(1))
+brand: ## Show the company's name, logo and icon, or change them: make brand name="Acme" logo=logo.svg icon=icon.svg
+	@$(foreach one,name logo icon,$(if $(call typed,$(one)),BRAND_$(shell echo $(one) | tr a-z A-Z)="$$$(one)")) node scripts/brand.mjs
 
 fmt: ## Format every Go and app file in place
 	gofmt -w $(GO_DIRS)

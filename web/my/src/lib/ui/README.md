@@ -86,7 +86,8 @@ never the palette's own colours.
 
 Copy this folder into a Svelte 5 project, install `remixicon` and import its
 stylesheet and `styles/index.css`. Inter is each app's to ship; without it the
-system's font is used. `BrandLogo` is this company's: put your own in its place.
+system's font is used. `BrandLogo` draws `lib/logo.ts`, this
+company's: `make brand logo=…` writes it.
 
 ## Credit
 

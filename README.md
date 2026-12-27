@@ -58,6 +58,7 @@ administrator.
 | ----------------------- | ------------------------------------------ |
 | `make check`            | Lint and unit tests                        |
 | `make ui`               | Copies the design system into the apps     |
+| `make brand`            | Shows or changes the name, logo and icon   |
 | `make test-integration` | Tests against a real Postgres              |
 | `make ci`               | Everything CI runs                         |
 | `make stack-test`       | Builds the images and runs the whole stack |
