@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { anchored } from '#lib/ui/lib/anchor.js';
 	import {
 		countryList,
 		exampleOf,
@@ -58,6 +59,7 @@
 	let search = $state('');
 	let highlighted = $state(0);
 	let box: HTMLDivElement | undefined = $state();
+	let frame: HTMLDivElement | undefined = $state();
 	let trigger: HTMLButtonElement | undefined = $state();
 	let searchInput: HTMLInputElement | undefined = $state();
 	let numberInput: HTMLInputElement | undefined = $state();
@@ -130,6 +132,7 @@
 				break;
 			case 'Escape':
 				event.preventDefault();
+				event.stopPropagation();
 				close(true);
 				break;
 			case 'Tab':
@@ -141,6 +144,11 @@
 	function onOutside(event: PointerEvent) {
 		if (open && box && !box.contains(event.target as Node)) close();
 	}
+
+	function onLeave(event: FocusEvent) {
+		const to = event.relatedTarget as Node | null;
+		if (open && to && !box?.contains(to)) close();
+	}
 </script>
 
 <svelte:document onpointerdown={onOutside} />
@@ -150,10 +158,10 @@
 	data-invalid={error ? true : undefined}
 	data-disabled={disabled || undefined}
 >
-	<div class="field-box" bind:this={box}>
+	<div class="field-box" bind:this={box} onfocusout={onLeave}>
 		<label data-part="label" for={inputId}>{label}</label>
 
-		<div class="phone" data-open={open || undefined}>
+		<div class="phone" data-open={open || undefined} bind:this={frame}>
 			<button
 				bind:this={trigger}
 				type="button"
@@ -188,7 +196,11 @@
 		</div>
 
 		{#if open}
-			<div class="popup">
+			<div
+				class="popover popup"
+				data-ground="card"
+				{@attach anchored(() => frame, { match: 260, onaway: () => close() })}
+			>
 				<div class="search">
 					<i class="ri-search-line" aria-hidden="true"></i>
 					<input
@@ -325,17 +337,9 @@
 	}
 
 	.popup {
-		position: absolute;
-		top: calc(100% + var(--space-1));
-		right: 0;
-		left: 0;
-		z-index: 20;
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border-radius: var(--radius-popover);
-		background: var(--popover-surface);
-		box-shadow: var(--shadow-md);
 	}
 
 	.search {
@@ -358,6 +362,7 @@
 	}
 
 	ul {
+		min-height: 0;
 		max-height: 17rem;
 		margin: 0;
 		padding: var(--space-1) 0;

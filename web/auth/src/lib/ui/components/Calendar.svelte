@@ -207,6 +207,7 @@
 		color: var(--color-text);
 		font: var(--font-body-lg);
 		font-variant-numeric: tabular-nums;
+		text-align: center;
 		cursor: pointer;
 	}
 

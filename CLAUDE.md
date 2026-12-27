@@ -458,7 +458,10 @@ every new case.
   step's button, what pressing it accepts, naming that button
   (`legal.consent`); under the box a
   Help button opening the support contacts (`SupportHelp`). Selects are `Select`,
-  VKUI's CustomSelect (a listbox, never a native `<select>`). The
+  VKUI's CustomSelect (a listbox, never a native `<select>`). What opens
+  over the page (a list, a menu, a calendar) is placed by `anchored`
+  (`lib/anchor.ts`) on the one surface `popover` (`controls.css`), and closes
+  when the focus leaves it or its anchor scrolls away. The
   built-in account app is named in the reader's language
   (`nameOf`, `account` on the public application). The account has a fixed header across the whole window (`AppBar`, one component for all three apps: the logo at
   the left, the settings search in the centre, then at the far end the language, the theme and the

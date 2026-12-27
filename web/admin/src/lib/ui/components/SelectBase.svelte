@@ -24,7 +24,7 @@
 <script lang="ts">
 	/* What Select and MultiSelect share: the box, its list and the keyboard. */
 	import { tick } from 'svelte';
-	import { anchored, type Side } from '../lib/anchor';
+	import { anchored } from '../lib/anchor';
 	import { useLabels } from '../lib/labels';
 	import { optionsOf, type SelectOption } from '../lib/select';
 	import FieldBox from './FieldBox.svelte';
@@ -39,7 +39,7 @@
 		label,
 		look = 'default',
 		options,
-		placeholder = '',
+		placeholder,
 		icon,
 		size = 'md',
 		hint,
@@ -67,7 +67,6 @@
 	let trigger = $state<HTMLButtonElement>();
 	let list = $state<HTMLUListElement>();
 	let open = $state(false);
-	let side = $state<Side>('bottom');
 	let active = $state(-1);
 
 	const items = $derived(optionsOf(options));
@@ -79,10 +78,12 @@
 	const canClear = $derived(clearable && values.some((value) => value !== '') && !locked);
 	const gutter = $derived(items.some((item) => item.icon));
 
-	// The list of a field hangs from its box, drawn as one with it; a filter's
-	// stands apart, wide enough to read whatever its label leaves.
-	const apart = $derived(look === 'inline');
-	const anchor = () => (apart ? trigger?.closest('.field-box') : trigger);
+	const inline = $derived(look === 'inline');
+	const noted = $derived(look !== 'none' && Boolean(error || hint));
+	const anchor = () => (inline ? trigger?.closest('.field-box') : trigger);
+
+	/** How many options Page Up and Page Down pass. */
+	const PAGE = 8;
 
 	let typed = '';
 	let typedAt = 0;
@@ -90,10 +91,7 @@
 	async function show() {
 		if (locked || open) return;
 
-		active = Math.max(
-			selected,
-			items.findIndex((item) => !item.disabled)
-		);
+		active = selected >= 0 ? selected : items.findIndex((item) => !item.disabled);
 		open = true;
 		await tick();
 		reveal();
@@ -103,6 +101,7 @@
 		if (!open) return;
 
 		open = false;
+		typed = '';
 		if (focus) trigger?.focus();
 	}
 
@@ -137,21 +136,26 @@
 		list?.querySelector(`#${CSS.escape(optionId(active))}`)?.scrollIntoView?.({ block: 'nearest' });
 	}
 
-	function seek(key: string) {
-		const now = Date.now();
-		typed = now - typedAt > 700 ? key : typed + key;
-		typedAt = now;
+	const typing = () => typed !== '' && Date.now() - typedAt < 700;
 
-		const start = open ? active : selected;
-		const from = typed.length > 1 ? 0 : 1;
-		const order = [...items.keys()].map(
-			(step) => (Math.max(start, -from) + from + step) % items.length
-		);
-		const found = order.find(
-			(index) =>
-				!items[index].disabled &&
-				nameOf(items[index]).toLocaleLowerCase().startsWith(typed.toLocaleLowerCase())
-		);
+	/** To the next option the typed letters start, or start a word of: "bi" finds Asia/Bishkek. */
+	function seek(key: string) {
+		typed = typing() ? typed + key : key;
+		typedAt = Date.now();
+
+		const wanted = typed.toLocaleLowerCase();
+		const from = Math.max(open ? active : selected, -1) + (typed.length > 1 ? 0 : 1);
+		const order = [...items.keys()]
+			.map((step) => (Math.max(from, 0) + step) % items.length)
+			.filter((index) => !items[index].disabled);
+		const name = (index: number) => nameOf(items[index]).toLocaleLowerCase();
+		const found =
+			order.find((index) => name(index).startsWith(wanted)) ??
+			order.find((index) =>
+				[...name(index).matchAll(/[\p{L}\p{N}]+/gu)].some((word) =>
+					name(index).startsWith(wanted, word.index)
+				)
+			);
 		if (found === undefined) return;
 
 		if (open) move(found);
@@ -161,14 +165,19 @@
 	function keydown(event: KeyboardEvent) {
 		if (locked) return;
 
+		const letter = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+		if (letter && (event.key !== ' ' || typing())) {
+			event.preventDefault();
+			seek(event.key);
+			return;
+		}
+
 		if (!open) {
 			if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
 				event.preventDefault();
 				void show();
 			} else if (event.key === 'Backspace' && canClear) {
 				onpick([]);
-			} else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
-				seek(event.key);
 			}
 			return;
 		}
@@ -182,13 +191,19 @@
 				event.preventDefault();
 				move(active - 1, -1);
 				break;
-			case 'Home':
+			case 'PageDown':
+				event.preventDefault();
+				move(active + PAGE, -1);
+				break;
 			case 'PageUp':
+				event.preventDefault();
+				move(active - PAGE);
+				break;
+			case 'Home':
 				event.preventDefault();
 				move(0);
 				break;
 			case 'End':
-			case 'PageDown':
 				event.preventDefault();
 				move(items.length - 1, -1);
 				break;
@@ -206,15 +221,19 @@
 			case 'Tab':
 				close(false);
 				break;
-			default:
-				if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
-					seek(event.key);
-				}
 		}
 	}
 
 	function outside(event: PointerEvent) {
-		if (open && root && !root.contains(event.target as Node)) close(false);
+		const target = event.target as Element;
+		// Pressing the label presses the box, which closes the list itself.
+		const own = target.closest?.('label')?.htmlFor === triggerId;
+		if (open && !own && !root?.contains(target)) close(false);
+	}
+
+	function left(event: FocusEvent) {
+		const to = event.relatedTarget as Node | null;
+		if (to && !root?.contains(to)) close(false);
 	}
 </script>
 
@@ -225,9 +244,9 @@
 		class="select"
 		data-size={size}
 		data-open={open || undefined}
-		data-apart={apart || undefined}
-		data-side={side}
+		data-inline={inline || undefined}
 		bind:this={root}
+		onfocusout={left}
 	>
 		<button
 			bind:this={trigger}
@@ -244,7 +263,7 @@
 			aria-invalid={error ? 'true' : undefined}
 			aria-required={required || undefined}
 			aria-readonly={readonly || undefined}
-			aria-describedby={error || hint ? noteId : undefined}
+			aria-describedby={noted ? noteId : undefined}
 			data-clearable={canClear || undefined}
 			{disabled}
 			onclick={() => (open ? close() : show())}
@@ -253,7 +272,7 @@
 			{#if look === 'none' && icon}<i class="{icon} before" aria-hidden="true"></i>{/if}
 			{#if !multiple && shown?.icon}<i class="{shown.icon} before" aria-hidden="true"></i>{/if}
 			<span class="value" class:empty={!shown} lang={shown?.lang}>
-				{shown ? nameOf(shown) : placeholder}
+				{shown ? nameOf(shown) : (placeholder ?? labels.choose)}
 				{#if chosen.length > 1}<span class="more">+{chosen.length - 1}</span>{/if}
 			</span>
 			<i class="ri-arrow-down-s-line chevron" aria-hidden="true"></i>
@@ -282,18 +301,13 @@
 		<ul
 			bind:this={list}
 			id={listId}
-			class="list"
+			class="popover list"
 			data-ground="card"
 			role="listbox"
 			aria-label={label}
 			aria-multiselectable={multiple || undefined}
 			hidden={!open}
-			{@attach open &&
-				anchored(anchor, {
-					gap: apart ? 4 : 0,
-					match: apart ? 200 : 0,
-					onplace: (at) => (side = at)
-				})}
+			{@attach open && anchored(anchor, { match: 160, onaway: () => close(false) })}
 		>
 			{#if open}
 				{#each items as item, index (item.value)}
@@ -383,15 +397,6 @@
 		background: var(--fill-field-hover);
 	}
 
-	.select[data-open]:not([data-apart]) .trigger {
-		border-end-start-radius: 0;
-		border-end-end-radius: 0;
-	}
-
-	.select[data-open][data-side='top']:not([data-apart]) .trigger {
-		border-radius: 0 0 var(--radius-field) var(--radius-field);
-	}
-
 	.trigger:focus-visible,
 	.select[data-open] .trigger {
 		border-color: var(--vk-stroke-accent);
@@ -445,12 +450,12 @@
 	}
 
 	/* A filter's box is the field's: the select inside it has none. */
-	.select[data-apart] {
-		position: static;
+	.select[data-inline] {
+		flex: 1;
 		height: 100%;
 	}
 
-	.select[data-apart] .trigger {
+	.select[data-inline] .trigger {
 		height: 100%;
 		padding: 0 var(--space-2) 0 var(--nudge-6);
 		border: 0;
@@ -506,65 +511,11 @@
 	}
 
 	.list {
-		position: fixed;
-		inset: auto;
-		z-index: 30;
 		display: flex;
 		flex-direction: column;
 		max-height: min(20rem, 60dvh);
-		margin: 0;
-		padding: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		border: var(--vk-border-width) solid var(--vk-field-line);
-		border-top: 0;
-		border-radius: 0 0 var(--radius-field) var(--radius-field);
-		background: var(--popover-surface);
-		color: var(--color-text);
-		box-shadow: var(--vk-shadow-raised);
-		list-style: none;
-		transform-origin: top center;
-		animation: drop var(--speed-slow) var(--ease-platform);
-	}
-
-	.select[data-side='top'] .list {
-		border-top: var(--vk-border-width) solid var(--vk-field-line);
-		border-bottom: 0;
-		border-radius: var(--radius-field) var(--radius-field) 0 0;
-		box-shadow: var(--vk-shadow-raised-up);
-		transform-origin: bottom center;
-		animation-name: rise;
-	}
-
-	.select[data-apart] .list {
 		padding: var(--space-1) 0;
-		border: 0;
-		border-radius: var(--radius-popover);
-		box-shadow: var(--shadow-md);
-	}
-
-	.list[hidden] {
-		display: none;
-	}
-
-	@keyframes drop {
-		from {
-			opacity: 0;
-			transform: translateY(calc(-1 * var(--space-1)));
-		}
-	}
-
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateY(var(--space-1));
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.list {
-			animation: none;
-		}
+		list-style: none;
 	}
 
 	li {
@@ -602,9 +553,7 @@
 	}
 
 	.label {
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
 	}
 
 	.hint {

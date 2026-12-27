@@ -88,6 +88,11 @@
 	function outside(event: PointerEvent) {
 		if (open && root && !root.contains(event.target as Node)) open = false;
 	}
+
+	function left(event: FocusEvent) {
+		const to = event.relatedTarget as Node | null;
+		if (open && to && !root?.contains(to)) open = false;
+	}
 </script>
 
 <svelte:document onpointerdown={outside} />
@@ -105,7 +110,7 @@
 	{disabled}
 	{readonly}
 >
-	<div class="date" bind:this={root}>
+	<div class="date" bind:this={root} onfocusout={left}>
 		<input
 			id={inputId}
 			data-part="input"
@@ -153,7 +158,7 @@
 		{#if open}
 			<div
 				bind:this={popup}
-				class="popup"
+				class="popover"
 				data-ground="card"
 				role="dialog"
 				aria-label={label}
@@ -164,7 +169,7 @@
 					event.stopPropagation();
 					close();
 				}}
-				{@attach anchored(() => root, { align: 'end' })}
+				{@attach anchored(() => root, { align: 'end', onaway: () => (open = false) })}
 			>
 				<Calendar
 					{value}
@@ -207,18 +212,5 @@
 
 	.glyph:disabled {
 		cursor: not-allowed;
-	}
-
-	.popup {
-		position: fixed;
-		inset: auto;
-		z-index: 30;
-		margin: 0;
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-popover);
-		background: var(--popover-surface);
-		color: var(--color-text);
-		box-shadow: var(--shadow-md);
 	}
 </style>
