@@ -180,6 +180,13 @@ type Counts struct {
 	Admins              int64 `json:"admins"`
 	LockedAdmins        int64 `json:"locked_admins"`
 	ActiveSessions      int64 `json:"active_sessions"`
+	// SignedIn counts the people with a live session, LiveSessions those
+	// sessions: one person may be signed in on several browsers.
+	SignedIn     int64 `json:"signed_in"`
+	LiveSessions int64 `json:"live_sessions"`
+	BlockedUsers int64 `json:"blocked_users"`
+	// DeletingUsers are the accounts waiting out their deletion week.
+	DeletingUsers int64 `json:"deleting_users"`
 }
 
 func (s *Store) Counts(ctx context.Context, now, since time.Time) (Counts, error) {
@@ -199,7 +206,13 @@ func (s *Store) Counts(ctx context.Context, now, since time.Time) (Counts, error
 			(SELECT COUNT(*) FROM sign_in_throttles
 				WHERE key LIKE 'admin:%' AND blocked_until > @now) AS locked_admins,
 			(SELECT COUNT(*) FROM admin_sessions
-				WHERE revoked_at IS NULL AND expires_at > @now) AS active_sessions`,
+				WHERE revoked_at IS NULL AND expires_at > @now) AS active_sessions,
+			(SELECT COUNT(DISTINCT user_id) FROM user_sessions
+				WHERE revoked_at IS NULL AND expires_at > @now) AS signed_in,
+			(SELECT COUNT(*) FROM user_sessions
+				WHERE revoked_at IS NULL AND expires_at > @now) AS live_sessions,
+			(SELECT COUNT(*) FROM users WHERE is_blocked) AS blocked_users,
+			(SELECT COUNT(*) FROM users WHERE delete_after IS NOT NULL) AS deleting_users`,
 		map[string]any{"now": now, "since": since},
 	).Scan(&counts).Error
 
@@ -248,11 +261,12 @@ type Previous struct {
 }
 
 type OverviewNumbers struct {
-	Counts    Counts       `json:"counts"`
-	SignIns   SignIns      `json:"sign_ins"`
-	Previous  Previous     `json:"previous"`
-	Daily     []DayCount   `json:"daily"`
-	TopActors []ActorCount `json:"top_actors"`
+	Counts    Counts        `json:"counts"`
+	SignIns   SignIns       `json:"sign_ins"`
+	Previous  Previous      `json:"previous"`
+	Daily     []DayCount    `json:"daily"`
+	TopActors []ActorCount  `json:"top_actors"`
+	Methods   SignInMethods `json:"methods"`
 }
 
 func (s *Store) OverviewNumbers(ctx context.Context, now time.Time, days, actors int) (OverviewNumbers, error) {
@@ -287,6 +301,7 @@ func (s *Store) OverviewNumbers(ctx context.Context, now time.Time, days, actors
 		})
 		group.Go(func() (err error) { out.Daily, err = s.DailyActivity(groupCtx, now, days); return })
 		group.Go(func() (err error) { out.TopActors, err = s.TopActors(groupCtx, since, actors); return })
+		group.Go(func() (err error) { out.Methods, err = s.SignInMethodsSince(groupCtx, since); return })
 
 		return out, group.Wait()
 	})
@@ -303,8 +318,10 @@ type DayCount struct {
 	Day    string `json:"day"`
 	Events int64  `json:"events"`
 	// Failures are the sign-ins refused that day, wrong passwords and
-	// blocked accounts together.
+	// blocked accounts together; SignIns those let in.
 	Failures int64 `json:"failures"`
+	SignIns  int64 `json:"sign_ins"`
+	NewUsers int64 `json:"new_users"`
 }
 
 func (s *Store) DailyActivity(ctx context.Context, now time.Time, days int) ([]DayCount, error) {
@@ -315,8 +332,15 @@ func (s *Store) DailyActivity(ctx context.Context, now time.Time, days int) ([]D
 			SELECT
 				date_trunc('day', created_at) AS day,
 				COUNT(*) AS events,
-				COUNT(*) FILTER (WHERE action IN (@failed, @blocked, @user_failed, @user_blocked)) AS failures
+				COUNT(*) FILTER (WHERE action IN (@failed, @blocked, @user_failed, @user_blocked)) AS failures,
+				COUNT(*) FILTER (WHERE action IN (@login, @user_login)) AS sign_ins
 			FROM audit_logs
+			WHERE created_at >= date_trunc('day', CAST(@now AS timestamptz)) - make_interval(days => @back)
+				AND created_at < date_trunc('day', CAST(@now AS timestamptz)) + interval '1 day'
+			GROUP BY date_trunc('day', created_at)
+		), joined AS (
+			SELECT date_trunc('day', created_at) AS day, COUNT(*) AS new_users
+			FROM users
 			WHERE created_at >= date_trunc('day', CAST(@now AS timestamptz)) - make_interval(days => @back)
 				AND created_at < date_trunc('day', CAST(@now AS timestamptz)) + interval '1 day'
 			GROUP BY date_trunc('day', created_at)
@@ -324,19 +348,71 @@ func (s *Store) DailyActivity(ctx context.Context, now time.Time, days int) ([]D
 		SELECT
 			to_char(d.day, 'YYYY-MM-DD') AS day,
 			COALESCE(a.events, 0) AS events,
-			COALESCE(a.failures, 0) AS failures
+			COALESCE(a.failures, 0) AS failures,
+			COALESCE(a.sign_ins, 0) AS sign_ins,
+			COALESCE(j.new_users, 0) AS new_users
 		FROM generate_series(
 			date_trunc('day', CAST(@now AS timestamptz)) - make_interval(days => @back),
 			date_trunc('day', CAST(@now AS timestamptz)),
 			interval '1 day'
 		) AS d(day)
 		LEFT JOIN activity a ON a.day = d.day
+		LEFT JOIN joined j ON j.day = d.day
 		ORDER BY d.day`,
 		map[string]any{
 			"now": now, "back": days - 1, "failed": actionLoginFailed, "blocked": actionLoginBlocked,
 			"user_failed": actionUserLoginFailed, "user_blocked": actionUserLoginBlocked,
+			"login": actionLogin, "user_login": actionUserLogin,
 		},
 	).Scan(&out).Error
+
+	return out, err
+}
+
+// MethodCount is how many people signed in one way: Method is a
+// model.SignInBy… name, empty for sign-ins recorded before the way was kept;
+// Provider is the social provider's slug for that way, and Name its name
+// while it is still configured.
+type MethodCount struct {
+	Method   string `json:"method"`
+	Provider string `json:"provider"`
+	Name     string `json:"name"`
+	SignIns  int64  `json:"sign_ins"`
+}
+
+type SignInMethods struct {
+	Ways []MethodCount `json:"ways"`
+	// TwoStep counts the sign-ins that met a second factor.
+	TwoStep int64 `json:"two_step"`
+}
+
+func (s *Store) SignInMethodsSince(ctx context.Context, since time.Time) (SignInMethods, error) {
+	out := SignInMethods{Ways: []MethodCount{}}
+
+	err := s.db.WithContext(ctx).Raw(`
+		SELECT ways.method, ways.provider, COALESCE(providers.name, '') AS name, ways.sign_ins
+		FROM (
+			SELECT
+				COALESCE(metadata->>'method', '') AS method,
+				COALESCE(metadata->>'provider', '') AS provider,
+				COUNT(*) AS sign_ins
+			FROM audit_logs
+			WHERE created_at >= @since AND action = @user_login
+			GROUP BY 1, 2
+		) AS ways
+		LEFT JOIN social_providers AS providers ON ways.provider <> '' AND providers.slug = ways.provider
+		ORDER BY ways.sign_ins DESC, ways.method, ways.provider`,
+		map[string]any{"since": since, "user_login": actionUserLogin},
+	).Scan(&out.Ways).Error
+	if err != nil {
+		return out, err
+	}
+
+	err = s.db.WithContext(ctx).Raw(`
+		SELECT COUNT(*) FROM audit_logs
+		WHERE created_at >= @since AND action = @user_login AND metadata->>'two_step' = 'true'`,
+		map[string]any{"since": since, "user_login": actionUserLogin},
+	).Scan(&out.TwoStep).Error
 
 	return out, err
 }

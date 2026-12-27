@@ -27,7 +27,7 @@ func New(deps Deps) *Handler {
 	return &Handler{catalog: deps.Catalog, log: deps.Log}
 }
 
-// Export downloads the collection, ?format=postman (the default) or bruno.
+// Export downloads the collection as Postman's, the only ?format there is.
 func (h *Handler) Export(c *gin.Context) {
 	catalog := h.catalog()
 	switch c.DefaultQuery("format", "postman") {
@@ -39,14 +39,6 @@ func (h *Handler) Export(c *gin.Context) {
 		}
 		c.Header("Content-Disposition", `attachment; filename="`+fileName(catalog.Name)+`.postman_collection.json"`)
 		c.Data(http.StatusOK, "application/json", data)
-	case "bruno":
-		data, err := catalog.Bruno()
-		if err != nil {
-			respond.Failure(c, h.log, err, "writing the Bruno collection failed")
-			return
-		}
-		c.Header("Content-Disposition", `attachment; filename="`+fileName(catalog.Name)+` bruno.zip"`)
-		c.Data(http.StatusOK, "application/zip", data)
 	default:
 		respond.Fail(c, unknownFormat)
 	}

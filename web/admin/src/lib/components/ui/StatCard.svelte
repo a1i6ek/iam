@@ -11,9 +11,20 @@
 		tone?: ColorPalette;
 		href?: string;
 		delta?: Delta | null;
+		/** While a new range loads: the figure's place held, its label kept. */
+		loading?: boolean;
 	};
 
-	let { label, value, icon, note, tone = 'neutral', href, delta }: Props = $props();
+	let {
+		label,
+		value,
+		icon,
+		note,
+		tone = 'neutral',
+		href,
+		delta,
+		loading = false
+	}: Props = $props();
 
 	const arrows = { up: 'ri-arrow-up-line', down: 'ri-arrow-down-line', flat: 'ri-subtract-line' };
 
@@ -48,25 +59,30 @@
 		{/if}
 	</span>
 
-	<span class="flex items-baseline gap-2">
-		<strong class="text-2xl font-semibold tracking-tight tabular-nums"
-			>{typeof value === 'number' ? value.toLocaleString() : value}</strong
-		>
-		{#if delta}
-			<span
-				class={[
-					'inline-flex items-center gap-0.5 text-xs font-medium',
-					delta.good === true && 'text-(--color-success)',
-					delta.good === false && 'text-destructive',
-					delta.good === null && 'text-muted-foreground'
-				]}
-				title={delta.title}
+	{#if loading}
+		<span class="skeleton my-1 block h-6 w-16" aria-hidden="true"></span>
+		<span class="skeleton block h-3 w-24" aria-hidden="true"></span>
+		<span class="sr-only">Loading</span>
+	{:else}
+		<span class="flex items-baseline gap-2">
+			<strong class="text-2xl font-semibold tracking-tight tabular-nums"
+				>{typeof value === 'number' ? value.toLocaleString() : value}</strong
 			>
-				<i class={arrows[delta.direction]} aria-hidden="true"></i>{delta.text}
-				<span class="sr-only">{delta.title}</span>
-			</span>
-		{/if}
-	</span>
-
-	{#if note}<span class={['truncate text-xs', notes[tone]]} title={note}>{note}</span>{/if}
+			{#if delta}
+				<span
+					class={[
+						'inline-flex items-center gap-0.5 text-xs font-medium',
+						delta.good === true && 'text-(--color-success)',
+						delta.good === false && 'text-destructive',
+						delta.good === null && 'text-muted-foreground'
+					]}
+					title={delta.title}
+				>
+					<i class={arrows[delta.direction]} aria-hidden="true"></i>{delta.text}
+					<span class="sr-only">{delta.title}</span>
+				</span>
+			{/if}
+		</span>
+		{#if note}<span class={['truncate text-xs', notes[tone]]} title={note}>{note}</span>{/if}
+	{/if}
 </svelte:element>
