@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Overview } from '#lib/api/index.js';
-	import { Alert, List, ListItem, Tag } from '#lib/components/ui/index.js';
+	import { Alert, Badge, List, ListItem } from '#lib/ui/index.js';
 
 	type Props = {
 		signIns: Overview['sign_ins'];
@@ -45,7 +45,7 @@
 		<span class="hint">Success rate</span>
 		<strong>{rate === null ? '—' : `${rate}%`}</strong>
 	</div>
-	<Tag>{attempts.toLocaleString()} {attempts === 1 ? 'attempt' : 'attempts'}</Tag>
+	<Badge size="sm">{attempts.toLocaleString()} {attempts === 1 ? 'attempt' : 'attempts'}</Badge>
 </div>
 
 <div class="meter" aria-hidden="true">
@@ -58,14 +58,15 @@
 	{/if}
 </div>
 
-<List bordered label="Sign-in attempts">
+<List look="box" label="Sign-in attempts">
 	{#each rows as row (row.key)}
 		<ListItem href={row.value > 0 ? row.href : undefined}>
 			{#snippet lead()}<span class="icon"><i class={row.icon} aria-hidden="true"></i></span
 				>{/snippet}
 			<span class="name">{row.label}</span>
 			{#snippet end()}
-				<Tag tone={row.value > 0 ? row.key : 'neutral'} dot strong>{row.value.toLocaleString()}</Tag
+				<Badge size="sm" tone={row.value > 0 ? row.key : 'neutral'} dot
+					>{row.value.toLocaleString()}</Badge
 				>
 			{/snippet}
 		</ListItem>
@@ -95,14 +96,12 @@
 	}
 
 	.hint {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	strong {
-		font-size: var(--font-size-2xl);
-		font-weight: var(--font-weight-semibold);
-		line-height: 1.3;
+		font: var(--font-heading-xl);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -134,11 +133,11 @@
 	}
 
 	.name {
-		font-size: var(--font-size-md);
+		font: var(--font-body);
 	}
 
 	.alert {
+		font: var(--font-body);
 		margin-top: var(--space-3);
-		font-size: var(--font-size-md);
 	}
 </style>

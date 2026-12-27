@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { ADMIN_API_PATH, pageTitle } from '#lib/brand.js';
-	import { DetailHeader, Tabs, Tag, type Tab } from '#lib/components/ui/index.js';
+	import { Badge, DetailHeader, type Tab, Tabs } from '#lib/ui/index.js';
 	import ApplicationMark from '#lib/components/applications/ApplicationMark.svelte';
 	import { can } from '#lib/permissions.js';
 	import { applicationAccessOptions, applicationOptions } from '#lib/query/index.js';
@@ -70,10 +70,10 @@
 			<ApplicationMark {application} size="lg" />
 		{/snippet}
 		{#snippet tags()}
-			<Tag tone="neutral">{kind.label}</Tag>
-			<Tag tone={application.is_enabled ? 'success' : 'neutral'} dot>
+			<Badge size="sm" tone="neutral">{kind.label}</Badge>
+			<Badge size="sm" tone={application.is_enabled ? 'success' : 'neutral'} dot>
 				{application.is_enabled ? 'Enabled' : 'Disabled'}
-			</Tag>
+			</Badge>
 		{/snippet}
 	</DetailHeader>
 
@@ -126,7 +126,7 @@
 
 	.preview h3,
 	.credentials h3 {
+		font: var(--font-body);
 		margin: 0 0 var(--space-1);
-		font-size: var(--font-size-md);
 	}
 </style>

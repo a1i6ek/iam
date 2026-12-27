@@ -7,7 +7,7 @@
 	import { adminApi, ApiError, messageOf } from '#lib/api/index.js';
 	import { BRAND, pageTitle } from '#lib/brand.js';
 	import GateShell from '#lib/components/layout/GateShell.svelte';
-	import { Alert, Button, Input, PasswordInput } from '#lib/components/ui/index.js';
+	import { Alert, Button, PasswordField, TextField } from '#lib/ui/index.js';
 	import { submit } from '#lib/forms.js';
 
 	let { data } = $props();
@@ -114,7 +114,7 @@
 			{#if error}<Alert>{error}</Alert>{/if}
 
 			{#key useRecovery}
-				<Input
+				<TextField
 					label={useRecovery ? 'Recovery code' : 'Code'}
 					bind:value={code}
 					inputmode={useRecovery ? 'text' : 'numeric'}
@@ -129,17 +129,22 @@
 			<Button type="submit" size="lg" loading={submitting} disabled={!canVerify}>Verify</Button>
 
 			{#if passkeys}
-				<Button variant="subtle" size="lg" disabled={submitting} onclick={verifyWithPasskey}>
-					<i class="ri-fingerprint-line" aria-hidden="true"></i>
+				<Button
+					icon="ri-fingerprint-line"
+					variant="outline"
+					size="lg"
+					disabled={submitting}
+					onclick={verifyWithPasskey}
+				>
 					Use a passkey
 				</Button>
 			{/if}
 
 			<div class="links">
-				<Button variant="plain" size="sm" onclick={switchCode}>
+				<Button variant="link" size="sm" onclick={switchCode}>
 					{useRecovery ? 'Use the authenticator app' : 'Use a recovery code'}
 				</Button>
-				<Button variant="plain" size="sm" onclick={startOver}>Start over</Button>
+				<Button variant="link" size="sm" onclick={startOver}>Start over</Button>
 			</div>
 		</form>
 	</GateShell>
@@ -148,7 +153,7 @@
 		<form method="POST" action="/actions/session?/login" use:enhance={signIn}>
 			{#if error}<Alert>{error}</Alert>{/if}
 
-			<Input
+			<TextField
 				label="Email"
 				bind:value={email}
 				type="email"
@@ -159,7 +164,7 @@
 				spellcheck={false}
 			/>
 
-			<PasswordInput label="Password" bind:value={password} disabled={submitting} required />
+			<PasswordField label="Password" bind:value={password} disabled={submitting} required />
 
 			<Button type="submit" size="lg" loading={submitting} disabled={!canSubmit}>Sign in</Button>
 		</form>

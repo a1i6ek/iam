@@ -2,14 +2,24 @@
 import { createRawSnippet } from 'svelte';
 import { describe, it } from 'vitest';
 import { expectAccessible } from '#lib/testing/a11y.js';
-import ModalPage from './ui/ModalPage.svelte';
+import { IdentifierField, NewPasswordFields, PasswordRules } from '#lib/components/common/index.js';
+import {
+	Alert,
+	BrandLogo,
+	Button,
+	Checkbox,
+	ModalPage,
+	Note,
+	PasswordField,
+	SegmentedControl,
+	Select,
+	Spinner,
+	TextField
+} from '#lib/ui/index.js';
 import AuthenticatorSetup from './factors/AuthenticatorSetup.svelte';
 import AuthShell from './layout/AuthShell.svelte';
-import BrandLogo from './layout/BrandLogo.svelte';
 import AppHeader from './layout/AppHeader.svelte';
 import SupportHelp from './layout/SupportHelp.svelte';
-import Select from './ui/Select.svelte';
-import SegmentedControl from './ui/SegmentedControl.svelte';
 import Decision from './auth/Decision.svelte';
 import ErrorCard from './auth/ErrorCard.svelte';
 import AuthCard from './auth/AuthCard.svelte';
@@ -17,20 +27,9 @@ import DeviceCodeField from './auth/DeviceCodeField.svelte';
 import DeviceOrigin from './auth/DeviceOrigin.svelte';
 import LegalLinkList from './auth/LegalLinkList.svelte';
 import PhoneCodeForm from './auth/PhoneCodeForm.svelte';
-import IdentifierField from './ui/IdentifierField.svelte';
 import PasskeyAdd from './factors/PasskeyAdd.svelte';
 import RecoveryCodeSheet from './factors/RecoveryCodeSheet.svelte';
 import ScopeList from './auth/ScopeList.svelte';
-import Alert from './ui/Alert.svelte';
-import Button from './ui/Button.svelte';
-import Checkbox from './ui/Checkbox.svelte';
-import LinkButton from './ui/LinkButton.svelte';
-import Note from './ui/Note.svelte';
-import Spinner from './ui/Spinner.svelte';
-import NewPasswordFields from './ui/NewPasswordFields.svelte';
-import PasswordField from './ui/PasswordField.svelte';
-import PasswordRules from './ui/PasswordRules.svelte';
-import TextField from './ui/TextField.svelte';
 
 const text = (words: string) => createRawSnippet(() => ({ render: () => `<span>${words}</span>` }));
 const nothing = () => {};
@@ -187,7 +186,7 @@ describe('the sign-in pages are usable without seeing them', () => {
 		expectAccessible(Button, { loading: true, children: text('Saving') }));
 
 	it('a button in every variant', async () => {
-		for (const variant of ['solid', 'subtle', 'outline', 'ghost', 'plain', 'link'] as const)
+		for (const variant of ['solid', 'soft', 'outline', 'ghost', 'link'] as const)
 			await expectAccessible(Button, {
 				variant,
 				colorPalette: 'danger' as const,
@@ -196,10 +195,10 @@ describe('the sign-in pages are usable without seeing them', () => {
 	});
 
 	it('a link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', block: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', block: true, children: text('Continue') }));
 
 	it('a disabled link shaped like a button', () =>
-		expectAccessible(LinkButton, { href: '/next', disabled: true, children: text('Continue') }));
+		expectAccessible(Button, { href: '/next', disabled: true, children: text('Continue') }));
 
 	it('a checkbox with a remark under it', () =>
 		expectAccessible(Checkbox, { checked: true, children: text('Stay signed in') }));

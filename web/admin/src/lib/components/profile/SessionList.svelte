@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AdminSession } from '#lib/api/index.js';
-	import { Button, List, ListItem, Tag, Thumb } from '#lib/components/ui/index.js';
+	import { Badge, Button, List, ListItem, Thumb } from '#lib/ui/index.js';
 	import { describeUserAgent, formatDateTime, formatRelative } from '#lib/utils/format.js';
 
 	type Props = {
@@ -30,7 +30,7 @@
 {#if shown.length === 0}
 	<p class="empty">No sessions recorded.</p>
 {:else}
-	<List {bordered} label="Sessions">
+	<List look={bordered ? 'box' : 'flush'} label="Sessions">
 		{#each shown as session (session.id)}
 			<ListItem title={describeUserAgent(session.user_agent)}>
 				{#snippet lead()}
@@ -46,10 +46,10 @@
 
 				{#snippet end()}
 					{#if session.current}
-						<Tag tone="info" strong>This device</Tag>
+						<Badge size="sm" tone="info">This device</Badge>
 					{:else if session.active && onEnd}
 						<Button
-							variant="subtle"
+							variant="outline"
 							colorPalette="danger"
 							loading={ending === session.id}
 							disabled={ending !== null}
@@ -58,9 +58,9 @@
 							Sign out
 						</Button>
 					{:else}
-						<Tag tone={session.active ? 'success' : 'neutral'} dot strong>
+						<Badge size="sm" tone={session.active ? 'success' : 'neutral'} dot>
 							{session.active ? 'Active' : 'Ended'}
-						</Tag>
+						</Badge>
 					{/if}
 				{/snippet}
 			</ListItem>
@@ -76,11 +76,11 @@
 	}
 
 	.meta {
+		font: var(--font-caption);
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.ip {

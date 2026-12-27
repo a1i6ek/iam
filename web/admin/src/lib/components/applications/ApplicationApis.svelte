@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { applicationsApi, type APIAccess } from '#lib/api/index.js';
-	import { Alert, Checkbox, Note, Switch, Tag, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Badge, Checkbox, Note, Switch } from '#lib/ui/index.js';
 	import { keys, applicationAccessOptions } from '#lib/query/index.js';
 
 	type Props = {
@@ -96,7 +97,7 @@
 	<div class="apis">
 		{#each access.data as api (api.id)}
 			{@const count = allowed(api).length}
-			<section class:authorized={api.authorized} class:busy={saving === api.id}>
+			<section data-ground="card" class:authorized={api.authorized} class:busy={saving === api.id}>
 				<header>
 					<div class="identity">
 						<strong>{api.name}</strong>
@@ -114,7 +115,7 @@
 						label={api.authorized ? 'Authorised' : 'Not authorised'}
 						checked={api.authorized}
 						disabled={!editable || saving !== null}
-						onChange={(on) => save(api, on ? [] : null)}
+						onchange={(on) => save(api, on ? [] : null)}
 					/>
 				</header>
 
@@ -146,7 +147,7 @@
 									<li>
 										<Checkbox
 											checked={scope.allowed}
-											onChange={(on) => toggleScope(api, scope.id, on)}
+											onchange={(on) => toggleScope(api, scope.id, on)}
 											disabled={!editable || saving !== null}
 											title={scope.name}
 										/>
@@ -166,7 +167,7 @@
 						{api.scopes.length}
 						{api.scopes.length === 1 ? 'scope' : 'scopes'}:
 						{#each api.scopes.slice(0, 4) as scope (scope.id)}
-							<Tag small mono>{scope.name}</Tag>
+							<Badge size="sm" mono>{scope.name}</Badge>
 						{/each}
 						{#if api.scopes.length > 4}
 							<span class="muted">+{api.scopes.length - 4}</span>
@@ -180,22 +181,21 @@
 
 <style>
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.45;
 	}
 
 	.muted {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.summary {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.summary strong {
@@ -209,9 +209,10 @@
 	}
 
 	section {
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		transition: opacity var(--speed-fast);
+		background: var(--color-surface);
 	}
 
 	section.authorized {
@@ -239,8 +240,8 @@
 	}
 
 	code {
+		font: var(--font-body);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		overflow-wrap: anywhere;
 	}
 
@@ -249,25 +250,25 @@
 	}
 
 	.enforced {
+		font: var(--font-caption);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--nudge-4);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.scopes {
 		padding: var(--space-2) var(--space-3) var(--space-3);
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.scopes-head {
+		font: var(--font-body-sm);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		margin-bottom: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.scopes-head button {
@@ -298,11 +299,12 @@
 	li > div {
 		display: flex;
 		flex-direction: column;
-		gap: var(--nudge-1);
+		gap: var(--vk-border-width);
 		min-width: 0;
 	}
 
 	.off {
+		font: var(--font-body-sm);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -310,7 +312,6 @@
 		margin: 0;
 		padding: 0 var(--space-3) var(--space-3);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.empty {
@@ -328,8 +329,8 @@
 	}
 
 	.empty p {
+		font: var(--font-body);
 		margin: var(--nudge-2) 0 0;
-		font-size: var(--font-size-md);
 	}
 
 	.empty a {

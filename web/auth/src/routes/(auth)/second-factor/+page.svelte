@@ -9,7 +9,8 @@
 		RecoveryCodeSheet
 	} from '#lib/components/factors/index.js';
 	import { AuthCard } from '#lib/components/auth/index.js';
-	import { Alert, Button, Form, Note, PageTitle, TextField } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form, Note, TextField } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { authHref, leaveTo } from '#lib/utils/links.js';
@@ -149,14 +150,22 @@
 		{:else}
 			<p class="lead">{t('second_factor.enrol_choose')}</p>
 			{#if challenge.methods.includes('totp')}
-				<Button block variant="subtle" onclick={() => (setting = 'authenticator')}>
-					<i class="ri-smartphone-line" aria-hidden="true"></i>
+				<Button
+					icon="ri-smartphone-line"
+					block
+					variant="outline"
+					onclick={() => (setting = 'authenticator')}
+				>
 					{t('second_factor.enrol_authenticator')}
 				</Button>
 			{/if}
 			{#if challenge.methods.includes('passkey') && browserSupportsWebAuthn()}
-				<Button block variant="subtle" onclick={() => (setting = 'passkey')}>
-					<i class="ri-fingerprint-line" aria-hidden="true"></i>
+				<Button
+					icon="ri-fingerprint-line"
+					block
+					variant="outline"
+					onclick={() => (setting = 'passkey')}
+				>
 					{t('second_factor.enrol_passkey')}
 				</Button>
 			{/if}
@@ -183,12 +192,12 @@
 
 		{#if offers.passkey}
 			<Button
+				icon="ri-fingerprint-line"
 				block
 				loading={sending === 'passkey'}
 				disabled={sending !== null}
 				onclick={usePasskey}
 			>
-				<i class="ri-fingerprint-line" aria-hidden="true"></i>
 				{t('second_factor.passkey')}
 			</Button>
 			<p class="or"><span>{t('second_factor.or')}</span></p>
@@ -222,7 +231,7 @@
 			<Button
 				type="submit"
 				block
-				variant={offers.passkey ? 'subtle' : 'solid'}
+				variant={offers.passkey ? 'outline' : 'solid'}
 				loading={sending === 'code'}
 				disabled={code.trim() === '' || sending !== null}
 			>

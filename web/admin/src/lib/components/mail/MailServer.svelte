@@ -2,18 +2,18 @@
 	import { enhance } from '$app/forms';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { mailApi, type MailEncryption, type MailResponse } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
+		Badge,
 		Button,
 		FieldGrid,
 		FormSection,
-		Input,
 		SaveBar,
 		Select,
 		SwitchField,
-		Tag,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 
@@ -152,9 +152,9 @@
 	>
 		{#snippet meta()}
 			{#if form.is_enabled}
-				<Tag tone="success" dot small>Sending</Tag>
+				<Badge size="sm" tone="success" dot>Sending</Badge>
 			{:else}
-				<Tag tone="warning" dot small>Logged, not sent</Tag>
+				<Badge size="sm" tone="warning" dot>Logged, not sent</Badge>
 			{/if}
 		{/snippet}
 
@@ -170,7 +170,7 @@
 		description="Where messages are handed over, and how the connection to it is protected."
 		icon="ri-server-line"
 	>
-		<Input
+		<TextField
 			label="Host"
 			icon="ri-server-line"
 			bind:value={form.host}
@@ -180,7 +180,7 @@
 		/>
 
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="Port"
 				type="number"
 				bind:value={form.port}
@@ -196,7 +196,7 @@
 				hint="How the connection is protected."
 			/>
 
-			<Input
+			<TextField
 				label="Username"
 				icon="ri-user-line"
 				bind:value={form.username}
@@ -204,7 +204,7 @@
 				hint="Leave empty for a server that takes no credentials."
 			/>
 
-			<Input
+			<TextField
 				label="Password"
 				icon="ri-lock-line"
 				bind:value={password}
@@ -222,14 +222,14 @@
 				label="Forget the stored password"
 				description="For a server that takes no credentials. The password is removed when you save."
 				bind:checked={removePassword}
-				onChange={() => (password = '')}
+				onchange={() => (password = '')}
 			/>
 		{/if}
 	</FormSection>
 
 	<FormSection title="From" description="Who every message says it comes from." icon="ri-mail-line">
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="From address"
 				icon="ri-at-line"
 				bind:value={form.from_address}
@@ -239,7 +239,7 @@
 				hint="Most providers refuse an address they do not host."
 			/>
 
-			<Input
+			<TextField
 				label="From name"
 				bind:value={form.from_name}
 				maxlength={100}
@@ -255,7 +255,7 @@
 	>
 		{#snippet meta()}
 			{#if stored.test_addresses.length > 0}
-				<Tag tone="warning" small>{stored.test_addresses.length} listed</Tag>
+				<Badge size="sm" tone="warning">{stored.test_addresses.length} listed</Badge>
 			{/if}
 		{/snippet}
 
@@ -274,7 +274,7 @@
 		icon="ri-mail-check-line"
 	>
 		<div class="try">
-			<Input
+			<TextField
 				label="Send a test message to"
 				icon="ri-at-line"
 				bind:value={testTo}
@@ -284,8 +284,8 @@
 			/>
 
 			<Button
-				size="lg"
 				variant="outline"
+				size="lg"
 				onclick={sendTest}
 				loading={test.isPending}
 				disabled={test.isPending || testTo.trim() === '' || !complete}
@@ -307,7 +307,7 @@
 
 	.try {
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
 		gap: var(--space-2);
 	}
 

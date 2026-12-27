@@ -3,18 +3,18 @@
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { resolve } from '$app/paths';
 	import { otpApi, type OTPResponse, type OTPSettingsInput } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
+		Badge,
 		FieldGrid,
-		Input,
 		List,
 		ListItem,
 		Panel,
 		SaveBar,
-		Tag,
-		Thumb,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField,
+		Thumb
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 
@@ -107,7 +107,7 @@
 
 	<Panel title="The code" icon="ri-hashtag">
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="Digits"
 				bind:value={form.code_length}
 				type="number"
@@ -116,7 +116,7 @@
 				hint="Between {limits.min_length} and {limits.max_length}. Six is what most people expect."
 			/>
 
-			<Input
+			<TextField
 				label="Guesses"
 				bind:value={form.max_attempts}
 				type="number"
@@ -133,7 +133,7 @@
 
 	<Panel title="Timing" icon="ri-timer-line">
 		<FieldGrid spacing="comfortable">
-			<Input
+			<TextField
 				label="Valid for"
 				bind:value={form.lifetime_minutes}
 				type="number"
@@ -143,7 +143,7 @@
 				hint="A code that outlives the message it came in is a password sitting in an inbox."
 			/>
 
-			<Input
+			<TextField
 				label="Wait before another"
 				bind:value={form.resend_seconds}
 				type="number"
@@ -158,10 +158,10 @@
 	{#if settings.flows.length > 0}
 		<Panel title="Flows that ask for a code" icon="ri-git-branch-line" flush>
 			{#snippet meta()}
-				<Tag small>{settings.flows.length}</Tag>
+				<Badge size="sm">{settings.flows.length}</Badge>
 			{/snippet}
 
-			<List>
+			<List look="flush">
 				{#each settings.flows as flow (flow.id)}
 					<ListItem title={flow.name} description={flow.slug}>
 						{#snippet lead()}
@@ -170,12 +170,12 @@
 
 						{#snippet end()}
 							{#if flow.is_default}
-								<Tag tone="info" small>Default</Tag>
+								<Badge size="sm" tone="info">Default</Badge>
 							{/if}
 							{#if flow.is_enabled}
-								<Tag tone="success" dot small>On</Tag>
+								<Badge size="sm" tone="success" dot>On</Badge>
 							{:else}
-								<Tag small>Off</Tag>
+								<Badge size="sm">Off</Badge>
 							{/if}
 						{/snippet}
 					</ListItem>
@@ -197,9 +197,8 @@
 	}
 
 	.note {
+		font: var(--font-body-sm);
 		margin: var(--space-3) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 </style>

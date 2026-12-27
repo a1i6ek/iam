@@ -2,7 +2,7 @@
 	import type { PublicLanguage } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { switchLanguage } from '#lib/i18n/switch.js';
-	import Menu from '../ui/Menu.svelte';
+	import { Menu } from '#lib/ui/index.js';
 
 	type Props = {
 		languages: PublicLanguage[];

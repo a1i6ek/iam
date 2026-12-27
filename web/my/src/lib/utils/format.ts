@@ -78,3 +78,8 @@ export function displayName(user: Person): string {
 		identifierOf(user)
 	);
 }
+
+/** Where a person's picture is: its version in the address, so a new one shows. */
+export function avatarOf(user: { avatar?: string }): string {
+	return user.avatar ? `/api/v1/my/avatar?v=${encodeURIComponent(user.avatar)}` : '';
+}

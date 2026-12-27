@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { BRAND } from '#lib/brand.js';
 	import { useTranslator } from '#lib/i18n/index.js';
-	import { Button, LinkButton, PageTitle } from '../ui/index.js';
-	import BrandLogo from '../layout/BrandLogo.svelte';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { BrandLogo, Button } from '#lib/ui/index.js';
 
 	let { status }: { status: number } = $props();
 
@@ -32,9 +32,9 @@
 				{t('action.try_again')}
 			</Button>
 		{/if}
-		<LinkButton block href={resolve('/')} variant={retry ? 'outline' : 'solid'}>
+		<Button block href={resolve('/')} variant={retry ? 'outline' : 'solid'}>
 			{t('action.go_to_account')}
-		</LinkButton>
+		</Button>
 	</div>
 </section>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { TokenPreview } from '#lib/api/index.js';
-	import { CodeBlock } from '#lib/components/ui/index.js';
+	import { CodeBlock } from '#lib/components/common/index.js';
 
 	type Props = { preview: TokenPreview };
 
@@ -75,12 +75,12 @@
 		gap: var(--space-2);
 		padding: var(--space-3);
 		border-radius: var(--radius-box);
-		background: var(--surface-danger);
+		background: var(--vk-danger-soft);
 		color: var(--color-danger);
 	}
 
 	.verdict.issued {
-		background: var(--surface-success);
+		background: var(--vk-success-soft);
 		color: var(--color-success);
 	}
 
@@ -89,16 +89,16 @@
 	}
 
 	.verdict p {
+		font: var(--font-body-sm);
 		margin: var(--nudge-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.decisions {
 		margin: 0;
 		padding: 0;
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		list-style: none;
 	}
@@ -117,27 +117,26 @@
 	}
 
 	.decisions li + li {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.decisions code {
+		font: var(--font-heading-sm);
 		color: var(--color-text);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.kind {
-		padding: var(--nudge-1) var(--nudge-6);
+		font: var(--font-caption);
+		padding: var(--vk-border-width) var(--nudge-6);
 		border-radius: var(--radius-round);
 		background: var(--color-secondary-alt);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.reason {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	@media (max-width: 34rem) {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { LogoutDelivery } from '#lib/api/index.js';
-	import { Badge, Note } from '#lib/components/ui/index.js';
+	import { Badge, Note } from '#lib/ui/index.js';
 	import { formatDateTime } from '#lib/utils/format.js';
 
 	type Props = { deliveries: LogoutDelivery[] };
@@ -25,7 +25,7 @@
 	<ul class="deliveries">
 		{#each deliveries as delivery (delivery.id)}
 			{@const status = shown[delivery.status]}
-			<li>
+			<li data-ground="card">
 				<div class="what">
 					<span class="when">{formatDateTime(delivery.created_at)}</span>
 					<code title="Session">{delivery.session_id}</code>
@@ -69,8 +69,9 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
+		background: var(--color-surface);
 	}
 
 	.what {
@@ -86,16 +87,16 @@
 	}
 
 	code {
+		font: var(--font-caption);
 		overflow-wrap: anywhere;
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
 	}
 
 	.detail,
 	.error {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.error {

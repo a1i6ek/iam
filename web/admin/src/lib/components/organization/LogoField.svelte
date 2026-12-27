@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { organizationApi, type Organization } from '#lib/api/index.js';
-	import { Button, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button } from '#lib/ui/index.js';
 	import { ORGANIZATION_LOGO } from '#lib/constants.js';
 	import { logoProblem } from './settings';
 
@@ -96,12 +97,12 @@
 					onchange={upload}
 				/>
 				<Button
-					variant="subtle"
+					icon="ri-upload-2-line"
+					variant="outline"
 					loading={busy === 'upload'}
 					disabled={busy !== null}
 					onclick={() => file?.click()}
 				>
-					<i class="ri-upload-2-line" aria-hidden="true"></i>
 					{version ? 'Replace' : 'Upload'}
 				</Button>
 				{#if version}
@@ -136,7 +137,7 @@
 		height: 72px;
 		overflow: hidden;
 		border-radius: var(--radius-lg);
-		background: var(--color-surface-alt);
+		background: var(--color-well);
 	}
 
 	.preview img {
@@ -146,6 +147,7 @@
 	}
 
 	.fallback {
+		font: var(--font-heading-xl);
 		display: grid;
 		place-items: center;
 		width: 100%;
@@ -154,8 +156,6 @@
 		background: var(--color-accent);
 		color: var(--color-accent-text);
 		font-family: var(--font-family-sans);
-		font-size: var(--font-size-2xl);
-		font-weight: var(--font-weight-semibold);
 		line-height: 1;
 		letter-spacing: -0.02em;
 		user-select: none;
@@ -170,25 +170,21 @@
 	}
 
 	.label {
+		font: var(--font-heading-sm);
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
 		color: var(--color-text);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.default {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-xs);
-		font-weight: var(--font-weight-semibold);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 
 	.hint {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.actions {

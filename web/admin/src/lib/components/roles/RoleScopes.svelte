@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { API } from '#lib/api/index.js';
-	import { Button, FormSection, SearchInput } from '#lib/components/ui/index.js';
+	import { Button, FormSection, SearchInput } from '#lib/ui/index.js';
 	import AddPanel from './AddPanel.svelte';
 	import Choice from './Choice.svelte';
 
@@ -61,8 +61,7 @@
 >
 	{#snippet action()}
 		{#if editable && !adding}
-			<Button variant="subtle" onclick={() => (adding = true)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
+			<Button icon="ri-add-line" variant="outline" onclick={() => (adding = true)}>
 				Add scopes
 			</Button>
 		{/if}
@@ -136,12 +135,12 @@
 
 <style>
 	.none {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-3);
 		border: 1px dashed var(--color-border);
 		border-radius: var(--radius-box);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		text-align: center;
 	}
 
@@ -160,25 +159,24 @@
 	}
 
 	.api {
+		font: var(--font-heading-sm);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: var(--space-2);
 		padding: 0 var(--space-2);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.api code {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
 		font-weight: var(--font-weight-regular);
 	}
 
 	.grants {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -191,15 +189,13 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.row-api {
+		font: var(--font-heading-sm);
 		overflow: hidden;
-		line-height: var(--line-height-xl);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -214,16 +210,16 @@
 	}
 
 	.chip {
+		font: var(--font-body);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--nudge-2);
 		height: 26px;
 		padding: 0 var(--nudge-3) 0 var(--space-2);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-round);
 		background: var(--color-secondary-alt);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 	}
 
 	.chip button {
@@ -240,7 +236,7 @@
 	}
 
 	.chip button:hover {
-		background: var(--surface-danger);
+		background: var(--vk-danger-soft);
 		color: var(--color-danger);
 	}
 

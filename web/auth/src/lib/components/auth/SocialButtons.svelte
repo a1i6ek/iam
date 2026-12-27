@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import type { IconName } from '../ui/icon';
+	import type { IconName } from '#lib/ui/index.js';
 
 	const marks: Record<string, IconName | undefined> = {
 		google: 'ri-google-fill',

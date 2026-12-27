@@ -4,7 +4,7 @@ import { COOKIES } from '#lib/brand.js';
 import { BASE } from '#lib/i18n/index.js';
 import { isApiPath, toApi } from '#lib/server/api.js';
 import { setPageHeaders } from '#lib/server/headers.js';
-import { isTheme } from '#lib/theme.js';
+import { isTheme } from '#lib/ui/lib/theme.js';
 import { readChoice } from '#lib/utils/cookies.js';
 
 export const handle: Handle = async ({ event, resolve }) => {

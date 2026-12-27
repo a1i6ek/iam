@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onImageError } from '#lib/utils/image.js';
+	import { onImageError } from '#lib/ui/index.js';
 	import { BRAND } from '#lib/brand.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 

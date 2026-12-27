@@ -6,13 +6,8 @@
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { applicationsApi, type Application, type ApplicationWithSecret } from '#lib/api/index.js';
 	import { submit } from '#lib/forms.js';
-	import {
-		Button,
-		ConfirmDialog,
-		DangerZone,
-		Disclosure,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button, ConfirmDialog, DangerZone, Disclosure } from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { typedConfirmation } from '#lib/utils/format.js';
 	import { BUILT_IN } from './applications';
@@ -117,7 +112,7 @@
 
 	{#if editable}
 		<div class="actions">
-			<Button variant="subtle" onclick={() => form.fill(application)} disabled={saving}>
+			<Button variant="outline" onclick={() => form.fill(application)} disabled={saving}>
 				Discard
 			</Button>
 			<Button type="submit" loading={saving} disabled={saving || !form.ready}>Save changes</Button>
@@ -141,7 +136,7 @@
 	confirmText={typedConfirmation([application.name], 'application')}
 	confirmLabel="Delete"
 	busy={deleting}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (deleting) return;
 		deleting = true;
 		remove.mutate();

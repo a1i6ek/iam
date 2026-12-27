@@ -3,7 +3,7 @@
 	import type { PublicLanguage } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
 	import { switchLanguage } from '#lib/i18n/switch.js';
-	import Select from '../ui/Select.svelte';
+	import { Select } from '#lib/ui/index.js';
 
 	type Props = {
 		languages: PublicLanguage[];
@@ -51,6 +51,7 @@
 			{options}
 			value={current}
 			label={t('shell.language')}
+			look="none"
 			icon="ri-global-line"
 			size="sm"
 			busy={switching}

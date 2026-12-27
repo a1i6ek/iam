@@ -4,7 +4,8 @@
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import type { Application, ApplicationProfile, ApplicationWithSecret } from '#lib/api/index.js';
 	import { submit } from '#lib/forms.js';
-	import { Alert, Button, FullscreenDialog, Input, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, FullscreenDialog, TextField } from '#lib/ui/index.js';
 	import { keys as queryKeys } from '#lib/query/index.js';
 	import { profiles, redirectField, starter } from './applications';
 	import CreatedApplication from './CreatedApplication.svelte';
@@ -73,23 +74,21 @@
 
 {#snippet actions()}
 	{#if step === 'profile'}
-		<Button variant="subtle" onclick={() => (open = false)}>Cancel</Button>
-		<Button onclick={next}>
-			Continue
-			<i class="ri-arrow-right-line" aria-hidden="true"></i>
-		</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
+		<Button iconAfter="ri-arrow-right-line" onclick={next}>Continue</Button>
 	{:else if step === 'basics'}
-		<Button variant="subtle" onclick={() => (step = 'profile')} disabled={saving}>
-			<i class="ri-arrow-left-line" aria-hidden="true"></i>
+		<Button
+			icon="ri-arrow-left-line"
+			variant="outline"
+			onclick={() => (step = 'profile')}
+			disabled={saving}
+		>
 			Back
 		</Button>
 		<Button type="submit" loading={saving} disabled={saving || !ready}>Create application</Button>
 	{:else}
-		<Button variant="subtle" onclick={() => (open = false)}>Done</Button>
-		<Button onclick={openConnect}>
-			Open Connect
-			<i class="ri-arrow-right-line" aria-hidden="true"></i>
-		</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Done</Button>
+		<Button iconAfter="ri-arrow-right-line" onclick={openConnect}>Open Connect</Button>
 	{/if}
 {/snippet}
 
@@ -110,7 +109,7 @@
 				<span>{profiles[profile].label}</span>
 			</div>
 
-			<Input
+			<TextField
 				label="Name"
 				bind:value={name}
 				placeholder="My app"
@@ -122,7 +121,7 @@
 			/>
 
 			{#if field}
-				<Input
+				<TextField
 					label={field.label}
 					bind:value={redirect}
 					placeholder={field.placeholder}
@@ -165,8 +164,8 @@
 	}
 
 	.note {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>

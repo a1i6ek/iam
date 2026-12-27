@@ -2,17 +2,17 @@
 	import { untrack } from 'svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { rolesApi, type Admin, type API, type Application, type Role } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
-		FullscreenDialog,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Select,
+		type SelectOption,
 		SwitchField,
 		Textarea,
-		type SelectOption,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import IncludedRoles from './IncludedRoles.svelte';
@@ -141,7 +141,7 @@
 </script>
 
 {#snippet actions()}
-	<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+	<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 	<Button type="submit" loading={saving} disabled={saving || !ready}>
 		{editing ? 'Save changes' : 'Create role'}
 	</Button>
@@ -162,17 +162,17 @@
 				bind:value={target}
 				options={targetOptions}
 				placeholder="Choose where it applies"
-				readOnly={editing}
+				readonly={editing}
 				hint={editing
 					? 'A role keeps where it applies once it is made.'
 					: scope === null
 						? 'A global role is the same in every application.'
 						: 'An application role only means something in that application.'}
-				onChange={keepAllowed}
+				onchange={keepAllowed}
 				required
 			/>
 
-			<Input
+			<TextField
 				label="Name"
 				bind:value={name}
 				autocomplete="off"
@@ -191,7 +191,7 @@
 			/>
 
 			{#if editing}
-				<Input label="Role ID" value={role?.id ?? ''} readOnly copyable />
+				<TextField label="Role ID" value={role?.id ?? ''} readonly copyable />
 			{/if}
 
 			<SwitchField

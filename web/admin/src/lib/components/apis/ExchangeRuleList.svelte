@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { APIExchangeRule, APIIntrospector } from '#lib/api/index.js';
-	import { Button, Checkbox, IconButton, Note, Select, Tag } from '#lib/components/ui/index.js';
+	import { Badge, Button, Checkbox, IconButton, Note, Select } from '#lib/ui/index.js';
 
 	type Props = {
 		rules: APIExchangeRule[];
@@ -57,7 +57,7 @@
 {:else}
 	<ul class="rules">
 		{#each rules as rule, index (rule.application_id + rule.subject_application_id)}
-			<li>
+			<li data-ground="card">
 				<div class="rule">
 					<span>
 						<strong>{nameOf(rule.application_id)}</strong> may act for the users of
@@ -65,7 +65,7 @@
 					</span>
 					<span class="scopes">
 						{#each rule.scopes as scope (scope)}
-							<Tag small><code>{scope}</code></Tag>
+							<Badge size="sm"><code>{scope}</code></Badge>
 						{/each}
 					</span>
 				</div>
@@ -93,6 +93,7 @@
 	{:else}
 		<form
 			class="add"
+			data-ground="card"
 			onsubmit={(event) => {
 				event.preventDefault();
 				add();
@@ -109,7 +110,7 @@
 						<Checkbox
 							label={scope}
 							checked={chosen.includes(scope)}
-							onChange={(on) => toggle(scope, on)}
+							onchange={(on) => toggle(scope, on)}
 						/>
 					{/each}
 				</div>
@@ -141,8 +142,9 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
+		background: var(--color-surface);
 	}
 
 	.rule {
@@ -164,9 +166,10 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		margin-top: var(--space-3);
-		padding: var(--space-3);
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-box);
+		padding: var(--space-4);
+		border-radius: var(--radius-surface);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.pickers {
@@ -182,9 +185,9 @@
 	}
 
 	legend {
+		font: var(--font-body-sm);
 		margin-bottom: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.choices {

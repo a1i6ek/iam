@@ -3,12 +3,12 @@
 	import {
 		FieldGrid,
 		FormSection,
-		Input,
 		Note,
 		Select,
+		type SelectOption,
 		SwitchField,
-		type SelectOption
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { loginFlowChoicesOptions } from '#lib/query/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
@@ -51,13 +51,13 @@
 	description="What users see when this application sends them to sign in."
 >
 	<FieldGrid>
-		<Input
+		<TextField
 			label="Terms of service URL"
 			bind:value={form.input.terms_url}
 			type="url"
 			placeholder="https://shop.example.com/terms"
 		/>
-		<Input
+		<TextField
 			label="Privacy policy URL"
 			bind:value={form.input.privacy_url}
 			type="url"
@@ -79,7 +79,7 @@
 		<Select
 			label="Login flow"
 			value={form.input.login_flow_id || DEFAULT_FLOW}
-			onChange={(chosen) => (form.input.login_flow_id = chosen === DEFAULT_FLOW ? '' : chosen)}
+			onchange={(chosen) => (form.input.login_flow_id = chosen === DEFAULT_FLOW ? '' : chosen)}
 			options={flowOptions}
 			hint="What this application's users are taken through when they sign in. Manage the flows themselves on the Login flows page."
 		/>

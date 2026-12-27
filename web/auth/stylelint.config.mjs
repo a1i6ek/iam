@@ -43,12 +43,12 @@ export default {
 	overrides: [
 		{ files: ['**/*.svelte'], customSyntax: 'postcss-html' },
 		{
-			// Where the tokens are made: the theme's generated stylesheet,
+			// Where the tokens are made: the design system's stylesheets,
 			// with font names as each platform spells them, and the faces
 			// shipped, each declaring its own weight.
 			files: [
-				'src/lib/styles/themes.css',
-				'src/lib/styles/palette.css',
+				'src/lib/ui/styles/tokens.css',
+				'src/lib/ui/styles/palette.css',
 				'src/lib/styles/fonts.css'
 			],
 			rules: {

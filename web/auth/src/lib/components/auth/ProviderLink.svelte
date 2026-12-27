@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { IconName } from '../ui/icon';
+	import type { IconName } from '#lib/ui/index.js';
 
 	type Props = {
 		/** The server's own path, which redirects to the provider. */

@@ -5,13 +5,7 @@
 	import { adminApi, type Admin } from '#lib/api/index.js';
 	import ProfileDialog from '#lib/components/profile/ProfileDialog.svelte';
 	import RoleCodes from '#lib/components/profile/RoleCodes.svelte';
-	import {
-		Avatar,
-		ConfirmDialog,
-		DropdownMenu,
-		MenuItem,
-		MenuSeparator
-	} from '#lib/components/ui/index.js';
+	import { Avatar, ConfirmDialog, Menu, type MenuItem } from '#lib/ui/index.js';
 
 	let { admin }: { admin: Admin } = $props();
 
@@ -35,38 +29,42 @@
 			await goto(resolve('/login'), { replace: true });
 		}
 	}
+
+	const items: MenuItem[] = [
+		{
+			label: 'Account settings',
+			icon: 'ri-user-settings-line',
+			onselect: () => (settingsOpen = true)
+		},
+		{ separator: true },
+		{
+			label: 'Sign out',
+			icon: 'ri-logout-box-r-line',
+			danger: true,
+			onselect: () => (confirmingSignOut = true)
+		}
+	];
 </script>
 
-<DropdownMenu label="Account: {name}" shape="avatar" width="16rem">
-	{#snippet trigger()}
-		<Avatar src={admin.avatar_url} {name} />
-	{/snippet}
+<div class="account">
+	<Menu {items} label="Account: {name}" busy={signingOut}>
+		{#snippet button()}
+			<Avatar src={admin.avatar_url} />
+			<i class="ri-arrow-down-s-line arrow" aria-hidden="true"></i>
+		{/snippet}
 
-	<header>
-		<Avatar src={admin.avatar_url} {name} size="md" />
-		<div class="who">
-			<strong title={name}>{name}</strong>
-			{#if admin.email !== name}<span title={admin.email}>{admin.email}</span>{/if}
-			<RoleCodes {admin} />
-		</div>
-	</header>
-
-	<MenuSeparator />
-
-	<MenuItem
-		value="settings"
-		icon="ri-user-settings-line"
-		label="Account settings"
-		onSelect={() => (settingsOpen = true)}
-	/>
-	<MenuItem
-		value="sign-out"
-		icon="ri-logout-box-r-line"
-		label="Sign out"
-		danger
-		onSelect={() => (confirmingSignOut = true)}
-	/>
-</DropdownMenu>
+		{#snippet header()}
+			<div class="who">
+				<Avatar src={admin.avatar_url} size="lg" />
+				<div class="lines">
+					<strong title={name}>{name}</strong>
+					{#if admin.email !== name}<span title={admin.email}>{admin.email}</span>{/if}
+					<RoleCodes {admin} />
+				</div>
+			</div>
+		{/snippet}
+	</Menu>
+</div>
 
 <ProfileDialog {admin} bind:open={settingsOpen} />
 
@@ -78,34 +76,59 @@
 	icon="ri-logout-box-r-line"
 	confirmLabel="Sign out"
 	busy={signingOut}
-	onConfirm={signOut}
+	onconfirm={signOut}
 />
 
 <style>
-	header {
+	.account :global(.trigger) {
+		height: auto;
+		padding: var(--nudge-2) var(--space-1) var(--nudge-2) var(--nudge-2);
+		border-radius: var(--radius-round);
+	}
+
+	.account :global(.list) {
+		width: 19rem;
+	}
+
+	.arrow {
 		display: flex;
-		align-items: flex-start;
-		gap: var(--space-2);
-		padding: var(--space-2);
+		color: var(--vk-icon-secondary);
+		font-size: var(--icon-lg);
+		transition: rotate var(--speed);
+	}
+
+	.account :global(.menu[data-open] .arrow) {
+		rotate: 180deg;
 	}
 
 	.who {
 		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-width: 0;
+	}
+
+	.lines {
+		display: flex;
+		flex: 1;
 		flex-direction: column;
 		gap: var(--nudge-2);
 		min-width: 0;
-		line-height: 1.3;
 	}
 
-	.who strong,
-	.who span {
+	.lines strong,
+	.lines > span {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.who span {
+	.lines strong {
+		font: var(--font-heading-sm);
+	}
+
+	.lines > span {
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
+		font: var(--font-caption);
 	}
 </style>

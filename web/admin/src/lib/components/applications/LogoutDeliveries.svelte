@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Application } from '#lib/api/index.js';
-	import { Alert, IconButton, Note } from '#lib/components/ui/index.js';
+	import { Alert, IconButton, Note } from '#lib/ui/index.js';
 	import { logoutDeliveriesOptions } from '#lib/query/index.js';
 	import LogoutDeliveryList from './LogoutDeliveryList.svelte';
 
@@ -12,9 +12,9 @@
 	const deliveries = createQuery(() => logoutDeliveriesOptions(application.id));
 </script>
 
-<section class="logouts" aria-labelledby="logouts-title">
+<section class="logouts" aria-labelledby="back-channel-title">
 	<div class="heading">
-		<h2 id="logouts-title">Back-channel logout</h2>
+		<h3 id="back-channel-title">Back-channel logout</h3>
 		<IconButton
 			icon="ri-refresh-line"
 			label="Refresh the notices"
@@ -56,16 +56,15 @@
 		justify-content: space-between;
 	}
 
-	h2 {
+	h3 {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-lg);
 	}
 
 	.lead {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-2);
 		max-width: 75ch;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
 	}
 </style>

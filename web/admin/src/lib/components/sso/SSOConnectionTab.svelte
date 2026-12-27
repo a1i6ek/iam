@@ -28,12 +28,12 @@
 		DangerZone,
 		FieldGrid,
 		FormSection,
-		Input,
-		PasswordInput,
+		PasswordField,
 		Select,
 		SwitchField,
-		Textarea
-	} from '#lib/components/ui/index.js';
+		Textarea,
+		TextField
+	} from '#lib/ui/index.js';
 	import type { SSOForm } from './form.svelte';
 
 	type Props = {
@@ -70,8 +70,13 @@
 </script>
 
 {#snippet testButton()}
-	<Button variant="subtle" onclick={test} loading={testing} disabled={testing}>
-		<i class="ri-flask-line" aria-hidden="true"></i>
+	<Button
+		icon="ri-flask-line"
+		variant="outline"
+		onclick={test}
+		loading={testing}
+		disabled={testing}
+	>
 		Test connection
 	</Button>
 {/snippet}
@@ -101,19 +106,19 @@
 	{/if}
 
 	<FieldGrid>
-		<Input
+		<TextField
 			label="Name"
 			bind:value={form.name}
 			hint={`What the sign-in page calls it: “Continue with ${form.name.trim() || 'Acme'}”.`}
 			required
-			{readOnly}
+			readonly={readOnly}
 		/>
-		<Input
+		<TextField
 			label="Identifier"
 			bind:value={form.slug}
 			hint="In the addresses the provider is given, so it cannot change. Made from the name unless you give one."
 			placeholder={form.identifier || 'acme'}
-			readOnly={current !== null || readOnly}
+			readonly={current !== null || readOnly}
 		/>
 	</FieldGrid>
 
@@ -131,24 +136,24 @@
 		description="Register this server at the provider as a web application with the redirect URI below, then copy its issuer and credentials here."
 		action={canWrite ? testButton : undefined}
 	>
-		<Input
+		<TextField
 			label="Redirect URI to register at the provider"
 			value={form.identifier ? addresses.callback : ''}
 			placeholder="Name the connection first"
 			hint="The provider sends people back here after they sign in."
-			readOnly
+			readonly
 			copyable={form.identifier !== ''}
 		/>
-		<Input
+		<TextField
 			label="Issuer"
 			bind:value={form.issuer}
 			hint="Its discovery document is read from the issuer's /.well-known/openid-configuration."
 			placeholder="https://acme.okta.com"
 			required
-			{readOnly}
+			readonly={readOnly}
 		/>
 		<FieldGrid>
-			<Input label="Client ID" bind:value={form.clientId} required {readOnly} />
+			<TextField label="Client ID" bind:value={form.clientId} required readonly={readOnly} />
 			<Select
 				label="Authenticate with"
 				bind:value={form.clientAuth}
@@ -163,7 +168,7 @@
 			/>
 		</FieldGrid>
 		{#if form.clientAuth === 'client_secret'}
-			<PasswordInput
+			<PasswordField
 				label="Client secret"
 				bind:value={form.clientSecret}
 				autocomplete="new-password"
@@ -173,12 +178,12 @@
 				disabled={readOnly}
 			/>
 		{/if}
-		<Input
+		<TextField
 			label="Scopes"
 			bind:value={form.scopes}
 			hint="Space separated. openid is always asked for; email and profile unless you name others."
 			placeholder="email profile groups"
-			{readOnly}
+			readonly={readOnly}
 		/>
 		<SwitchField
 			label="Trust addresses sent without email_verified"
@@ -195,27 +200,27 @@
 		action={canWrite ? testButton : undefined}
 	>
 		<FieldGrid>
-			<Input
+			<TextField
 				label="ACS URL (reply URL)"
 				value={form.identifier ? addresses.acs : ''}
 				placeholder="Name the connection first"
-				readOnly
+				readonly
 				copyable={form.identifier !== ''}
 			/>
-			<Input
+			<TextField
 				label="Entity ID (audience)"
 				value={form.identifier ? addresses.entityId : ''}
 				placeholder="Name the connection first"
-				readOnly
+				readonly
 				copyable={form.identifier !== ''}
 			/>
 		</FieldGrid>
-		<Input
+		<TextField
 			label="Metadata URL"
 			bind:value={form.metadataUrl}
 			hint="Read when you save, and again with Refresh metadata."
 			placeholder="https://login.microsoftonline.com/…/federationmetadata.xml"
-			{readOnly}
+			readonly={readOnly}
 		/>
 		{#if !form.metadataUrl.trim()}
 			<Textarea
@@ -230,7 +235,7 @@
 				label="Name ID format"
 				bind:value={form.nameIdFormat}
 				options={nameIdFormats}
-				{readOnly}
+				readonly={readOnly}
 			/>
 		</FieldGrid>
 		<SwitchField

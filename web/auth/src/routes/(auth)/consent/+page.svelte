@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { signIn } from '#lib/api/index.js';
 	import { AuthCard, Decision, ScopeList } from '#lib/components/auth/index.js';
-	import { Alert, Note, PageTitle } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Note } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { leaveTo } from '#lib/utils/links.js';

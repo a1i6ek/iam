@@ -2,14 +2,8 @@
 	import { page } from '$app/state';
 	import { ApiError, signIn } from '#lib/api/index.js';
 	import { AuthCard } from '#lib/components/auth/index.js';
-	import {
-		Alert,
-		Button,
-		Form,
-		LinkButton,
-		PageTitle,
-		PasswordField
-	} from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form, PasswordField } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { authHref } from '#lib/utils/links.js';
@@ -56,9 +50,9 @@
 	<AuthCard organization={data.organization} application={app} title={t('verify.done_title')}>
 		<Alert tone="success">{t('verify.done_body')}</Alert>
 
-		<LinkButton block href={authHref('/login', data.openRequest)}>
+		<Button block href={authHref('/login', data.openRequest)}>
 			{app ? t('verify.continue_app', { app: nameOf(app, t) }) : t('verify.continue')}
-		</LinkButton>
+		</Button>
 	</AuthCard>
 {:else}
 	<AuthCard
@@ -71,9 +65,7 @@
 			<Alert tone="info">{t('error.verification_invalid')}</Alert>
 		{:else if asks === 'sign_in'}
 			<Alert tone="info">{t('error.verification_sign_in_required')}</Alert>
-			<LinkButton block href={authHref('/login', data.openRequest)}
-				>{t('verify.continue')}</LinkButton
-			>
+			<Button block href={authHref('/login', data.openRequest)}>{t('verify.continue')}</Button>
 		{:else if asks === 'password'}
 			<Form onsubmit={confirm}>
 				{#if error}<Alert>{error}</Alert>{:else}<Alert tone="info"

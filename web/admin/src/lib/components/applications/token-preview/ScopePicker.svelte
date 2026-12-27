@@ -60,8 +60,7 @@
 	}
 
 	.label {
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
+		font: var(--font-heading-sm);
 	}
 
 	.chips {
@@ -71,17 +70,17 @@
 	}
 
 	.chips button {
+		font: var(--font-body-sm);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--nudge-4);
 		height: 28px;
 		padding: 0 var(--space-2);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: transparent;
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		cursor: pointer;
 	}
 
@@ -92,30 +91,30 @@
 	}
 
 	.extra {
+		font: var(--font-body);
 		height: 36px;
 		padding: 0 var(--nudge-12);
 		border: none;
 		border-radius: var(--radius-control-sm);
-		background: var(--color-field);
+		background: var(--fill-field);
 		color: var(--color-text);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 	}
 
 	.extra:hover:not(:focus) {
-		background: var(--color-field-hover);
+		background: var(--fill-field-hover);
 	}
 
 	.extra:focus {
 		outline: none;
-		background: var(--color-field-focus);
+		background: var(--color-surface);
 		box-shadow: inset 0 0 0 var(--nudge-2) var(--color-brand);
 	}
 
 	.param {
+		font: var(--font-caption);
 		overflow-wrap: anywhere;
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
 	}
 </style>

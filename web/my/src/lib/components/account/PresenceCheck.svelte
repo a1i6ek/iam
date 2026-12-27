@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useTranslator } from '#lib/i18n/index.js';
-	import { Button, Form, PasswordField } from '../ui/index.js';
+	import { Button, Form, PasswordField } from '#lib/ui/index.js';
 
 	type Props = {
 		asksPassword: boolean;

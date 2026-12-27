@@ -6,17 +6,17 @@
 		type MailLanguageContent,
 		type MailMessageSpec
 	} from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
+		Badge,
 		Button,
 		Code,
 		FormSection,
-		Input,
 		SaveBar,
 		Select,
-		Tag,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 
@@ -113,7 +113,7 @@
 	>
 		{#snippet meta()}
 			{#if language && !language.offered}
-				<Tag tone="warning" small>Not offered</Tag>
+				<Badge size="sm" tone="warning">Not offered</Badge>
 			{/if}
 		{/snippet}
 
@@ -129,21 +129,21 @@
 		<FormSection title={spec.label} description={spec.description} icon="ri-file-text-line">
 			{#snippet meta()}
 				{#if written(spec)}
-					<Tag tone="info" small>Written</Tag>
+					<Badge size="sm" tone="info">Written</Badge>
 				{:else}
-					<Tag small>Shipped text</Tag>
+					<Badge size="sm">Shipped text</Badge>
 				{/if}
 			{/snippet}
 
 			{#snippet action()}
 				{#if written(spec)}
-					<Button variant="subtle" icon="ri-restart-line" onclick={() => revert(spec)}>
+					<Button variant="outline" icon="ri-restart-line" onclick={() => revert(spec)}>
 						Use the shipped text
 					</Button>
 				{/if}
 			{/snippet}
 
-			<Input
+			<TextField
 				label="Subject"
 				bind:value={drafts[spec.subject_key]}
 				maxlength={200}
@@ -177,12 +177,12 @@
 	}
 
 	.params {
+		font: var(--font-body-sm);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-2);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>

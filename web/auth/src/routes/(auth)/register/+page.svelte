@@ -8,15 +8,8 @@
 		type SignedIn
 	} from '#lib/api/index.js';
 	import { AuthCard, PhoneCodeForm, SocialButtons } from '#lib/components/auth/index.js';
-	import {
-		Alert,
-		Button,
-		Checkbox,
-		Form,
-		IdentifierField,
-		NewPasswordFields,
-		PageTitle
-	} from '#lib/components/ui/index.js';
+	import { IdentifierField, NewPasswordFields, PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Checkbox, Form } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import type { IdentifierKind } from '#lib/utils/identifier.js';

@@ -8,17 +8,17 @@
 		type AdminRole,
 		type Application
 	} from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		FieldGrid,
-		FullscreenDialog,
 		FormSection,
-		Input,
-		PasswordInput,
+		FullscreenDialog,
+		PasswordField,
 		Select,
 		type SelectOption,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { MIN_ADMIN_PASSWORD } from '#lib/constants.js';
 	import { keys } from '#lib/query/index.js';
 	import { longEnoughForAdmin } from '#lib/utils/password.js';
@@ -122,7 +122,7 @@
 		title="Account"
 		description="Who the administrator is, and the address they sign in with."
 	>
-		<Input
+		<TextField
 			label="Email"
 			icon="ri-mail-line"
 			bind:value={email}
@@ -133,19 +133,19 @@
 		/>
 
 		<FieldGrid>
-			<Input label="First name" bind:value={firstName} required />
-			<Input label="Last name" bind:value={lastName} />
+			<TextField label="First name" bind:value={firstName} required />
+			<TextField label="Last name" bind:value={lastName} />
 		</FieldGrid>
 
 		{#if editing}
-			<Input label="Administrator ID" value={admin?.id ?? ''} readOnly copyable />
+			<TextField label="Administrator ID" value={admin?.id ?? ''} readonly copyable />
 		{/if}
 
 		<Select
 			label="Status"
 			bind:value={status}
 			options={statuses}
-			readOnly={isSelf}
+			readonly={isSelf}
 			hint={isSelf
 				? 'You cannot suspend your own account.'
 				: 'Suspending or disabling an account signs it out everywhere.'}
@@ -159,13 +159,13 @@
 			: `At least ${MIN_ADMIN_PASSWORD} characters.`}
 	>
 		<FieldGrid>
-			<PasswordInput
+			<PasswordField
 				label={editing ? 'New password' : 'Password'}
 				bind:value={password}
 				autocomplete="new-password"
 				required={!editing}
 			/>
-			<PasswordInput
+			<PasswordField
 				label="Confirm password"
 				bind:value={confirmPassword}
 				autocomplete="new-password"
@@ -187,7 +187,7 @@
 	{/if}
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 
 		<Button type="submit" loading={saving} disabled={!canSubmit}>
 			{editing ? 'Save changes' : 'Create administrator'}
@@ -197,8 +197,8 @@
 
 <style>
 	.problem {
+		font: var(--font-body);
 		margin: calc(var(--space-2) * -1) 0 0;
 		color: var(--color-danger);
-		font-size: var(--font-size-md);
 	}
 </style>

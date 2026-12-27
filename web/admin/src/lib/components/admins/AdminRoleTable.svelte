@@ -2,15 +2,16 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { AdminRole } from '#lib/api/index.js';
+	import { shortId } from '#lib/components/common/index.js';
 	import {
 		Badge,
+		CellCode,
+		CellCount,
+		CellTags,
 		CellText,
-		Code,
-		DataTable,
-		shortId,
-		Tag,
-		type Column
-	} from '#lib/components/ui/index.js';
+		type Column,
+		DataTable
+	} from '#lib/ui/index.js';
 
 	type Props = {
 		empty?: string;
@@ -39,47 +40,33 @@
 		{ key: 'id', label: 'ID', min: '7rem', hideBelow: '80rem', cell: idCell }
 	];
 
-	const SHOWN = 3;
-
 	function holders(role: AdminRole): string {
 		return `${resolve('/(panel)/admins')}?role=${role.id}`;
 	}
 </script>
 
 {#snippet nameCell(role: AdminRole)}
-	<CellText title={role.name} detail={role.description || undefined} mono>
+	<CellText title={role.name} detail={role.description || undefined}>
 		{#if role.is_builtin}
-			<Badge tone="success">built in</Badge>
+			<Badge size="sm">Built-in</Badge>
 		{/if}
 	</CellText>
 {/snippet}
 
 {#snippet permissionsCell(role: AdminRole)}
-	<span class="badges">
-		{#if role.is_builtin}
-			<Badge tone="success">everything</Badge>
-		{:else}
-			{#each role.permissions.slice(0, SHOWN) as permission (permission)}
-				<Tag small mono>{permission}</Tag>
-			{:else}
-				<span class="empty">none</span>
-			{/each}
-			{#if role.permissions.length > SHOWN}
-				<span class="more">+{role.permissions.length - SHOWN} more</span>
-			{/if}
-		{/if}
-	</span>
+	{#if role.is_builtin}
+		Everything
+	{:else}
+		<CellTags tags={role.permissions} mono />
+	{/if}
 {/snippet}
 
 {#snippet adminsCell(role: AdminRole)}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-	<a class="count" href={holders(role)} onclick={(event) => event.stopPropagation()}>
-		{role.admin_count}
-	</a>
+	<CellCount count={role.admin_count} href={holders(role)} />
 {/snippet}
 
 {#snippet idCell(role: AdminRole)}
-	<Code tone="quiet" title={role.id}>{shortId(role.id)}</Code>
+	<CellCode value={role.id} shown={shortId(role.id)} label={`${role.name}'s ID`} />
 {/snippet}
 
 <DataTable
@@ -88,39 +75,8 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(role) => `Open ${role.name}`}
 	{selected}
-	{onSelect}
+	onselect={onSelect}
 />
-
-<style>
-	.badges {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.empty {
-		color: var(--color-text-disabled);
-		font-size: var(--font-size-md);
-	}
-
-	.more {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	.count {
-		color: var(--color-text);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-		text-decoration: underline;
-		text-decoration-color: var(--color-border);
-		text-underline-offset: 3px;
-	}
-
-	.count:hover {
-		text-decoration-color: currentcolor;
-	}
-</style>

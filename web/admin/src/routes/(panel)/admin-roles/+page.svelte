@@ -9,6 +9,7 @@
 		keys,
 		LIST_PAGE_SIZE
 	} from '#lib/query/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
@@ -17,9 +18,8 @@
 		SearchInput,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import AdminRoleDialog from '#lib/components/admins/AdminRoleDialog.svelte';
 	import AdminRoleTable from '#lib/components/admins/AdminRoleTable.svelte';
 	import { countOf, typedConfirmation } from '#lib/utils/format.js';
@@ -110,7 +110,7 @@
 <svelte:head><title>{pageTitle('Admin roles')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Admin roles']}
+	title="Admin roles"
 	count={roles.data.length}
 	description="What administrators may do in this panel. Each role grants permissions from a fixed catalog; managing administrators and these roles stays with super_admin."
 >
@@ -125,10 +125,7 @@
 	{/snippet}
 
 	{#snippet actions()}
-		<Button onclick={() => openRole(null)}>
-			<i class="ri-add-line" aria-hidden="true"></i>
-			New admin role
-		</Button>
+		<Button icon="ri-add-line" onclick={() => openRole(null)}>New admin role</Button>
 	{/snippet}
 </PageHeader>
 
@@ -154,14 +151,11 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '' })}>
 				Clear search and filters
 			</Button>
 		{:else}
-			<Button onclick={() => openRole(null)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New admin role
-			</Button>
+			<Button icon="ri-add-line" onclick={() => openRole(null)}>New admin role</Button>
 		{/if}
 	{/snippet}
 </AdminRoleTable>
@@ -170,7 +164,7 @@
 	<ShowMore {shown} total={roles.data.length} onclick={() => (shown += LIST_PAGE_SIZE)} />
 {/if}
 
-<SelectionBar count={chosen.length} noun="role" onReset={reset}>
+<SelectionBar count={chosen.length} noun="role" onreset={reset}>
 	<Button
 		colorPalette="danger"
 		icon="ri-delete-bin-line"
@@ -193,7 +187,7 @@
 		: 'Nobody holds them. This cannot be undone.'}
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

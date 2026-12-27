@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ssoApi } from '#lib/api/index.js';
-	import { Note, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Note } from '#lib/ui/index.js';
 	import { keys, ssoDomainsOptions } from '#lib/query/index.js';
 	import DomainProofList from './DomainProofList.svelte';
 

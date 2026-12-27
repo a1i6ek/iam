@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/index.js';
+	import { Button } from '#lib/ui/index.js';
 
 	type Props = {
 		yes: string;
@@ -22,7 +22,7 @@
 	</Button>
 	<Button
 		block
-		variant="subtle"
+		variant="outline"
 		loading={sending === 'no'}
 		disabled={sending !== null}
 		onclick={() => onanswer(false)}

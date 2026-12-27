@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { SSOConnection } from '#lib/api/index.js';
-	import { Badge, Code, type Column, DataTable, Tag } from '#lib/components/ui/index.js';
+	import { Badge, CellCount, CellTags, CellText, type Column, DataTable } from '#lib/ui/index.js';
 	import { certificateExpiring } from './certificate';
 
 	type Props = {
@@ -17,62 +17,42 @@
 	const columns = $derived<Column<SSOConnection>[]>([
 		{ key: 'connection', label: 'Connection', min: '14rem', grow: true, cell: connectionCell },
 		{ key: 'domains', label: 'Domains', min: '14rem', cell: domainsCell },
-		{ key: 'users', label: 'Users', min: '7rem', cell: usersCell },
-		{ key: 'status', label: 'Status', min: '14rem', cell: statusCell }
+		{ key: 'status', label: 'Status', min: '14rem', cell: statusCell },
+		{ key: 'users', label: 'Users', min: '6rem', align: 'end', cell: usersCell }
 	]);
 </script>
 
 {#snippet connectionCell(connection: SSOConnection)}
-	<span class="connection">
-		<span class="mark"
-			><i class="ri-shield-keyhole-line" style:font-size="17px" aria-hidden="true"></i></span
-		>
-		<span class="names">
-			<strong>{connection.name}</strong>
-			<span class="protocol">
-				{connection.protocol === 'saml' ? 'SAML 2.0' : 'OpenID Connect'}
-			</span>
-		</span>
-	</span>
+	<CellText
+		title={connection.name}
+		detail={connection.protocol === 'saml' ? 'SAML 2.0' : 'OpenID Connect'}
+	/>
 {/snippet}
 
 {#snippet domainsCell(connection: SSOConnection)}
-	<span class="domains">
-		{#each connection.domains.slice(0, 3) as domain (domain)}
-			<Code tone="quiet">{domain}</Code>
-		{/each}
-		{#if connection.domains.length > 3}
-			<span class="more">+{connection.domains.length - 3}</span>
-		{/if}
-	</span>
+	<CellTags tags={connection.domains} mono />
 {/snippet}
 
 {#snippet usersCell(connection: SSOConnection)}
-	{#if connection.users > 0}
-		<span>{connection.users.toLocaleString()}</span>
-	{:else}
-		<span class="none">—</span>
-	{/if}
+	<CellCount count={connection.users} />
 {/snippet}
 
 {#snippet statusCell(connection: SSOConnection)}
 	<span class="status">
-		{#if connection.is_enabled}
-			<Badge tone="success">on</Badge>
-		{:else}
-			<Badge>off</Badge>
-		{/if}
+		<Badge size="sm" tone={connection.is_enabled ? 'success' : 'neutral'} dot>
+			{connection.is_enabled ? 'On' : 'Off'}
+		</Badge>
 		{#if connection.enforce_domains}
-			<Tag tone="info" small>enforced</Tag>
+			<Badge size="sm" tone="info">Enforced</Badge>
 		{/if}
 		{#if connection.show_on_login}
-			<Tag small>on sign-in page</Tag>
+			<Badge size="sm">On sign-in page</Badge>
 		{/if}
 		{#if certificateExpiring(connection)}
-			<Tag tone="warning" small>certificate expiring</Tag>
+			<Badge size="sm" tone="warning">Certificate expiring</Badge>
 		{/if}
 		{#if connection.metadata_error}
-			<Tag tone="danger" small>metadata read failed</Tag>
+			<Badge size="sm" tone="danger">Metadata read failed</Badge>
 		{/if}
 	</span>
 {/snippet}
@@ -83,53 +63,15 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(connection) => connection.name}
 />
 
 <style>
-	.connection {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
-
-	.mark {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		width: 30px;
-		height: 30px;
-		border: 1px solid var(--color-secondary-alt);
-		border-radius: var(--radius-lg);
-		background: var(--color-surface-alt);
-		color: var(--color-text-hint);
-	}
-
-	.names {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-
-	.protocol {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	.domains,
 	.status {
 		display: inline-flex;
-		align-items: center;
 		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-
-	.more,
-	.none {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
+		align-items: center;
+		gap: var(--space-2);
 	}
 </style>

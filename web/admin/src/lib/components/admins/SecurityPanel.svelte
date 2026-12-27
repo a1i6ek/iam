@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { createMutation } from '@tanstack/svelte-query';
 	import { adminsApi, type AdminSecurity } from '#lib/api/index.js';
-	import {
-		Alert,
-		Panel,
-		Select,
-		SwitchField,
-		Tag,
-		ConfirmDialog,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Badge, ConfirmDialog, Panel, Select, SwitchField } from '#lib/ui/index.js';
 
 	type Props = {
 		security: AdminSecurity;
@@ -74,10 +67,10 @@
 
 <Panel title="Two-factor sign-in" icon="ri-shield-keyhole-line">
 	{#snippet meta()}
-		<Tag tone={without === 0 ? 'info' : 'danger'} small>
+		<Badge size="sm" tone={without === 0 ? 'info' : 'danger'}>
 			{current.with_mfa} of {current.administrators}
 			{current.administrators === 1 ? 'administrator has one' : 'administrators have one'}
-		</Tag>
+		</Badge>
 	{/snippet}
 
 	<SwitchField
@@ -85,7 +78,7 @@
 		description="Every administrator sets one up before they can do anything else, and none of them can turn it off again."
 		checked={current.require_mfa}
 		disabled={saving}
-		onChange={(on) => set(on)}
+		onchange={(on) => set(on)}
 	/>
 
 	<Select
@@ -102,7 +95,7 @@
 				]}
 		hint="An administrator who has not used the panel for this long signs in again. Every session ends after twelve hours whatever this says."
 		disabled={saveIdle.isPending}
-		onChange={(value) => saveIdle.mutate(Number(value))}
+		onchange={(value) => saveIdle.mutate(Number(value))}
 	/>
 </Panel>
 
@@ -116,7 +109,7 @@
 	icon="ri-shield-keyhole-line"
 	confirmLabel="Require it"
 	busy={saving}
-	onConfirm={() => set(true)}
+	onconfirm={() => set(true)}
 >
 	{#if !selfHasMFA}
 		<Alert tone="danger">

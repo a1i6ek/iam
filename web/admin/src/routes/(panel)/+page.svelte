@@ -17,17 +17,17 @@
 	import TopActors from '#lib/components/activity/TopActors.svelte';
 	import SessionList from '#lib/components/profile/SessionList.svelte';
 	import {
+		Badge,
 		EmptyState,
 		IconButton,
-		LinkButton,
+		Button,
 		Note,
 		PageHeader,
 		Panel,
 		SegmentedControl,
 		Skeleton,
-		StatCard,
-		Tag
-	} from '#lib/components/ui/index.js';
+		StatCard
+	} from '#lib/ui/index.js';
 	import { can, canAnywhere } from '#lib/permissions.js';
 	import type { PageData } from './$types';
 
@@ -223,7 +223,7 @@
 
 <div class="page">
 	<PageHeader
-		crumbs={['Dashboard', 'Activity']}
+		title="Activity"
 		description={overview
 			? `Who signs in, how, and what needs you, over the last ${data.days} days. Every number opens what is behind it.`
 			: undefined}
@@ -240,11 +240,18 @@
 
 		{#snippet actions()}
 			{#if overview}
-				<SegmentedControl label="Range" options={ranges} value={`${data.days}`} onChange={pick} />
-				<LinkButton href={resolve('/(panel)/logs')} variant="subtle">
-					<i class="ri-file-list-3-line" aria-hidden="true"></i>
-					Logs
-				</LinkButton>
+				<SegmentedControl
+					fit="hug"
+					label="Range"
+					options={ranges}
+					value={`${data.days}`}
+					onchange={pick}
+				/>
+				<span class="logs">
+					<Button icon="ri-file-list-3-line" href={resolve('/(panel)/logs')} variant="outline">
+						Logs
+					</Button>
+				</span>
 			{/if}
 		{/snippet}
 	</PageHeader>
@@ -297,7 +304,7 @@
 				icon="ri-bar-chart-box-line"
 			>
 				{#snippet meta()}
-					{#if !loading}<Tag>{countOf(totals.signIns, 'attempt')}</Tag>{/if}
+					{#if !loading}<Badge size="sm">{countOf(totals.signIns, 'attempt')}</Badge>{/if}
 				{/snippet}
 				{#if loading}
 					<ChartSkeleton columns={Math.min(data.days, 14)} />
@@ -353,7 +360,7 @@
 
 			<Panel title="New accounts" description="Registered or made each day" icon="ri-user-add-line">
 				{#snippet meta()}
-					{#if !loading}<Tag>{count(totals.newUsers)}</Tag>{/if}
+					{#if !loading}<Badge size="sm">{count(totals.newUsers)}</Badge>{/if}
 				{/snippet}
 				{#if loading}
 					<ChartSkeleton height={168} columns={Math.min(data.days, 14)} />
@@ -384,7 +391,7 @@
 		<div class="row wide">
 			<Panel title="Recent activity" icon="ri-history-line" flush>
 				{#snippet meta()}
-					<LinkButton href={resolve('/(panel)/logs')} variant="ghost">View all</LinkButton>
+					<Button href={resolve('/(panel)/logs')} variant="ghost">View all</Button>
 				{/snippet}
 				<ActivityFeed events={overview.activity} />
 			</Panel>
@@ -486,7 +493,12 @@
 		}
 	}
 
+	/* The menu and the list below open the logs too. */
 	@media (max-width: 34rem) {
+		.logs {
+			display: none;
+		}
+
 		.row,
 		.side,
 		.page,

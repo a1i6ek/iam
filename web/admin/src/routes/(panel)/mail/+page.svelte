@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { IconButton, PageContainer, PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import { IconButton, PageContainer, PageHeader, Tabs } from '#lib/ui/index.js';
 	import MailContent from '#lib/components/mail/MailContent.svelte';
 	import MailServer from '#lib/components/mail/MailServer.svelte';
 	import { keys, mailContentOptions, mailOptions } from '#lib/query/index.js';
@@ -29,7 +29,7 @@
 <svelte:head><title>{pageTitle('Mail')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Mail']}
+	title="Mail"
 	description="How this installation sends email — the server it hands a message to, and what each message says. Password resets, address confirmations, one-time codes and two-step notices all go this way."
 >
 	{#snippet secondary()}

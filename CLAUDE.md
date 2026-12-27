@@ -29,6 +29,7 @@ nowhere (`DEPLOY.md`).
 | Run, this machine   | `make dev` (hot reload, `.env.local`, logs in `.logs/`)                       |
 | Lint and unit tests | `make check` (`lint` + `test`, each also `-go` / `-web`)                      |
 | Format              | `make fmt` (`lint` only reports)                                              |
+| Design system       | `make ui` (copies `web/ui` into the apps; `lint-web` fails on a difference)   |
 | Live tests          | `make test-integration` (every `TestLive…`, throwaway databases)              |
 | Everything, locally | `make ci` (`check`, `test-integration`, `docker-config`, `vuln`, `audit`)     |
 | The images, as run  | `make stack-test` (builds and runs the stack on a throwaway database; CI too) |
@@ -71,7 +72,9 @@ internal/             layered, each importing only what is left of it
   app/                  builds everything and runs it; apptest for tests
 tests/integration/    the whole server over HTTP (TestLive…)
 i18n/                 the text that ships: id/ (sign-in, en/ru/ky), admin/ (problems, en)
-web/<app>/            an independent SvelteKit app each; nothing shared
+web/ui/               the design system: every shared component and style, once
+web/<app>/            an independent SvelteKit app each; `src/lib/ui` is a copy
+                      of web/ui (`make ui`), never edited there
 examples/             integration examples, apps of their own (Go, Spring
                       Boot, SvelteKit, React, Flutter): outside make check,
                       CI's examples job runs each one's checks
@@ -380,7 +383,9 @@ every new case.
   options in `lib/query/`, components in `lib/components/<feature>/`, and an
   entry in the sidebar's `sections.ts`. List filters live in the address.
   A list is a `DataTable` whose columns each name their `cell` snippet (it
-  draws the `<td>`, on the server too); a time on a page is `ui/Time`, in
+  draws the `<td>`, on the server too), built from the shared cells: the name
+  first and with no icon (`CellText`), `CellCode`, `CellTags`, `CellCount`,
+  `CellEmpty`, a state as a dotted small `Badge`; a time on a page is `common/Time`, in
   the reader's zone (the `time-zone` cookie), so a reload never redraws it.
 - **A panel form:** posts to an action in `src/routes/actions/<subject>/`
   with `use:enhance` and `submit()`, or calls the typed client for one-click
@@ -398,7 +403,7 @@ every new case.
   `multipart/alternative` message, the logo linked at
   `model.OrganizationLogoPath` by its version, never attached); the pages
   name the company (`BRAND.company`), never a product name. The company's
-  logo: each app's `BrandLogo`, the full wordmark from `app-logo.svg`, heads
+  logo: `BrandLogo` in `web/ui`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
   and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
   at the start, the search in the centre (an icon on a narrow screen), the
@@ -413,33 +418,33 @@ every new case.
   URNs, `IAM_` settings, every one but `MODE`) are built from the slug in the brands
   (`internal/brand`, each app's `brand.ts`), which `brand_test.go` holds to
   the same value.
-- **Styles:** plain CSS in each app's `src/lib/styles`; colours, spacing,
-  radii, type and shadows only from tokens (Stylelint). Each app has its
-  own design system. The admin panel's is shadcn-svelte's (Nova, neutral:
-  black on white, white on near-black, and no brand colour but the logo's;
-  every control a pill, `rounded-full`, cards and dialogs shadcn's radius;
-  charts in the ink with the reserved red for what was refused), on
-  Tailwind 4 and bits-ui:
-  `tailwind.css` holds shadcn's theme (`:root`, dark under
-  `[data-theme='dark']` or the system's) and imports shadcn-svelte's
-  variants; `themes.css` maps the panel's names onto it; the CLI's
-  components live in `lib/components/shadcn/` (`components.json`; their
-  Lucide icons swapped for Remix, imports for `#lib/`, controls made
-  `rounded-full`: redo all three after `shadcn-svelte add -o`; Stylelint
-  leaves them alone), and the panel's own primitives in `components/ui/` keep
-  their props and draw with them (`controlClass` for every button shape).
-  Its sidebar is shadcn's, its choice kept in the panel's own cookie. The sign-in
-  pages' (`web/auth`, copied in `web/my`, the two kept identical) follows
+- **Styles:** one design system of our own, `web/ui` (its `README.md` says how
+  to change, add or copy a component), for all three apps: plain CSS and
+  Svelte, no UI library and no Tailwind. Edit it there, run `make ui`, and
+  look at every component at `/design` on the admin panel (`Gallery.svelte`, in
+  development only). It imports only relatively, `svelte` and `$app/forms`;
+  its words come in as `labels`, so each app keeps its own language.
+  Every button is `Button` (a link with `href`; its icon by `icon` or
+  `iconAfter`, never an `<i>` among its words) or `IconButton`, the same one
+  named by a tooltip: never a hand-made `<button>` drawn as one. The panel's
+  sidebar is `SideNav`, fixed beside the page: an icon keeps its place as the
+  menu folds. A control's fill comes from what it stands on (`ground.css`):
+  the grey page is `data-ground="page"`, a card or a dialog
+  `data-ground="card"`, and a component takes `--fill-*`, never `--vk-field`.
+  Every dialog is `Dialog`, its motion there alone.
+  Colours, spacing, radii, type and shadows only from tokens (Stylelint). An
+  app's own `src/lib/styles` holds only what is its alone (the panel's
+  `tokens.css`: its widths, chart and code colours). It follows
   VKUI (vkui.io): `palette.css` holds its vkBase colours as `--vk-*` (light
   and dark; its blue and greys a step deeper where text sits on them, for
-  4.5:1), `themes.css` its type (vkBase's tokens exactly: 16/20 text, 24/28
+  4.5:1), `tokens.css` the names components use and its type (vkBase's tokens exactly: 16/20 text, 24/28
   titles, 15/20 text at compact density), radii (8 a
   field or button, 12 a card) and sizes, with VKUI's density media query:
   fields 44 and buttons 30/36/44 by touch, 36 and 28/32/36 with a mouse
   from 768 wide; fields follow VKUI's FormItem and Input to the pixel,
   with three looks (`FieldBox`'s `look`: the label over the box, none,
   or floating inside it; the sign-in steps use none). A modal is
-  `ui/ModalPage`, VKUI's: its backdrop (`--vk-modal-backdrop`, VKUI's
+  `ModalPage`, VKUI's: its backdrop (`--vk-modal-backdrop`, VKUI's
   overlay in light, deeper in dark), focus on the page, a centred page, a bottom sheet
   on a phone, its round close button in its header. The sign-in
   pages follow VK ID's, under a fixed header as the account's
@@ -447,16 +452,16 @@ every new case.
   theme, across the window as the account's), and no footer: the application's
   mark at the top of the step's box where it has one, the box a centred white card on the grey page from 768
   wide and the plain white screen on a phone; tabs for a number or an address
-  where both are offered (`ui/SegmentedControl`, still one field the
+  where both are offered (`SegmentedControl`, still one field the
   server reads); a back arrow on every later step; under the first
   step's button, what pressing it accepts, naming that button
   (`legal.consent`); under the box a
-  Help button opening the support contacts (`SupportHelp`). Selects are `ui/Select`,
+  Help button opening the support contacts (`SupportHelp`). Selects are `Select`,
   VKUI's CustomSelect (a listbox, never a native `<select>`). The
   built-in account app is named in the reader's language
-  (`nameOf`, `account` on the public application). The account has a fixed header across the whole window (the logo at
-  the left, the settings search after it, then at the far end the language, the theme and the
-  account menu, signing out asked again in a `ui/ModalPage`, the language and the account each a `ui/Menu`, VKUI's ActionSheet as a menu, the
+  (`nameOf`, `account` on the public application). The account has a fixed header across the whole window (`AppBar`, one component for all three apps: the logo at
+  the left, the settings search in the centre, then at the far end the language, the theme and the
+  account menu, signing out asked again in a `ModalPage`, the language and the account each a `Menu`, VKUI's ActionSheet as a menu, the
   theme a light/dark toggle); its pages are reached from the menu and the
   search, with no navigation in the page. A theme change spreads from its
   button, as vkui.io's (`switchTheme`, a view transition). The account has the

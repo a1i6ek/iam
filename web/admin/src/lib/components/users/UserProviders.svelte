@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { usersApi, type UserRecord } from '#lib/api/index.js';
-	import {
-		Button,
-		FormSection,
-		List,
-		ListItem,
-		Tag,
-		Thumb,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Badge, Button, FormSection, List, ListItem, Thumb } from '#lib/ui/index.js';
 	import { markFor as providerMark } from '#lib/components/social/providers.js';
 	import { keys } from '#lib/query/index.js';
 	import { formatDate, formatRelative } from '#lib/utils/format.js';
@@ -50,7 +43,7 @@
 	title="Signs in with"
 	description="Accounts elsewhere that reach this one. Disconnecting one leaves the account itself alone."
 >
-	<List bordered label="Connected providers">
+	<List look="box" label="Connected providers">
 		{#each user.social_accounts ?? [] as account (account.id)}
 			<ListItem
 				title={account.provider}
@@ -62,12 +55,12 @@
 
 				{#snippet end()}
 					{#if account.last_login_at}
-						<Tag small>used {formatRelative(account.last_login_at)}</Tag>
+						<Badge size="sm">used {formatRelative(account.last_login_at)}</Badge>
 					{/if}
 
 					{#if editable}
 						<Button
-							variant="subtle"
+							variant="outline"
 							colorPalette="danger"
 							loading={disconnecting === account.id}
 							disabled={disconnecting !== ''}

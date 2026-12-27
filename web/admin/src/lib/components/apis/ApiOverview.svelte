@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { API } from '#lib/api/index.js';
-	import { Fact, Facts, Input } from '#lib/components/ui/index.js';
+	import { Fact, Facts, TextField } from '#lib/ui/index.js';
 	import { formatDateTime } from '#lib/utils/format.js';
 	import { lifetimeLabel } from './scopes';
 
@@ -16,38 +16,38 @@
 
 <div class="overview">
 	<div class="main">
-		<section class="card" aria-labelledby="connection-title">
+		<section class="card" data-ground="card" aria-labelledby="connection-title">
 			<header>
 				<h2 id="connection-title">Connection details</h2>
 				<p>What the API's own code needs to validate the access tokens it receives.</p>
 			</header>
 			<div class="fields">
-				<Input
+				<TextField
 					label="Audience (identifier)"
 					value={api.identifier}
-					readOnly
+					readonly
 					copyable
 					hint="Compare the token's aud claim with this."
 				/>
-				<Input
+				<TextField
 					label="Issuer"
 					value={api.issuer}
-					readOnly
+					readonly
 					copyable
 					hint="Compare the token's iss claim with this."
 				/>
-				<Input
+				<TextField
 					label="JWKS URI"
 					icon="ri-key-2-line"
 					value={api.jwks_uri}
-					readOnly
+					readonly
 					copyable
 					hint="The public keys tokens are signed with. Published once token issuing is enabled."
 				/>
 			</div>
 		</section>
 
-		<section class="card" aria-labelledby="validating-title">
+		<section class="card" data-ground="card" aria-labelledby="validating-title">
 			<header>
 				<h2 id="validating-title">Validating a token</h2>
 				<p>Every request to the API should pass all of these before anything else runs.</p>
@@ -134,9 +134,9 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		padding: var(--space-4);
-		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.card header {
@@ -146,7 +146,7 @@
 	}
 
 	h2 {
-		font: var(--font-heading-sm);
+		font: var(--font-heading-md);
 		margin: 0;
 	}
 
@@ -190,7 +190,7 @@
 	.card p.important {
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-box);
-		background: var(--surface-info);
+		background: var(--vk-info-soft);
 		color: var(--color-text);
 	}
 

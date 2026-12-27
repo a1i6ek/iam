@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { UserRecord } from '#lib/api/index.js';
-	import { IconButton, Note, SearchInput } from '#lib/components/ui/index.js';
+	import { IconButton, Note, SearchInput } from '#lib/ui/index.js';
 	import { userSearchOptions } from '#lib/query/index.js';
 
 	type Props = {
@@ -71,38 +71,37 @@
 	}
 
 	.label {
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
+		font: var(--font-heading-sm);
 	}
 
 	.muted {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.picked {
+		font: var(--font-body);
 		display: inline-flex;
 		align-items: center;
 		align-self: flex-start;
 		gap: var(--space-2);
 		padding: var(--nudge-2) var(--nudge-2) var(--nudge-2) var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
-		font-size: var(--font-size-md);
 	}
 
 	.user-search {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
 	.search {
 		display: flex;
 		padding: var(--space-2);
-		border-bottom: 1px solid var(--color-border);
+		border-bottom: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.results {
@@ -112,6 +111,7 @@
 	}
 
 	.results button {
+		font: var(--font-body);
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -121,13 +121,11 @@
 		border-radius: var(--radius-lg);
 		background: transparent;
 		color: var(--color-text);
-		font: inherit;
-		font-size: var(--font-size-md);
 		text-align: left;
 		cursor: pointer;
 	}
 
 	.results button:hover {
-		background: var(--row-hover);
+		background: var(--vk-hover);
 	}
 </style>

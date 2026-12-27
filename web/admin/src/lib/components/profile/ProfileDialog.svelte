@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Admin } from '#lib/api/index.js';
-	import { Avatar, FullscreenDialog, Tabs } from '#lib/components/ui/index.js';
+	import { Avatar, FullscreenDialog, Tabs } from '#lib/ui/index.js';
 	import AccountForms from './AccountForms.svelte';
 	import RoleCodes from './RoleCodes.svelte';
 	import SecuritySettings from './SecuritySettings.svelte';
@@ -21,8 +21,8 @@
 </script>
 
 <FullscreenDialog bind:open title="Your account">
-	<section class="summary" aria-label="Signed in as">
-		<Avatar src={admin.avatar_url} name={admin.full_name.trim() || admin.email} size="lg" />
+	<section class="summary" data-ground="card" aria-label="Signed in as">
+		<Avatar src={admin.avatar_url} size="xl" />
 		<div class="who">
 			<strong title={name}>{name}</strong>
 			{#if admin.email !== name}<span title={admin.email}>{admin.email}</span>{/if}
@@ -49,8 +49,9 @@
 		gap: var(--space-2) var(--space-3);
 		margin-bottom: var(--space-5);
 		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-box);
+		border-radius: var(--radius-surface);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.who {
@@ -58,7 +59,6 @@
 		flex-direction: column;
 		gap: var(--nudge-2);
 		min-width: 0;
-		line-height: 1.3;
 	}
 
 	.who strong,
@@ -69,8 +69,8 @@
 	}
 
 	.who span {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.roles {

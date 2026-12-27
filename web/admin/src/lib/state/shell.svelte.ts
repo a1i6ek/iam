@@ -5,6 +5,8 @@ import { rememberClosedGroups, rememberSidebar, type SidebarState } from './side
 export type Shell = {
 	readonly collapsed: boolean;
 	toggle: () => void;
+	/** The menu as a panel over the page, on a narrow screen. */
+	panelOpen: boolean;
 
 	isOpen: (id: string) => boolean;
 	toggleGroup: (id: string) => void;
@@ -14,6 +16,7 @@ const [getShell, setShell, hasShell] = createContext<Shell>();
 
 export function provideShell(initial: SidebarState, closedGroups: string[]): Shell {
 	let collapsed = $state(initial === 'mini');
+	let panelOpen = $state(false);
 
 	// The closed ones are held, not the open ones, so a section a release adds
 	// arrives open rather than hidden from whoever had folded the others.
@@ -22,6 +25,13 @@ export function provideShell(initial: SidebarState, closedGroups: string[]): She
 	const shell: Shell = {
 		get collapsed() {
 			return collapsed;
+		},
+
+		get panelOpen() {
+			return panelOpen;
+		},
+		set panelOpen(open: boolean) {
+			panelOpen = open;
 		},
 
 		toggle() {

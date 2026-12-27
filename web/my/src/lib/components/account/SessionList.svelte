@@ -2,10 +2,8 @@
 	import { refreshAll } from '$app/navigation';
 	import { account, type Session } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
+	import { Badge, Button, List, ListItem, ModalPage, Note, notify, Panel } from '#lib/ui/index.js';
 	import { describeDevice, timeAgo } from '#lib/utils/format.js';
-	import { Badge, Button, ItemList, ItemRow, Note, Panel } from '../ui/index.js';
-	import ModalPage from '../ui/ModalPage.svelte';
 
 	type Props = {
 		sessions: Session[];
@@ -22,7 +20,7 @@
 
 	const others = $derived(sessions.filter((session) => !session.current).length);
 
-	async function end(id: string) {
+	async function endOne(id: string) {
 		ending = id;
 
 		try {
@@ -61,11 +59,11 @@
 		<Badge size="md">{sessions.length}</Badge>
 	{/snippet}
 
-	<ItemList>
+	<List>
 		{#each sessions as session (session.id)}
-			<ItemRow
+			<ListItem
 				icon="ri-computer-line"
-				detail={[
+				description={[
 					t('security.session_line', {
 						ip: session.ip || t('security.unknown_address'),
 						when: timeAgo(session.last_used_at, t),
@@ -82,22 +80,22 @@
 						<Badge size="sm" tone="success">{t('security.this_device')}</Badge>
 					{/if}
 				{/snippet}
-				{#snippet actions()}
+				{#snippet end()}
 					{#if !session.current}
 						<Button
 							variant="outline"
 							colorPalette="danger"
 							size="sm"
 							loading={ending === session.id}
-							onclick={() => end(session.id)}
+							onclick={() => endOne(session.id)}
 						>
 							{t('action.sign_out')}
 						</Button>
 					{/if}
 				{/snippet}
-			</ItemRow>
+			</ListItem>
 		{/each}
-	</ItemList>
+	</List>
 
 	{#if others === 0}
 		<Note size="sm">{t('security.no_other_sessions')}</Note>

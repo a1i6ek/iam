@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Admin, RoleMapping } from '#lib/api/index.js';
-	import { Tooltip } from '#lib/components/ui/index.js';
+	import { Tooltip } from '#lib/ui/index.js';
 	import { explain, type ScopeRow } from './mappings';
 	import { canAssign } from './roles';
 
@@ -35,31 +35,28 @@
 						role.assigned && canAssign(admin, { application_id: role.application?.id ?? null })}
 					<li>
 						<Tooltip label={explain(role, held)} placement="top">
-							{#snippet children(trigger)}
-								<span
-									{...trigger()}
-									class="chip"
-									class:inherited={!role.assigned}
-									class:removable
-									class:leaving={removing === role.id}
-								>
-									{#if role.composite}
-										<i class="ri-node-tree" style:font-size="13px" aria-hidden="true"></i>
-									{/if}
-									{role.name}
-									{#if removable}
-										<button
-											type="button"
-											class="remove"
-											aria-label="Remove {role.name}"
-											onclick={() => onremove(role)}
-											disabled={busy}
-										>
-											<i class="ri-close-line" style:font-size="14px" aria-hidden="true"></i>
-										</button>
-									{/if}
-								</span>
-							{/snippet}
+							<span
+								class="chip"
+								class:inherited={!role.assigned}
+								class:removable
+								class:leaving={removing === role.id}
+							>
+								{#if role.composite}
+									<i class="ri-node-tree" style:font-size="13px" aria-hidden="true"></i>
+								{/if}
+								{role.name}
+								{#if removable}
+									<button
+										type="button"
+										class="remove"
+										aria-label="Remove {role.name}"
+										onclick={() => onremove(role)}
+										disabled={busy}
+									>
+										<i class="ri-close-line" style:font-size="14px" aria-hidden="true"></i>
+									</button>
+								{/if}
+							</span>
 						</Tooltip>
 					</li>
 				{/each}
@@ -87,7 +84,7 @@
 <style>
 	.panel {
 		overflow: hidden;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 	}
 
@@ -100,18 +97,17 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.scope {
+		font: var(--font-heading-sm);
 		display: flex;
 		align-items: center;
 		gap: var(--nudge-6);
 		min-width: 0;
 		height: 28px;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.scope span {
@@ -130,17 +126,17 @@
 	}
 
 	.chip {
+		font: var(--font-body);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
 		height: 28px;
 		padding: 0 var(--space-2);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: var(--color-secondary-alt);
 		color: var(--color-text);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		font-weight: var(--font-weight-regular);
 		white-space: nowrap;
 		cursor: default;
@@ -178,7 +174,7 @@
 	}
 
 	.remove:hover:not(:disabled) {
-		background: var(--surface-danger);
+		background: var(--vk-danger-soft);
 		color: var(--color-danger);
 	}
 
@@ -187,19 +183,19 @@
 	}
 
 	.none {
+		font: var(--font-body-sm);
 		margin: 0;
 		padding: var(--space-3);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.legend {
+		font: var(--font-caption);
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-4);
 		margin-top: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.legend > span {
@@ -211,7 +207,7 @@
 	.swatch {
 		width: 16px;
 		height: 10px;
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: var(--color-secondary-alt);
 	}

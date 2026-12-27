@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { API, APILogEntry } from '#lib/api/index.js';
-	import { Alert, Badge, IconButton, Note } from '#lib/components/ui/index.js';
+	import ChangeLog from '#lib/components/activity/ChangeLog.svelte';
 	import { apiLogsOptions } from '#lib/query/index.js';
-	import { formatDateTime } from '#lib/utils/format.js';
 
 	type Props = {
 		api: API;
@@ -42,126 +41,10 @@
 	}
 </script>
 
-<div class="head">
-	<p class="lead">
-		Changes to this API and to which applications may use it, newest first. Token requests appear
-		here once the token endpoint issues tokens.
-	</p>
-	<IconButton
-		icon="ri-refresh-line"
-		label="Refresh the log"
-		loading={logs.isFetching}
-		onclick={() => logs.refetch()}
-	/>
-</div>
-
-{#if logs.isPending}
-	<Note>Loading the log…</Note>
-{:else if logs.isError}
-	<Alert>Could not load the log.</Alert>
-{:else if logs.data.length === 0}
-	<p class="none">Nothing has happened to this API yet.</p>
-{:else}
-	<div class="scroll">
-		<table>
-			<thead>
-				<tr>
-					<th>Event</th>
-					<th>Details</th>
-					<th>By</th>
-					<th>IP</th>
-					<th class="end">When</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each logs.data as entry (entry.id)}
-					{@const known = actions[entry.action]}
-					<tr>
-						<td>
-							<Badge tone={known?.tone ?? 'neutral'}>{known?.label ?? entry.action}</Badge>
-						</td>
-						<td class="details">{describe(entry) || '—'}</td>
-						<td>{entry.actor || 'System'}</td>
-						<td><code>{entry.ip || '—'}</code></td>
-						<td class="end nowrap">{formatDateTime(entry.created_at)}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-{/if}
-
-<style>
-	.head {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-bottom: var(--space-3);
-	}
-
-	.lead {
-		margin: 0;
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.5;
-	}
-
-	.none {
-		margin: 0;
-		padding: var(--space-4);
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-box);
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		text-align: center;
-	}
-
-	.scroll {
-		overflow-x: auto;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-box);
-	}
-
-	table {
-		width: 100%;
-		min-width: 40rem;
-		border-collapse: collapse;
-		font-size: var(--font-size-md);
-	}
-
-	th {
-		font: var(--font-heading-xs);
-		padding: var(--nudge-8) var(--space-3);
-		border-bottom: 1px solid var(--color-border);
-		background: var(--color-secondary-alt);
-		color: var(--color-text-hint);
-		text-align: left;
-	}
-
-	td {
-		padding: var(--space-2) var(--space-3);
-		vertical-align: middle;
-	}
-
-	tr + tr td {
-		border-top: 1px solid var(--color-border);
-	}
-
-	.details {
-		color: var(--color-text-hint);
-	}
-
-	.end {
-		text-align: right;
-	}
-
-	.nowrap {
-		white-space: nowrap;
-	}
-
-	code {
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
-	}
-</style>
+<ChangeLog
+	about="Changes to this API and to which applications may use it, newest first. Token requests are not recorded one by one."
+	{logs}
+	labelOf={(action) => actions[action] ?? { label: action, tone: 'neutral' }}
+	detailOf={describe}
+	empty="Nothing has happened to this API yet."
+/>

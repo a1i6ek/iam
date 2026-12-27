@@ -1,12 +1,5 @@
 <script lang="ts">
-	import {
-		FormSection,
-		Input,
-		Note,
-		Select,
-		SwitchField,
-		Textarea
-	} from '#lib/components/ui/index.js';
+	import { FormSection, Note, Select, SwitchField, Textarea, TextField } from '#lib/ui/index.js';
 	import DomainProofs from './DomainProofs.svelte';
 	import DomainsField from './DomainsField.svelte';
 	import type { SSOForm } from './form.svelte';
@@ -72,16 +65,16 @@
 		hint={form.secondFactor === 'local'
 			? 'People are asked for their account’s own second factor here, after the provider.'
 			: 'The provider’s own second factor counts when its answer shows one.'}
-		{readOnly}
+		readonly={readOnly}
 	/>
 	{#if form.secondFactor === 'provider'}
 		{#if form.protocol === 'oidc'}
-			<Input
+			<TextField
 				label="Accepted amr values"
 				bind:value={form.acceptedAmr}
 				hint="Space separated. The id_token’s amr has to hold one of them; mfa is the standard one."
 				placeholder="mfa"
-				{readOnly}
+				readonly={readOnly}
 			/>
 		{:else}
 			<Textarea

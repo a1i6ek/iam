@@ -2,15 +2,8 @@
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 	import type { Admin } from '#lib/api/index.js';
-	import {
-		Avatar,
-		Button,
-		FieldGrid,
-		Input,
-		Panel,
-		PasswordInput,
-		notify
-	} from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Avatar, Button, FieldGrid, Panel, PasswordField, TextField } from '#lib/ui/index.js';
 	import { ADMIN_DEPENDENCY, MIN_ADMIN_PASSWORD } from '#lib/constants.js';
 	import { longEnoughForAdmin } from '#lib/utils/password.js';
 	import { submit } from '#lib/forms.js';
@@ -93,10 +86,10 @@
 	<Panel title="Profile" icon="ri-user-line">
 		<form class="form" method="POST" action="/actions/me?/updateProfile" use:enhance={saveProfile}>
 			<FieldGrid>
-				<Input label="First name" bind:value={firstName} autocomplete="given-name" required />
-				<Input label="Last name" bind:value={lastName} autocomplete="family-name" />
+				<TextField label="First name" bind:value={firstName} autocomplete="given-name" required />
+				<TextField label="Last name" bind:value={lastName} autocomplete="family-name" />
 			</FieldGrid>
-			<Input
+			<TextField
 				label="Email"
 				type="email"
 				bind:value={email}
@@ -106,9 +99,9 @@
 			/>
 			<div class="avatar">
 				<span class="picture">
-					<Avatar src={preview} name={`${firstName} ${lastName}`.trim() || email} size="md" />
+					<Avatar src={preview} size="md" />
 				</span>
-				<Input
+				<TextField
 					label="Avatar URL"
 					icon="ri-image-line"
 					bind:value={avatarUrl}
@@ -119,7 +112,7 @@
 				/>
 			</div>
 			{#if emailChanged}
-				<PasswordInput
+				<PasswordField
 					label="Current password, to change your email"
 					bind:value={emailPassword}
 					required
@@ -148,15 +141,15 @@
 			action="/actions/me?/changePassword"
 			use:enhance={changePassword}
 		>
-			<PasswordInput label="Current password" bind:value={currentPassword} required />
+			<PasswordField label="Current password" bind:value={currentPassword} required />
 			<FieldGrid>
-				<PasswordInput
+				<PasswordField
 					label="New password"
 					bind:value={newPassword}
 					autocomplete="new-password"
 					required
 				/>
-				<PasswordInput
+				<PasswordField
 					label="Repeat the new password"
 					bind:value={confirmPassword}
 					autocomplete="new-password"
@@ -197,9 +190,9 @@
 	}
 
 	.quiet {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.avatar {

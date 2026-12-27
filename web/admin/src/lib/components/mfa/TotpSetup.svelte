@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import QRCode from 'qrcode';
 	import { messageOf, mfaApi, type MfaEnrolment } from '#lib/api/index.js';
-	import { Alert, Button, CopyButton, Input } from '#lib/components/ui/index.js';
+	import { Alert, Button, CopyButton, TextField } from '#lib/ui/index.js';
 	import { submit } from '#lib/forms.js';
 	import RecoveryCodes from './RecoveryCodes.svelte';
 
@@ -90,7 +90,7 @@
 			<p class="text">
 				Enter a code from your current authenticator, or a recovery code, to replace it.
 			</p>
-			<Input
+			<TextField
 				label="Current code"
 				bind:value={currentCode}
 				inputmode="numeric"
@@ -100,7 +100,7 @@
 				disabled={busy}
 			/>
 			<div class="row">
-				{#if onCancel}<Button variant="subtle" onclick={onCancel} disabled={busy}>Cancel</Button
+				{#if onCancel}<Button variant="outline" onclick={onCancel} disabled={busy}>Cancel</Button
 					>{/if}
 				<Button type="submit" loading={busy} disabled={currentCode.trim().length < 6}>
 					Continue
@@ -133,7 +133,7 @@
 			<li>
 				<form method="POST" action="/actions/mfa?/confirm" use:enhance={confirm}>
 					<span class="text">Enter the six-digit code the app shows.</span>
-					<Input
+					<TextField
 						label="Code"
 						bind:value={code}
 						inputmode="numeric"
@@ -142,7 +142,8 @@
 						disabled={busy || !enrolment}
 					/>
 					<div class="row">
-						{#if onCancel}<Button variant="subtle" onclick={onCancel} disabled={busy}>Cancel</Button
+						{#if onCancel}<Button variant="outline" onclick={onCancel} disabled={busy}
+								>Cancel</Button
 							>{/if}
 						<Button type="submit" loading={busy} disabled={!enrolment || code.trim().length < 6}>
 							Verify and turn on
@@ -180,7 +181,6 @@
 
 	.text {
 		color: var(--color-text);
-		line-height: 1.5;
 	}
 
 	.qr {
@@ -189,7 +189,7 @@
 		width: 212px;
 		height: 212px;
 		padding: var(--nudge-8);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		background: var(--color-qr-background);
 	}
@@ -201,9 +201,9 @@
 	}
 
 	details summary {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
 		cursor: pointer;
-		font-size: var(--font-size-md);
 	}
 
 	.secret {
@@ -214,8 +214,8 @@
 	}
 
 	.secret code {
+		font: var(--font-body);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		overflow-wrap: anywhere;
 	}
 

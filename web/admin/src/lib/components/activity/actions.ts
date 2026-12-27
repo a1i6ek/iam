@@ -1,4 +1,4 @@
-import type { IconName } from '#lib/components/ui/index.js';
+import type { IconName } from '#lib/ui/index.js';
 import type { ActivityEvent } from '#lib/api/index.js';
 
 export type Category = 'access' | 'users' | 'roles' | 'applications' | 'apis' | 'admins' | 'other';

@@ -2,7 +2,8 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { LocaleApp } from '#lib/api/index.js';
 	import { countOf } from '#lib/utils/format.js';
-	import { Alert, Button, SearchInput, Switch, notify } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Alert, Button, SearchInput, Switch } from '#lib/ui/index.js';
 	import { nest } from './flatten';
 	import { translationOptions } from '#lib/query/index.js';
 	import { saveFile } from '#lib/utils/download.js';
@@ -146,13 +147,11 @@
 						tabindex="-1"
 						aria-hidden="true"
 					/>
-					<Button variant="subtle" onclick={() => fileInput?.click()}>
-						<i class="ri-upload-2-line" aria-hidden="true"></i>
+					<Button icon="ri-upload-2-line" variant="outline" onclick={() => fileInput?.click()}>
 						Import JSON
 					</Button>
 				{/if}
-				<Button variant="subtle" onclick={exportFile}>
-					<i class="ri-download-2-line" aria-hidden="true"></i>
+				<Button icon="ri-download-2-line" variant="outline" onclick={exportFile}>
 					Export JSON
 				</Button>
 			</span>
@@ -229,11 +228,11 @@
 	}
 
 	.progress {
+		font: var(--font-body-sm);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -282,7 +281,7 @@
 		align-items: start;
 		gap: var(--space-3);
 		padding: var(--space-3) 0;
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.source {
@@ -293,15 +292,14 @@
 	}
 
 	code {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
 		overflow-wrap: anywhere;
 	}
 
 	.source p {
 		margin: 0;
-		line-height: 1.45;
 		overflow-wrap: anywhere;
 	}
 
@@ -315,17 +313,17 @@
 
 	.target textarea[readonly] {
 		border-color: var(--color-border);
-		background: var(--color-surface-alt);
+		background: var(--color-well);
 		box-shadow: none;
 		cursor: default;
 	}
 
 	.warning {
+		font: var(--font-body);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
 		color: var(--color-warning);
-		font-size: var(--font-size-md);
 	}
 
 	@media (max-width: 40rem) {

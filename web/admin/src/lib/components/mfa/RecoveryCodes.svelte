@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Alert, Button, Checkbox } from '#lib/components/ui/index.js';
+	import { Alert, Button, Checkbox } from '#lib/ui/index.js';
 
 	type Props = {
 		codes: string[];
@@ -32,14 +32,14 @@
 	</ol>
 
 	<div class="actions">
-		<Button variant="subtle" icon={copied ? 'ri-check-line' : 'ri-file-copy-line'} onclick={copy}>
+		<Button variant="outline" icon={copied ? 'ri-check-line' : 'ri-file-copy-line'} onclick={copy}>
 			{copied ? 'Copied' : 'Copy all'}
 		</Button>
 	</div>
 
 	<Checkbox
 		checked={saved}
-		onChange={(value) => (saved = value)}
+		onchange={(value) => (saved = value)}
 		label="I have saved my recovery codes"
 	/>
 
@@ -59,15 +59,15 @@
 		gap: var(--space-2);
 		margin: 0;
 		padding: var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
-		background: var(--color-surface-alt);
+		background: var(--color-well);
 		list-style: none;
 	}
 
 	.codes code {
+		font: var(--font-body);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-lg);
 		letter-spacing: 0.04em;
 	}
 

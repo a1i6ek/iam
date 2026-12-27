@@ -18,16 +18,15 @@
 		Button,
 		DatePicker,
 		FilterChip,
-		MultiSelect,
 		IconButton,
-		LinkButton,
+		MultiSelect,
 		PageHeader,
 		SearchInput,
 		Select,
 		ShowMore,
-		Toolbar,
-		todayIso
-	} from '#lib/components/ui/index.js';
+		todayIso,
+		Toolbar
+	} from '#lib/ui/index.js';
 	import { keys, logsOptions } from '#lib/query/index.js';
 	import { debounce, setSearchParams } from '#lib/utils/url.js';
 	import type { PageData } from './$types';
@@ -119,7 +118,7 @@
 </svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Logs']}
+	title="Logs"
 	description="Every sign-in and every change administrators made, newest first. Filters apply to the whole log, not just the page shown."
 >
 	{#snippet secondary()}
@@ -133,10 +132,14 @@
 	{/snippet}
 
 	{#snippet actions()}
-		<LinkButton href={activityApi.exportUrl(data.view.filter)} variant="subtle" download>
-			<i class="ri-download-2-line" aria-hidden="true"></i>
+		<Button
+			icon="ri-download-2-line"
+			href={activityApi.exportUrl(data.view.filter)}
+			variant="outline"
+			download
+		>
 			Export CSV
-		</LinkButton>
+		</Button>
 	{/snippet}
 </PageHeader>
 
@@ -151,58 +154,58 @@
 
 	<div class="select">
 		<MultiSelect
-			compact
+			look="inline"
 			label="Kind"
 			value={data.view.kinds}
 			options={kinds}
 			placeholder="Every kind"
 			clearable
-			onChange={(kind) => setSearchParams({ kind })}
+			onchange={(kind) => setSearchParams({ kind })}
 		/>
 	</div>
 
 	<div class="select">
 		<Select
-			compact
+			look="inline"
 			label="Who"
 			value={data.view.actorType}
 			options={actorTypes}
 			placeholder="Anyone"
 			clearable
-			onChange={(actor_type) => setSearchParams({ actor_type })}
+			onchange={(actor_type) => setSearchParams({ actor_type })}
 		/>
 	</div>
 
 	<div class="select">
 		<Select
-			compact
+			look="inline"
 			label="When"
 			value={data.view.range}
 			options={ranges}
 			placeholder="Any time"
 			clearable
-			onChange={pickRange}
+			onchange={pickRange}
 		/>
 	</div>
 
 	{#if data.view.range === 'custom'}
 		<div class="dates">
 			<DatePicker
-				compact
+				look="inline"
 				clearable
 				label="From"
 				value={data.view.from}
 				max={data.view.to || today}
-				onChange={(from) => setSearchParams({ from })}
+				onchange={(from) => setSearchParams({ from })}
 			/>
 			<DatePicker
-				compact
+				look="inline"
 				clearable
 				label="To"
 				value={data.view.to}
 				min={data.view.from || undefined}
 				max={today}
-				onChange={(to) => setSearchParams({ to })}
+				onchange={(to) => setSearchParams({ to })}
 			/>
 		</div>
 	{/if}
@@ -284,7 +287,7 @@
 >
 	{#snippet emptyAction()}
 		{#if filtered}
-			<Button variant="subtle" onclick={clear}>Clear search and filters</Button>
+			<Button variant="outline" onclick={clear}>Clear search and filters</Button>
 		{/if}
 	{/snippet}
 </ActivityTable>
@@ -301,7 +304,7 @@
 	{#snippet actions(entry)}
 		{#if entry.actor && entry.actor !== 'A user'}
 			<Button
-				variant="subtle"
+				variant="outline"
 				icon="ri-user-search-line"
 				onclick={() => narrow({ actor: entry.actor })}
 			>
@@ -309,7 +312,7 @@
 			</Button>
 		{/if}
 		{#if entry.ip}
-			<Button variant="subtle" icon="ri-map-pin-line" onclick={() => narrow({ ip: entry.ip })}>
+			<Button variant="outline" icon="ri-map-pin-line" onclick={() => narrow({ ip: entry.ip })}>
 				Everything from this address
 			</Button>
 		{/if}
@@ -343,9 +346,9 @@
 	}
 
 	.total {
+		font: var(--font-body-sm);
 		margin: 0 0 var(--space-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 		font-variant-numeric: tabular-nums;
 	}
 

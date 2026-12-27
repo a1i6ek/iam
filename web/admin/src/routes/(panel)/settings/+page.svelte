@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { IconButton, PageContainer, PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import { IconButton, PageContainer, PageHeader, Tabs } from '#lib/ui/index.js';
 	import LanguageSettings from '#lib/components/languages/LanguageSettings.svelte';
 	import OrganizationSettings from '#lib/components/organization/OrganizationSettings.svelte';
 	import { can } from '#lib/permissions.js';
@@ -31,7 +31,7 @@
 <svelte:head><title>{pageTitle('Settings')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Settings']}
+	title="Settings"
 	description="Who this installation belongs to, and the languages its sign-in pages speak."
 >
 	{#snippet secondary()}

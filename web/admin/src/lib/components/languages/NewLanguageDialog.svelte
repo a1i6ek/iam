@@ -2,16 +2,16 @@
 	import { untrack } from 'svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { languagesApi, type Language } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
-		FullscreenDialog,
 		FieldGrid,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Select,
 		SwitchField,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import { languageCode, namesOf } from './translations';
@@ -120,7 +120,7 @@
 	onsubmit={create}
 >
 	<FormSection title="Names" description="The tag it is known by, and what it is called.">
-		<Input
+		<TextField
 			label="Code"
 			bind:value={code}
 			hint="A language tag: uz, de, pt-BR."
@@ -132,14 +132,14 @@
 		/>
 
 		<FieldGrid>
-			<Input
+			<TextField
 				label="Name in English"
 				bind:value={name}
 				oninput={() => (namesTyped = true)}
 				hint="What this panel calls it."
 				required
 			/>
-			<Input
+			<TextField
 				label="Name in itself"
 				bind:value={native}
 				oninput={() => (namesTyped = true)}
@@ -171,7 +171,7 @@
 	</FormSection>
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 		<Button type="submit" loading={saving} disabled={!ready || saving}>Add language</Button>
 	{/snippet}
 </FullscreenDialog>

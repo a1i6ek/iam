@@ -2,8 +2,7 @@
 	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 	import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
-	import { Button, Form, TextField } from '../ui/index.js';
+	import { Button, Form, notify, TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		begin: () => Promise<{ passkey: PublicKeyCredentialCreationOptionsJSON }>;
@@ -61,8 +60,7 @@
 		<Button variant="ghost" size="sm" onclick={oncancel} disabled={adding}>
 			{t('action.cancel')}
 		</Button>
-		<Button type="submit" size="sm" loading={adding}>
-			<i class="ri-fingerprint-line" aria-hidden="true"></i>
+		<Button icon="ri-fingerprint-line" type="submit" size="sm" loading={adding}>
 			{t('security.passkey_add')}
 		</Button>
 	</div>

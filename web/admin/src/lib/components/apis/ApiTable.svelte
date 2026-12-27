@@ -3,15 +3,13 @@
 	import type { API } from '#lib/api/index.js';
 	import {
 		Badge,
+		CellCode,
+		CellCount,
+		CellTags,
 		CellText,
-		Code,
-		CopyButton,
-		DataTable,
-		Tag,
-		Thumb,
-		type Column
-	} from '#lib/components/ui/index.js';
-	import { apiIcon } from './scopes';
+		type Column,
+		DataTable
+	} from '#lib/ui/index.js';
 
 	type Props = {
 		empty?: string;
@@ -34,62 +32,44 @@
 	}: Props = $props();
 
 	const columns: Column<API>[] = [
-		{ key: 'name', label: 'API', min: '16rem', grow: true, cell: nameCell },
-		{ key: 'identifier', label: 'Identifier', min: '16rem', cell: identifierCell },
-		{ key: 'scopes', label: 'Scopes', min: '14rem', cell: scopesCell },
-		{ key: 'access', label: 'Access', min: '9rem', cell: accessCell },
+		{ key: 'name', label: 'API', min: '14rem', grow: true, cell: nameCell },
+		{ key: 'identifier', label: 'Identifier', min: '14rem', cell: identifierCell },
+		{ key: 'scopes', label: 'Scopes', min: '12rem', cell: scopesCell },
+		{ key: 'access', label: 'Access', min: '8rem', cell: accessCell },
 		{
 			key: 'applications',
 			label: 'Applications',
-			min: '8rem',
+			min: '6rem',
 			align: 'end',
 			cell: applicationsCell
 		}
 	];
-
-	const SHOWN = 2;
 </script>
 
 {#snippet nameCell(api: API)}
-	<span class="identity">
-		<Thumb icon={apiIcon(api)} size="xs" />
-		<CellText title={api.name} detail={api.description || undefined}>
-			{#if api.system}
-				<Badge>Built-in</Badge>
-			{/if}
-		</CellText>
-	</span>
+	<CellText title={api.name} detail={api.description || undefined}>
+		{#if api.system}
+			<Badge size="sm">Built-in</Badge>
+		{/if}
+	</CellText>
 {/snippet}
 
 {#snippet identifierCell(api: API)}
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<span class="identifier" onclick={(event) => event.stopPropagation()}>
-		<Code tone="quiet" truncate title={api.identifier}>{api.identifier}</Code>
-		<CopyButton value={api.identifier} label={`${api.name}'s identifier`} />
-	</span>
+	<CellCode value={api.identifier} label={`${api.name}'s identifier`} />
 {/snippet}
 
 {#snippet scopesCell(api: API)}
-	<span class="scopes">
-		{#each api.scopes.slice(0, SHOWN) as scope (scope.id)}
-			<Tag small mono>{scope.name}</Tag>
-		{:else}
-			<span class="muted">None</span>
-		{/each}
-		{#if api.scopes.length > SHOWN}
-			<span class="muted">+{api.scopes.length - SHOWN}</span>
-		{/if}
-	</span>
+	<CellTags tags={api.scopes.map((scope) => scope.name)} mono />
 {/snippet}
 
 {#snippet accessCell(api: API)}
-	<Tag tone={api.enforce_roles ? 'success' : 'neutral'} dot>
+	<Badge size="sm" tone={api.enforce_roles ? 'success' : 'neutral'} dot>
 		{api.enforce_roles ? 'By roles' : 'By application'}
-	</Tag>
+	</Badge>
 {/snippet}
 
 {#snippet applicationsCell(api: API)}
-	<span class="count">{api.application_count}</span>
+	<CellCount count={api.application_count} />
 {/snippet}
 
 <DataTable
@@ -98,45 +78,8 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(api) => `Open ${api.name}`}
 	{selected}
-	{onSelect}
+	onselect={onSelect}
 />
-
-<style>
-	.identity {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-width: 0;
-	}
-
-	.identity > :global(.cell-text) {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.identifier {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		max-width: 18rem;
-	}
-
-	.scopes {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		white-space: nowrap;
-	}
-
-	.muted {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-	}
-
-	.count {
-		font-variant-numeric: tabular-nums;
-	}
-</style>

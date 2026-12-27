@@ -1,7 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { LoginFlow } from '#lib/api/index.js';
-	import { Badge, type Column, DataTable, Tag } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		CellCount,
+		CellEmpty,
+		CellTags,
+		CellText,
+		type Column,
+		DataTable
+	} from '#lib/ui/index.js';
 	import { methodsOf } from './steps';
 
 	type Props = {
@@ -15,56 +23,51 @@
 	let { flows, onOpen, empty, emptyHint, emptyAction }: Props = $props();
 
 	const columns: Column<LoginFlow>[] = [
-		{ key: 'flow', label: 'Flow', min: '14rem', cell: flowCell },
-		{ key: 'methods', label: 'Sign in with', min: '16rem', grow: true, cell: methodsCell },
+		{ key: 'flow', label: 'Flow', min: '14rem', grow: true, cell: flowCell },
+		{ key: 'methods', label: 'Sign in with', min: '16rem', cell: methodsCell },
 		{ key: 'signups', label: 'Sign-ups', min: '7rem', cell: signupsCell },
-		{ key: 'applications', label: 'Applications', min: '8rem', cell: applicationsCell },
-		{ key: 'status', label: 'Status', min: '7rem', cell: statusCell }
+		{ key: 'status', label: 'Status', min: '7rem', cell: statusCell },
+		{
+			key: 'applications',
+			label: 'Applications',
+			min: '8rem',
+			align: 'end',
+			cell: applicationsCell
+		}
 	];
 </script>
 
 {#snippet flowCell(flow: LoginFlow)}
-	<span class="names">
-		<strong>{flow.name}</strong>
-		<span class="slug">{flow.slug}</span>
-	</span>
+	<CellText title={flow.name} detail={flow.slug} />
 {/snippet}
 
 {#snippet methodsCell(flow: LoginFlow)}
-	<span class="methods">
-		{#if !flow.allow_sign_in}
-			<Badge tone="warning">Signing in closed</Badge>
-		{:else}
-			{#each methodsOf(flow.steps) as method (method)}
-				<Tag small>{method}</Tag>
-			{/each}
-		{/if}
-	</span>
+	{#if flow.allow_sign_in}
+		<CellTags tags={methodsOf(flow.steps)} few={4} />
+	{:else}
+		<Badge size="sm" tone="warning">Signing in closed</Badge>
+	{/if}
 {/snippet}
 
 {#snippet signupsCell(flow: LoginFlow)}
-	<span class:empty={!flow.allow_registration}>
-		{flow.allow_registration ? 'Open' : 'Closed'}
-	</span>
+	{flow.allow_registration ? 'Open' : 'Closed'}
 {/snippet}
 
 {#snippet applicationsCell(flow: LoginFlow)}
-	{#if flow.applications > 0}
-		{flow.applications}
-	{:else if flow.is_default}
-		<span class="empty">everything else</span>
+	{#if flow.applications === 0 && flow.is_default}
+		<CellEmpty label="Everything else" />
 	{:else}
-		<span class="empty">none</span>
+		<CellCount count={flow.applications} />
 	{/if}
 {/snippet}
 
 {#snippet statusCell(flow: LoginFlow)}
 	{#if flow.is_default}
-		<Tag tone="info" strong>Default</Tag>
+		<Badge size="sm" tone="info" dot>Default</Badge>
 	{:else if flow.is_enabled}
-		<Badge tone="success">On</Badge>
+		<Badge size="sm" tone="success" dot>On</Badge>
 	{:else}
-		<Badge>Off</Badge>
+		<Badge size="sm" dot>Off</Badge>
 	{/if}
 {/snippet}
 
@@ -74,31 +77,6 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(flow) => `Open ${flow.name}`}
 />
-
-<style>
-	.names {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-
-	.slug {
-		color: var(--color-text-hint);
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
-	}
-
-	.methods {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-
-	.empty {
-		color: var(--color-text-hint);
-	}
-</style>

@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { Organization } from '#lib/api/index.js';
 	import { useTranslator } from '#lib/i18n/index.js';
-	import Button from '../ui/Button.svelte';
-	import ModalPage from '../ui/ModalPage.svelte';
+	import { Button, ModalPage } from '#lib/ui/index.js';
 
 	type Props = {
 		organization?: Organization | null;
@@ -36,11 +35,8 @@
 							<span class="kind">{t('support.phone')}</span>
 							<span class="value">{phone}</span>
 						</span>
-						<a
-							class="control"
-							data-variant="soft"
-							data-size="sm"
-							href="tel:{phone.replace(/[^+0-9]/g, '')}">{t('support.call')}</a
+						<Button variant="soft" size="sm" href="tel:{phone.replace(/[^+0-9]/g, '')}"
+							>{t('support.call')}</Button
 						>
 					</li>
 				{/if}
@@ -51,9 +47,7 @@
 							<span class="kind">{t('support.email')}</span>
 							<span class="value">{email}</span>
 						</span>
-						<a class="control" data-variant="soft" data-size="sm" href="mailto:{email}"
-							>{t('support.write')}</a
-						>
+						<Button variant="soft" size="sm" href="mailto:{email}">{t('support.write')}</Button>
 					</li>
 				{/if}
 			</ul>
@@ -102,7 +96,7 @@
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 		border-radius: var(--radius-field);
-		background: var(--vk-field);
+		background: var(--fill-field);
 		text-align: start;
 	}
 
@@ -129,10 +123,5 @@
 		font: var(--font-body);
 		white-space: nowrap;
 		text-overflow: ellipsis;
-	}
-
-	li a {
-		flex: none;
-		text-decoration: none;
 	}
 </style>

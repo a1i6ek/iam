@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { pageTitle } from '#lib/brand.js';
 	import { describeError } from '#lib/utils/error-page.js';
-	import { Button, LinkButton } from '../ui/index.js';
+	import { Button } from '#lib/ui/index.js';
 
 	type Props = {
 		status: number;
@@ -39,9 +39,9 @@
 		{#if error.retry}
 			<Button icon="ri-refresh-line" onclick={() => location.reload()}>Try again</Button>
 		{/if}
-		<LinkButton href={resolve('/(panel)')} variant={error.retry ? 'outline' : 'solid'}>
+		<Button href={resolve('/(panel)')} variant={error.retry ? 'outline' : 'solid'}>
 			Go to overview
-		</LinkButton>
+		</Button>
 	</div>
 </section>
 
@@ -69,7 +69,7 @@
 	}
 
 	.bar {
-		fill: var(--color-surface-alt);
+		fill: var(--color-well);
 		stroke: var(--color-border);
 	}
 
@@ -100,9 +100,8 @@
 	}
 
 	h1 {
+		font: var(--font-heading-xl);
 		color: var(--color-text);
-		font-size: var(--font-size-2xl);
-		line-height: 1.25;
 	}
 
 	.actions {

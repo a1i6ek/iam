@@ -1,57 +1,50 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import type { Admin } from '#lib/api/index.js';
 	import { BRAND } from '#lib/brand.js';
-	import * as Sidebar from '#lib/components/shadcn/sidebar/index.js';
-	import { Separator } from '#lib/components/shadcn/separator/index.js';
-	import { BrandLogo, IconButton, ThemeToggle } from '#lib/components/ui/index.js';
+	import { useShell } from '#lib/state/shell.svelte.js';
+	import { AppBar, IconButton } from '#lib/ui/index.js';
 	import AccountMenu from './AccountMenu.svelte';
 	import ApiCollectionButton from './ApiCollectionButton.svelte';
-	import CommandPalette from './CommandPalette.svelte';
+	import PageSearch from './PageSearch.svelte';
+	import ThemeToggle from './ThemeToggle.svelte';
 
 	type Props = { admin: Admin };
 
 	let { admin }: Props = $props();
 
-	const sidebar = Sidebar.useSidebar();
-	const expanded = $derived(sidebar.isMobile ? sidebar.openMobile : sidebar.open);
+	const shell = useShell();
+	const narrow = new MediaQuery('max-width: 47.99rem', false);
+	const expanded = $derived(narrow.current ? shell.panelOpen : !shell.collapsed);
 </script>
 
-<header
-	class="bg-background/90 supports-backdrop-filter:bg-background/75 fixed inset-x-0 top-0 z-30 flex h-(--header-height) w-full flex-none items-center gap-2 border-b pr-3 pl-2 backdrop-blur md:pr-4"
->
-	<IconButton
-		icon="ri-menu-line"
-		label={expanded ? 'Hide the menu' : 'Show the menu'}
-		placement="right"
-		{expanded}
-		controls="sidebar"
-		class="aria-expanded:bg-transparent hover:aria-expanded:bg-muted dark:hover:aria-expanded:bg-muted/50"
-		onclick={() => sidebar.toggle()}
-	/>
+<AppBar home={resolve('/(panel)')} homeLabel="{BRAND.company}, admin panel">
+	{#snippet before()}
+		<IconButton
+			icon="ri-menu-line"
+			label={expanded ? 'Hide the menu' : 'Show the menu'}
+			{expanded}
+			controls="sidebar"
+			onclick={() => (narrow.current ? (shell.panelOpen = !shell.panelOpen) : shell.toggle())}
+		/>
+	{/snippet}
 
-	<a
-		class="focus-visible:ring-ring/50 flex min-w-0 items-center rounded-md outline-none focus-visible:ring-3"
-		href={resolve('/(panel)')}
-		aria-label="{BRAND.company}, admin panel"
-	>
-		<BrandLogo height={26} />
-	</a>
+	{#snippet search()}<PageSearch />{/snippet}
 
-	<!-- The search, centred on the window whatever stands either side of it;
-	     between them on a narrow screen. -->
-	<div
-		class="pointer-events-none flex min-w-0 flex-1 justify-center md:absolute md:inset-x-0 md:px-56"
-	>
-		<div class="pointer-events-auto flex w-full max-w-md min-w-0 justify-center">
-			<CommandPalette />
-		</div>
-	</div>
-
-	<div class="flex flex-none items-center gap-1 md:ml-auto">
+	{#snippet end()}
 		<ApiCollectionButton />
-		<ThemeToggle variant="ghost" />
-		<Separator orientation="vertical" class="mx-1 h-5!" />
+		<ThemeToggle />
+		<span class="divider" aria-hidden="true"></span>
 		<AccountMenu {admin} />
-	</div>
-</header>
+	{/snippet}
+</AppBar>
+
+<style>
+	.divider {
+		width: var(--vk-border-width);
+		height: 20px;
+		margin: 0 var(--space-1);
+		background: var(--color-border);
+	}
+</style>

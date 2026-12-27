@@ -1,19 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { AdminRecord, AdminStatus } from '#lib/api/index.js';
+	import { shortId, Time } from '#lib/components/common/index.js';
 	import {
 		Badge,
+		CellCode,
+		CellEmpty,
+		CellTags,
 		CellText,
-		Code,
 		type Column,
-		CopyButton,
-		DataTable,
-		firstFew,
-		shortId,
-		Tag,
-		Time,
-		Tooltip
-	} from '#lib/components/ui/index.js';
+		DataTable
+	} from '#lib/ui/index.js';
 
 	type Props = {
 		empty?: string;
@@ -52,11 +49,14 @@
 		{ key: 'id', label: 'ID', min: '9rem', hideBelow: '80rem', cell: idCell }
 	];
 
-	const tones: Record<AdminStatus, 'success' | 'danger' | 'neutral'> = {
-		active: 'success',
-		suspended: 'danger',
-		disabled: 'danger',
-		invited: 'neutral'
+	const statuses: Record<
+		AdminStatus,
+		{ label: string; tone: 'success' | 'danger' | 'warning' | 'neutral' }
+	> = {
+		active: { label: 'Active', tone: 'success' },
+		suspended: { label: 'Suspended', tone: 'danger' },
+		disabled: { label: 'Disabled', tone: 'neutral' },
+		invited: { label: 'Invited', tone: 'warning' }
 	};
 
 	function roleName(assignment: AdminRecord['assignments'][number]): string {
@@ -71,62 +71,35 @@
 		detail={admin.full_name ? admin.email : undefined}
 	>
 		{#if admin.id === self}
-			<Badge>you</Badge>
+			<Badge size="sm">You</Badge>
 		{/if}
 	</CellText>
 {/snippet}
 
 {#snippet statusCell(admin: AdminRecord)}
-	<Badge tone={tones[admin.status]}>{admin.status}</Badge>
+	<Badge size="sm" tone={statuses[admin.status].tone} dot>{statuses[admin.status].label}</Badge>
 {/snippet}
 
 {#snippet mfaCell(admin: AdminRecord)}
-	{#if admin.mfa_enabled}
-		<Tag tone="success" dot strong>on</Tag>
-	{:else}
-		<Tag dot>off</Tag>
-	{/if}
+	<Badge size="sm" tone={admin.mfa_enabled ? 'success' : 'neutral'} dot>
+		{admin.mfa_enabled ? 'On' : 'Off'}
+	</Badge>
 {/snippet}
 
 {#snippet rolesCell(admin: AdminRecord)}
-	{@const roles = firstFew(admin.assignments)}
-	{#if roles.shown.length > 0}
-		<span class="badges">
-			{#each roles.shown as assignment (assignment.id)}
-				<Badge verbatim tone={assignment.role.name === 'super_admin' ? 'success' : 'neutral'}>
-					{assignment.role.name}
-					{#if assignment.application}
-						<span class="scope">in {assignment.application.name}</span>
-					{/if}
-				</Badge>
-			{/each}
-			{#if roles.more.length > 0}
-				<Tooltip label={roles.more.map(roleName).join(', ')}>
-					{#snippet children(trigger)}
-						<span class="more" {...trigger()}>+{roles.more.length}</span>
-					{/snippet}
-				</Tooltip>
-			{/if}
-		</span>
-	{:else}
-		<span class="empty">None</span>
-	{/if}
+	<CellTags tags={admin.assignments.map(roleName)} />
 {/snippet}
 
 {#snippet lastLoginAtCell(admin: AdminRecord)}
 	{#if admin.last_login_at}
 		<Time value={admin.last_login_at} relative />
 	{:else}
-		<span class="empty">Never</span>
+		<CellEmpty label="Never" />
 	{/if}
 {/snippet}
 
 {#snippet idCell(admin: AdminRecord)}
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<span class="id" onclick={(event) => event.stopPropagation()}>
-		<Code tone="quiet" title={admin.id}>{shortId(admin.id)}</Code>
-		<CopyButton value={admin.id} label={`${admin.email}'s ID`} />
-	</span>
+	<CellCode value={admin.id} shown={shortId(admin.id)} label={`${admin.email}'s ID`} />
 {/snippet}
 
 <DataTable
@@ -135,36 +108,8 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(admin) => `Edit ${admin.email}`}
 	{selected}
-	{onSelect}
+	onselect={onSelect}
 />
-
-<style>
-	.badges {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
-	.scope {
-		margin-left: var(--nudge-4);
-		opacity: 0.65;
-	}
-
-	.more {
-		color: var(--color-text-hint);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.empty {
-		color: var(--color-text-disabled);
-	}
-
-	.id {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-</style>

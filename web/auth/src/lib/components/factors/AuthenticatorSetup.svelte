@@ -3,8 +3,7 @@
 	import QRCode from 'qrcode';
 	import type { AuthenticatorSecret } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
-	import { Button, Form, TextField } from '../ui/index.js';
+	import { Button, Form, notify, TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		begin: () => Promise<{ authenticator: AuthenticatorSecret }>;

@@ -2,7 +2,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { updated } from '$app/state';
 	import { BRAND } from '#lib/brand.js';
-	import { Toaster } from '#lib/components/ui/index.js';
+	import { provideLabels, Toaster } from '#lib/ui/index.js';
 	import { provideTranslator, translator } from '#lib/i18n/index.js';
 	import 'remixicon/fonts/remixicon.css';
 	import '#lib/styles/fonts.css';
@@ -13,12 +13,19 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	provideTranslator(
-		translator(
-			() => data.messages,
-			() => data.language
-		)
+	const t = translator(
+		() => data.messages,
+		() => data.language
 	);
+	provideTranslator(t);
+	provideLabels(() => ({
+		notifications: t('toast.region'),
+		dismiss: t('action.dismiss'),
+		showPassword: t('field.show_password'),
+		hidePassword: t('field.hide_password'),
+		toLight: t('theme.to_light'),
+		toDark: t('theme.to_dark')
+	}));
 
 	$effect(() => {
 		document.documentElement.lang = data.language;

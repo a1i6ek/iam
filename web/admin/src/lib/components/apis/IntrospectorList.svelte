@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { APIIntrospector } from '#lib/api/index.js';
-	import { Note, Switch } from '#lib/components/ui/index.js';
+	import { Note, Switch } from '#lib/ui/index.js';
 	import { profiles } from '#lib/components/applications/applications.js';
 
 	type Props = {
@@ -27,7 +27,7 @@
 	<ul class="list">
 		{#each confidential as app (app.id)}
 			{@const kind = profiles[app.profile]}
-			<li class:listed={app.listed} class:busy={saving === app.id}>
+			<li data-ground="card" class:listed={app.listed} class:busy={saving === app.id}>
 				<span class="kind" title={kind.label}><i class={kind.icon} aria-hidden="true"></i></span>
 				<div class="identity">
 					<strong>{app.name}</strong>
@@ -37,7 +37,7 @@
 					label={app.listed ? 'May introspect' : 'May not introspect'}
 					checked={app.listed}
 					disabled={!editable || saving !== null}
-					onChange={(on) => onChange(app, on)}
+					onchange={(on) => onChange(app, on)}
 				/>
 			</li>
 		{/each}
@@ -67,9 +67,10 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		transition: opacity var(--speed-fast);
+		background: var(--color-surface);
 	}
 
 	li.listed {
@@ -95,20 +96,20 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: var(--nudge-1);
+		gap: var(--vk-border-width);
 		min-width: 0;
 	}
 
 	.identity code {
+		font: var(--font-caption);
 		overflow-wrap: anywhere;
 		color: var(--color-text-hint);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-sm);
 	}
 
 	.quiet {
+		font: var(--font-body-sm);
 		margin: var(--space-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>

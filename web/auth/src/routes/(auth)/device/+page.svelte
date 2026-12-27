@@ -11,7 +11,8 @@
 		LegalLinkList,
 		ScopeList
 	} from '#lib/components/auth/index.js';
-	import { Alert, Button, Form, Note, PageTitle } from '#lib/components/ui/index.js';
+	import { PageTitle } from '#lib/components/common/index.js';
+	import { Alert, Button, Form, Note } from '#lib/ui/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { nameOf } from '#lib/utils/app-name.js';
 	import { legalLinks } from '#lib/utils/legal.js';

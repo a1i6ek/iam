@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Overview } from '#lib/api/index.js';
-	import { Avatar, EmptyState, List, ListItem, Tag } from '#lib/components/ui/index.js';
+	import { Avatar, Badge, EmptyState, List, ListItem } from '#lib/ui/index.js';
 
 	type Props = {
 		actors: Overview['top_actors'];
@@ -19,17 +19,17 @@
 		</EmptyState>
 	</div>
 {:else}
-	<List label="Most active administrators">
+	<List look="flush" label="Most active administrators">
 		{#each actors as actor (actor.actor)}
 			<ListItem href={href?.(actor.actor)}>
-				{#snippet lead()}<Avatar name={actor.actor} />{/snippet}
+				{#snippet lead()}<Avatar />{/snippet}
 
 				<span class="name" title={actor.actor}>{actor.actor}</span>
 				<span class="track">
 					<span class="fill" style:width="{(actor.events / most) * 100}%"></span>
 				</span>
 
-				{#snippet end()}<Tag strong>{actor.events.toLocaleString()}</Tag>{/snippet}
+				{#snippet end()}<Badge size="sm">{actor.events.toLocaleString()}</Badge>{/snippet}
 			</ListItem>
 		{/each}
 	</List>
@@ -41,8 +41,8 @@
 	}
 
 	.name {
+		font: var(--font-body);
 		overflow: hidden;
-		font-size: var(--font-size-md);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Button } from '#lib/components/ui/index.js';
+	import { Button } from '#lib/ui/index.js';
 
 	type Props = {
 		count: number;
@@ -12,11 +12,11 @@
 	let { count, oncancel, onadd, children }: Props = $props();
 </script>
 
-<div class="panel">
+<div class="panel" data-ground="card">
 	{@render children()}
 
 	<div class="foot">
-		<Button variant="subtle" onclick={oncancel}>Cancel</Button>
+		<Button variant="outline" onclick={oncancel}>Cancel</Button>
 		<Button onclick={onadd} disabled={count === 0}>
 			Add{count > 0 ? ` ${count}` : ''}
 		</Button>
@@ -29,7 +29,7 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		padding: var(--space-3);
-		border: 1px solid var(--color-border);
+		border: var(--vk-border-width) solid var(--color-border);
 		border-radius: var(--radius-box);
 		background: var(--color-surface);
 	}

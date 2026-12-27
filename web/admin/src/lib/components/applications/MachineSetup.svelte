@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { APIAccess, Application } from '#lib/api/index.js';
 	import { ADMIN_API_IDENTIFIER } from '#lib/brand.js';
-	import { Alert, CodeBlock, CopyButton, Skeleton } from '#lib/components/ui/index.js';
+	import { CodeBlock } from '#lib/components/common/index.js';
+	import { Alert, CopyButton, Skeleton } from '#lib/ui/index.js';
 	import { envFile, tokenEndpoint } from './machine';
 
 	type Props = {
@@ -59,7 +60,7 @@
 
 <section class="setup" aria-labelledby="machine-setup-title">
 	<header>
-		<h3 id="machine-setup-title">Connect {application.name}</h3>
+		<h2 id="machine-setup-title">Connect {application.name}</h2>
 		<p>
 			A server with no user: it asks for a token for one API {strict
 				? 'with its own key'
@@ -98,7 +99,7 @@
 		</Alert>
 	{/if}
 
-	<dl>
+	<dl data-ground="card">
 		{#each rows as row (row.label)}
 			<div class="row">
 				<dt>{row.label}</dt>
@@ -125,7 +126,7 @@
 		/>
 
 		<div class="steps">
-			<h4>How it gets a token</h4>
+			<h3>How it gets a token</h3>
 			<ol>
 				<li>
 					Post <code>grant_type=client_credentials</code> and the API's identifier as
@@ -139,7 +140,7 @@
 		</div>
 	{:else}
 		<div class="steps">
-			<h4>How it gets a token</h4>
+			<h3>How it gets a token</h3>
 			<ol>
 				<li>
 					Sign a short JWT with its key (private_key_jwt): <code>iss</code> and <code>sub</code> are
@@ -166,22 +167,23 @@
 		gap: var(--space-4);
 	}
 
-	header h3 {
+	header h2 {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-lg);
 	}
 
 	header p {
+		font: var(--font-body-sm);
 		margin: var(--space-1) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	dl {
 		margin: 0;
 		overflow: hidden;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-box);
+		border-radius: var(--radius-surface);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.row {
@@ -193,12 +195,12 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	dt {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	dd {
@@ -211,24 +213,23 @@
 	}
 
 	dd code {
+		font: var(--font-body);
 		overflow-wrap: anywhere;
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 	}
 
-	.steps h4 {
+	.steps h3 {
+		font: var(--font-body);
 		margin: 0 0 var(--space-2);
-		font-size: var(--font-size-md);
 	}
 
 	.steps ol {
+		font: var(--font-body);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
 		margin: 0;
 		padding-left: var(--space-4);
-		font-size: var(--font-size-md);
-		line-height: var(--line-height-md);
 	}
 
 	.steps code {

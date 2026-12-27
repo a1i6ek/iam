@@ -38,51 +38,28 @@ export default {
 		// Each component's styles are scoped to it, so the order of two of its
 		// selectors rarely decides which wins across components, which is what
 		// this rule guards; it misfires on nearly every component.
-		'no-descending-specificity': null,
-		// Tailwind's own at-rules, in tailwind.css.
-		'at-rule-no-unknown': [
-			true,
-			{
-				ignoreAtRules: [
-					'theme',
-					'custom-variant',
-					'slot',
-					'apply',
-					'source',
-					'utility',
-					'variant',
-					'reference'
-				]
-			}
-		]
+		'no-descending-specificity': null
 	},
 	overrides: [
 		{ files: ['**/*.svelte'], customSyntax: 'postcss-html' },
 		{
-			// Where the tokens are made: shadcn's theme, the panel's names for
-			// it, and the faces shipped, each declaring its own weight.
+			// Where the tokens are made: the design system's stylesheets,
+			// with font names as each platform spells them, and the faces
+			// shipped, each declaring its own weight.
 			files: [
-				'src/lib/styles/tailwind.css',
-				'src/lib/styles/themes.css',
+				'src/lib/ui/styles/tokens.css',
+				'src/lib/ui/styles/palette.css',
+				'src/lib/styles/tokens.css',
 				'src/lib/styles/fonts.css'
 			],
 			rules: {
 				...Object.fromEntries(Object.keys(tokensOnly).map((rule) => [rule, null])),
 				'value-keyword-case': null,
-				// shadcn's theme, as it publishes it.
-				'lightness-notation': null,
-				'hue-degree-notation': null,
 				'font-family-name-quotes': null,
 				'color-hex-length': null,
 				'custom-property-empty-line-before': null
 			}
 		}
 	],
-	// shadcn's components are added by its CLI, styled with Tailwind's classes.
-	ignoreFiles: [
-		'src/lib/components/shadcn/**',
-		'**/node_modules/**',
-		'**/build/**',
-		'**/.svelte-kit/**'
-	]
+	ignoreFiles: ['**/node_modules/**', '**/build/**', '**/.svelte-kit/**']
 };

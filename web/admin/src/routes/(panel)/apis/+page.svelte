@@ -6,6 +6,7 @@
 	import { pageTitle } from '#lib/brand.js';
 	import { apisOptions, firstPage, keys, LIST_PAGE_SIZE } from '#lib/query/index.js';
 	import { can } from '#lib/permissions.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
 		Button,
@@ -15,9 +16,8 @@
 		SearchInput,
 		SelectionBar,
 		ShowMore,
-		Toolbar,
-		notify
-	} from '#lib/components/ui/index.js';
+		Toolbar
+	} from '#lib/ui/index.js';
 	import ApiDialog from '#lib/components/apis/ApiDialog.svelte';
 	import ApiTable from '#lib/components/apis/ApiTable.svelte';
 	import { countOf, typedConfirmation } from '#lib/utils/format.js';
@@ -110,7 +110,7 @@
 <svelte:head><title>{pageTitle('APIs')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'APIs']}
+	title="APIs"
 	count={apis.data.length}
 	description="Your own backends that take this server's tokens, such as an orders service. An application asks for a token for one, and the backend accepts only tokens made for it."
 >
@@ -126,10 +126,7 @@
 
 	{#snippet actions()}
 		{#if canWrite}
-			<Button onclick={() => (dialogOpen = true)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New API
-			</Button>
+			<Button icon="ri-add-line" onclick={() => (dialogOpen = true)}>New API</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -163,14 +160,11 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '' })}>
 				Clear search and filters
 			</Button>
 		{:else if canWrite}
-			<Button onclick={() => (dialogOpen = true)}>
-				<i class="ri-add-line" aria-hidden="true"></i>
-				New API
-			</Button>
+			<Button icon="ri-add-line" onclick={() => (dialogOpen = true)}>New API</Button>
 		{/if}
 	{/snippet}
 </ApiTable>
@@ -179,7 +173,7 @@
 	<ShowMore {shown} total={apis.data.length} onclick={() => (shown += LIST_PAGE_SIZE)} />
 {/if}
 
-<SelectionBar count={chosen.length} noun="API" onReset={reset}>
+<SelectionBar count={chosen.length} noun="API" onreset={reset}>
 	<Button
 		colorPalette="danger"
 		icon="ri-delete-bin-line"
@@ -202,7 +196,7 @@
 		: 'Roles lose these scopes. This cannot be undone.'}
 	confirmLabel={`Delete ${chosen.length}`}
 	{busy}
-	onConfirm={() => {
+	onconfirm={() => {
 		if (busy) return;
 		busy = true;
 		removeSelected.mutate(chosen);

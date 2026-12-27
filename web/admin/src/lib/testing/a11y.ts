@@ -18,6 +18,14 @@ globalThis.ResizeObserver ??= class {
 	disconnect() {}
 };
 
+// jsdom draws no dialog: one that is open is, here, only marked so.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+	this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+	this.open = false;
+};
+
 let lastScan: Promise<unknown> = Promise.resolve();
 
 function scan(target: HTMLElement): Promise<axe.AxeResults> {

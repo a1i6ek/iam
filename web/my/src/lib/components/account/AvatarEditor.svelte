@@ -41,8 +41,9 @@
 	import { refreshAll } from '$app/navigation';
 	import { account, type User } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { notify } from '#lib/state/toast.svelte.js';
-	import { Avatar, Menu, Spinner, type MenuItem } from '../ui/index.js';
+	import { Avatar, Menu, type MenuItem, notify, Spinner } from '#lib/ui/index.js';
+
+	import { avatarOf } from '#lib/utils/format.js';
 
 	type Props = { user: User };
 
@@ -113,7 +114,7 @@
 	<Menu {items} label={t('profile.avatar_label')} {busy} align="start" bare>
 		{#snippet button()}
 			<span class="picture" data-busy={busy || undefined}>
-				<Avatar {user} size="xl" />
+				<Avatar src={avatarOf(user)} size="xl" />
 				<span class="veil" aria-hidden="true">
 					{#if busy}
 						<Spinner />

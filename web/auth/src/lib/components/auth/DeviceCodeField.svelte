@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { formatUserCode } from '#lib/utils/device.js';
-	import { TextField } from '../ui/index.js';
+	import { TextField } from '#lib/ui/index.js';
 
 	type Props = {
 		label: string;

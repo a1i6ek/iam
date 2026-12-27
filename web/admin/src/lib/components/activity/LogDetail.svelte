@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { LogEntry } from '#lib/api/index.js';
-	import { CodeBlock, CopyButton, Drawer, Tag } from '#lib/components/ui/index.js';
+	import { CodeBlock } from '#lib/components/common/index.js';
+	import { Badge, CopyButton, Drawer } from '#lib/ui/index.js';
 	import { describeUserAgent, formatDateTime, formatRelative } from '#lib/utils/format.js';
 	import { describe } from './actions';
 	import { actorTypeLabels } from './filters';
@@ -40,7 +41,7 @@
 		actions={actions ? footer : undefined}
 	>
 		<p class="sentence">
-			<Tag tone={said.tone} dot strong>{said.label}</Tag>
+			<Badge size="sm" tone={said.tone} dot>{said.label}</Badge>
 			<span>
 				<b>{said.actor}</b>
 				{said.verb}
@@ -57,7 +58,7 @@
 			<dt>Who</dt>
 			<dd>
 				<span>{shown.actor || '—'}</span>
-				<Tag small>{actorTypeLabels[shown.actor_type]}</Tag>
+				<Badge size="sm">{actorTypeLabels[shown.actor_type]}</Badge>
 			</dd>
 
 			{#if shown.target}
@@ -70,7 +71,7 @@
 						{:else}
 							{shown.target.name || shown.target.type}
 						{/if}
-						<Tag small>{shown.target.type}</Tag>
+						<Badge size="sm">{shown.target.type}</Badge>
 					</span>
 					{#if shown.target.id}
 						<span class="id">
@@ -128,9 +129,9 @@
 	}
 
 	.detail {
+		font: var(--font-body-sm);
 		margin: var(--space-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.detail.danger {
@@ -138,11 +139,11 @@
 	}
 
 	dl {
+		font: var(--font-body);
 		display: grid;
 		grid-template-columns: 6.5rem minmax(0, 1fr);
 		gap: var(--space-3) var(--space-3);
 		margin: var(--space-5) 0;
-		font-size: var(--font-size-md);
 	}
 
 	dt {
@@ -165,12 +166,16 @@
 
 	.stack > span {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		max-width: 100%;
 		gap: var(--space-1);
 	}
 
-	.id {
+	.id,
+	.stack > .id {
 		display: flex;
+		flex-wrap: nowrap;
 		align-items: center;
 		gap: var(--space-1);
 		min-width: 0;
@@ -184,8 +189,18 @@
 		white-space: nowrap;
 	}
 
+	time {
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 30rem) {
+		dl {
+			grid-template-columns: 4rem minmax(0, 1fr);
+		}
+	}
+
 	small {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 </style>

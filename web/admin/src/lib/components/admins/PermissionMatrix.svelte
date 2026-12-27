@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { AdminPermission, AdminRole } from '#lib/api/index.js';
-	import { Badge, Code } from '#lib/components/ui/index.js';
+	import { Badge, Code } from '#lib/ui/index.js';
 	import { byGroup, rolesGranting } from './permissions';
 
 	type Props = {
@@ -23,7 +23,7 @@
 	}
 </script>
 
-<div class="scroll">
+<div class="scroll" data-ground="card">
 	<table>
 		<thead>
 			<tr>
@@ -32,8 +32,7 @@
 					<th scope="col" class="role">
 						<span class="role-name" title={role.description || role.name}>{role.name}</span>
 						<span class="role-meta">
-							{grantedCount(role)} of {total}
-							·
+							<span class="granted-count">{grantedCount(role)} of {total}</span>
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a href={holders(role)}>
 								{role.admin_count}
@@ -91,23 +90,25 @@
 
 <style>
 	.scroll {
+		/* Holds the text for screen readers, which is placed absolutely. */
+		position: relative;
 		overflow: auto;
-		border: 1px solid var(--color-border);
 		border-radius: var(--radius-surface);
 		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	table {
+		font: var(--font-caption);
 		width: 100%;
 		border-collapse: separate;
 		border-spacing: 0;
-		font-size: var(--font-size-sm);
 	}
 
 	th,
 	td {
 		padding: var(--space-2) var(--space-3);
-		border-bottom: 1px solid var(--color-border);
+		border-bottom: var(--vk-border-width) solid var(--color-border);
 		text-align: left;
 		vertical-align: top;
 	}
@@ -116,7 +117,7 @@
 		position: sticky;
 		top: 0;
 		z-index: 1;
-		background: var(--color-surface-alt);
+		background: var(--color-surface);
 		font-weight: var(--font-weight-semibold);
 		white-space: nowrap;
 	}
@@ -124,26 +125,26 @@
 	.permission {
 		position: sticky;
 		left: 0;
-		min-width: 22rem;
-		max-width: 30rem;
+		min-width: 17rem;
+		max-width: 24rem;
 		background: var(--color-surface);
 		font-weight: var(--font-weight-regular);
 	}
 
 	thead .permission {
 		z-index: 2;
-		background: var(--color-surface-alt);
 	}
 
 	.role,
 	.cell,
 	.count {
-		min-width: 7rem;
+		min-width: 5rem;
 		text-align: center;
 	}
 
 	.role-name,
-	.role-meta {
+	.role-meta,
+	.granted-count {
 		display: block;
 	}
 
@@ -168,7 +169,7 @@
 	.group th {
 		position: sticky;
 		left: 0;
-		background: var(--color-body);
+		background: var(--color-well);
 		font-weight: var(--font-weight-semibold);
 	}
 
@@ -184,8 +185,8 @@
 	}
 
 	.cell.granted {
+		font: var(--font-body);
 		color: var(--color-success);
-		font-size: var(--font-size-md);
 	}
 
 	.count {

@@ -6,16 +6,16 @@
 		type AdminPermissionName,
 		type AdminRole
 	} from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
 		Badge,
 		Button,
-		FullscreenDialog,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import Choice from '#lib/components/roles/Choice.svelte';
 	import { tidyName } from '#lib/components/roles/roles.js';
 	import { keys } from '#lib/query/index.js';
@@ -74,7 +74,7 @@
 </script>
 
 {#snippet actions()}
-	<Button variant="subtle" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
+	<Button variant="outline" onclick={() => (open = false)} disabled={saving}>Cancel</Button>
 	<Button type="submit" loading={saving} disabled={saving || name.trim() === ''}>
 		{editing ? 'Save changes' : 'Create role'}
 	</Button>
@@ -101,7 +101,7 @@
 
 	<fieldset disabled={locked}>
 		<FormSection title="Role" description="What administrators holding this role are called.">
-			<Input
+			<TextField
 				label="Name"
 				icon="ri-shield-keyhole-line"
 				bind:value={name}
@@ -121,7 +121,7 @@
 			/>
 
 			{#if editing}
-				<Input label="Role ID" value={role?.id ?? ''} readOnly copyable />
+				<TextField label="Role ID" value={role?.id ?? ''} readonly copyable />
 			{/if}
 		</FormSection>
 
@@ -182,9 +182,8 @@
 	}
 
 	.label {
+		font: var(--font-heading-sm);
 		padding-left: var(--space-2);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.list {

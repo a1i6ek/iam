@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Admin } from '#lib/api/index.js';
-	import { Code } from '#lib/components/ui/index.js';
+	import { Code } from '#lib/ui/index.js';
 
 	type Props = { admin: Admin };
 
@@ -34,7 +34,7 @@
 	}
 
 	.none {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 </style>

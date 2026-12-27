@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormSection, SwitchField } from '#lib/components/ui/index.js';
+	import { FormSection, SwitchField } from '#lib/ui/index.js';
 	import Choice from '#lib/components/roles/Choice.svelte';
 	import { grants, scopes } from '../applications';
 	import type { ApplicationForm } from '../form.svelte';
@@ -61,9 +61,8 @@
 	}
 
 	.options-label {
+		font: var(--font-heading-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		font-weight: var(--font-weight-semibold);
 	}
 
 	.grid {

@@ -8,19 +8,19 @@
 		type SocialSpec,
 		type SocialTokenAuth
 	} from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Button,
 		ConfirmDialog,
 		DangerZone,
-		FullscreenDialog,
 		FieldGrid,
 		FormSection,
-		Input,
+		FullscreenDialog,
 		Select,
 		SwitchField,
 		Textarea,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField
+	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
 	import { kindOptions, tokenAuthOptions } from './providers';
@@ -219,22 +219,22 @@
 			: 'Choosing one fills in everything about it this server already knows.'}
 	>
 		{#if editing}
-			<Input label="Kind" value={spec?.label ?? kind} readOnly />
+			<TextField label="Kind" value={spec?.label ?? kind} readonly />
 		{:else}
 			<Select
 				label="Kind"
 				value={kind}
 				options={kindOptions(kinds)}
-				onChange={(chosen) => fillFromKind(chosen)}
+				onchange={(chosen) => fillFromKind(chosen)}
 			/>
 		{/if}
 
 		<FieldGrid>
-			<Input label="Name" bind:value={name} required hint="What the button says." />
-			<Input
+			<TextField label="Name" bind:value={name} required hint="What the button says." />
+			<TextField
 				label="Identifier"
 				bind:value={slug}
-				readOnly={editing}
+				readonly={editing}
 				required
 				hint="In the callback address."
 			/>
@@ -256,7 +256,7 @@
 			title="Redirect URI"
 			description="What the provider has to be told to send people back to. It has to match exactly."
 		>
-			<Input label="Callback URL" value={provider!.callback_url} readOnly copyable />
+			<TextField label="Callback URL" value={provider!.callback_url} readonly copyable />
 		</FormSection>
 	{/if}
 
@@ -264,12 +264,12 @@
 		title="Credentials"
 		description="What the provider gave you when you registered, and what to ask it for."
 	>
-		<Input label="Client ID" bind:value={clientID} required copyable={editing} />
+		<TextField label="Client ID" bind:value={clientID} required copyable={editing} />
 
 		{#if signs}
 			<FieldGrid>
-				<Input label="Team ID" bind:value={teamID} required copyable={editing} />
-				<Input label="Key ID" bind:value={keyID} required copyable={editing} />
+				<TextField label="Team ID" bind:value={teamID} required copyable={editing} />
+				<TextField label="Key ID" bind:value={keyID} required copyable={editing} />
 			</FieldGrid>
 
 			<SecretField
@@ -289,7 +289,7 @@
 			/>
 		{/if}
 
-		<Input
+		<TextField
 			label="Scopes"
 			bind:value={scopes}
 			placeholder="openid email profile"
@@ -316,9 +316,9 @@
 			title="Endpoints"
 			description="Where this provider signs people in. Its discovery document lists all three."
 		>
-			<Input label="Authorization URL" bind:value={authorizeURL} required />
-			<Input label="Token URL" bind:value={tokenURL} required />
-			<Input
+			<TextField label="Authorization URL" bind:value={authorizeURL} required />
+			<TextField label="Token URL" bind:value={tokenURL} required />
+			<TextField
 				label="Userinfo URL"
 				bind:value={userInfoURL}
 				hint="OpenID Connect providers may leave this out; the id_token carries the same claims."
@@ -365,7 +365,7 @@
 	{/if}
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 		<Button type="submit" loading={saving} disabled={!ready || saving}>
 			{editing ? 'Save changes' : 'Add provider'}
 		</Button>
@@ -381,13 +381,13 @@
 	confirmText={provider?.name}
 	confirmLabel="Remove provider"
 	busy={remove.isPending}
-	onConfirm={() => remove.mutate()}
+	onconfirm={() => remove.mutate()}
 />
 
 <style>
 	.note {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-md);
 	}
 
 	.note a {

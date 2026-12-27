@@ -4,15 +4,7 @@
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import type { LoginFlow } from '#lib/api/index.js';
 	import { pageTitle } from '#lib/brand.js';
-	import {
-		Button,
-		IconButton,
-		LinkButton,
-		PageHeader,
-		SearchInput,
-		ShowMore,
-		Toolbar
-	} from '#lib/components/ui/index.js';
+	import { Button, IconButton, PageHeader, SearchInput, ShowMore, Toolbar } from '#lib/ui/index.js';
 	import FlowTable from '#lib/components/flows/FlowTable.svelte';
 	import { can } from '#lib/permissions.js';
 	import { firstPage, keys, LIST_PAGE_SIZE, loginFlowsOptions } from '#lib/query/index.js';
@@ -70,7 +62,7 @@
 <svelte:head><title>{pageTitle('Login flows')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Login flows']}
+	title="Login flows"
 	count={flows.data.flows.length}
 	description="How people sign in. Each application follows its own flow or the default one: open a flow to turn sign-ups, passwords, password resets, other accounts and two-step verification on or off."
 >
@@ -86,7 +78,7 @@
 
 	{#snippet actions()}
 		{#if canWrite}
-			<LinkButton href={resolve('/(panel)/flows/new')} icon="ri-add-line">New flow</LinkButton>
+			<Button href={resolve('/(panel)/flows/new')} icon="ri-add-line">New flow</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -109,7 +101,7 @@
 >
 	{#snippet emptyAction()}
 		{#if narrowed}
-			<Button variant="subtle" onclick={() => setSearchParams({ search: '' })}>
+			<Button variant="outline" onclick={() => setSearchParams({ search: '' })}>
 				Clear search and filters
 			</Button>
 		{/if}

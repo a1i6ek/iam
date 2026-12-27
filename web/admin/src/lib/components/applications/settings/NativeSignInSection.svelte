@@ -2,12 +2,12 @@
 	import type { AppAttestation, DeviceVerdict } from '#lib/api/index.js';
 	import {
 		FormSection,
-		Input,
 		Note,
-		PasswordInput,
+		PasswordField,
 		Select,
-		SwitchField
-	} from '#lib/components/ui/index.js';
+		SwitchField,
+		TextField
+	} from '#lib/ui/index.js';
 	import type { ApplicationForm } from '../form.svelte';
 
 	type Props = { form: ApplicationForm };
@@ -79,7 +79,7 @@
 					: `${androidCount} listed`}), with the keys from the Play Console, App integrity, Manage
 				response encryption.
 			</Note>
-			<PasswordInput
+			<PasswordField
 				label="Play Integrity decryption key"
 				bind:value={form.playDecryptionKey}
 				autocomplete="new-password"
@@ -87,7 +87,7 @@
 					? 'Kept, encrypted. Paste a new one to replace it.'
 					: 'The AES key in base64. Kept encrypted, never shown again.'}
 			/>
-			<Input
+			<TextField
 				label="Play Integrity verification key"
 				bind:value={form.input.play_integrity_verification_key}
 				placeholder="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…"

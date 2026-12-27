@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { APIAccess, Application } from '#lib/api/index.js';
-	import { CodeBlock, CopyButton } from '#lib/components/ui/index.js';
+	import { CodeBlock } from '#lib/components/common/index.js';
+	import { CopyButton } from '#lib/ui/index.js';
 	import { profiles } from './applications';
 
 	type Props = {
@@ -139,7 +140,7 @@
 
 <section class="setup" aria-labelledby="setup-title" bind:this={panel}>
 	<header>
-		<h3 id="setup-title">Connect {application.name}</h3>
+		<h2 id="setup-title">Connect {application.name}</h2>
 		<p>Give the application these. Each has its own copy button.</p>
 	</header>
 
@@ -156,7 +157,7 @@
 		</div>
 	{/if}
 
-	<dl>
+	<dl data-ground="card">
 		{#each rows as row, index (index)}
 			<div class="row" class:secret={row.secret}>
 				<dt>{row.label}</dt>
@@ -170,7 +171,7 @@
 
 	{#if steps.length > 0}
 		<div class="steps">
-			<h4>What the client has to do</h4>
+			<h3>What the client has to do</h3>
 			<ul>
 				{#each steps as step (step)}
 					<li>{step}</li>
@@ -189,20 +190,20 @@
 		scroll-margin-top: var(--space-5);
 	}
 
-	h3,
-	h4 {
+	h2,
+	h3 {
+		font: var(--font-body);
 		margin: 0;
-		font-size: var(--font-size-md);
 	}
 
-	h4 {
-		font-size: var(--font-size-md);
+	h3 {
+		font: var(--font-body);
 	}
 
 	header p {
+		font: var(--font-body-sm);
 		margin: var(--nudge-2) 0 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.once {
@@ -210,27 +211,28 @@
 		align-items: flex-start;
 		gap: var(--space-2);
 		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--color-success);
+		border: var(--vk-border-width) solid var(--color-success);
 		border-radius: var(--radius-box);
-		background: var(--surface-success);
+		background: var(--vk-success-soft);
 		color: var(--color-success);
 	}
 
 	.once i {
-		font-size: var(--font-size-lg);
+		font: var(--font-body);
 	}
 
 	.once p {
+		font: var(--font-body);
 		margin: var(--nudge-2) 0 0;
 		color: var(--color-text);
-		font-size: var(--font-size-md);
 	}
 
 	dl {
 		display: grid;
 		margin: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-box);
+		border-radius: var(--radius-surface);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
 	}
 
 	.row {
@@ -242,16 +244,16 @@
 	}
 
 	.row + .row {
-		border-top: 1px solid var(--color-border);
+		border-top: var(--vk-border-width) solid var(--color-border);
 	}
 
 	.row.secret {
-		background: var(--surface-success);
+		background: var(--vk-success-soft);
 	}
 
 	dt {
+		font: var(--font-body-sm);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	dd {
@@ -263,19 +265,19 @@
 	}
 
 	code {
+		font: var(--font-body);
 		flex: 1;
 		min-width: 0;
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 		overflow-wrap: anywhere;
 	}
 
 	.steps ul {
+		font: var(--font-body);
 		display: grid;
 		gap: var(--space-2);
 		margin: var(--space-2) 0 0;
 		padding-left: var(--space-5);
-		font-size: var(--font-size-md);
 	}
 
 	@media (max-width: 40rem) {

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ErrorMessage from '#lib/components/layout/ErrorMessage.svelte';
-	import { ThemeToggle } from '#lib/components/ui/index.js';
+
+	import ThemeToggle from '#lib/components/layout/ThemeToggle.svelte';
 </script>
 
 <main>

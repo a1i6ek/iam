@@ -5,18 +5,18 @@
 	import RecoveryCodes from '#lib/components/mfa/RecoveryCodes.svelte';
 	import TotpSetup from '#lib/components/mfa/TotpSetup.svelte';
 	import SessionList from '#lib/components/profile/SessionList.svelte';
+	import { notify } from '#lib/components/common/index.js';
 	import {
 		Alert,
+		Badge,
 		Button,
-		Input,
+		ConfirmDialog,
 		List,
 		ListItem,
 		Panel,
-		Tag,
-		Thumb,
-		ConfirmDialog,
-		notify
-	} from '#lib/components/ui/index.js';
+		TextField,
+		Thumb
+	} from '#lib/ui/index.js';
 	import { keys, mfaStatusOptions, profileSessionsOptions } from '#lib/query/index.js';
 	import { formatRelative } from '#lib/utils/format.js';
 
@@ -198,15 +198,15 @@
 		<Panel title="Two-factor sign-in" icon="ri-shield-keyhole-line" flush>
 			{#snippet meta()}
 				{#if loading}
-					<Tag>Loading</Tag>
+					<Badge size="sm">Loading</Badge>
 				{:else if mfa?.enabled}
-					<Tag tone="success" dot strong>On</Tag>
+					<Badge size="sm" tone="success" dot>On</Badge>
 				{:else if mfa?.required}
-					<Tag tone="danger" dot strong>Required</Tag>
+					<Badge size="sm" tone="danger" dot>Required</Badge>
 				{:else if mfa}
-					<Tag dot>Off</Tag>
+					<Badge size="sm" dot>Off</Badge>
 				{:else}
-					<Tag>Unknown</Tag>
+					<Badge size="sm">Unknown</Badge>
 				{/if}
 			{/snippet}
 
@@ -221,14 +221,14 @@
 					<Button onclick={() => (mode = 'enrolling')}>Set one up</Button>
 				</div>
 			{:else}
-				<List label="Two-factor">
+				<List look="flush" label="Two-factor">
 					<ListItem
 						title="Authenticator"
 						description={mfa.confirmed_at ? `Set up ${formatRelative(mfa.confirmed_at)}` : 'Set up'}
 					>
 						{#snippet lead()}<Thumb icon="ri-shield-keyhole-line" />{/snippet}
 						{#snippet end()}
-							<Button variant="subtle" onclick={() => (mode = 'replacing')}>Replace</Button>
+							<Button variant="outline" onclick={() => (mode = 'replacing')}>Replace</Button>
 						{/snippet}
 					</ListItem>
 
@@ -242,7 +242,7 @@
 							{#snippet lead()}<Thumb icon="ri-fingerprint-line" />{/snippet}
 							{#snippet end()}
 								<Button
-									variant="subtle"
+									variant="outline"
 									onclick={() => {
 										removing = passkey.id;
 										asking = 'remove';
@@ -260,7 +260,7 @@
 					>
 						{#snippet lead()}<Thumb icon="ri-fingerprint-line" />{/snippet}
 						{#snippet end()}
-							<Button variant="subtle" onclick={() => (asking = 'passkey')}>Add</Button>
+							<Button variant="outline" onclick={() => (asking = 'passkey')}>Add</Button>
 						{/snippet}
 					</ListItem>
 
@@ -269,17 +269,21 @@
 						description="Each one signs you in once if you lose your phone."
 					>
 						{#snippet end()}
-							<Tag small tone={codesLeft > 2 ? 'neutral' : 'warning'}>
+							<Badge size="sm" tone={codesLeft > 2 ? 'neutral' : 'warning'}>
 								{codesLeft} left
-							</Tag>
-							<Button variant="subtle" onclick={() => (asking = 'codes')}>New</Button>
+							</Badge>
+							<Button variant="outline" onclick={() => (asking = 'codes')}>New</Button>
 						{/snippet}
 					</ListItem>
 
 					{#if !mfa.required}
 						<ListItem title="Turn it off" description="A password alone will sign you in again.">
 							{#snippet end()}
-								<Button variant="subtle" colorPalette="danger" onclick={() => (asking = 'disable')}>
+								<Button
+									variant="outline"
+									colorPalette="danger"
+									onclick={() => (asking = 'disable')}
+								>
 									Turn off
 								</Button>
 							{/snippet}
@@ -290,7 +294,7 @@
 				{#if asking}
 					<div class="asking">
 						{#if asking === 'passkey'}
-							<Input
+							<TextField
 								label="Name"
 								bind:value={passkeyLabel}
 								placeholder="Work laptop"
@@ -298,7 +302,7 @@
 								disabled={busy}
 							/>
 						{/if}
-						<Input
+						<TextField
 							label={askingLabel}
 							bind:value={code}
 							inputmode="numeric"
@@ -309,7 +313,7 @@
 
 						<div class="buttons">
 							<Button
-								variant="subtle"
+								variant="outline"
 								disabled={busy}
 								onclick={() => {
 									asking = null;
@@ -341,11 +345,11 @@
 		<Panel title="Sessions" icon="ri-computer-line" flush>
 			{#snippet meta()}
 				{#if loading}
-					<Tag>Loading</Tag>
+					<Badge size="sm">Loading</Badge>
 				{:else}
-					<Tag tone={activeSessions > 0 ? 'success' : 'neutral'} dot small>
+					<Badge size="sm" tone={activeSessions > 0 ? 'success' : 'neutral'} dot>
 						{activeSessions} active
-					</Tag>
+					</Badge>
 				{/if}
 			{/snippet}
 
@@ -358,7 +362,7 @@
 					<div class="asking">
 						<div class="buttons">
 							<Button
-								variant="subtle"
+								variant="outline"
 								colorPalette="danger"
 								onclick={() => (confirmingOthers = true)}
 							>
@@ -379,7 +383,7 @@
 	tone="warning"
 	confirmLabel="Sign out everywhere else"
 	busy={endingOthers}
-	onConfirm={endOthers}
+	onconfirm={endOthers}
 />
 
 <style>
@@ -390,9 +394,9 @@
 	}
 
 	.quiet {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.padded {
@@ -408,10 +412,9 @@
 	}
 
 	.prose p {
+		font: var(--font-body-sm);
 		margin: 0;
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
-		line-height: 1.55;
 	}
 
 	.asking {
@@ -419,8 +422,8 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		padding: var(--space-4);
-		border-top: 1px solid var(--color-border);
-		background: var(--color-surface-alt);
+		border-top: var(--vk-border-width) solid var(--color-border);
+		background: var(--color-well);
 	}
 
 	.buttons {

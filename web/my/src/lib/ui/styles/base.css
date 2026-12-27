@@ -1,0 +1,158 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background-color: var(--color-body);
+}
+
+html {
+	min-height: 100dvh;
+}
+
+html:has(dialog[open]) {
+	overflow: hidden;
+}
+
+body {
+	display: flow-root;
+	min-height: 100dvh;
+	color: var(--color-text);
+	font: var(--font-body);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* A bare button is its words and nothing else, until a class draws it. */
+:where(button) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: pointer;
+}
+
+b,
+strong {
+	font-weight: var(--font-weight-semibold);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 260ms;
+	animation-timing-function: ease;
+}
+
+:root[data-switching='theme']::view-transition-old(root),
+:root[data-switching='theme']::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+:root[data-switching='theme']::view-transition-new(root) {
+	z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation: none;
+	}
+}
+
+/* A fieldset is as wide as its longest line unless told otherwise. */
+fieldset {
+	min-width: 0;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+input[type='number'] {
+	appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+	margin: 0;
+	appearance: none;
+}
+
+::selection {
+	background: var(--selection);
+}
+
+h1,
+h2,
+h3 {
+	font: var(--font-heading-sm);
+	margin: 0;
+	letter-spacing: -0.01em;
+}
+
+h1 {
+	font: var(--font-heading-lg);
+}
+
+h2 {
+	font: var(--font-heading-md);
+}
+
+p {
+	margin: 0;
+}
+
+a {
+	color: var(--color-link);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+code,
+kbd,
+samp,
+pre {
+	font-family: var(--font-family-mono);
+	font-size: 0.9em;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 1px;
+}
+
+[class^='ri-'],
+[class*=' ri-'] {
+	display: inline-block;
+	flex: none;
+	font-size: var(--icon-size, var(--icon-md));
+	line-height: 1;
+	vertical-align: -0.125em;
+}
+
+/* Everything that acts on a click points; what is turned off says it cannot. */
+:where(summary, label[for], [role='button']) {
+	cursor: pointer;
+}
+
+:where(button, input, textarea, select):disabled {
+	cursor: not-allowed;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}

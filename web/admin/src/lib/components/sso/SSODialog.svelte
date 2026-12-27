@@ -1,5 +1,6 @@
 <script module lang="ts">
-	import type { Tab } from '#lib/components/ui/index.js';
+	import { notify } from '#lib/components/common/index.js';
+	import { Button, ConfirmDialog, FullscreenDialog, type Tab, Tabs } from '#lib/ui/index.js';
 
 	const tabs: Tab[] = [
 		{ value: 'connection', label: 'Connection', icon: 'ri-settings-3-line' },
@@ -14,13 +15,6 @@
 	import { submit } from '#lib/forms.js';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { ssoApi, type Role, type SSOConnection } from '#lib/api/index.js';
-	import {
-		Button,
-		ConfirmDialog,
-		FullscreenDialog,
-		Tabs,
-		notify
-	} from '#lib/components/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { SSOForm, type SSOTab } from './form.svelte';
 	import SSOConnectionTab from './SSOConnectionTab.svelte';
@@ -152,10 +146,14 @@
 	</Tabs>
 
 	{#snippet actions()}
-		<Button variant="subtle" onclick={() => (open = false)}>Cancel</Button>
+		<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 		{#if canWrite}
-			<Button type="submit" loading={saving} disabled={form.missing !== null || saving}>
-				<i class="ri-check-line" aria-hidden="true"></i>
+			<Button
+				icon="ri-check-line"
+				type="submit"
+				loading={saving}
+				disabled={form.missing !== null || saving}
+			>
 				{current ? 'Save changes' : 'Create connection'}
 			</Button>
 		{/if}
@@ -169,7 +167,7 @@
 	confirmText={current?.name}
 	confirmLabel="Remove connection"
 	busy={remove.isPending}
-	onConfirm={() => remove.mutate()}
+	onconfirm={() => remove.mutate()}
 />
 
 <style>

@@ -4,9 +4,8 @@
 	import { COOKIES } from '#lib/brand.js';
 	import { ADMIN_DEPENDENCY } from '#lib/constants.js';
 	import { rememberChoice } from '#lib/utils/cookies.js';
-	import * as Sidebar from '#lib/components/shadcn/sidebar/index.js';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
-	import AppSidebar from '#lib/components/layout/Sidebar.svelte';
+	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import { provideShell } from '#lib/state/shell.svelte.js';
 	import type { LayoutData } from './$types';
 
@@ -26,36 +25,43 @@
 	});
 </script>
 
-<Sidebar.Provider
-	open={!shell.collapsed}
-	onOpenChange={(open) => {
-		if (open === shell.collapsed) shell.toggle();
-	}}
-	class="flex-col"
->
-	<AppHeader admin={data.admin} />
+<AppHeader admin={data.admin} />
 
-	<!-- Below the fixed header, --header-height tall. -->
-	<div class="flex flex-1 pt-(--header-height)">
-		<AppSidebar />
+<div class="shell" class:mini={shell.collapsed}>
+	<Sidebar />
 
-		<Sidebar.Inset class="min-w-0">
-			<div class="content">
-				{@render children()}
-			</div>
-		</Sidebar.Inset>
-	</div>
-</Sidebar.Provider>
+	<main>
+		<div class="content" data-ground="page">
+			{@render children()}
+		</div>
+	</main>
+</div>
 
 <style>
+	/* The header and the sidebar are fixed: the page keeps clear of both. */
+	.shell {
+		padding-top: calc(var(--bar-height) + env(safe-area-inset-top));
+		transition: padding-left var(--speed-slow) var(--ease-platform);
+	}
+
+	@media (min-width: 48rem) {
+		.shell {
+			padding-left: var(--sidebar-width);
+		}
+
+		.shell.mini {
+			padding-left: var(--sidebar-width-mini);
+		}
+	}
+
 	.content {
-		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
 		width: 100%;
 		min-width: 0;
-		max-width: calc(var(--content-max-width) + var(--page-gutter) * 2);
+		max-width: var(--content-max-width);
+		min-height: calc(100dvh - var(--bar-height));
 		margin-inline: auto;
 		padding: var(--space-5) var(--page-gutter) var(--space-6);
 	}

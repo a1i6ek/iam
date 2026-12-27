@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { IconButton, PageContainer, PageHeader } from '#lib/components/ui/index.js';
+	import { IconButton, PageContainer, PageHeader } from '#lib/ui/index.js';
 	import PhoneChannels from '#lib/components/phone/PhoneChannels.svelte';
 	import { keys, languagesOptions, phoneOptions } from '#lib/query/index.js';
 	import type { PageData } from './$types';
@@ -26,7 +26,7 @@
 <svelte:head><title>{pageTitle('Phone')}</title></svelte:head>
 
 <PageHeader
-	crumbs={['Dashboard', 'Phone']}
+	title="Phone"
 	description="How sign-in codes reach phones. People who sign in with a phone number pick one of the channels switched on here, each time. Turn the Phone number step on in a login flow to offer it."
 >
 	{#snippet secondary()}

@@ -7,7 +7,7 @@
 	} from '@simplewebauthn/browser';
 	import { signIn, type SignedIn } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
-	import { Button } from '../ui/index.js';
+	import { Button } from '#lib/ui/index.js';
 
 	type Props = {
 		request: string | null;
@@ -78,13 +78,13 @@
 
 {#if supported}
 	<Button
+		icon="ri-fingerprint-line"
 		block
-		variant="subtle"
+		variant="outline"
 		loading={signingIn}
 		disabled={disabled || signingIn}
 		onclick={signInWithPasskey}
 	>
-		<i class="ri-fingerprint-line" aria-hidden="true"></i>
 		{t('login.passkey')}
 	</Button>
 {/if}

@@ -5,7 +5,7 @@ import { useRequestFetch } from '#lib/api/client.js';
 import { COOKIES } from '#lib/brand.js';
 import { isApiPath, toApi } from '#lib/server/api.js';
 import { setPageHeaders } from '#lib/server/headers.js';
-import { isTheme } from '#lib/theme.js';
+import { isTheme } from '#lib/ui/lib/theme.js';
 import { readChoice } from '#lib/utils/cookies.js';
 
 // A form action calls the admin API with the request's own fetch, so the

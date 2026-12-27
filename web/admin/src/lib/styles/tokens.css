@@ -1,0 +1,49 @@
+/* The panel's own tokens, over the design system's (ui/styles). */
+
+:root {
+	--sidebar-width: 15.5rem;
+
+	/* An icon in it stands in the middle, and where it stood. */
+	--sidebar-width-mini: 63px;
+	--content-max-width: 88rem;
+	--page-gutter: 16px;
+	--chart-signed-in: var(--vk-brand);
+	--chart-refused: var(--vk-stroke-negative);
+	--syntax-foreground: var(--color-text);
+	--syntax-background: transparent;
+	--syntax-token-keyword: #0550ae;
+	--syntax-token-string: #0a7a3b;
+	--syntax-token-string-expression: #0a7a3b;
+	--syntax-token-constant: #b54708;
+	--syntax-token-function: #8250df;
+	--syntax-token-parameter: #953800;
+	--syntax-token-comment: var(--color-text-hint);
+	--syntax-token-punctuation: var(--color-text-hint);
+	--syntax-token-link: var(--color-link);
+}
+
+@media (min-width: 48rem) {
+	:root {
+		--page-gutter: 24px;
+	}
+}
+
+:root[data-theme='dark'] {
+	--syntax-token-keyword: #79c0ff;
+	--syntax-token-string: #7ee787;
+	--syntax-token-string-expression: #7ee787;
+	--syntax-token-constant: #ffa657;
+	--syntax-token-function: #d2a8ff;
+	--syntax-token-parameter: #ffa657;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--syntax-token-keyword: #79c0ff;
+		--syntax-token-string: #7ee787;
+		--syntax-token-string-expression: #7ee787;
+		--syntax-token-constant: #ffa657;
+		--syntax-token-function: #d2a8ff;
+		--syntax-token-parameter: #ffa657;
+	}
+}

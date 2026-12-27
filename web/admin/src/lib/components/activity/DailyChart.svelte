@@ -147,24 +147,23 @@
 	});
 </script>
 
-<figure class="m-0 flex w-full flex-col gap-3">
+<figure>
 	{#if series.length > 1 || href}
-		<figcaption class="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+		<figcaption>
 			{#if series.length > 1}
 				{#each series as one (one.label)}
-					<span class="inline-flex items-center gap-1.5">
-						<span class="size-2.5 rounded-[3px]" style:background={one.color} aria-hidden="true"
-						></span>
+					<span class="key">
+						<span class="swatch" style:background={one.color} aria-hidden="true"></span>
 						{one.label}
 					</span>
 				{/each}
 			{/if}
-			{#if href}<span class="ml-auto hidden sm:inline">Choose a day to see its entries</span>{/if}
+			{#if href}<span class="advice">Choose a day to see its entries</span>{/if}
 		</figcaption>
 	{/if}
 
 	<div
-		class="focus-visible:ring-ring/50 relative w-full rounded-md outline-none focus-visible:ring-3"
+		class="plot"
 		bind:clientWidth={width}
 		role="slider"
 		aria-label="{label}{href ? ', Enter opens the day chosen' : ''}"
@@ -180,7 +179,7 @@
 			<svg
 				{width}
 				{height}
-				class={['block overflow-visible', href && 'cursor-pointer']}
+				class:opens={href}
 				aria-hidden="true"
 				onpointermove={track}
 				onpointerleave={() => !keyboard && (active = null)}
@@ -188,7 +187,7 @@
 			>
 				{#each ticks as tick (tick)}
 					<line
-						class={tick === 0 ? 'stroke-border' : 'stroke-border/60'}
+						class={['line', { faint: tick !== 0 }]}
 						x1={pad.left}
 						x2={width - pad.right}
 						y1={baseline - scale(tick)}
@@ -196,7 +195,7 @@
 						shape-rendering="crispEdges"
 					/>
 					<text
-						class="fill-muted-foreground text-[11px] tabular-nums"
+						class="tick"
 						x={pad.left - 8}
 						y={baseline - scale(tick)}
 						text-anchor="end"
@@ -208,7 +207,7 @@
 
 				{#if active !== null}
 					<rect
-						class="fill-muted/70"
+						class="band"
 						x={pad.left + band * active}
 						y={pad.top}
 						width={band}
@@ -218,12 +217,7 @@
 				{/if}
 
 				{#each columns as column, index (days[index].day)}
-					<g
-						class={[
-							'transition-opacity duration-150',
-							active !== null && active !== index && 'opacity-40'
-						]}
-					>
+					<g class="column" class:dimmed={active !== null && active !== index}>
 						{#each column.parts as part, at (at)}
 							{#if part}<path style:fill={series[at].color} d={part} />{/if}
 						{/each}
@@ -231,12 +225,7 @@
 				{/each}
 
 				{#if peak !== -1 && active === null}
-					<text
-						class="fill-foreground text-[11px] font-medium tabular-nums"
-						x={centre(peak)}
-						y={columns[peak].top - 6}
-						text-anchor="middle"
-					>
+					<text class="tick strong" x={centre(peak)} y={columns[peak].top - 6} text-anchor="middle">
 						{totals[peak].toLocaleString('en')}
 					</text>
 				{/if}
@@ -244,10 +233,8 @@
 				{#each days as day, index (day.day)}
 					{#if labelled.has(index)}
 						<text
-							class={[
-								'text-[11px]',
-								index === active ? 'fill-foreground font-medium' : 'fill-muted-foreground'
-							]}
+							class="tick"
+							class:strong={index === active}
 							x={centre(index)}
 							y={height - 6}
 							text-anchor="middle"
@@ -259,33 +246,26 @@
 			</svg>
 
 			{#if tip}
-				<div
-					class="bg-popover text-popover-foreground ring-foreground/10 pointer-events-none absolute z-10 grid min-w-40 -translate-x-1/2 -translate-y-[calc(100%+8px)] gap-1.5 rounded-lg px-2.5 py-2 text-xs shadow-md ring-1"
-					style:left="{tip.left}px"
-					style:top="{tip.top}px"
-					aria-hidden="true"
-				>
-					<div class="flex items-baseline gap-3 font-medium">
+				<div class="tip" style:left="{tip.left}px" style:top="{tip.top}px" aria-hidden="true">
+					<div class="row strong">
 						{tip.name}
 						{#if series.length === 1}
-							<span class="ml-auto tabular-nums">{tip.total.toLocaleString('en')}</span>
+							<span class="number">{tip.total.toLocaleString('en')}</span>
 						{/if}
 					</div>
 					{#if series.length > 1}
-						<div class="grid gap-1">
-							{#each [...series].reverse() as one (one.label)}
-								<div class="flex items-center gap-2">
-									<span class="h-0.5 w-3 rounded-full" style:background={one.color}></span>
-									<span class="text-muted-foreground">{one.label}</span>
-									<span class="ml-auto font-medium tabular-nums">
-										{one.value(tip.day).toLocaleString('en')}
-									</span>
-								</div>
-							{/each}
-						</div>
+						{#each [...series].reverse() as one (one.label)}
+							<div class="row">
+								<span class="swatch" style:background={one.color}></span>
+								<span>{one.label}</span>
+								<span class="number">
+									{one.value(tip.day).toLocaleString('en')}
+								</span>
+							</div>
+						{/each}
 					{/if}
 					{#if href}
-						<div class="text-muted-foreground border-t pt-1.5">
+						<div class="more">
 							{keyboard ? 'Press Enter' : 'Click'} to see the entries
 						</div>
 					{/if}
@@ -321,3 +301,121 @@
 		</tbody>
 	</table>
 </figure>
+
+<style>
+	figure {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		width: 100%;
+		margin: 0;
+	}
+
+	figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		color: var(--color-text-hint);
+		font: var(--font-caption);
+	}
+
+	.key,
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--nudge-6);
+	}
+
+	.swatch {
+		flex: none;
+		width: 10px;
+		height: 10px;
+		border-radius: var(--nudge-3);
+	}
+
+	.advice {
+		margin-left: auto;
+	}
+
+	.plot {
+		position: relative;
+		width: 100%;
+		border-radius: var(--radius-md);
+	}
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.opens {
+		cursor: pointer;
+	}
+
+	.line {
+		stroke: var(--color-border);
+	}
+
+	.faint {
+		opacity: 0.6;
+	}
+
+	.tick {
+		fill: var(--color-text-hint);
+		font: var(--font-caption);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.strong {
+		font-weight: var(--font-weight-medium);
+	}
+
+	.tick.strong {
+		fill: var(--color-text);
+	}
+
+	.band {
+		fill: var(--vk-hover);
+	}
+
+	.column {
+		transition: opacity var(--speed);
+	}
+
+	.dimmed {
+		opacity: 0.4;
+	}
+
+	.tip {
+		position: absolute;
+		z-index: 10;
+		display: grid;
+		gap: var(--nudge-6);
+		min-width: 11rem;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-lg);
+		background: var(--popover-surface);
+		box-shadow: var(--shadow-md);
+		font: var(--font-caption);
+		pointer-events: none;
+		transform: translate(-50%, calc(-100% - var(--space-2)));
+	}
+
+	.number {
+		margin-left: auto;
+		font-weight: var(--font-weight-medium);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.more {
+		padding-top: var(--nudge-6);
+		border-top: var(--vk-border-width) solid var(--color-border);
+		color: var(--color-text-hint);
+	}
+
+	@media (max-width: 40rem) {
+		.advice {
+			display: none;
+		}
+	}
+</style>

@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import type { LogEntry } from '#lib/api/index.js';
-	import { DataTable, Tag, type Column, Time } from '#lib/components/ui/index.js';
+	import { Time } from '#lib/components/common/index.js';
+	import { Badge, CellEmpty, type Column, DataTable } from '#lib/ui/index.js';
 	import { describeUserAgent, formatDateTime } from '#lib/utils/format.js';
 	import { describe } from './actions';
 	import { actorTypeLabels } from './filters';
@@ -39,10 +40,7 @@
 
 {#snippet eventCell(event: LogEntry)}
 	{@const said = describe(event)}
-	<span class="event">
-		<span class="icon {said.tone}"><i class={said.icon} aria-hidden="true"></i></span>
-		<Tag tone={said.tone} small strong>{said.label}</Tag>
-	</span>
+	<Badge size="sm" tone={said.tone} dot>{said.label}</Badge>
 {/snippet}
 
 {#snippet whatCell(event: LogEntry)}
@@ -61,7 +59,7 @@
 
 {#snippet fromCell(event: LogEntry)}
 	<span class="from">
-		<code>{event.ip || '—'}</code>
+		{#if event.ip}<code>{event.ip}</code>{:else}<CellEmpty />{/if}
 		{#if event.user_agent}
 			<small title={event.user_agent}>{describeUserAgent(event.user_agent)}</small>
 		{/if}
@@ -69,7 +67,7 @@
 {/snippet}
 
 {#snippet whenCell(event: LogEntry)}
-	<span class="when"><Time value={event.created_at} relative /></span>
+	<Time value={event.created_at} relative />
 {/snippet}
 
 <DataTable
@@ -78,47 +76,14 @@
 	{empty}
 	{emptyHint}
 	{emptyAction}
-	{onOpen}
+	onopen={onOpen}
 	label={(entry) =>
 		`Open ${describe(entry).label}, ${formatDateTime(entry.created_at, page.data.timeZone)}`}
 />
 
 <style>
-	.event {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.icon {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 26px;
-		height: 26px;
-		border-radius: var(--radius-tile);
-		background: var(--color-field);
-		color: var(--color-text-hint);
-	}
-
-	.icon.success {
-		background: var(--surface-success);
-		color: var(--color-success);
-	}
-
-	.icon.danger {
-		background: var(--surface-danger);
-		color: var(--color-danger);
-	}
-
-	.icon.warning {
-		background: var(--surface-warning);
-		color: var(--color-warning);
-	}
-
 	.sentence {
 		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 
 	.actor {
@@ -138,10 +103,10 @@
 	}
 
 	.detail {
+		font: var(--font-caption);
 		display: block;
 		margin-top: var(--nudge-2);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
 	}
 
 	.detail.danger {
@@ -154,17 +119,12 @@
 	}
 
 	code {
+		font: var(--font-body-sm);
 		font-family: var(--font-family-mono);
-		font-size: var(--font-size-md);
 	}
 
 	small {
+		font: var(--font-caption);
 		color: var(--color-text-hint);
-		font-size: var(--font-size-sm);
-	}
-
-	.when {
-		color: var(--color-text-hint);
-		font-size: var(--font-size-md);
 	}
 </style>
