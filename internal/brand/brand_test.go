@@ -44,7 +44,8 @@ func TestTheAppsBuildTheSameNames(t *testing.T) {
 	}
 }
 
-const logoComponent = "src/lib/ui/components/BrandLogo.svelte"
+// What BrandLogo draws: `make brand logo=…` writes it and the asset together.
+const logoDrawing = "src/lib/ui/lib/logo.ts"
 
 var logoApps = []string{"web/admin", "web/auth", "web/my"}
 
@@ -67,10 +68,10 @@ func TestTheAppsShowTheSameLogo(t *testing.T) {
 			if len(outlines) == 0 {
 				t.Fatalf("%s's app-logo.svg has no outline", app)
 			}
-			drawn := read(t, filepath.Join(root, filepath.FromSlash(app), filepath.FromSlash(logoComponent)))
+			drawn := read(t, filepath.Join(root, filepath.FromSlash(app), filepath.FromSlash(logoDrawing)))
 			for index, outline := range outlines {
 				if !strings.Contains(drawn, "'"+outline[1]+"'") {
-					t.Errorf("%s does not draw outline %d of %s/src/lib/assets/app-logo.svg", logoComponent, index+1, app)
+					t.Errorf("%s does not draw outline %d of %s/src/lib/assets/app-logo.svg", logoDrawing, index+1, app)
 				}
 			}
 		})

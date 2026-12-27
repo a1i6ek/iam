@@ -30,6 +30,7 @@ nowhere (`DEPLOY.md`).
 | Lint and unit tests | `make check` (`lint` + `test`, each also `-go` / `-web`)                      |
 | Format              | `make fmt` (`lint` only reports)                                              |
 | Design system       | `make ui` (copies `web/ui` into the apps; `lint-web` fails on a difference)   |
+| Brand               | `make brand` (shows it; `name="…" logo=x.svg icon=y.svg` change it, never the slug) |
 | Live tests          | `make test-integration` (every `TestLive…`, throwaway databases)              |
 | Everything, locally | `make ci` (`check`, `test-integration`, `docker-config`, `vuln`, `audit`)     |
 | The images, as run  | `make stack-test` (builds and runs the stack on a throwaway database; CI too) |

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import type { StarterSet } from '#lib/api/index.js';
+	import { BRAND } from '#lib/brand.js';
 	import { submit } from '#lib/forms.js';
 	import { notify } from '#lib/components/common/index.js';
 	import { Alert, Button, FullscreenDialog, TextField } from '#lib/ui/index.js';
@@ -112,23 +113,23 @@
 			<TextField
 				label="Name"
 				bind:value={name}
-				placeholder="Avtotet"
+				placeholder={BRAND.company}
 				required
 				autofocus
-				hint="Shown to people on the sign-in pages, as “Avtotet website” and “Avtotet mobile app”."
+				hint="Shown to people on the sign-in pages, as “{BRAND.company} website” and “{BRAND.company} mobile app”."
 			/>
 			<TextField
 				label="Website callback URL"
 				bind:value={website}
 				oninput={suggestBackend}
-				placeholder="https://avtotet.kg/auth/callback"
+				placeholder="https://example.com/auth/callback"
 				hint="The address on your website’s server that finishes signing in. https, or http on localhost while you develop."
 				required
 			/>
 			<TextField
 				label="Mobile app callback URL"
 				bind:value={mobile}
-				placeholder="kg.avtotet.app:/callback"
+				placeholder="com.example.app:/callback"
 				hint="Your app’s own scheme, or a Universal Link or App Link it claims."
 				required
 			/>
@@ -136,7 +137,7 @@
 				label="Backend address"
 				bind:value={backend}
 				oninput={() => (backendTouched = true)}
-				placeholder="https://api.avtotet.kg"
+				placeholder="https://api.example.com"
 				hint="Its identifier: the audience of the tokens it accepts. It cannot change later."
 				required
 			/>
