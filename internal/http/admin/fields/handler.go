@@ -54,7 +54,10 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	field.Position = h.store.NextFieldPosition(c.Request.Context())
+	if field.Position, err = h.store.NextFieldPosition(c.Request.Context()); err != nil {
+		respond.Failure(c, h.log, err, "placing a field failed")
+		return
+	}
 
 	if err := h.store.CreateUserField(c.Request.Context(), field); err != nil {
 		if errors.Is(err, store.ErrDuplicate) {

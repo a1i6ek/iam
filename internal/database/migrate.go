@@ -53,7 +53,7 @@ func Migrate(db *gorm.DB, log *slog.Logger) error {
 const VersionTable = "schema_migrations"
 
 var ErrSquashedHistory = errors.New("this database was made by migrations that have since been squashed " +
-	"into one setup, and cannot be stepped forward: back it up and start the server on a new, empty " +
+	"into one schema, and cannot be stepped forward: back it up and start the server on a new, empty " +
 	"database (a development one: make db-reset)")
 
 func refuseSquashedHistory(db *gorm.DB) error {
@@ -73,25 +73,21 @@ func refuseSquashedHistory(db *gorm.DB) error {
 	if err != nil {
 		return err
 	}
-	known := map[int64]bool{}
-	for _, migration := range migrations.All() {
-		known[migration.Version] = true
+	known, err := migrations.Versions()
+	if err != nil {
+		return err
 	}
 	for _, version := range applied {
-		if !known[version] {
+		if !slices.Contains(known, version) {
 			return ErrSquashedHistory
 		}
 	}
 
-	// A version 1 from before a fold is version 1 still, but lacks what the
-	// setup makes today: the providers' app client ids, which no earlier setup
-	// has, tell them apart.
+	// A version 1 from before a fold is version 1 still. An index no earlier
+	// one made tells them apart, whatever versions came after it.
 	if slices.Contains(applied, 1) {
 		var folded bool
-		err = db.Raw(`SELECT EXISTS (SELECT 1 FROM information_schema.columns
-			WHERE table_schema = current_schema() AND table_name = 'social_providers' AND column_name = 'native_client_ids')`).
-			Row().Scan(&folded)
-		if err != nil {
+		if err := db.Raw(`SELECT to_regclass('idx_login_flows_one_default') IS NOT NULL`).Row().Scan(&folded); err != nil {
 			return err
 		}
 		if !folded {
@@ -209,9 +205,8 @@ func newProvider(db *gorm.DB) (*goose.Provider, error) {
 		return nil, err
 	}
 
-	return goose.NewProvider(goose.DialectCustom, sqlDB, nil,
+	return goose.NewProvider(goose.DialectCustom, sqlDB, migrations.Files,
 		goose.WithStore(store),
-		goose.WithGoMigrations(migrations.All()...),
 		goose.WithDisableGlobalRegistry(true),
 		goose.WithSessionLocker(locker),
 	)

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -20,12 +21,11 @@ func (s *Store) UserFactors(ctx context.Context, user uuid.UUID) ([]model.UserFa
 }
 
 func (s *Store) HasUserFactor(ctx context.Context, user uuid.UUID) (bool, error) {
-	var count int64
-	err := s.db.WithContext(ctx).Model(&model.UserFactor{}).
-		Where("user_id = ? AND confirmed_at IS NOT NULL", user).
-		Count(&count).Error
+	return exists(confirmedFactors(s.db.WithContext(ctx), user))
+}
 
-	return count > 0, err
+func confirmedFactors(db *gorm.DB, user uuid.UUID) *gorm.DB {
+	return db.Model(&model.UserFactor{}).Where("user_id = ? AND confirmed_at IS NOT NULL", user)
 }
 
 func (s *Store) StartUserFactor(ctx context.Context, factor *model.UserFactor) error {
@@ -42,21 +42,18 @@ func (s *Store) StartUserFactor(ctx context.Context, factor *model.UserFactor) e
 
 var ErrHasFactor = errors.New("the account already has a second factor")
 
+// ConfirmUserFactor finishes setting a factor up: ErrHasFactor when it had to
+// be the account's first and is not, ErrDuplicate for a passkey some account
+// already has.
 func (s *Store) ConfirmUserFactor(ctx context.Context, factor *model.UserFactor, at time.Time, onlyFirst bool) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "user factors "+factor.UserID.String()).Error; err != nil {
-			return translate(err)
+		if err := lockUntilCommit(tx, "user factors:"+factor.UserID.String()); err != nil {
+			return err
 		}
 
 		if onlyFirst {
-			var confirmed int64
-			if err := tx.Model(&model.UserFactor{}).
-				Where("user_id = ? AND confirmed_at IS NOT NULL", factor.UserID).
-				Count(&confirmed).Error; err != nil {
-				return err
-			}
-			if confirmed > 0 {
-				return ErrHasFactor
+			if has, err := exists(confirmedFactors(tx, factor.UserID)); err != nil || has {
+				return cmp.Or(err, ErrHasFactor)
 			}
 		}
 
@@ -70,7 +67,7 @@ func (s *Store) ConfirmUserFactor(ctx context.Context, factor *model.UserFactor,
 				"last_used_at":  factor.LastUsedAt,
 			})
 		if result.Error != nil {
-			return result.Error
+			return translate(result.Error)
 		}
 		if result.RowsAffected == 0 {
 			return ErrAlreadyUsed
@@ -100,20 +97,20 @@ func (s *Store) RemoveUserFactor(ctx context.Context, user, factor uuid.UUID) (b
 	removed := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Two factors removed at once would each see the other, and leave the
+		// recovery codes of an account with neither.
+		if err := lockUntilCommit(tx, "user factors:"+user.String()); err != nil {
+			return err
+		}
+
 		result := tx.Where("id = ? AND user_id = ?", factor, user).Delete(&model.UserFactor{})
 		if result.Error != nil {
 			return result.Error
 		}
 		removed = result.RowsAffected == 1
 
-		var left int64
-		if err := tx.Model(&model.UserFactor{}).
-			Where("user_id = ? AND confirmed_at IS NOT NULL", user).
-			Count(&left).Error; err != nil {
+		if left, err := exists(confirmedFactors(tx, user)); err != nil || left {
 			return err
-		}
-		if left > 0 {
-			return nil
 		}
 
 		return tx.Where("user_id = ?", user).Delete(&model.UserRecoveryCode{}).Error

@@ -82,7 +82,12 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	if req.Position == nil {
-		provider.Position = h.store.NextSocialPosition(c.Request.Context())
+		position, err := h.store.NextSocialPosition(c.Request.Context())
+		if err != nil {
+			respond.Failure(c, h.log, err, "placing a social provider failed")
+			return
+		}
+		provider.Position = position
 	}
 
 	if err := h.store.CreateSocialProvider(c.Request.Context(), provider); err != nil {

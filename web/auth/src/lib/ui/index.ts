@@ -72,6 +72,8 @@ export { default as Thumb } from './components/Thumb.svelte';
 export { default as AppBar } from './components/AppBar.svelte';
 export { default as BrandLogo } from './components/BrandLogo.svelte';
 export { default as HeaderSearch, type SearchMatch } from './components/HeaderSearch.svelte';
+export { default as SearchButton } from './components/SearchButton.svelte';
+export { default as SearchDialog } from './components/SearchDialog.svelte';
 export {
 	default as SideNav,
 	type SideNavGroup,

@@ -12,7 +12,6 @@ import (
 func stored() model.Organization {
 	return model.Organization{
 		Name:         "Acme",
-		Slug:         "acme",
 		SupportEmail: "support@acme.example",
 		SupportPhone: "+996 555 123456",
 		TermsURL:     "https://acme.example/terms",
@@ -46,17 +45,6 @@ func TestOrganizationRequestApplyTo(t *testing.T) {
 			},
 		},
 		{
-			name:    "a slug is stored lower case",
-			request: organizationRequest{Slug: new("Acme-Inc")},
-			changed: []string{"slug"},
-			check: func(o model.Organization) error {
-				if o.Slug != "acme-inc" {
-					return errors.New("slug = " + o.Slug)
-				}
-				return nil
-			},
-		},
-		{
 			name:    "a new timezone",
 			request: organizationRequest{Timezone: new("Asia/Bishkek")},
 			changed: []string{"timezone"},
@@ -68,7 +56,7 @@ func TestOrganizationRequestApplyTo(t *testing.T) {
 		},
 		{
 			name:    "the same values again are no change",
-			request: organizationRequest{Name: new("Acme"), Slug: new("acme")},
+			request: organizationRequest{Name: new("Acme")},
 			changed: []string{},
 		},
 		{
@@ -80,11 +68,6 @@ func TestOrganizationRequestApplyTo(t *testing.T) {
 			name:    "a name cleared",
 			request: organizationRequest{Name: new("   ")},
 			want:    "name is required",
-		},
-		{
-			name:    "a slug with spaces",
-			request: organizationRequest{Slug: new("acme inc")},
-			want:    "slug must be lower case letters, numbers and dashes, such as acme-inc",
 		},
 		{
 			name:    "a timezone cleared",

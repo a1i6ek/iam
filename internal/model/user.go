@@ -23,7 +23,7 @@ type User struct {
 	// Username is a unique handle, shown and never signed in with. Every
 	// account has one: store.CreateUser makes it from the address
 	// (UsernameBase) where none is given.
-	Username  string `gorm:"uniqueIndex:idx_users_username,where:username <> '';size:32;not null;default:'';check:chk_users_username,username ~ '^[a-z0-9][a-z0-9_.]{2,31}$'" json:"username"`
+	Username  string `gorm:"uniqueIndex;size:32;not null;check:chk_users_username,username ~ '^[a-z0-9][a-z0-9_.]{2,31}$'" json:"username"`
 	FirstName string `gorm:"size:100;not null;default:''" json:"first_name"`
 	LastName  string `gorm:"size:100;not null;default:''" json:"last_name"`
 	IsActive  bool   `gorm:"not null" json:"is_active"`

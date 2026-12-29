@@ -5,8 +5,9 @@
 		/** Shown while true; closing it sets it false. */
 		open?: boolean;
 		/** page: centred, a sheet from the bottom on a phone. alert: a question.
-		    drawer: a side panel. full: nearly the whole window. */
-		kind?: 'page' | 'alert' | 'drawer' | 'full';
+		    drawer: a side panel. full: nearly the whole window. search: near the
+		    top, growing down as it fills; the whole window on a phone. */
+		kind?: 'page' | 'alert' | 'drawer' | 'full' | 'search';
 		side?: 'left' | 'right';
 		size?: 's' | 'm' | 'l';
 		/** Busy: nothing closes it but the code that opened it. */
@@ -104,7 +105,7 @@
 	// Pressed and let go on the backdrop: a drag that began in a field and ended
 	// outside, selecting its text, closes nothing.
 	let pressed = false;
-	const outside = $derived(kind === 'page' || kind === 'drawer');
+	const outside = $derived(kind === 'page' || kind === 'drawer' || kind === 'search');
 </script>
 
 <dialog
@@ -227,6 +228,19 @@
 		max-height: none;
 	}
 
+	.dialog[data-kind='search'] {
+		--enter: 240ms;
+		--top: 12dvh;
+		--away: translateY(calc(-1 * var(--space-2))) scale(0.98);
+
+		width: min(100% - 2 * var(--space-4), 600px);
+		margin: var(--top) auto auto;
+	}
+
+	.dialog[data-kind='search'] .frame {
+		max-height: min(520px, 100dvh - var(--top) - var(--space-5));
+	}
+
 	@media (max-width: 47.99rem) {
 		.dialog[data-kind='page'] {
 			--enter: 420ms;
@@ -257,7 +271,20 @@
 			height: 100dvh;
 		}
 
-		.dialog:is([data-kind='full'], [data-kind='drawer']) .frame {
+		.dialog[data-kind='search'] {
+			--top: 0px;
+
+			width: 100%;
+			height: 100dvh;
+		}
+
+		.dialog[data-kind='search'] .frame {
+			height: 100%;
+			max-height: none;
+			padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+		}
+
+		.dialog:is([data-kind='full'], [data-kind='drawer'], [data-kind='search']) .frame {
 			border-radius: 0;
 		}
 	}

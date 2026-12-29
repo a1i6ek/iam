@@ -25,7 +25,7 @@ const migrateUsage = "usage: %s migrate up|down|status, reset -yes, or new <name
 
 func migrate(log *slog.Logger, args []string) error {
 	if len(args) == 2 && args[0] == "new" {
-		path, err := migrations.NewChangelog(migrations.ChangelogsDir, args[1])
+		path, err := migrations.Create(migrations.Dir, args[1])
 		if err != nil {
 			return err
 		}

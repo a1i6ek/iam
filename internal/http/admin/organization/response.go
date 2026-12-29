@@ -8,7 +8,6 @@ import (
 
 type organizationResponse struct {
 	Name string `json:"name"`
-	Slug string `json:"slug"`
 	// LogoVersion names the uploaded app logo, empty while there is none;
 	// the panel loads it by its version.
 	LogoVersion  string    `json:"logo_version"`
@@ -28,7 +27,6 @@ func newResponse(organization model.Organization) response {
 	return response{
 		Organization: organizationResponse{
 			Name:         organization.Name,
-			Slug:         organization.Slug,
 			LogoVersion:  organization.LogoVersion,
 			SupportEmail: organization.SupportEmail,
 			SupportPhone: organization.SupportPhone,

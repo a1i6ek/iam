@@ -193,12 +193,7 @@ func (s *Store) Counts(ctx context.Context, now, since time.Time) (Counts, error
 	var counts Counts
 
 	err := s.db.WithContext(ctx).Raw(`
-		SELECT
-			(SELECT COUNT(*) FROM users) AS users,
-			(SELECT COUNT(*) FROM users WHERE is_active AND NOT is_blocked) AS active_users,
-			(SELECT COUNT(*) FROM users WHERE created_at >= @since) AS new_users,
-			(SELECT COUNT(*) FROM applications) AS applications,
-			(SELECT COUNT(*) FROM applications WHERE is_enabled) AS enabled_applications,
+		SELECT *,
 			(SELECT COUNT(*) FROM apis) AS apis,
 			(SELECT COUNT(*) FROM api_scopes) AS api_scopes,
 			(SELECT COUNT(*) FROM user_roles) AS user_roles,
@@ -206,13 +201,21 @@ func (s *Store) Counts(ctx context.Context, now, since time.Time) (Counts, error
 			(SELECT COUNT(*) FROM sign_in_throttles
 				WHERE key LIKE 'admin:%' AND blocked_until > @now) AS locked_admins,
 			(SELECT COUNT(*) FROM admin_sessions
-				WHERE revoked_at IS NULL AND expires_at > @now) AS active_sessions,
-			(SELECT COUNT(DISTINCT user_id) FROM user_sessions
-				WHERE revoked_at IS NULL AND expires_at > @now) AS signed_in,
-			(SELECT COUNT(*) FROM user_sessions
-				WHERE revoked_at IS NULL AND expires_at > @now) AS live_sessions,
-			(SELECT COUNT(*) FROM users WHERE is_blocked) AS blocked_users,
-			(SELECT COUNT(*) FROM users WHERE delete_after IS NOT NULL) AS deleting_users`,
+				WHERE revoked_at IS NULL AND expires_at > @now) AS active_sessions
+		FROM (
+			SELECT COUNT(*) AS users,
+				COUNT(*) FILTER (WHERE is_active AND NOT is_blocked) AS active_users,
+				COUNT(*) FILTER (WHERE created_at >= @since) AS new_users,
+				COUNT(*) FILTER (WHERE is_blocked) AS blocked_users,
+				COUNT(delete_after) AS deleting_users
+			FROM users
+		) AS people, (
+			SELECT COUNT(*) AS applications, COUNT(*) FILTER (WHERE is_enabled) AS enabled_applications
+			FROM applications
+		) AS apps, (
+			SELECT COUNT(DISTINCT user_id) AS signed_in, COUNT(*) AS live_sessions
+			FROM user_sessions WHERE revoked_at IS NULL AND expires_at > @now
+		) AS browsers`,
 		map[string]any{"now": now, "since": since},
 	).Scan(&counts).Error
 
@@ -387,15 +390,19 @@ type SignInMethods struct {
 }
 
 func (s *Store) SignInMethodsSince(ctx context.Context, since time.Time) (SignInMethods, error) {
-	out := SignInMethods{Ways: []MethodCount{}}
+	var rows []struct {
+		MethodCount
+		TwoStep int64
+	}
 
 	err := s.db.WithContext(ctx).Raw(`
-		SELECT ways.method, ways.provider, COALESCE(providers.name, '') AS name, ways.sign_ins
+		SELECT ways.method, ways.provider, COALESCE(providers.name, '') AS name, ways.sign_ins, ways.two_step
 		FROM (
 			SELECT
 				COALESCE(metadata->>'method', '') AS method,
 				COALESCE(metadata->>'provider', '') AS provider,
-				COUNT(*) AS sign_ins
+				COUNT(*) AS sign_ins,
+				COUNT(*) FILTER (WHERE metadata->>'two_step' = 'true') AS two_step
 			FROM audit_logs
 			WHERE created_at >= @since AND action = @user_login
 			GROUP BY 1, 2
@@ -403,16 +410,13 @@ func (s *Store) SignInMethodsSince(ctx context.Context, since time.Time) (SignIn
 		LEFT JOIN social_providers AS providers ON ways.provider <> '' AND providers.slug = ways.provider
 		ORDER BY ways.sign_ins DESC, ways.method, ways.provider`,
 		map[string]any{"since": since, "user_login": actionUserLogin},
-	).Scan(&out.Ways).Error
-	if err != nil {
-		return out, err
-	}
+	).Scan(&rows).Error
 
-	err = s.db.WithContext(ctx).Raw(`
-		SELECT COUNT(*) FROM audit_logs
-		WHERE created_at >= @since AND action = @user_login AND metadata->>'two_step' = 'true'`,
-		map[string]any{"since": since, "user_login": actionUserLogin},
-	).Scan(&out.TwoStep).Error
+	out := SignInMethods{Ways: make([]MethodCount, len(rows))}
+	for i, row := range rows {
+		out.Ways[i] = row.MethodCount
+		out.TwoStep += row.TwoStep
+	}
 
 	return out, err
 }

@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,18 +21,19 @@ func (s *Store) Consent(ctx context.Context, user, application uuid.UUID) (*mode
 	return &consent, nil
 }
 
+// AllowScopes adds to what a user allowed an application. The row is made
+// before it is locked and read, so two consents given at once both count.
 func (s *Store) AllowScopes(ctx context.Context, user, application uuid.UUID, scopes []string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		consent := model.Consent{UserID: user, ApplicationID: application, Scopes: []string{}}
+		fresh := model.Consent{UserID: user, ApplicationID: application, Scopes: []string{}}
+		if err := makeIfMissing(tx.Omit(clause.Associations), fresh); err != nil {
+			return err
+		}
+
+		var consent model.Consent
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			First(&consent, "user_id = ? AND application_id = ?", user, application).Error
-		switch {
-		case errors.Is(err, gorm.ErrRecordNotFound):
-			consent.Allow(scopes)
-			return tx.Omit(clause.Associations).
-				Clauses(clause.OnConflict{DoNothing: true}).
-				Create(&consent).Error
-		case err != nil:
+		if err != nil {
 			return err
 		}
 

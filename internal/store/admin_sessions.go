@@ -36,7 +36,7 @@ func (s *Store) AdminSessionsFor(ctx context.Context, adminID uuid.UUID, limit i
 	var sessions []model.AdminSession
 	err := s.db.WithContext(ctx).
 		Where("admin_id = ?", adminID).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(limit).
 		Find(&sessions).Error
 

@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,20 +10,13 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// PhoneSettings returns the oldest (seeded) row, or the default, which sends
-// nothing. Like the mail settings it is not cached: it carries sealed tokens.
+// PhoneSettings is not cached, like the mail settings: it carries sealed
+// tokens.
 func (s *Store) PhoneSettings(ctx context.Context) (*model.PhoneSettings, error) {
-	var settings model.PhoneSettings
-
-	err := translate(s.db.WithContext(ctx).Order("created_at").First(&settings).Error)
-	switch {
-	case err == nil:
-		return &settings, nil
-	case !errors.Is(err, ErrNotFound):
+	settings, err := readSettings(ctx, s, model.DefaultPhoneSettings)
+	if err != nil {
 		return nil, err
 	}
-
-	settings = model.DefaultPhoneSettings()
 
 	return &settings, nil
 }
@@ -44,8 +36,8 @@ func (s *Store) RecordWhatsAppReport(ctx context.Context, at time.Time, failure 
 		columns["whatsapp_failed_at"] = at
 	}
 
-	oldest := s.db.Model(&model.PhoneSettings{}).Select("id").Order("created_at").Limit(1)
-	return translate(s.db.WithContext(ctx).Model(&model.PhoneSettings{}).Where("id = (?)", oldest).UpdateColumns(columns).Error)
+	return s.db.WithContext(ctx).Session(&gorm.Session{AllowGlobalUpdate: true}).
+		Model(&model.PhoneSettings{}).UpdateColumns(columns).Error
 }
 
 func firstRunes(text string, n int) string {
@@ -88,15 +80,13 @@ func (s *Store) CreatePhoneCode(ctx context.Context, code *model.PhoneCode, rese
 	created := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "phone:"+code.Phone).Error; err != nil {
+		if err := lockUntilCommit(tx, "phone:"+code.Phone); err != nil {
 			return err
 		}
 
-		var recent int64
-		err := tx.Model(&model.PhoneCode{}).
-			Where("phone = ? AND sent_at > ?", code.Phone, code.SentAt.Add(-resend)).
-			Count(&recent).Error
-		if err != nil || recent > 0 {
+		recent, err := exists(tx.Model(&model.PhoneCode{}).
+			Where("phone = ? AND sent_at > ?", code.Phone, code.SentAt.Add(-resend)))
+		if err != nil || recent {
 			return err
 		}
 
@@ -120,26 +110,12 @@ func (s *Store) PhoneCodeByHash(ctx context.Context, hash string) (*model.PhoneC
 }
 
 func (s *Store) RecordPhoneCodeAttempt(ctx context.Context, code *model.PhoneCode, max int) (int, bool, error) {
-	var rows []struct {
-		Attempts int
+	attempts, counted, err := s.countAttempt(ctx, "phone_codes", code.ID, max)
+	if counted {
+		code.Attempts = attempts
 	}
 
-	err := s.db.WithContext(ctx).Raw(
-		`UPDATE phone_codes SET attempts = attempts + 1
-		WHERE id = ? AND used_at IS NULL AND attempts < ?
-		RETURNING attempts`,
-		code.ID, max,
-	).Scan(&rows).Error
-	if err != nil {
-		return 0, false, translate(err)
-	}
-	if len(rows) == 0 {
-		return code.Attempts, false, nil
-	}
-
-	code.Attempts = rows[0].Attempts
-
-	return code.Attempts, true, nil
+	return code.Attempts, counted, err
 }
 
 func (s *Store) ConsumePhoneCode(ctx context.Context, code *model.PhoneCode, now time.Time) (bool, error) {
@@ -164,15 +140,13 @@ func (s *Store) ResendPhoneCode(ctx context.Context, code *model.PhoneCode, hash
 	sent := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "phone:"+code.Phone).Error; err != nil {
+		if err := lockUntilCommit(tx, "phone:"+code.Phone); err != nil {
 			return err
 		}
 
-		var recent int64
-		err := tx.Model(&model.PhoneCode{}).
-			Where("phone = ? AND sent_at > ?", code.Phone, sentAt.Add(-resend)).
-			Count(&recent).Error
-		if err != nil || recent > 0 {
+		recent, err := exists(tx.Model(&model.PhoneCode{}).
+			Where("phone = ? AND sent_at > ?", code.Phone, sentAt.Add(-resend)))
+		if err != nil || recent {
 			return err
 		}
 

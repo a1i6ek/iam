@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,30 +29,21 @@ func (s *Store) audienceFor(ctx context.Context, applicationID uuid.UUID, identi
 		return Audience{}, err
 	}
 
-	var authorized int64
-	err = s.db.WithContext(ctx).Model(&model.ApplicationAPI{}).
-		Where("application_id = ? AND api_id = ?", applicationID, api.ID).Count(&authorized).Error
+	authorized, err := exists(s.db.WithContext(ctx).Model(&model.ApplicationAPI{}).
+		Where("application_id = ? AND api_id = ?", applicationID, api.ID))
 	if err != nil {
 		return Audience{}, err
 	}
 
-	var allowed []uuid.UUID
-	err = s.db.WithContext(ctx).Model(&model.ApplicationAPIScope{}).
-		Joins("JOIN api_scopes ON api_scopes.id = application_api_scopes.api_scope_id").
-		Where("application_api_scopes.application_id = ? AND api_scopes.api_id = ?", applicationID, api.ID).
-		Pluck("application_api_scopes.api_scope_id", &allowed).Error
+	allowed := []string{}
+	err = s.db.WithContext(ctx).Model(&model.APIScope{}).
+		Where("api_id = ? AND id IN (SELECT api_scope_id FROM application_api_scopes WHERE application_id = ?)", api.ID, applicationID).
+		Order("name").Pluck("name", &allowed).Error
 	if err != nil {
 		return Audience{}, err
 	}
 
-	out := Audience{API: api, Authorized: authorized > 0, Allowed: []string{}}
-	for _, scope := range api.Scopes {
-		if slices.Contains(allowed, scope.ID) {
-			out.Allowed = append(out.Allowed, scope.Name)
-		}
-	}
-
-	return out, nil
+	return Audience{API: api, Authorized: authorized, Allowed: allowed}, nil
 }
 
 func (s *Store) CreateAuthorizationRequest(ctx context.Context, req *model.AuthorizationRequest) error {

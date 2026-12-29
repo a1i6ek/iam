@@ -9,6 +9,32 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+// readSettings is a settings table's one row, or fallback while it has none.
+func readSettings[T any](ctx context.Context, s *Store, fallback func() T) (T, error) {
+	var row T
+	err := s.db.WithContext(ctx).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return fallback(), nil
+	}
+
+	return row, err
+}
+
+// lockSettings reads a settings table's one row, locked until commit. The
+// table's name is locked first, or two first saves would both find no row and
+// both make one.
+func lockSettings[T any](tx *gorm.DB, row *T) error {
+	statement := &gorm.Statement{DB: tx}
+	if err := statement.Parse(row); err != nil {
+		return err
+	}
+	if err := lockUntilCommit(tx, statement.Table); err != nil {
+		return err
+	}
+
+	return tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(row).Error
+}
+
 // updateSettings changes a settings table's one row, read locked and written
 // in one transaction, so two saves at once each keep their fields. change
 // reports whether anything changed; nothing is written if not, or on error.
@@ -26,7 +52,7 @@ func updateSettingsWith[T any](ctx context.Context, s *Store, fallback func() T,
 	var row T
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Order("created_at").First(&row).Error
+		err := lockSettings(tx, &row)
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			row = fallback()
@@ -65,7 +91,7 @@ func seedSettings[T any, P unsaved[T]](ctx context.Context, s *Store, fallback f
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var row T
-		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Order("created_at").First(&row).Error
+		err := lockSettings(tx, &row)
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			row = fallback()

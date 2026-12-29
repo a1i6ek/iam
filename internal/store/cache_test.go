@@ -26,8 +26,6 @@ func TestCachedTypesSurviveJSON(t *testing.T) {
 		"Application.PreviousSecretHash":         "kept beside it in client, and put back",
 		"Application.PlayIntegrityDecryptionKey": "kept beside it in client, sealed to its row, and put back",
 		"Application.LoginFlow":                  "a relation for the foreign key alone, which no read loads",
-		"SSOConnection.ClientSecret":             "never kept: only the sign-in buttons are cached, which read the name",
-		"SSOConnection.SPKey":                    "never kept: only the sign-in buttons are cached, which read the name",
 		"UserRole.Application":                   "a relation the role graph never loads",
 	}
 
@@ -36,7 +34,7 @@ func TestCachedTypesSurviveJSON(t *testing.T) {
 		model.Organization{},
 		model.LoginFlow{},
 		SocialButton{},
-		model.SSOConnection{},
+		SSOButton{},
 		model.OTPSettings{},
 		model.AdminSettings{},
 		principal{},

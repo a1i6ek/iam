@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -56,48 +55,48 @@ func (s *Store) SSOConnectionForEmail(ctx context.Context, email string) (*model
 	return &connection, nil
 }
 
-func (s *Store) SSOButtons(ctx context.Context) ([]model.SSOConnection, error) {
-	return cached(ctx, s, cache.SSOButtons, "buttons", func() ([]model.SSOConnection, error) {
-		var connections []model.SSOConnection
-		err := s.db.WithContext(ctx).
-			Where("is_enabled = ? AND show_on_login = ?", true, true).
-			Order("name").
-			Find(&connections).Error
+// SSOButtons are the enabled connections shown on the sign-in page. Buttons,
+// not connections, so no metadata or sealed secret reaches the cache.
+func (s *Store) SSOButtons(ctx context.Context) ([]SSOButton, error) {
+	return cached(ctx, s, cache.SSOButtons, "buttons", func() ([]SSOButton, error) {
+		buttons := []SSOButton{}
+		err := s.db.WithContext(ctx).Model(&model.SSOConnection{}).
+			Select("slug", "name", "protocol").
+			Where("is_enabled AND show_on_login").
+			Order("name, id").
+			Scan(&buttons).Error
 
-		return connections, err
+		return buttons, err
 	})
+}
+
+type SSOButton struct {
+	Slug     string `json:"slug"`
+	Name     string `json:"name"`
+	Protocol string `json:"protocol"`
 }
 
 func (s *Store) AnySSOConnectionEnabled(ctx context.Context) (bool, error) {
 	return cached(ctx, s, cache.SSOButtons, "available", func() (bool, error) {
-		var count int64
-		err := s.db.WithContext(ctx).Model(&model.SSOConnection{}).
-			Where("is_enabled = ? AND jsonb_array_length(domains) > 0", true).
-			Limit(1).Count(&count).Error
-
-		return count > 0, err
+		return exists(s.db.WithContext(ctx).Model(&model.SSOConnection{}).
+			Where("is_enabled AND jsonb_array_length(domains) > 0"))
 	})
 }
 
+// SSODomainsTaken are the domains, of these, that another connection holds.
 func (s *Store) SSODomainsTaken(ctx context.Context, domains []string, except uuid.UUID) ([]string, error) {
-	connections, err := s.SSOConnections(ctx)
-	if err != nil {
-		return nil, err
+	if len(domains) == 0 {
+		return nil, nil
 	}
 
 	var taken []string
-	for _, connection := range connections {
-		if connection.ID == except {
-			continue
-		}
-		for _, domain := range domains {
-			if slices.Contains(connection.Domains, domain) && !slices.Contains(taken, domain) {
-				taken = append(taken, domain)
-			}
-		}
-	}
+	err := s.db.WithContext(ctx).Raw(`
+		SELECT DISTINCT domain
+		FROM sso_connections, jsonb_array_elements_text(domains) AS domain
+		WHERE id <> ? AND domain IN ?
+		ORDER BY domain`, except, domains).Scan(&taken).Error
 
-	return taken, nil
+	return taken, err
 }
 
 func (s *Store) CreateSSOConnection(ctx context.Context, connection *model.SSOConnection) error {
@@ -113,26 +112,22 @@ func (s *Store) CreateSSOConnection(ctx context.Context, connection *model.SSOCo
 func challengeDomainsIn(tx *gorm.DB, connection *model.SSOConnection) error {
 	err := tx.Where("connection_id = ? AND domain NOT IN ?", connection.ID, append([]string{""}, connection.Domains...)).
 		Delete(&model.SSODomainVerification{}).Error
-	if err != nil {
+	if err != nil || len(connection.Domains) == 0 {
 		return err
 	}
 
-	for _, domain := range connection.Domains {
+	challenges := make([]model.SSODomainVerification, len(connection.Domains))
+	for i, domain := range connection.Domains {
 		_, token, err := model.NewSecret()
 		if err != nil {
 			return err
 		}
-
-		challenge := model.SSODomainVerification{ConnectionID: connection.ID, Domain: domain, Token: token}
-		err = tx.Omit(clause.Associations).
-			Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "connection_id"}, {Name: "domain"}}, DoNothing: true}).
-			Create(&challenge).Error
-		if err != nil {
-			return err
-		}
+		challenges[i] = model.SSODomainVerification{ConnectionID: connection.ID, Domain: domain, Token: token}
 	}
 
-	return nil
+	return tx.Omit(clause.Associations).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "connection_id"}, {Name: "domain"}}, DoNothing: true}).
+		Create(&challenges).Error
 }
 
 func (s *Store) SSODomainVerifications(ctx context.Context, connection *model.SSOConnection) ([]model.SSODomainVerification, error) {
@@ -187,12 +182,8 @@ func (s *Store) CheckedSSODomain(ctx context.Context, verification *model.SSODom
 }
 
 func (s *Store) SSODomainProved(ctx context.Context, connection uuid.UUID, domain string) (bool, error) {
-	var count int64
-	err := s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).
-		Where("connection_id = ? AND domain = ? AND verified_at IS NOT NULL", connection, domain).
-		Count(&count).Error
-
-	return count > 0, err
+	return exists(s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).
+		Where("connection_id = ? AND domain = ? AND verified_at IS NOT NULL", connection, domain))
 }
 
 func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConnection, newProvider bool) error {
@@ -204,7 +195,7 @@ func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConn
 			}
 		}
 
-		if err := translate(tx.Save(connection).Error); err != nil {
+		if err := saveRow(tx, connection); err != nil {
 			return err
 		}
 
@@ -212,39 +203,14 @@ func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConn
 	}), cache.SSOButtons)
 }
 
+// DeleteSSOConnection takes its identities, domains and waiting sign-ins along
+// (ON DELETE CASCADE).
 func (s *Store) DeleteSSOConnection(ctx context.Context, connection *model.SSOConnection) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, child := range []any{&model.SSOIdentity{}, &model.SSOLogin{}} {
-			if err := tx.Where("connection_id = ?", connection.ID).Delete(child).Error; err != nil {
-				return translate(err)
-			}
-		}
-
-		return translate(tx.Delete(connection).Error)
-	}), cache.SSOButtons)
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(connection).Error, cache.SSOButtons)
 }
 
 func (s *Store) SSOIdentityCounts(ctx context.Context) (map[uuid.UUID]int64, error) {
-	var rows []struct {
-		ConnectionID uuid.UUID
-		Count        int64
-	}
-
-	err := s.db.WithContext(ctx).
-		Model(&model.SSOIdentity{}).
-		Select("connection_id, COUNT(*) AS count").
-		Group("connection_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-
-	out := make(map[uuid.UUID]int64, len(rows))
-	for _, row := range rows {
-		out[row.ConnectionID] = row.Count
-	}
-
-	return out, nil
+	return s.countBy(ctx, "sso_identities", "connection_id", nil)
 }
 
 func (s *Store) SSOIdentity(ctx context.Context, connection uuid.UUID, subject string) (*model.SSOIdentity, error) {

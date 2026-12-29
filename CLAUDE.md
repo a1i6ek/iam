@@ -65,7 +65,8 @@ internal/             layered, each importing only what is left of it
                         one package per subject under the site that serves
                         it — auth/ (sign-in, the provider), my/ (profile
                         and settings), admin/ (managing everything) — with
-                        handler.go, request.go, response.go, validation.go
+                        handler.go, request.go, response.go, validation.go,
+                        a large one's handlers in a file per subject,
                         and New(deps Deps); what more than one site uses
                         (session, signedin, csrf, ratelimit, respond, …)
                         sits in http/ itself, and no site's package imports
@@ -341,14 +342,15 @@ every new case.
   `TestAllListsEveryModel`). Strings `not null;default:''`; enums carry a
   `check:chk_<table>_<column>` listing the Go constants; foreign keys have
   a deliberate `OnDelete` and an index; anything with `ExpiresAt` is swept.
-- **A migration:** the setup (`migrations/setup`, version 1, `schema.go`
-  and `seed.go`) is never edited once released; a change is a changelog
-  (`make migrate-new`), written out, with a `down`. An index on a growing
-  table is `CONCURRENTLY` via `addOutsideTransaction`. The drift test
-  (`TestLiveTheMigrationsMakeWhatTheModelsDescribe`) holds models and
-  migrations together. Unreleased changes were folded into the setup and goose records versions in
-  `schema_migrations`: a database with `goose_db_version`, a version not
-  here, or a version 1 without `social_providers.native_client_ids` is
+- **A migration:** a SQL file in `internal/database/migrations`, embedded in
+  the binary. `00001_schema.sql` is the whole schema and its first rows, and
+  is never edited once it has run anywhere; a change is a new file
+  (`make migrate-new`) with a `Down`. An index on a growing table is
+  `CONCURRENTLY`, in a file of its own marked `-- +goose NO TRANSACTION`. The
+  drift test (`TestLiveTheMigrationsMakeWhatTheModelsDescribe`) holds models
+  and migrations together. Goose records versions in `schema_migrations`: a
+  database with `goose_db_version`, a version not here, or a version 1 from
+  before the single schema (it has no `idx_login_flows_one_default`) is
   refused (`ErrSquashedHistory`);
   `make db-reset` rebuilds one. `/migration` walks through it.
 - **A metric:** a package-level vector in `internal/metrics`, labelled only
@@ -356,15 +358,25 @@ every new case.
   here), never an address, an id or what a caller typed. Served on
   `IAM_METRICS_ADDR`, apart from the API.
 - **A permission:** `model/admin_permission.go`, `session.Can`, and
-  `AdminPermissionName` in the admin panel's `types.ts`.
+  `AdminPermissionName` in the admin panel's `types.ts`; and a migration
+  giving it to the built-in roles that should have it.
 - **An activity entry:** `audit.Record`, then its sentence and icon in the
   admin panel's `activity/actions.ts`; who may see its target in `maySeeName`.
 - **A cached read:** only in the store, `cached(...)` for what every request
   reads and almost nothing changes; every write `forget`s its group. Text
   resolved from the shipped catalogue is keyed by `i18n.Fingerprint()`,
   so a release never serves the last one's. Never
-  users, sessions, codes or tokens. `cache.Overview` alone ages out (30 s).
+  users, sessions, codes or tokens. A group has a random version, and an
+  entry counts only under the version it was loaded at, so nothing read
+  before a write is served after it; misses at once share one load; a server
+  starting forgets everything. `cache.Overview` alone ages out (30 s).
   Everything works with no Redis.
+- **A row that is edited** is written with the copy the edit read
+  (`UpdateUser`, `UpdateAdmin`, `SaveApplication`: `saveChanges`), so only
+  what changed is written and a password or secret replaced meanwhile stays;
+  what an edit ends (sessions, tokens) ends in the same transaction. Whether
+  a row exists is `exists`, never a count; a list is one query, never one a
+  row.
 - **A setting people sign in under:** a singleton row seeded from
   configuration, owned by the panel after. The organisation
   (`IAM_ORGANIZATION_*`) and the mail server (`IAM_SMTP_*`) follow the
@@ -407,8 +419,7 @@ every new case.
   logo: `BrandLogo` in `web/ui`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
   and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
-  at the start, the search in the centre (an icon on a narrow screen), the
-  Postman collection button, the theme and the account at the end, and never changes with the sidebar (the menu button folds it, or
+  at the start, the Postman collection button, the theme and the account at the end, and never changes with the sidebar (the menu button folds it, or
   opens it as a panel on a narrow screen; folded, it shows icons
   only, a rule between its groups and each name in a tooltip). It is drawn inline in
   `currentcolor`, so it follows the theme; never an `<img>` of the asset.
@@ -429,7 +440,9 @@ every new case.
   `iconAfter`, never an `<i>` among its words) or `IconButton`, the same one
   named by a tooltip: never a hand-made `<button>` drawn as one. The panel's
   sidebar is `SideNav`, fixed beside the page: an icon keeps its place as the
-  menu folds. A control's fill comes from what it stands on (`ground.css`):
+  menu folds. The panel's search is a `SearchButton` over that menu, which
+  opens `SearchDialog` (so do `/` and Ctrl or Command K): every page the
+  administrator may see, under its group's name. A control's fill comes from what it stands on (`ground.css`):
   the grey page is `data-ground="page"`, a card or a dialog
   `data-ground="card"`, and a component takes `--fill-*`, never `--vk-field`.
   Every dialog is `Dialog`, its motion there alone.

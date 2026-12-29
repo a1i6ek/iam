@@ -49,6 +49,8 @@
 		SearchInput,
 		SegmentedControl,
 		SelectionBar,
+		SearchButton,
+		SearchDialog,
 		SideNav,
 		Select,
 		ShowMore,
@@ -78,6 +80,7 @@
 	let loading = $state(false);
 	let starred = $state(true);
 	let folded = $state<string[]>([]);
+	let searching = $state(false);
 
 	function load() {
 		loading = true;
@@ -124,6 +127,11 @@
 		{ key: 'stock', label: 'In stock', align: 'end', cell: stockCell }
 	];
 
+	const findFruit = (query: string) =>
+		fruit
+			.filter((one) => one.name.toLowerCase().includes(query.trim().toLowerCase()))
+			.map((one) => ({ title: one.name, where: one.colour, icon: 'ri-plant-line' as const }));
+
 	let text = $state('');
 	let password = $state('');
 	let search = $state('');
@@ -163,10 +171,7 @@
 					label="Search fruit"
 					placeholder="Search fruit"
 					empty="No such fruit."
-					search={(query) =>
-						fruit
-							.filter((one) => one.name.toLowerCase().includes(query.toLowerCase()))
-							.map((one) => ({ title: one.name, where: one.colour, icon: 'ri-plant-line' }))}
+					search={findFruit}
 					onselect={(match) => notify.success(match.title)}
 				/>
 			</div>
@@ -228,10 +233,14 @@
 		</div>
 	</Panel>
 
-	<Panel title="Side menu" description="SideNav, whole and folded to its icons">
+	<Panel
+		title="Side menu"
+		description="SearchButton over SideNav, whole and folded to its icons; SearchDialog"
+	>
 		<div class="menus">
 			{#each [false, true] as mini (mini)}
 				<div class:mini>
+					<SearchButton label="Search" {mini} onclick={() => (searching = true)} />
 					<SideNav
 						label={mini ? 'Folded menu' : 'Menu'}
 						{mini}
@@ -242,6 +251,14 @@
 				</div>
 			{/each}
 		</div>
+		<SearchDialog
+			bind:open={searching}
+			label="Search fruit"
+			placeholder="Search fruit"
+			empty="No such fruit."
+			search={findFruit}
+			onselect={(match) => notify.success(match.title)}
+		/>
 	</Panel>
 
 	<Panel title="Fields" description="TextField, PasswordField, Select, DatePicker and the rest">

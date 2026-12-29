@@ -14,7 +14,7 @@ const usage = `usage: %s [command]
 
   serve     run the server (the default)
   migrate   up, down or status of the database migrations; reset -yes to
-            take them all down and up again; new <name> for a changelog
+            take them all down and up again; new <name> writes one
   admin     create the first administrator: admin create -email … -first-name …,
             with the password on standard input
   keys      reseal: seal every stored secret again under IAM_SECRET_KEY,

@@ -19,7 +19,7 @@ type AdminFactor struct {
 	// passkey is being added it holds the ceremony instead, until the
 	// browser answers.
 	Secret       string `gorm:"type:text;not null" json:"-"`
-	CredentialID string `gorm:"size:255;not null;default:''" json:"-"`
+	CredentialID string `gorm:"size:1364;not null;default:'';uniqueIndex:idx_admin_factors_credential_id,where:credential_id <> ''" json:"-"`
 
 	RecoveryCodes []string `gorm:"type:jsonb;serializer:json" json:"-"`
 

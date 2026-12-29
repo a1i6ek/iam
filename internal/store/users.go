@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -50,7 +52,7 @@ func (s *Store) Users(ctx context.Context, q UserQuery) ([]model.User, int64, er
 	var users []model.User
 	err := query.
 		Preload("Roles", byName).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(q.Limit).
 		Offset(q.Offset).
 		Find(&users).Error
@@ -71,27 +73,21 @@ const usernameAttempts = 12
 
 var ErrNoFreeUsername = errors.New("no free username")
 
+// CreateUser makes an account, with a username from its address where none is
+// given: the name itself if it is free, else with random digits.
 func (s *Store) CreateUser(ctx context.Context, user *model.User) error {
 	if user.Username != "" {
 		return s.insertUser(ctx, user)
 	}
 
-	base := model.UsernameBase(user.Email)
-	for attempt := range usernameAttempts {
-		name := model.UsernameWithDigits(base, attempt)
-		if attempt == 0 && model.UsernameStandsAlone(base) {
-			name = base
-		}
-		taken, err := s.usernameTaken(ctx, name)
-		if err != nil {
-			return err
-		}
-		if taken {
-			continue
-		}
+	names, err := s.freeUsernames(ctx, model.UsernameBase(user.Email))
+	if err != nil {
+		return err
+	}
 
+	for _, name := range names {
 		user.Username = name
-		err = s.insertUser(ctx, user)
+		err := s.insertUser(ctx, user)
 		// A duplicate is the address or number, unless the username was
 		// taken meanwhile.
 		if errors.Is(err, ErrDuplicate) {
@@ -106,6 +102,24 @@ func (s *Store) CreateUser(ctx context.Context, user *model.User) error {
 	return ErrNoFreeUsername
 }
 
+func (s *Store) freeUsernames(ctx context.Context, base string) ([]string, error) {
+	names := make([]string, usernameAttempts)
+	for attempt := range names {
+		names[attempt] = model.UsernameWithDigits(base, attempt)
+	}
+	if model.UsernameStandsAlone(base) {
+		names[0] = base
+	}
+
+	var taken []string
+	err := s.db.WithContext(ctx).Model(&model.User{}).Where("username IN ?", names).Pluck("username", &taken).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(names, func(name string) bool { return slices.Contains(taken, name) }), nil
+}
+
 func (s *Store) insertUser(ctx context.Context, user *model.User) error {
 	return translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Omit("Roles.*").Create(user).Error
@@ -113,13 +127,32 @@ func (s *Store) insertUser(ctx context.Context, user *model.User) error {
 }
 
 func (s *Store) usernameTaken(ctx context.Context, name string) (bool, error) {
-	var taken bool
-	err := s.db.WithContext(ctx).Raw(`SELECT EXISTS (SELECT 1 FROM users WHERE username = ?)`, name).Scan(&taken).Error
-	return taken, err
+	return exists(s.db.WithContext(ctx).Model(&model.User{}).Where("username = ?", name))
 }
 
-func (s *Store) SaveUser(ctx context.Context, user *model.User) error {
-	return translate(s.db.WithContext(ctx).Omit(clause.Associations, "IsBlocked", "DeleteAfter").Save(user).Error)
+// UpdateUser writes what an edit changed on an account, before being the
+// account as the edit read it: a password, a proof or a block written since is
+// kept. With signOut, every session and refresh token ends in the same
+// transaction, so a new password never stands beside a session it was meant
+// to end; it says how many of each did.
+func (s *Store) UpdateUser(ctx context.Context, before, user *model.User, signOut bool, at time.Time) (sessions, tokens int64, err error) {
+	var ended endedSessions
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := saveChanges(tx, before, user); err != nil || !signOut {
+			return err
+		}
+
+		var err error
+		ended, tokens, err = signOutUserIn(tx, user.ID, at)
+		return err
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+
+	s.sessionsEnded(ctx, ended)
+
+	return int64(len(ended.sessions)), tokens, nil
 }
 
 func (s *Store) SaveUserProfile(ctx context.Context, user *model.User) error {
@@ -207,10 +240,6 @@ func (s *Store) deleteUserWhere(ctx context.Context, id uuid.UUID, condition str
 			return err
 		}
 
-		if err := tx.Exec("DELETE FROM user_role_members WHERE user_id = ?", user.ID).Error; err != nil {
-			return err
-		}
-
 		if err := tx.Delete(&user).Error; err != nil {
 			return err
 		}
@@ -224,26 +253,26 @@ func (s *Store) deleteUserWhere(ctx context.Context, id uuid.UUID, condition str
 	return deleted, err
 }
 
+// FieldValueTaken says whether another account holds this value of a field. It
+// is found through idx_users_data; a value kept as text while the field was of
+// another type counts too.
 func (s *Store) FieldValueTaken(ctx context.Context, field string, value any, except uuid.UUID) (bool, error) {
 	text := fmt.Sprintf("%v", value)
 	if number, ok := value.(float64); ok {
 		text = strconv.FormatFloat(number, 'f', -1, 64)
 	}
 
-	query := s.db.WithContext(ctx).
-		Model(&model.User{}).
-		Where("data ->> ? = ?", field, text)
-
-	if except != uuid.Nil {
-		query = query.Where("id <> ?", except)
+	kept, err := json.Marshal(map[string]any{field: value})
+	if err != nil {
+		return false, err
 	}
-
-	var count int64
-	if err := query.Count(&count).Error; err != nil {
+	asText, err := json.Marshal(map[string]string{field: text})
+	if err != nil {
 		return false, err
 	}
 
-	return count > 0, nil
+	return exists(s.db.WithContext(ctx).Model(&model.User{}).
+		Where("(data @> ?::jsonb OR data @> ?::jsonb) AND id <> ?", string(kept), string(asText), except))
 }
 
 func (s *Store) UserByEmail(ctx context.Context, email string) (*model.User, error) {

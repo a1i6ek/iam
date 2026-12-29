@@ -33,25 +33,24 @@ func (s *Store) SetTokenExchangeRules(ctx context.Context, apiID uuid.UUID, rule
 	})
 }
 
+// TokenExchangeRule is what an application may exchange another's tokens for
+// at an API, with the API; ErrNotFound with the API alone when nothing is.
 func (s *Store) TokenExchangeRule(ctx context.Context, identifier string, applicationID, subjectID uuid.UUID) (*model.TokenExchangeRule, *model.API, error) {
-	var api model.API
-	err := s.db.WithContext(ctx).Preload("Scopes").Where("identifier = ?", identifier).First(&api).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil, ErrNotFound
-	}
+	api, err := s.APIByIdentifier(ctx, identifier)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	var rule model.TokenExchangeRule
-	err = s.db.WithContext(ctx).
+	err = translate(s.db.WithContext(ctx).
 		Where("api_id = ? AND application_id = ? AND subject_application_id = ?", api.ID, applicationID, subjectID).
-		First(&rule).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, &api, ErrNotFound
+		First(&rule).Error)
+	if errors.Is(err, ErrNotFound) {
+		return nil, api, err
 	}
 	if err != nil {
 		return nil, nil, err
 	}
-	return &rule, &api, nil
+
+	return &rule, api, nil
 }

@@ -3,10 +3,10 @@
 // what decides access (administrators, clients, grants, rate limits).
 // Sessions themselves are always read from Postgres.
 //
-// A write forgets a group by bumping its generation
-// (<prefix>cache:<group>:generation); values live under
-// <prefix>cache:<group>:v<generation>:<entry>. A nil or unreachable cache is
-// a miss, never an error.
+// Each group has a version, <prefix>cache:<group>:version, and each entry,
+// <prefix>cache:<group>:entry:<entry>, begins with the version it was read
+// under: one of another version is a miss. A write forgets a group by giving
+// it a new version. A nil or unreachable cache is a miss, never an error.
 package cache
 
 import (
@@ -106,7 +106,7 @@ func (r *Redis) KeepSettling(ctx context.Context) {
 			return
 		case <-ticker.C:
 			for _, c := range r.Databases() {
-				if c != nil && c.available() {
+				if c.hasPending() && c.available() {
 					c.settle(ctx)
 				}
 			}
@@ -114,12 +114,12 @@ func (r *Redis) KeepSettling(ctx context.Context) {
 	}
 }
 
-func (r *Redis) BumpAuthorityGroups(ctx context.Context) error {
-	if r == nil || r.Sessions == nil {
-		return nil
+// ForgetEverything is called as the server starts: the database may have been
+// restored or made anew since Redis was filled from it.
+func (r *Redis) ForgetEverything(ctx context.Context) {
+	for _, c := range r.Databases() {
+		c.Forget(ctx, Groups[c.name]...)
 	}
-
-	return r.Sessions.incr(ctx, Groups[SessionDatabase])
 }
 
 type Cache struct {
@@ -129,14 +129,16 @@ type Cache struct {
 	number int
 	log    *slog.Logger
 
-	mu        sync.Mutex
-	warned    bool
-	downUntil time.Time
+	mu      sync.Mutex
+	down    bool
+	retryAt time.Time
 
-	// pending is what a write could not forget because Redis did not answer.
+	// pending is what a write could not forget because Redis did not answer,
+	// each group with the number of the last write that missed it.
 	// Until it is delivered this process neither reads nor writes the database,
 	// so an outage during a save cannot leave the old value served.
-	pending map[string]bool
+	pending map[string]uint64
+	missed  uint64
 }
 
 func Open(ctx context.Context, cfg config.Redis, log *slog.Logger) (*Redis, error) {
@@ -190,7 +192,10 @@ func open(ctx context.Context, cfg config.Redis, name string, number int, log *s
 			cfg.Addr(), name, number, err)
 	}
 
-	return &Cache{client: client, prefix: cfg.Prefix, name: name, number: number, log: log.With("redis", name)}, nil
+	return &Cache{
+		client: client, prefix: cfg.Prefix, name: name, number: number,
+		log: log.With("redis", name), pending: map[string]uint64{},
+	}, nil
 }
 
 func (c *Cache) Name() string {

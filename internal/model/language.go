@@ -19,7 +19,7 @@ type Language struct {
 
 	IsEnabled bool `gorm:"not null" json:"is_enabled"`
 
-	IsDefault bool `gorm:"not null" json:"is_default"`
+	IsDefault bool `gorm:"not null;uniqueIndex:idx_languages_one_default,where:is_default" json:"is_default"`
 
 	Position int `gorm:"not null" json:"position"`
 
@@ -74,7 +74,7 @@ type Translation struct {
 	Base
 
 	LanguageID uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_translations_language_app,priority:1" json:"language_id"`
-	App        string    `gorm:"size:16;not null;uniqueIndex:idx_translations_language_app,priority:2" json:"app"`
+	App        string    `gorm:"size:16;not null;uniqueIndex:idx_translations_language_app,priority:2;check:chk_translations_app,app IN ('iam')" json:"app"`
 
 	Messages map[string]string `gorm:"type:jsonb;serializer:json;not null" json:"messages"`
 }

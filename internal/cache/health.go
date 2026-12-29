@@ -12,26 +12,42 @@ const cooldown = 5 * time.Second
 
 var errUnavailable = errors.New("redis is not answering")
 
+// available says whether to ask Redis. After a failure nobody does for the
+// cooldown; then one caller at a time tries, and the rest go on without it
+// until that one is answered, rather than all waiting for a timeout.
 func (c *Cache) available() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	return time.Now().After(c.downUntil)
+	if !c.down {
+		return true
+	}
+
+	now := time.Now()
+	if now.Before(c.retryAt) {
+		return false
+	}
+	c.retryAt = now.Add(cooldown)
+
+	return true
 }
 
-func (c *Cache) failed(err error) {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+// failed starts the cooldown, unless it was the caller who gave up. The
+// context says that, not the error: a dial that timed out is a
+// DeadlineExceeded too.
+func (c *Cache) failed(ctx context.Context, err error) {
+	if ctx.Err() != nil {
 		return
 	}
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.downUntil = time.Now().Add(cooldown)
+	c.retryAt = time.Now().Add(cooldown)
 
-	if !c.warned {
+	if !c.down {
 		c.log.Warn("cache: redis did not answer; reading the database until it does", "error", err)
-		c.warned = true
+		c.down = true
 	}
 }
 
@@ -39,9 +55,9 @@ func (c *Cache) recovered() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.warned {
+	if c.down {
 		c.log.Info("cache: redis is answering again")
-		c.warned = false
+		c.down = false
 	}
 }
 

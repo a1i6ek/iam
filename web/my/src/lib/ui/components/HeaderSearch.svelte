@@ -11,6 +11,7 @@
 <script lang="ts" generics="Match extends SearchMatch">
 	import { tick } from 'svelte';
 	import { useLabels } from '../lib/labels';
+	import { opensSearch, SEARCH_KEYS } from '../lib/shortcut';
 	import IconButton from './IconButton.svelte';
 	import Kbd from './Kbd.svelte';
 
@@ -21,12 +22,10 @@
 		empty: string;
 		/** What matches the words typed, best first. */
 		search: (query: string) => Match[];
-		/** Shows what `search` gives for nothing typed, as soon as it is entered. */
-		suggests?: boolean;
 		onselect: (match: Match) => void;
 	};
 
-	let { label, placeholder, empty, search, suggests = false, onselect }: Props = $props();
+	let { label, placeholder, empty, search, onselect }: Props = $props();
 
 	const labels = useLabels();
 	const uid = $props.id();
@@ -41,7 +40,7 @@
 	let expanded = $state(false);
 
 	const matches = $derived(search(query));
-	const open = $derived(focused && (suggests || query.trim() !== ''));
+	const open = $derived(focused && query.trim() !== '');
 
 	$effect(() => {
 		void query;
@@ -102,15 +101,7 @@
 	}
 
 	function shortcut(event: KeyboardEvent) {
-		const command = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
-		const slash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey;
-		if (!command && !slash) return;
-		const target = event.target as HTMLElement;
-		// A "/" typed in a field, or at a list to find "Asia/Bishkek", is a
-		// character; and a dialog covers the page.
-		const typing = 'input, textarea, select, [contenteditable="true"], [role="combobox"]';
-		if (slash && target.closest(typing)) return;
-		if (document.querySelector('dialog[open]')) return;
+		if (!opensSearch(event)) return;
 
 		event.preventDefault();
 		void expand();
@@ -135,7 +126,7 @@
 			bind:value={query}
 			type="search"
 			role="combobox"
-			aria-keyshortcuts="/ Control+K Meta+K"
+			aria-keyshortcuts={SEARCH_KEYS}
 			aria-label={label}
 			aria-expanded={open}
 			aria-controls={listId}

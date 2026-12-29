@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	"github.com/a1i6ek/iam/internal/cache"
 	"github.com/a1i6ek/iam/internal/model"
@@ -44,26 +43,10 @@ func (s *Store) AdminRolesByID(ctx context.Context, ids []uuid.UUID) ([]model.Ad
 }
 
 func (s *Store) AdminRoleMemberCounts(ctx context.Context) (map[uuid.UUID]int64, error) {
-	var rows []struct {
-		ID    uuid.UUID
-		Count int64
-	}
-
-	err := s.db.WithContext(ctx).
+	return countsOf(s.db.WithContext(ctx).
 		Table("admin_role_assignments").
 		Select("role_id AS id, COUNT(DISTINCT admin_id) AS count").
-		Group("role_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-
-	counts := make(map[uuid.UUID]int64, len(rows))
-	for _, row := range rows {
-		counts[row.ID] = row.Count
-	}
-
-	return counts, nil
+		Group("role_id"))
 }
 
 func (s *Store) CreateAdminRole(ctx context.Context, role *model.AdminRole) error {
@@ -73,15 +56,10 @@ func (s *Store) CreateAdminRole(ctx context.Context, role *model.AdminRole) erro
 func (s *Store) SaveAdminRole(ctx context.Context, role *model.AdminRole) error {
 	// Every administrator holding it has the new permissions on their next
 	// request, so every one of them is read again.
-	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Save(role).Error), cache.Admins)
+	return s.forgetting(ctx, saveRow(s.db.WithContext(ctx), role), cache.Admins)
 }
 
+// DeleteAdminRole takes it from everyone who holds it (ON DELETE CASCADE).
 func (s *Store) DeleteAdminRole(ctx context.Context, role *model.AdminRole) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("DELETE FROM admin_role_assignments WHERE role_id = ?", role.ID).Error; err != nil {
-			return err
-		}
-
-		return tx.Delete(role).Error
-	}), cache.Admins)
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(role).Error, cache.Admins)
 }

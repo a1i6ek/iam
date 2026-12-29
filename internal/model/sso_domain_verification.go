@@ -21,7 +21,7 @@ type SSODomainVerification struct {
 
 	// Method is how the domain was proved: SSODomainProvedByDNS, "" while it
 	// has not been.
-	Method     string `gorm:"size:16;not null;default:''"`
+	Method     string `gorm:"size:16;not null;default:'';check:chk_sso_domain_verifications_method,method IN ('','dns')"`
 	VerifiedAt *time.Time
 	CheckedAt  *time.Time
 }

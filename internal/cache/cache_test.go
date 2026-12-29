@@ -4,14 +4,18 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 
 	"github.com/a1i6ek/iam/internal/brand"
 	"github.com/a1i6ek/iam/internal/config"
@@ -71,14 +75,10 @@ func TestNoRedisIsAnEmptyCache(t *testing.T) {
 	}
 	c := r.CacheDB()
 
-	ctx := context.Background()
-	c.set(ctx, Languages, "all", []string{"en"})
-	c.Forget(ctx, Languages)
-
-	var out []string
-	if c.get(ctx, Languages, "all", &out) {
-		t.Error("a nil cache had something in it")
-	}
+	keep(t, c, Languages, "all", "en")
+	c.Forget(t.Context(), Languages)
+	r.ForgetEverything(t.Context())
+	wantMiss(t, c, Languages, "all", "there is no Redis")
 	if r.SessionDB() != nil || r.Databases() != nil {
 		t.Error("no Redis had a session database")
 	}
@@ -97,49 +97,92 @@ func TestOpenRefusesARedisThatDoesNotAnswer(t *testing.T) {
 	}
 }
 
-func TestLiveCacheForgetsAGroupAtOnce(t *testing.T) {
-	c := liveCache(t)
-	ctx := context.Background()
+// keep stores a value as the store does, under the version it read, and get
+// reads one.
+func keep(t *testing.T, c *Cache, group, entry string, value any) {
+	t.Helper()
 
-	type text struct{ Messages map[string]string }
-
-	c.set(ctx, Languages, "text:ru:id", text{Messages: map[string]string{"action.sign_in": "Войти"}})
-	c.set(ctx, Organization, "settings", brand.Name)
-
-	var got text
-	if !c.get(ctx, Languages, "text:ru:id", &got) || got.Messages["action.sign_in"] != "Войти" {
-		t.Fatalf("Get() = %+v, want what was set", got)
-	}
-
-	if c.get(ctx, Languages, "text:de:id", &got) {
-		t.Error("a field nobody set was found")
-	}
-
-	c.Forget(ctx, Languages)
-
-	if c.get(ctx, Languages, "text:ru:id", &got) {
-		t.Error("a forgotten group still answered")
-	}
-
-	var name string
-	if !c.get(ctx, Organization, "settings", &name) || name != brand.Name {
-		t.Error("forgetting one group forgot another")
-	}
-
-	// A reader that loaded before the write and stores after it writes into
-	// the generation that was forgotten, where nobody looks — not over the
-	// write.
-	stale, err := c.entryKey(ctx, Languages, "all")
+	raw, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.Forget(ctx, Languages)
-	c.client.Set(ctx, stale, `["stale"]`, TTL)
 
-	var all []string
-	if c.get(ctx, Languages, "all", &all) {
-		t.Errorf("a value written to a forgotten generation was read back: %v", all)
+	var ignored json.RawMessage
+	version, _ := c.Read(t.Context(), group, entry, &ignored)
+	c.Write(t.Context(), group, entry, raw, version, TTL)
+}
+
+func get(t *testing.T, c *Cache, group, entry string) (string, bool) {
+	t.Helper()
+
+	var value string
+	_, hit := c.Read(t.Context(), group, entry, &value)
+	return value, hit
+}
+
+func wantHit(t *testing.T, c *Cache, group, entry, want string) {
+	t.Helper()
+	if got, hit := get(t, c, group, entry); !hit || got != want {
+		t.Errorf("%s %s = %q, %v; want %q kept", group, entry, got, hit, want)
 	}
+}
+
+func wantMiss(t *testing.T, c *Cache, group, entry, why string) {
+	t.Helper()
+	if got, hit := get(t, c, group, entry); hit {
+		t.Errorf("%s %s = %q, want a miss: %s", group, entry, got, why)
+	}
+}
+
+func TestLiveForgettingAGroup(t *testing.T) {
+	c := liveCache(t)
+
+	keep(t, c, Languages, "ru", "Войти")
+	keep(t, c, Organization, "settings", brand.Name)
+	wantHit(t, c, Languages, "ru", "Войти")
+	wantMiss(t, c, Languages, "de", "nobody kept it")
+
+	c.Forget(t.Context(), Languages)
+
+	wantMiss(t, c, Languages, "ru", "its group was forgotten")
+	wantHit(t, c, Organization, "settings", brand.Name)
+}
+
+func TestLiveAValueLoadedBeforeAWriteIsNeverServedAfterIt(t *testing.T) {
+	c := liveCache(t)
+	ctx := t.Context()
+
+	var ignored string
+	version, _ := c.Read(ctx, Languages, "all", &ignored)
+	c.Forget(ctx, Languages)
+	c.Write(ctx, Languages, "all", []byte(`"stale"`), version, TTL)
+
+	wantMiss(t, c, Languages, "all", "it was loaded before the write that forgot the group")
+}
+
+func TestLiveALostVersionBringsNothingBack(t *testing.T) {
+	c := liveCache(t)
+
+	keep(t, c, Languages, "all", "from before")
+	if err := c.client.Del(t.Context(), c.versionKey(Languages)).Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	wantMiss(t, c, Languages, "all", "redis evicted the group's version")
+	keep(t, c, Languages, "all", "after")
+	wantHit(t, c, Languages, "all", "after")
+}
+
+func TestLiveStartingForgetsEverything(t *testing.T) {
+	r := liveRedis(t)
+
+	keep(t, r.Cache, Languages, "all", "another database's")
+	keep(t, r.Sessions, Clients, "web", "another database's")
+
+	r.ForgetEverything(t.Context())
+
+	wantMiss(t, r.Cache, Languages, "all", "the server started")
+	wantMiss(t, r.Sessions, Clients, "web", "the server started")
 }
 
 func TestLiveTakeSharesOneBucket(t *testing.T) {
@@ -176,53 +219,105 @@ func TestLiveTakeSharesOneBucket(t *testing.T) {
 
 func TestLiveAForgetThatFailedIsMadeFirst(t *testing.T) {
 	c := liveCache(t)
-	ctx := context.Background()
-
-	c.set(ctx, Languages, "text:ru:id", "before the write")
+	keep(t, c, Languages, "all", "before the write")
 
 	// What Forget leaves behind when Redis did not answer it.
-	c.pending = map[string]bool{Languages: true}
+	c.pending[Languages] = 1
 
-	var got string
-	if c.get(ctx, Languages, "text:ru:id", &got) {
-		t.Errorf("Get() = %q, the value from before a write whose forget was pending", got)
-	}
-	if len(c.pending) != 0 {
-		t.Errorf("pending = %v after Redis answered, want it made", c.pending)
+	wantMiss(t, c, Languages, "all", "a write's forget was pending")
+	if c.hasPending() {
+		t.Errorf("pending = %v after Redis answered, want none", c.pending)
 	}
 
-	c.set(ctx, Languages, "text:ru:id", "after the write")
-	if !c.get(ctx, Languages, "text:ru:id", &got) || got != "after the write" {
-		t.Errorf("Get() = %q, want the cache working again", got)
-	}
+	keep(t, c, Languages, "all", "after the write")
+	wantHit(t, c, Languages, "all", "after the write")
 }
 
 func TestLiveCooldownAfterAFailure(t *testing.T) {
 	c := liveCache(t)
-	ctx := context.Background()
+	ctx := t.Context()
 
-	c.set(ctx, Languages, "all", []string{"en"})
-	c.failed(errors.New("redis did not answer"))
+	keep(t, c, Languages, "all", "before the write")
+	c.failed(ctx, errors.New("redis did not answer"))
 
-	var all []string
-	if c.get(ctx, Languages, "all", &all) {
-		t.Error("the cache was read during its cooldown")
-	}
+	wantMiss(t, c, Languages, "all", "redis is in its cooldown")
 	if _, _, err := c.Take(ctx, "public:203.0.113.7", 5); !errors.Is(err, errUnavailable) {
 		t.Errorf("Take() during the cooldown = %v, want errUnavailable", err)
 	}
 
 	c.Forget(ctx, Languages)
+	c.retryAt = time.Time{}
 
-	c.mu.Lock()
-	c.downUntil = time.Time{}
-	c.mu.Unlock()
+	wantMiss(t, c, Languages, "all", "a write was made during the cooldown")
+	keep(t, c, Languages, "all", "after the write")
+	wantHit(t, c, Languages, "all", "after the write")
+}
 
-	if c.get(ctx, Languages, "all", &all) {
-		t.Errorf("Get() = %v, the value from before a write made during the cooldown", all)
+func TestAfterTheCooldownOneCallerTries(t *testing.T) {
+	c := &Cache{log: slog.New(slog.DiscardHandler)}
+	c.failed(t.Context(), errors.New("redis did not answer"))
+
+	if c.available() {
+		t.Error("redis was asked during the cooldown")
 	}
-	c.set(ctx, Languages, "all", []string{"en", "ru"})
-	if !c.get(ctx, Languages, "all", &all) || len(all) != 2 {
-		t.Errorf("Get() = %v after the cooldown, want the cache working again", all)
+
+	c.retryAt = time.Time{}
+	if !c.available() {
+		t.Error("nobody tried after the cooldown")
+	}
+	if c.available() {
+		t.Error("a second caller tried before the first was answered")
+	}
+
+	c.recovered()
+	for range 2 {
+		if !c.available() {
+			t.Error("redis answered, and is not used by everyone")
+		}
+	}
+}
+
+func TestOnlyRedisFailingStartsTheCooldown(t *testing.T) {
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	tests := []struct {
+		name string
+		ctx  context.Context
+		err  error
+		down bool
+	}{
+		{"the caller went away", gone, context.Canceled, false},
+		{"a dial timed out", context.Background(), context.DeadlineExceeded, true},
+		{"the connection was refused", context.Background(), errors.New("connection refused"), true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Cache{log: slog.New(slog.DiscardHandler)}
+			c.failed(tt.ctx, tt.err)
+			if c.down != tt.down {
+				t.Errorf("down = %v, want %v", c.down, tt.down)
+			}
+		})
+	}
+}
+
+func TestAnUnreachableRedisIsAMissAndRemembersWhatToForget(t *testing.T) {
+	c := &Cache{
+		client:  redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1, DialerRetries: 1}),
+		log:     slog.New(slog.DiscardHandler),
+		pending: map[string]uint64{},
+	}
+	t.Cleanup(func() { _ = c.Close() })
+
+	c.Forget(t.Context(), Languages)
+	c.Forget(t.Context(), Organization)
+
+	if want := map[string]uint64{Languages: 1, Organization: 2}; !maps.Equal(c.pending, want) {
+		t.Errorf("pending = %v, want %v", c.pending, want)
+	}
+	if version, hit := c.Read(t.Context(), Languages, "all", new(string)); version != "" || hit {
+		t.Errorf("Read() = %q, %v; want nothing to write back under", version, hit)
 	}
 }

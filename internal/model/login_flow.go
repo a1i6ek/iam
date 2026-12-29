@@ -2,9 +2,12 @@ package model
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
+
+var slugPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
 type LoginFlow struct {
 	Base
@@ -15,7 +18,7 @@ type LoginFlow struct {
 
 	Description string `gorm:"size:500;not null;default:''" json:"description"`
 
-	IsDefault bool `gorm:"not null" json:"is_default"`
+	IsDefault bool `gorm:"not null;uniqueIndex:idx_login_flows_one_default,where:is_default" json:"is_default"`
 
 	IsEnabled bool `gorm:"not null" json:"is_enabled"`
 

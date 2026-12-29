@@ -42,7 +42,7 @@ func (c *Cache) Take(ctx context.Context, bucket string, perMinute int) (bool, t
 
 	result, err := takeToken.Run(ctx, c.client, []string{c.key("ratelimit", bucket)}, rate, perMinute).Int64Slice()
 	if err != nil {
-		c.failed(err)
+		c.failed(ctx, err)
 		return false, 0, err
 	}
 

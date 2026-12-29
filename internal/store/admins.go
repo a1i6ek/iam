@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"strings"
@@ -20,12 +21,7 @@ var ErrAdminExists = errors.New("an administrator already exists")
 const firstAdminLock = brand.AdminLock
 
 func (s *Store) AdminsExist(ctx context.Context) (bool, error) {
-	var count int64
-	if err := s.db.WithContext(ctx).Model(&model.Admin{}).Count(&count).Error; err != nil {
-		return false, err
-	}
-
-	return count > 0, nil
+	return exists(s.db.WithContext(ctx).Model(&model.Admin{}))
 }
 
 func (s *Store) CreateFirstAdmin(ctx context.Context, admin *model.Admin) error {
@@ -36,13 +32,8 @@ func (s *Store) CreateFirstAdmin(ctx context.Context, admin *model.Admin) error 
 			return err
 		}
 
-		var count int64
-		if err := tx.Model(&model.Admin{}).Count(&count).Error; err != nil {
-			return err
-		}
-
-		if count > 0 {
-			return ErrAdminExists
+		if any, err := exists(tx.Model(&model.Admin{})); err != nil || any {
+			return cmp.Or(err, ErrAdminExists)
 		}
 
 		var role model.AdminRole
@@ -174,7 +165,7 @@ func (s *Store) Admins(ctx context.Context, q AdminQuery) ([]model.Admin, int64,
 
 	var admins []model.Admin
 	err := withAssignments(query).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(q.Limit).
 		Offset(q.Offset).
 		Find(&admins).Error
@@ -192,17 +183,26 @@ func (s *Store) CreateAdmin(ctx context.Context, admin *model.Admin) error {
 	}))
 }
 
-func (s *Store) SaveAdmin(ctx context.Context, admin *model.Admin) error {
+// UpdateAdmin writes what an edit changed on an administrator, before being
+// the administrator as the edit read them, and the roles they hold. With
+// signOut every session of theirs ends in the same transaction.
+func (s *Store) UpdateAdmin(ctx context.Context, before, admin *model.Admin, signOut bool, at time.Time) error {
 	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Omit(clause.Associations).Save(admin).Error; err != nil {
+		if err := lockRow(tx, &model.Admin{}, admin.ID); err != nil {
 			return err
 		}
-
+		if err := saveChanges(tx, before, admin); err != nil {
+			return err
+		}
 		if err := tx.Where("admin_id = ?", admin.ID).Delete(&model.AdminRoleAssignment{}).Error; err != nil {
 			return err
 		}
+		if err := writeAssignments(tx, admin); err != nil || !signOut {
+			return err
+		}
 
-		return writeAssignments(tx, admin)
+		_, err := revokeAdminSessionsIn(tx, at, "admin_id = ?", admin.ID)
+		return err
 	})), cache.Admins)
 }
 
@@ -214,34 +214,21 @@ func (s *Store) SaveOwnAccount(ctx context.Context, admin *model.Admin) error {
 }
 
 func writeAssignments(tx *gorm.DB, admin *model.Admin) error {
+	if len(admin.Assignments) == 0 {
+		return nil
+	}
+
 	for i := range admin.Assignments {
 		admin.Assignments[i].ID = uuid.Nil
 		admin.Assignments[i].AdminID = admin.ID
-
-		if err := tx.Omit(clause.Associations).Create(&admin.Assignments[i]).Error; err != nil {
-			return err
-		}
 	}
 
-	return nil
+	return tx.Omit(clause.Associations).Create(&admin.Assignments).Error
 }
 
+// DeleteAdmin takes their roles, sessions and factors along (ON DELETE CASCADE).
 func (s *Store) DeleteAdmin(ctx context.Context, admin *model.Admin) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		statements := []string{
-			"DELETE FROM admin_role_assignments WHERE admin_id = @id",
-			"DELETE FROM admin_sessions WHERE admin_id = @id",
-			"DELETE FROM admin_factors WHERE admin_id = @id",
-		}
-
-		for _, statement := range statements {
-			if err := tx.Exec(statement, map[string]any{"id": admin.ID}).Error; err != nil {
-				return err
-			}
-		}
-
-		return tx.Delete(admin).Error
-	}), cache.Admins)
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(admin).Error, cache.Admins)
 }
 
 // UpgradeAdminPasswordHash replaces an administrator's password hash with one

@@ -18,7 +18,7 @@ type Admin struct {
 	AvatarURL    string `gorm:"size:512;not null;default:''" json:"avatar_url"`
 	PasswordHash string `gorm:"size:255;not null" json:"-"`
 	IsActive     bool   `gorm:"-" json:"is_active"`
-	Status       Status `gorm:"type:varchar(32);index;not null;default:invited;check:chk_admins_status,status IN ('invited','active','suspended','disabled')" json:"status"`
+	Status       Status `gorm:"type:varchar(32);not null;default:invited;check:chk_admins_status,status IN ('invited','active','suspended','disabled')" json:"status"`
 
 	EmailVerifiedAt *time.Time `json:"email_verified_at,omitempty"`
 	LastLoginAt     *time.Time `json:"last_login_at,omitempty"`

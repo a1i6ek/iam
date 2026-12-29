@@ -209,6 +209,15 @@ make db-backup               # first, always
 make docker-up               # rebuilds what changed, migrates the database on start
 ```
 
+### A new database
+
+The migrations are one schema now (`00001_schema.sql`). A database made by an
+earlier version cannot be stepped forward, and the server refuses to start on
+it, changing nothing: back it up, then give the server a new, empty one, made
+as [above](#the-database) with the same names. Everything in it starts again: the first
+administrator, the applications, the accounts. Redis needs nothing done; a
+server forgets what it holds as it starts.
+
 ### Apps on 5173, 5174 and 5175
 
 The apps are published on the ports `make dev` uses: the sign-in pages on
@@ -233,10 +242,8 @@ changes with it. Before `make docker-up`:
   `iam-admin` (were `id-server`, `auth-app`, `my-app`, `admin-app`), the
   compose project `iam-service` and its network `iam`.
 - **Everyone signs in again**, once: the cookies are named `iam_…`.
-- **The system APIs are `urn:iam:admin-api` and `urn:iam:my-api`**; the
-  database is renamed on start (changelog 5), with the tokens and requests
-  under way. A machine client asking for `resource=urn:id:…` has to ask
-  for the new name; an API an administrator named keeps its own.
+- **The system APIs are `urn:iam:admin-api` and `urn:iam:my-api`**; a
+  machine client asking for `resource=urn:id:…` has to ask for the new name.
 - **Metrics are `iam_…`**, not `id_…`: update Prometheus' rules and
   dashboards.
 - **Redis keys start `iam:`** unless `IAM_REDIS_PREFIX` says otherwise; the
@@ -258,8 +265,7 @@ changes with it. Before `make docker-up`:
   block for it (port 3002) and a certificate. The sign-in pages' image is
   `auth-app` (was `id-app`).
 - **The Account API is the My API:** `urn:<slug>:my-api`, scopes `my.read`
-  and `my.write`, under `/api/v1/my` with a bearer token only. The database
-  is renamed on start (changelog 2).
+  and `my.write`, under `/api/v1/my` with a bearer token only.
 - **One sign-in field**: an app calling `/api/v1/native/email` or
   `/api/v1/native/phone` moves to `/api/v1/native/login/start`.
 

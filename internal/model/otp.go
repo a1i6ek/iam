@@ -74,7 +74,7 @@ type LoginCode struct {
 
 	CodeHash string `gorm:"size:64;not null"`
 
-	Email string `gorm:"size:255;not null;index"`
+	Email string `gorm:"size:255;not null;index:idx_login_codes_email,priority:1"`
 
 	Request string `gorm:"size:64;not null;default:''"`
 
@@ -82,7 +82,7 @@ type LoginCode struct {
 	// it is compared, the right one included.
 	Attempts int `gorm:"not null"`
 
-	SentAt time.Time `gorm:"not null"`
+	SentAt time.Time `gorm:"not null;index:idx_login_codes_email,priority:2"`
 
 	ExpiresAt time.Time `gorm:"not null;index"`
 	UsedAt    *time.Time

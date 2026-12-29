@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/a1i6ek/iam/i18n"
 	"github.com/a1i6ek/iam/internal/config"
 	"github.com/a1i6ek/iam/internal/database"
 	"github.com/a1i6ek/iam/internal/database/databasetest"
@@ -100,15 +102,15 @@ func TestLiveAResetStartsTheDatabaseAgain(t *testing.T) {
 	db, _ := databasetest.Open(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
-	if err := db.Exec("UPDATE organizations SET name = 'Renamed'").Error; err != nil {
+	if err := db.Exec("UPDATE login_flows SET name = 'Renamed'").Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := database.MigrateReset(db, log); err != nil {
 		t.Fatalf("reset: %v", err)
 	}
 
-	if names := rows(t, db, "SELECT name FROM organizations"); slices.Contains(names, "Renamed") || len(names) != 1 {
-		t.Errorf("after a reset the organizations are %v, want the one a new installation has", names)
+	if names := rows(t, db, "SELECT name FROM login_flows"); slices.Contains(names, "Renamed") || len(names) != 1 {
+		t.Errorf("after a reset the login flows are %v, want the one a new installation has", names)
 	}
 	states, err := database.MigrateStatus(db)
 	if err != nil {
@@ -118,6 +120,53 @@ func TestLiveAResetStartsTheDatabaseAgain(t *testing.T) {
 		if !state.Applied {
 			t.Errorf("after a reset migration %d is pending, want every one applied", state.Version)
 		}
+	}
+}
+
+// The migration writes its rows out, so a later change to the code cannot
+// change what it did. This holds the two together while they should agree: a
+// new permission needs a migration giving it to the admin role.
+func TestLiveTheSchemaSeedsWhatTheCodeStartsWith(t *testing.T) {
+	db, _ := databasetest.Open(t)
+
+	var roles []model.AdminRole
+	if err := db.Find(&roles).Error; err != nil {
+		t.Fatal(err)
+	}
+	granted := map[string][]string{}
+	for _, role := range roles {
+		granted[role.Name] = role.Permissions
+		for _, permission := range role.Permissions {
+			if !slices.Contains(model.AdminPermissionNames(), permission) {
+				t.Errorf("the role %s grants %q, which no code knows", role.Name, permission)
+			}
+		}
+	}
+	if got, want := granted["admin"], model.AdminPermissionNames(); !slices.Equal(got, want) {
+		t.Errorf("the admin role grants %v, want every permission: %v", got, want)
+	}
+	if permissions, ok := granted[model.RoleSuperAdmin]; !ok || len(permissions) != 0 {
+		t.Errorf("the super admin role = %v, %v; want it there, listing none", permissions, ok)
+	}
+
+	var flows []model.LoginFlow
+	if err := db.Find(&flows).Error; err != nil || len(flows) != 1 {
+		t.Fatalf("%d login flows (%v), want the default one", len(flows), err)
+	}
+	flow := flows[0]
+	flow.Base = model.Base{}
+	if want := model.DefaultLoginFlow(); !reflect.DeepEqual(flow, want) {
+		t.Errorf("the seeded flow = %+v, want %+v", flow, want)
+	}
+
+	codes := rows(t, db, "SELECT code FROM languages WHERE is_enabled")
+	var shipped []string
+	for _, language := range i18n.Shipped {
+		shipped = append(shipped, language.Code)
+	}
+	slices.Sort(shipped)
+	if !slices.Equal(codes, shipped) {
+		t.Errorf("the seeded languages = %v, want those the pages ship in: %v", codes, shipped)
 	}
 }
 
@@ -153,6 +202,18 @@ func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 	if err := db.Create(&model.PhoneSettings{WhatsAppLanguage: "en"}).Error; err != nil {
 		t.Fatal(err)
 	}
+	organization := model.DefaultOrganization()
+	for _, row := range []any{
+		&organization,
+		&model.OrganizationLogo{ContentType: "image/png", Data: []byte("logo")},
+		&model.API{Name: "Admin", Identifier: "urn:admin", SigningAlgorithm: model.AlgRS256, System: model.SystemAdminAPI},
+		&model.UserFactor{UserID: user.ID, Method: model.MFAMethodWebAuthn, CredentialID: "passkey"},
+		&model.UserFactor{UserID: user.ID, Method: model.MFAMethodTOTP},
+	} {
+		if err := db.Omit(clause.Associations).Create(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	nowhere := uuid.New()
 
 	for _, tt := range []struct {
@@ -164,7 +225,21 @@ func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 		{"an administrator's address in capitals", "chk_admins_email_lower",
 			&model.Admin{Username: "b@example.com", Email: "B@example.com", Status: model.StatusActive}},
 		{"a second organization", "idx_organizations_one_row",
-			&model.Organization{Name: "Another", Slug: "another", Timezone: "UTC"}},
+			&model.Organization{Name: "Another", Timezone: "UTC"}},
+		{"a second logo", "idx_organization_logos_one_row",
+			&model.OrganizationLogo{ContentType: "image/png", Data: []byte("another")}},
+		{"a second default login flow", "idx_login_flows_one_default",
+			&model.LoginFlow{Name: "Other", Slug: "other", IsDefault: true, Steps: model.StepList{}}},
+		{"a second default language", "idx_languages_one_default",
+			&model.Language{Code: "de", Name: "German", NativeName: "Deutsch", IsEnabled: true, IsDefault: true}},
+		{"a second admin API", "idx_apis_system",
+			&model.API{Name: "Another", Identifier: "urn:another", SigningAlgorithm: model.AlgRS256, System: model.SystemAdminAPI}},
+		{"an API signed by an algorithm no code knows", "chk_apis_signing_algorithm",
+			&model.API{Name: "Weak", Identifier: "urn:weak", SigningAlgorithm: "HS256"}},
+		{"a signing key of an algorithm no code knows", "chk_signing_keys_algorithm",
+			&model.SigningKey{KID: "k", Algorithm: "none", PrivateKey: []byte("k")}},
+		{"one passkey in two accounts' factors", "idx_user_factors_credential_id",
+			&model.UserFactor{UserID: user.ID, Method: model.MFAMethodWebAuthn, CredentialID: "passkey"}},
 		{"an application profile no code knows", "chk_applications_profile",
 			&model.Application{Name: "X", ClientID: "x", Profile: "mainframe", TokenAuthMethod: model.AuthNone}},
 		{"an account without a username", "chk_users_username",
@@ -267,7 +342,7 @@ func TestLiveTheServerRunsAsARoleThatCannotChangeTheSchema(t *testing.T) {
 		_ = owner.Exec(`DROP OWNED BY "` + role + `"`).Error
 	})
 
-	if err := db.Exec("UPDATE organizations SET name = 'Renamed'").Error; err != nil {
+	if err := db.Exec("UPDATE login_flows SET name = 'Renamed'").Error; err != nil {
 		t.Errorf("writing a row as the runtime role = %v, want it allowed", err)
 	}
 	for _, statement := range []string{
@@ -338,6 +413,10 @@ func TestLiveADatabaseFromBeforeASquashIsRefused(t *testing.T) {
 		{"a version 1 from before the native sign-in fold", "schema_migrations", "(0, true), (1, true)", []string{
 			"CREATE TABLE social_providers (id uuid PRIMARY KEY, link_verified_phones boolean NOT NULL)",
 			"CREATE TABLE applications (id uuid PRIMARY KEY, ios_app_ids jsonb)",
+		}},
+		{"a version 1 from before the single schema", "schema_migrations", "(0, true), (1, true)", []string{
+			"CREATE TABLE social_providers (id uuid PRIMARY KEY, native_client_ids jsonb)",
+			"CREATE TABLE organizations (id uuid PRIMARY KEY, slug varchar(64) NOT NULL)",
 		}},
 		{"with a version folded since", "schema_migrations", "(0, true), (1, true), (9, true)", nil},
 	} {

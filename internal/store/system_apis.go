@@ -21,7 +21,20 @@ type MyApplication struct {
 	Secret string
 }
 
+// EnsureSystemAPIs makes the built-in APIs and applications, or brings them in
+// line with this version. Another server starting at the same moment may make
+// one first, so a duplicate is looked at again.
 func (s *Store) EnsureSystemAPIs(ctx context.Context, my MyApplication) error {
+	var err error
+	for range 3 {
+		if err = s.ensureSystemAPIs(ctx, my); !errors.Is(err, ErrDuplicate) {
+			break
+		}
+	}
+	return err
+}
+
+func (s *Store) ensureSystemAPIs(ctx context.Context, my MyApplication) error {
 	apis := map[string]*model.API{}
 
 	for _, want := range model.SystemAPIs() {
@@ -139,7 +152,8 @@ func (s *Store) ensureAdminCLI(ctx context.Context, admin *model.API) error {
 func (s *Store) ensureMyApplication(ctx context.Context, api *model.API, my MyApplication) error {
 	now := time.Now()
 
-	app, err := s.ApplicationByClientID(ctx, model.MyClientID)
+	// Read from the database, not the cache: it is written back below.
+	app, err := s.applicationWithClientID(ctx, model.MyClientID)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		made := model.NewMyApplication(my.URL)
@@ -153,12 +167,13 @@ func (s *Store) ensureMyApplication(ctx context.Context, api *model.API, my MyAp
 	case err != nil:
 		return err
 	default:
+		before := *app
 		changed := app.FollowMyURL(my.URL)
 		if my.Secret != "" && app.UseSecret(my.Secret, now) {
 			changed = true
 		}
 		if changed {
-			if err := s.SaveApplication(ctx, app); err != nil {
+			if err := s.SaveApplication(ctx, &before, app); err != nil {
 				return err
 			}
 		}

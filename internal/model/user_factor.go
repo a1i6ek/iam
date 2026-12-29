@@ -20,8 +20,8 @@ type UserFactor struct {
 	// session instead, until the browser answers.
 	Secret string `gorm:"type:text;not null"`
 	// CredentialID is a passkey's id, base64url, so a sign-in can find it;
-	// "" for an authenticator app.
-	CredentialID string `gorm:"size:255;not null;default:'';index"`
+	// "" for an authenticator app. WebAuthn allows 1023 bytes, 1364 letters.
+	CredentialID string `gorm:"size:1364;not null;default:'';uniqueIndex:idx_user_factors_credential_id,where:credential_id <> ''"`
 
 	// ConfirmedAt is set when setting it up is finished. An unconfirmed
 	// factor is never asked for nor accepted.

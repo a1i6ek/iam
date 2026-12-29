@@ -62,10 +62,10 @@ func TestLiveAnAccountIsDeletedOnlyOnceItsWeekIsOver(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	staleWaiting.DeleteAfter = nil
-	stale.FirstName = "Saved"
 	for _, copy := range []*model.User{stale, staleWaiting} {
-		if err := st.SaveUser(ctx, copy); err != nil {
+		read := *copy
+		copy.FirstName = "Saved"
+		if _, _, err := st.UpdateUser(ctx, &read, copy, false, now); err != nil {
 			t.Fatal(err)
 		}
 	}

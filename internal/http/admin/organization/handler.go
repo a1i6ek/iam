@@ -70,7 +70,7 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	h.audit.RecordWith(c, "organization.updated", targetType, organization.Slug, map[string]any{
+	h.audit.RecordWith(c, "organization.updated", targetType, organization.ID.String(), map[string]any{
 		"fields": changed,
 	})
 
@@ -116,7 +116,7 @@ func (h *Handler) SetLogo(c *gin.Context) {
 		return
 	}
 
-	h.audit.RecordWith(c, "organization.updated", targetType, organization.Slug, map[string]any{
+	h.audit.RecordWith(c, "organization.updated", targetType, organization.ID.String(), map[string]any{
 		"fields": []string{"logo"},
 	})
 
@@ -131,7 +131,7 @@ func (h *Handler) RemoveLogo(c *gin.Context) {
 	}
 
 	if removed {
-		h.audit.RecordWith(c, "organization.updated", targetType, organization.Slug, map[string]any{
+		h.audit.RecordWith(c, "organization.updated", targetType, organization.ID.String(), map[string]any{
 			"fields": []string{"logo"},
 		})
 	}

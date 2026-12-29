@@ -1,15 +1,8 @@
 package model
 
 import (
-	"crypto/rand"
-	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/base64"
-	"encoding/hex"
-	"errors"
 	"fmt"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -29,7 +22,7 @@ type Application struct {
 	Description string `gorm:"size:255;not null;default:''" json:"description"`
 	// Profile is the kind of client, and decides what the application may use:
 	// Normalize applies it and Validate refuses what it forbids, on every save.
-	Profile Profile `gorm:"type:varchar(16);not null;index;check:chk_applications_profile,profile IN ('web','spa','native','desktop','machine')" json:"profile"`
+	Profile Profile `gorm:"type:varchar(16);not null;check:chk_applications_profile,profile IN ('web','spa','native','desktop','machine')" json:"profile"`
 
 	// LogoURL and ClientURI are shown on the sign-in pages, and on the
 	// consent page when the application's login flow has that step.
@@ -121,7 +114,7 @@ type Application struct {
 	LoginFlowID *uuid.UUID `gorm:"type:uuid;index" json:"login_flow_id"`
 	LoginFlow   *LoginFlow `gorm:"constraint:OnDelete:SET NULL" json:"-"`
 
-	IsEnabled bool `gorm:"not null;index" json:"is_enabled"`
+	IsEnabled bool `gorm:"not null" json:"is_enabled"`
 
 	// LastUsedAt is when the application last got a token, to the minute
 	// (TouchApplication): what the panel shows as its last activity.
@@ -130,70 +123,6 @@ type Application struct {
 
 func (Application) TableName() string {
 	return "applications"
-}
-
-type Profile string
-
-const (
-	// ProfileWeb is a confidential server-side application (a BFF):
-	// private_key_jwt, or a secret while it migrates.
-	ProfileWeb Profile = "web"
-	ProfileSPA Profile = "spa"
-	// ProfileNative is a mobile app: public, redirecting to a claimed https
-	// address or a private-use scheme (RFC 8252).
-	ProfileNative Profile = "native"
-	// ProfileDesktop is a desktop or command-line app, or a TV: public,
-	// redirecting to a loopback address on any port, or using the device
-	// grant.
-	ProfileDesktop Profile = "desktop"
-	// ProfileMachine is a service with no user: client_credentials, signing with
-	// its own key (private_key_jwt) or with a client secret.
-	ProfileMachine Profile = "machine"
-)
-
-var Profiles = []Profile{ProfileWeb, ProfileSPA, ProfileNative, ProfileDesktop, ProfileMachine}
-
-func (p Profile) Valid() bool {
-	return slices.Contains(Profiles, p)
-}
-
-func (p Profile) SignsInNatively() bool {
-	return p == ProfileNative || p == ProfileDesktop
-}
-
-func (p Profile) Public() bool {
-	return p == ProfileSPA || p == ProfileNative || p == ProfileDesktop
-}
-
-type AuthMethod string
-
-const (
-	AuthClientSecretBasic AuthMethod = "client_secret_basic"
-	AuthClientSecretPost  AuthMethod = "client_secret_post"
-	// AuthPrivateKeyJWT is a signed assertion (RFC 7523 §2.2, OpenID
-	// Connect Core §9): the client holds a private key, never a secret the
-	// server also knows.
-	AuthPrivateKeyJWT AuthMethod = "private_key_jwt"
-	AuthNone          AuthMethod = "none"
-)
-
-var AuthMethods = []AuthMethod{AuthClientSecretBasic, AuthClientSecretPost, AuthPrivateKeyJWT, AuthNone}
-
-// MachineAuthMethods are how a machine client, or a web app, may authenticate: a
-// secret, or a signed assertion.
-var MachineAuthMethods = []AuthMethod{AuthClientSecretBasic, AuthClientSecretPost, AuthPrivateKeyJWT}
-
-// AuthMethods is how an application of the profile may authenticate at the token
-// endpoint: a public client never, a web app with a secret or a signed
-// assertion, a machine likewise. Anything else is refused, not changed.
-func (p Profile) AuthMethods() []AuthMethod {
-	switch {
-	case p.Public():
-		return []AuthMethod{AuthNone}
-	case p == ProfileWeb, p == ProfileMachine:
-		return MachineAuthMethods
-	}
-	return nil
 }
 
 // NewApplication is an application of the profile with the settings it starts
@@ -305,37 +234,6 @@ func (a Application) HasSecret() bool {
 // cannot, so whatever it is allowed is allowed to anyone holding its id.
 func (a Application) Confidential() bool {
 	return a.TokenAuthMethod != AuthNone
-}
-
-// AllowsRedirect is whether uri is one of the application's redirect URIs.
-// Matching is exact, but a desktop app's loopback URI matches on any port: the
-// app opens whichever port is free when it signs in (RFC 8252 §7.3). Only
-// 127.0.0.1 and [::1] are loosened so; localhost matches exactly or not at
-// all, since a resolver may point it elsewhere (RFC 8252 §8.3).
-func (a Application) AllowsRedirect(uri string) bool {
-	if slices.Contains(a.RedirectURIs, uri) {
-		return true
-	}
-	if a.Profile != ProfileDesktop {
-		return false
-	}
-
-	sent, err := url.Parse(uri)
-	if err != nil || sent.Scheme != "http" || !loopbackAddress(sent.Hostname()) {
-		return false
-	}
-
-	for _, registered := range a.RedirectURIs {
-		want, err := url.Parse(registered)
-		if err != nil || want.Scheme != "http" || !loopbackAddress(want.Hostname()) {
-			continue
-		}
-		if want.Hostname() == sent.Hostname() && want.Path == sent.Path && want.RawQuery == sent.RawQuery && sent.User == nil && sent.Fragment == "" {
-			return true
-		}
-	}
-
-	return false
 }
 
 func (a *Application) Normalize() {
@@ -547,171 +445,6 @@ func (a Application) Validate() error {
 	return nil
 }
 
-// checkRedirectURI enforces RFC 9700 and the profile: absolute, no fragment or
-// wildcard; https, or http on loopback, for a web app or an SPA; a claimed
-// https address or a private-use scheme for a mobile app (RFC 8252), or Expo
-// Go's while it is developed; and a loopback address or a private-use scheme
-// for a desktop app, never localhost, which a resolver may point elsewhere
-// (RFC 8252 §8.3).
-func (a Application) checkRedirectURI(raw string) error {
-	kind := a.Profile
-
-	if strings.Contains(raw, "*") {
-		return fmt.Errorf("%q: wildcards are not allowed, redirect URIs are matched exactly", raw)
-	}
-
-	parsed, err := url.Parse(raw)
-	if err != nil || !parsed.IsAbs() {
-		return fmt.Errorf("%q is not an absolute URI", raw)
-	}
-
-	if parsed.Fragment != "" || strings.Contains(raw, "#") {
-		return fmt.Errorf("%q must not have a fragment", raw)
-	}
-
-	switch parsed.Scheme {
-	case "https":
-		if parsed.Host == "" {
-			return fmt.Errorf("%q has no host", raw)
-		}
-		if kind == ProfileDesktop {
-			return fmt.Errorf("%q: a desktop app is sent back to a loopback address, such as http://127.0.0.1/callback, or a private-use scheme", raw)
-		}
-		return nil
-	case "http":
-		switch {
-		case kind == ProfileDesktop && loopbackAddress(parsed.Hostname()):
-			return nil
-		case kind == ProfileDesktop && loopback(parsed.Hostname()):
-			return fmt.Errorf("%q: use 127.0.0.1 or [::1], not localhost, which a resolver may point elsewhere", raw)
-		case kind == ProfileNative && loopback(parsed.Hostname()):
-			return fmt.Errorf("%q: a mobile app is sent back to https or a private-use scheme; a loopback address is a desktop app's", raw)
-		case loopback(parsed.Hostname()):
-			return nil
-		}
-		return fmt.Errorf("%q must use https, unless it is on localhost", raw)
-	case "exp", "exps":
-		// Expo Go's: the scheme is shared by every app it runs, and the
-		// address names a developer's machine. A development build, of Expo,
-		// Flutter or a native app, has the app's own scheme instead.
-		if kind == ProfileNative {
-			return fmt.Errorf("%q is Expo Go's, which any app it runs answers: use the app's own private-use scheme, such as com.example.shop:/callback, which its development builds have too", raw)
-		}
-		return fmt.Errorf("%q must use https", raw)
-	default:
-		// A private-use scheme is a reverse domain name, so it has a dot in
-		// it and cannot be mistaken for javascript: or data:.
-		if (kind == ProfileNative || kind == ProfileDesktop) && strings.Contains(parsed.Scheme, ".") {
-			return nil
-		}
-		return fmt.Errorf("%q must use https", raw)
-	}
-}
-
-func checkLogoutURI(raw string) error {
-	parsed, err := url.Parse(raw)
-	if err != nil || !parsed.IsAbs() || parsed.Host == "" {
-		return fmt.Errorf("%q is not an absolute URL", raw)
-	}
-
-	if parsed.Fragment != "" || strings.Contains(raw, "#") {
-		return fmt.Errorf("%q must not have a fragment", raw)
-	}
-
-	switch {
-	case parsed.Scheme == "https":
-		return nil
-	case parsed.Scheme == "http" && loopback(parsed.Hostname()):
-		return nil
-	default:
-		return fmt.Errorf("%q must use https, unless it is on localhost", raw)
-	}
-}
-
-func loopback(host string) bool {
-	return host == "localhost" || loopbackAddress(host)
-}
-
-func loopbackAddress(host string) bool {
-	return host == "127.0.0.1" || host == "::1"
-}
-
-func NewClientID() (string, error) {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", fmt.Errorf("generate client id: %w", err)
-	}
-
-	return hex.EncodeToString(b[:]), nil
-}
-
-var ErrNoSecret = errors.New("a public client has no secret")
-
-// MaxSecretOverlap is the longest a rotated secret keeps working beside its
-// successor.
-const MaxSecretOverlap = 7 * 24 * time.Hour
-
-// IssueSecret makes a new secret. With an overlap, the one it replaces keeps
-// working for that long, so the client can be given the new one first; with
-// none it stops at once, and any older one kept from before goes too.
-func (a *Application) IssueSecret(now time.Time, overlap time.Duration) (string, error) {
-	if !a.HasSecret() {
-		return "", ErrNoSecret
-	}
-	overlap = min(overlap, MaxSecretOverlap)
-
-	if overlap > 0 && a.ClientSecretHash != "" {
-		until := now.Add(overlap)
-		a.PreviousSecretHash, a.PreviousSecretExpiresAt = a.ClientSecretHash, &until
-	} else {
-		a.PreviousSecretHash, a.PreviousSecretExpiresAt = "", nil
-	}
-
-	var b [32]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", fmt.Errorf("generate client secret: %w", err)
-	}
-
-	secret := base64.RawURLEncoding.EncodeToString(b[:])
-	sum := sha256.Sum256([]byte(secret))
-
-	a.ClientSecretHash = hex.EncodeToString(sum[:])
-	a.SecretHint = secret[len(secret)-4:]
-	a.SecretCreatedAt = &now
-
-	return secret, nil
-}
-
-// CheckSecret reports whether a presented secret is the application's: its
-// current one, or the one it replaced while that overlap lasts. Both are
-// compared, in constant time.
-func (a Application) CheckSecret(secret string, now time.Time) bool {
-	sum := sha256.Sum256([]byte(secret))
-	presented := []byte(hex.EncodeToString(sum[:]))
-
-	current := a.ClientSecretHash != "" && subtle.ConstantTimeCompare(presented, []byte(a.ClientSecretHash)) == 1
-	previous := a.PreviousSecretHash != "" && a.PreviousSecretExpiresAt != nil && now.Before(*a.PreviousSecretExpiresAt) &&
-		subtle.ConstantTimeCompare(presented, []byte(a.PreviousSecretHash)) == 1
-
-	return current || previous
-}
-
-// EndPreviousSecret stops the secret a rotation replaced working now,
-// instead of when its overlap ends. It reports whether there was one.
-func (a *Application) EndPreviousSecret(now time.Time) bool {
-	live := a.PreviousSecretHash != "" && a.PreviousSecretExpiresAt != nil && now.Before(*a.PreviousSecretExpiresAt)
-	a.PreviousSecretHash, a.PreviousSecretExpiresAt = "", nil
-	return live
-}
-
-func (a Application) SameKeys(other Application) bool {
-	return a.JWKSURI == other.JWKSURI && slices.EqualFunc(a.JWKS, other.JWKS, func(x, y jose.JWK) bool {
-		tx, errX := jose.Thumbprint(x)
-		ty, errY := jose.Thumbprint(y)
-		return errX == nil && errY == nil && tx == ty
-	})
-}
-
 const MaxMachineTokenLifetime = 15 * 60
 
 func (a Application) AccessLifetimeFor(api *API) int {
@@ -729,39 +462,6 @@ func (a Application) maxAccessTokenLifetime() int {
 	return maxAccessTokenLifetime
 }
 
-func (a Application) checkKeys() error {
-	switch {
-	case len(a.JWKS) > 0 && a.JWKSURI != "":
-		return fmt.Errorf("give jwks or jwks_uri, not both")
-	case len(a.JWKS) > MaxClientKeys:
-		return fmt.Errorf("jwks: at most %d keys", MaxClientKeys)
-	}
-
-	for i, jwk := range a.JWKS {
-		if jwk.Use != "" && jwk.Use != "sig" {
-			return fmt.Errorf("jwks: key %d is not a signing key (use %q)", i+1, jwk.Use)
-		}
-		if jwk.Algorithm != "" && !slices.Contains(jose.Algorithms, jwk.Algorithm) {
-			return fmt.Errorf("jwks: key %d is for %s; ES256, PS256 and RS256 are accepted", i+1, jwk.Algorithm)
-		}
-		if _, err := jose.ParseJWK(jwk); err != nil {
-			return fmt.Errorf("jwks: key %d: %w", i+1, err)
-		}
-	}
-
-	if a.JWKSURI != "" {
-		parsed, err := url.Parse(a.JWKSURI)
-		if err != nil || !parsed.IsAbs() || parsed.Host == "" || parsed.Fragment != "" {
-			return fmt.Errorf("jwks_uri must be an absolute URL")
-		}
-		if parsed.Scheme != "https" && !(parsed.Scheme == "http" && loopback(parsed.Hostname())) {
-			return fmt.Errorf("jwks_uri must use https, unless it is on localhost")
-		}
-	}
-
-	return nil
-}
-
 func ordered(values, catalog []string) []string {
 	out := []string{}
 	for _, known := range catalog {
@@ -777,145 +477,4 @@ func ordered(values, catalog []string) []string {
 	}
 
 	return out
-}
-
-// AllowsOrigin is whether a browser on origin may call the provider's endpoints
-// for this client. A request with no Origin is not a browser's and is not asked
-// about. A machine's credential never belongs in a browser; a web or SPA app
-// allows the origins it lists, or its redirect URIs' when it lists none; a
-// mobile or desktop app, whose web views send origins of their own, only what it
-// lists, or any when it lists none.
-func (a Application) AllowsOrigin(origin string) bool {
-	origin = strings.ToLower(strings.TrimSpace(origin))
-	switch {
-	case a.Profile == ProfileMachine:
-		return false
-	case len(a.AllowedOrigins) > 0:
-		return slices.Contains(a.AllowedOrigins, origin)
-	case a.Profile == ProfileWeb || a.Profile == ProfileSPA:
-		return slices.Contains(a.RedirectOrigins(), origin)
-	default:
-		return true
-	}
-}
-
-// RedirectOrigins are the origins of the web addresses among its redirect
-// URIs: what a web or SPA app allows when it lists no origins.
-func (a Application) RedirectOrigins() []string {
-	out := []string{}
-	for _, uri := range a.RedirectURIs {
-		parsed, err := url.Parse(uri)
-		if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
-			continue
-		}
-		origin := originOf(parsed)
-		if !slices.Contains(out, origin) {
-			out = append(out, origin)
-		}
-	}
-	return out
-}
-
-// checkOrigin holds a listed origin to what a browser sends: a scheme and a
-// host, no path and no wildcard; https, or http on this machine while it is
-// developed. A mobile app's web view may name its own scheme.
-func (a Application) checkOrigin(origin string) error {
-	parsed, err := url.Parse(origin)
-	switch {
-	case err != nil || parsed.Scheme == "" || parsed.Host == "" || parsed.Opaque != "":
-		return fmt.Errorf("%q is not an origin: write scheme://host, with a port if it has one", origin)
-	case strings.Contains(parsed.Host, "*"):
-		return fmt.Errorf("%q: list each origin; wildcards are not allowed", origin)
-	case parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.User != nil:
-		return fmt.Errorf("%q is not an origin: it has no path, query or fragment", origin)
-	case parsed.Scheme == "https":
-		return nil
-	case parsed.Scheme == "http" && loopback(parsed.Hostname()):
-		return nil
-	case parsed.Scheme != "http" && a.Profile == ProfileNative:
-		return nil
-	default:
-		return fmt.Errorf("%q must use https, unless it is on localhost", origin)
-	}
-}
-
-// tidyOrigins writes origins as browsers send them: lower case, no trailing
-// slash, no default port; each once.
-func tidyOrigins(origins []string) []string {
-	out := []string{}
-	for _, origin := range origins {
-		origin = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(origin)), "/")
-		if parsed, err := url.Parse(origin); err == nil && parsed.Scheme != "" && parsed.Host != "" && parsed.Path == "" {
-			origin = originOf(parsed)
-		}
-		if origin != "" && !slices.Contains(out, origin) {
-			out = append(out, origin)
-		}
-	}
-	return out
-}
-
-// originOf is a URL's origin as a browser sends it in Origin: scheme and
-// host, lower case, with the port only when it is not the scheme's default.
-func originOf(u *url.URL) string {
-	scheme, host, port := strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), u.Port()
-	if strings.Contains(host, ":") {
-		host = "[" + host + "]"
-	}
-	if port == "" || (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
-		return scheme + "://" + host
-	}
-	return scheme + "://" + host + ":" + port
-}
-
-func tidyURIs(uris []string) []string {
-	out := []string{}
-	for _, uri := range uris {
-		uri = strings.TrimSpace(uri)
-		if uri != "" && !slices.Contains(out, uri) {
-			out = append(out, uri)
-		}
-	}
-
-	return out
-}
-
-type AndroidApp struct {
-	PackageName  string   `json:"package_name"`
-	Fingerprints []string `json:"sha256_cert_fingerprints"`
-}
-
-type AndroidApps []AndroidApp
-
-const MaxAppBuilds = 10
-
-var (
-	iosAppIDPattern       = regexp.MustCompile(`^[A-Z0-9]{10}\.[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$`)
-	androidPackagePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$`)
-	fingerprintPattern    = regexp.MustCompile(`^[0-9A-F]{2}(:[0-9A-F]{2}){31}$`)
-)
-
-func (a Application) checkAppBuilds() error {
-	if len(a.IOSAppIDs) > MaxAppBuilds || len(a.AndroidApps) > MaxAppBuilds {
-		return fmt.Errorf("at most %d iOS app IDs and %d Android packages", MaxAppBuilds, MaxAppBuilds)
-	}
-	for _, id := range a.IOSAppIDs {
-		if !iosAppIDPattern.MatchString(id) {
-			return fmt.Errorf("%q is not an iOS app ID: the team ID, a dot, and the bundle ID (ABCDE12345.com.example.app)", id)
-		}
-	}
-	for _, app := range a.AndroidApps {
-		if !androidPackagePattern.MatchString(app.PackageName) {
-			return fmt.Errorf("%q is not an Android package name", app.PackageName)
-		}
-		if len(app.Fingerprints) == 0 || len(app.Fingerprints) > MaxAppBuilds {
-			return fmt.Errorf("%s needs between 1 and %d certificate fingerprints", app.PackageName, MaxAppBuilds)
-		}
-		for _, fingerprint := range app.Fingerprints {
-			if !fingerprintPattern.MatchString(fingerprint) {
-				return fmt.Errorf("%q is not a SHA-256 certificate fingerprint (32 hex pairs separated by colons)", fingerprint)
-			}
-		}
-	}
-	return nil
 }

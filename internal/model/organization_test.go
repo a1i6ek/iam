@@ -6,7 +6,6 @@ func TestOrganizationValidate(t *testing.T) {
 	valid := func() Organization {
 		return Organization{
 			Name:         "Acme",
-			Slug:         "acme-inc",
 			SupportEmail: "support@acme.example.com",
 			SupportPhone: "+996 555 123456",
 			TermsURL:     "https://acme.example.com/terms",
@@ -29,16 +28,6 @@ func TestOrganizationValidate(t *testing.T) {
 			},
 		},
 		{name: "no name", change: func(o *Organization) { o.Name = " " }, want: "name is required"},
-		{
-			name:   "no slug",
-			change: func(o *Organization) { o.Slug = "" },
-			want:   "slug is required",
-		},
-		{
-			name:   "a slug that ends in a dash",
-			change: func(o *Organization) { o.Slug = "acme-" },
-			want:   "slug must be lower case letters, numbers and dashes, such as acme-inc",
-		},
 		{
 			name:   "no timezone",
 			change: func(o *Organization) { o.Timezone = "" },

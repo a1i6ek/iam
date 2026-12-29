@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
 
 	"gorm.io/gorm"
 
@@ -12,7 +11,7 @@ import (
 
 func (s *Store) Organization(ctx context.Context) (*model.Organization, error) {
 	organization, err := cached(ctx, s, cache.Organization, "settings", func() (model.Organization, error) {
-		loaded, err := s.loadOrganization(ctx)
+		loaded, err := findOrMake(s.db.WithContext(ctx), model.DefaultOrganization)
 		if err != nil {
 			return model.Organization{}, err
 		}
@@ -21,27 +20,6 @@ func (s *Store) Organization(ctx context.Context) (*model.Organization, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &organization, nil
-}
-
-func (s *Store) loadOrganization(ctx context.Context) (*model.Organization, error) {
-	var organization model.Organization
-
-	err := translate(s.db.WithContext(ctx).Order("created_at").First(&organization).Error)
-	switch {
-	case err == nil:
-		return &organization, nil
-	case !errors.Is(err, ErrNotFound):
-		return nil, err
-	}
-
-	organization = model.DefaultOrganization()
-	if err := s.db.WithContext(ctx).Create(&organization).Error; err != nil {
-		return nil, translate(err)
-	}
-
-	s.forget(ctx, cache.Organization)
-
 	return &organization, nil
 }
 
@@ -66,7 +44,7 @@ func (s *Store) UpdateOrganization(ctx context.Context, change func(*model.Organ
 
 func (s *Store) OrganizationLogo(ctx context.Context) (*model.OrganizationLogo, error) {
 	var logo model.OrganizationLogo
-	if err := s.db.WithContext(ctx).Order("created_at").First(&logo).Error; err != nil {
+	if err := s.db.WithContext(ctx).First(&logo).Error; err != nil {
 		return nil, translate(err)
 	}
 

@@ -340,7 +340,6 @@ var bodies = map[string]string{
 }`,
 	"github.com/a1i6ek/iam/internal/http/admin/organization.(*Handler).Update": `{
   "name": "",
-  "slug": "",
   "support_email": "",
   "support_phone": "",
   "terms_url": "",

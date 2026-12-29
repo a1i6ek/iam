@@ -16,8 +16,6 @@ type Organization struct {
 
 	Name string `gorm:"size:100;not null" json:"name"`
 
-	Slug string `gorm:"size:64;not null;uniqueIndex" json:"slug"`
-
 	// Name and the logo head every email (mail.Brand): they are nothing else.
 	// LogoVersion names the uploaded logo (OrganizationLogo), empty while
 	// there is none.
@@ -63,10 +61,8 @@ func (Organization) TableName() string {
 }
 
 func DefaultOrganization() Organization {
-	return Organization{Name: brand.Name, Slug: brand.Slug, Timezone: "UTC"}
+	return Organization{Name: brand.Name, Timezone: "UTC"}
 }
-
-var slugPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
 var phonePattern = regexp.MustCompile(`^\+?[0-9][0-9 ()./-]{4,30}$`)
 
@@ -76,15 +72,6 @@ func (o Organization) Validate() error {
 		return fmt.Errorf("name is required")
 	case len(o.Name) > 100:
 		return fmt.Errorf("name must be at most 100 characters")
-	}
-
-	switch {
-	case o.Slug == "":
-		return fmt.Errorf("slug is required")
-	case len(o.Slug) > 64:
-		return fmt.Errorf("slug must be at most 64 characters")
-	case !slugPattern.MatchString(o.Slug):
-		return fmt.Errorf("slug must be lower case letters, numbers and dashes, such as acme-inc")
 	}
 
 	if err := validTimezone(o.Timezone); err != nil {

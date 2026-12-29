@@ -12,7 +12,6 @@ import {
 
 const saved: Organization = {
 	name: 'Northwind',
-	slug: 'northwind',
 	logo_version: '',
 	support_email: 'help@northwind.test',
 	support_phone: '',
@@ -29,10 +28,9 @@ describe('the organization form', () => {
 		expect(settings).not.toHaveProperty('logo_version');
 	});
 
-	it('sends trimmed values and a lower-case identifier', () =>
-		expect(tidy({ ...settingsOf(saved), name: ' Northwind ', slug: ' NorthWind ' })).toMatchObject({
-			name: 'Northwind',
-			slug: 'northwind'
+	it('sends trimmed values', () =>
+		expect(tidy({ ...settingsOf(saved), name: ' Northwind ' })).toMatchObject({
+			name: 'Northwind'
 		}));
 
 	it('is unchanged until a value differs from what is saved', () => {

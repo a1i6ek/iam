@@ -80,9 +80,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (_ *App, err 
 	}
 
 	if a.shared != nil {
-		if err := a.shared.BumpAuthorityGroups(ctx); err != nil {
-			log.Warn("could not bump the cache's authority groups at startup", "error", err)
-		}
+		a.shared.ForgetEverything(ctx)
 
 		log.Info("redis connected", "addr", cfg.Redis.Addr(), "cache_db", cfg.Redis.CacheDB,
 			"session_db", cfg.Redis.SessionDB, "prefix", cfg.Redis.Prefix)

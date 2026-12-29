@@ -7,7 +7,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -234,7 +233,7 @@ func (h *Handler) Update(c *gin.Context) {
 	if !ok {
 		return
 	}
-	wasActive := user.IsActive
+	before := *user
 
 	var req userRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -247,24 +246,25 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	if err := h.store.SaveUser(c.Request.Context(), user); err != nil {
+	// A new password usually answers a takeover, and a user turned off is
+	// meant to be out: either way existing sessions and refresh tokens end,
+	// so turning the user on again later brings none of them back.
+	deactivated := before.IsActive && !user.IsActive
+	signOut := req.Password != "" || deactivated
+
+	sessions, tokens, err := h.store.UpdateUser(c.Request.Context(), &before, user, signOut, time.Now())
+	if errors.Is(err, store.ErrNotFound) {
+		respond.Fail(c, respond.UserNotFound)
+		return
+	}
+	if err != nil {
 		respond.Taken(c, h.log, err, emailTaken, "updating user failed")
 		return
 	}
 
 	h.audit.Record(c, "user.updated", targetType, user.ID.String())
 
-	// A new password usually answers a takeover, and a user turned off is
-	// meant to be out: either way existing sessions and refresh tokens end,
-	// so turning the user on again later brings none of them back.
-	deactivated := wasActive && !user.IsActive
-	if req.Password != "" || deactivated {
-		sessions, tokens, err := h.store.SignOutUser(c.Request.Context(), user.ID, time.Now())
-		if err != nil {
-			respond.Failure(c, h.log, err, "ending the user's sessions failed")
-			return
-		}
-
+	if signOut {
 		action := "user.password_changed"
 		if deactivated {
 			action = "user.deactivated"
@@ -287,230 +287,6 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"user": user})
-}
-
-func (h *Handler) Block(c *gin.Context) {
-	h.setBlocked(c, true, "user.blocked")
-}
-
-func (h *Handler) Unblock(c *gin.Context) {
-	h.setBlocked(c, false, "user.unblocked")
-}
-
-func (h *Handler) setBlocked(c *gin.Context, blocked bool, action string) {
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	change, err := h.store.SetUserBlocked(c.Request.Context(), user.ID, blocked, time.Now())
-	if err != nil {
-		respond.Failure(c, h.log, err, "blocking or unblocking a user failed")
-		return
-	}
-
-	if change.Changed {
-		h.audit.RecordWith(c, action, targetType, user.ID.String(), map[string]any{
-			"email": user.Identifier(), "sessions": change.Sessions, "tokens": change.Tokens,
-		})
-	}
-
-	c.Status(http.StatusNoContent)
-}
-
-func (h *Handler) MarkDeleted(c *gin.Context) {
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	now := time.Now()
-	change, err := h.store.MarkUserDeleted(c.Request.Context(), user.ID, now.Add(model.AccountDeletionWait), now)
-	if err != nil {
-		respond.Failure(c, h.log, err, "marking a user deleted failed")
-		return
-	}
-
-	marked, err := h.store.User(c.Request.Context(), user.ID)
-	if err != nil {
-		respond.Failure(c, h.log, err, "reading a user marked deleted failed")
-		return
-	}
-
-	h.audit.RecordWith(c, "user.marked_deleted", targetType, user.ID.String(), map[string]any{
-		"email": user.Identifier(), "delete_after": marked.DeleteAfter,
-		"sessions": change.Sessions, "tokens": change.Tokens,
-	})
-
-	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: marked.DeleteAfter, IsBlocked: marked.IsBlocked})
-}
-
-func (h *Handler) Restore(c *gin.Context) {
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	restored, err := h.store.KeepUser(c.Request.Context(), user)
-	if err != nil {
-		respond.Failure(c, h.log, err, "restoring a user failed")
-		return
-	}
-	if restored {
-		h.audit.RecordWith(c, "user.restored", targetType, user.ID.String(), map[string]any{
-			"email": user.Identifier(),
-		})
-	}
-
-	c.JSON(http.StatusOK, deletionResponse{DeleteAfter: nil, IsBlocked: user.IsBlocked})
-}
-
-func (h *Handler) Roles(c *gin.Context) {
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	apps, graph, ok := h.roleContext(c)
-	if !ok {
-		return
-	}
-
-	if clientID := c.Query("client_id"); clientID != "" {
-		apps = slices.DeleteFunc(apps, func(app model.Application) bool { return app.ClientID != clientID })
-
-		if len(apps) == 0 {
-			respond.Fail(c, respond.ApplicationNotFound)
-			return
-		}
-	}
-
-	c.JSON(http.StatusOK, newRolesResponse(user, apps, graph))
-}
-
-func (h *Handler) RoleMappings(c *gin.Context) {
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	apps, graph, ok := h.roleContext(c)
-	if !ok {
-		return
-	}
-
-	c.JSON(http.StatusOK, newMappingsResponse(user, apps, graph, func(role model.UserRole) bool {
-		return session.SeesRole(c, role)
-	}))
-}
-
-func (h *Handler) AssignRoles(c *gin.Context) {
-	ctx := c.Request.Context()
-
-	var req assignRequest
-	if err := c.ShouldBindJSON(&req); err != nil || len(req.Roles) == 0 {
-		respond.Fail(c, noRoles)
-		return
-	}
-
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	roles, err := h.store.UserRolesByID(ctx, req.Roles)
-	if errors.Is(err, store.ErrNotFound) {
-		respond.Fail(c, roleUnknown)
-		return
-	}
-	if err != nil {
-		respond.Failure(c, h.log, err, "loading roles failed")
-		return
-	}
-
-	for _, role := range roles {
-		if !session.SeesRole(c, role) {
-			respond.Fail(c, roleUnknown)
-			return
-		}
-
-		if !session.AllowedScope(c, model.PermRoleAssignmentsWrite, role.ApplicationID) {
-			respond.Failure(c, h.log, respond.Forbidden, "")
-			return
-		}
-	}
-
-	if err := h.store.AddUserRoles(ctx, user.ID, roles); err != nil {
-		respond.Failure(c, h.log, err, "assigning roles failed")
-		return
-	}
-
-	h.audit.Record(c, "user.roles_assigned", targetType, user.ID.String())
-
-	h.RoleMappings(c)
-}
-
-func (h *Handler) UnassignRole(c *gin.Context) {
-	ctx := c.Request.Context()
-
-	roleID, err := uuid.Parse(c.Param("role"))
-	if err != nil {
-		respond.Fail(c, respond.UserRoleNotFound)
-		return
-	}
-
-	user, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	role, err := h.store.UserRole(ctx, roleID)
-	switch {
-	case errors.Is(err, store.ErrNotFound), err == nil && !session.SeesRole(c, *role):
-		respond.Fail(c, respond.UserRoleNotFound)
-		return
-	case err != nil:
-		respond.Failure(c, h.log, err, "loading role failed")
-		return
-	case !session.AllowedScope(c, model.PermRoleAssignmentsWrite, role.ApplicationID):
-		respond.Failure(c, h.log, respond.Forbidden, "")
-		return
-	}
-
-	if !slices.ContainsFunc(user.Roles, func(held model.UserRole) bool { return held.ID == role.ID }) {
-		respond.Fail(c, roleNotHeld)
-		return
-	}
-
-	if err := h.store.RemoveUserRole(ctx, user.ID, role.ID); err != nil {
-		respond.Failure(c, h.log, err, "unassigning role failed")
-		return
-	}
-
-	h.audit.Record(c, "user.role_unassigned", targetType, user.ID.String())
-
-	h.RoleMappings(c)
-}
-
-func (h *Handler) roleContext(c *gin.Context) ([]model.Application, model.RoleGraph, bool) {
-	ctx := c.Request.Context()
-
-	apps, _, err := h.store.Applications(ctx, store.ApplicationQuery{
-		Only:  session.Reach(c, model.PermApplicationsRead),
-		Limit: maxApplications,
-	})
-	if err != nil {
-		respond.Failure(c, h.log, err, "listing applications failed")
-		return nil, nil, false
-	}
-
-	graph, err := h.store.RoleGraph(ctx)
-	if err != nil {
-		respond.Failure(c, h.log, err, "resolving roles failed")
-		return nil, nil, false
-	}
-
-	return apps, graph, true
 }
 
 func (h *Handler) Delete(c *gin.Context) {
@@ -657,12 +433,6 @@ func (h *Handler) setPassword(ctx context.Context, user *model.User, req *userRe
 	user.IsPasswordTemporary = temporary
 
 	return nil
-}
-
-func visibleRoles(c *gin.Context, user *model.User) {
-	user.Roles = slices.DeleteFunc(user.Roles, func(role model.UserRole) bool {
-		return !session.SeesRole(c, role)
-	})
 }
 
 func (h *Handler) find(c *gin.Context) (*model.User, bool) {

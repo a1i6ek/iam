@@ -23,22 +23,18 @@ func (s *Store) CreatePasswordResetThrottled(ctx context.Context, reset *model.P
 	created := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", reset.UserID.String()).Error; err != nil {
-			return translate(err)
+		if err := lockUntilCommit(tx, "password reset:"+reset.UserID.String()); err != nil {
+			return err
 		}
 
-		var lastMinute, lastHour int64
-		if err := tx.Model(&model.PasswordReset{}).
-			Where("user_id = ? AND created_at > ?", reset.UserID, now.Add(-time.Minute)).
-			Count(&lastMinute).Error; err != nil {
-			return translate(err)
-		}
+		var recent []time.Time
 		if err := tx.Model(&model.PasswordReset{}).
 			Where("user_id = ? AND created_at > ?", reset.UserID, now.Add(-time.Hour)).
-			Count(&lastHour).Error; err != nil {
-			return translate(err)
+			Order("created_at DESC").Limit(passwordResetsPerHour).
+			Pluck("created_at", &recent).Error; err != nil {
+			return err
 		}
-		if lastMinute > 0 || lastHour >= passwordResetsPerHour {
+		if len(recent) >= passwordResetsPerHour || len(recent) > 0 && recent[0].After(now.Add(-time.Minute)) {
 			return nil
 		}
 
