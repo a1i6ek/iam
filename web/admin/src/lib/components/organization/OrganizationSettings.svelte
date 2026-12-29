@@ -45,7 +45,7 @@
 	const input = $derived(tidy(form));
 	const timezones = $derived(timezoneOptions(organization.timezone));
 	const dirty = $derived(changed(input, organization));
-	const complete = $derived(input.name !== '' && input.slug !== '');
+	const complete = $derived(input.name !== '');
 	const offset = $derived(offsetOf(input.timezone));
 
 	const save = submit<{ organization: Organization }>({
@@ -104,21 +104,13 @@
 		</FormSection>
 
 		<FormSection
-			title="Organization"
-			description="Its identifier, and the zone dates are written in on a user's account pages, such as when the account was made."
-			icon="ri-building-line"
+			title="Dates"
+			description="The zone dates are written in on a user's account pages, such as when the account was made."
+			icon="ri-calendar-line"
 		>
 			{#snippet meta()}
 				{#if offset}<Badge size="sm">{offset}</Badge>{/if}
 			{/snippet}
-
-			<TextField
-				label="Identifier"
-				bind:value={form.slug}
-				required
-				maxlength={64}
-				hint="Lower case letters, numbers and dashes."
-			/>
 
 			<Select
 				label="Timezone"

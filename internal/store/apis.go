@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -60,27 +59,11 @@ func (s *Store) APIApplicationCounts(ctx context.Context) (map[uuid.UUID]int64, 
 }
 
 func (s *Store) APIRoleCounts(ctx context.Context) (map[uuid.UUID]int64, error) {
-	var rows []struct {
-		ID    uuid.UUID
-		Count int64
-	}
-
-	err := s.db.WithContext(ctx).
+	return countsOf(s.db.WithContext(ctx).
 		Table("user_role_api_scopes").
 		Joins("JOIN api_scopes ON api_scopes.id = user_role_api_scopes.api_scope_id").
 		Select("api_scopes.api_id AS id, COUNT(DISTINCT user_role_api_scopes.user_role_id) AS count").
-		Group("api_scopes.api_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-
-	counts := make(map[uuid.UUID]int64, len(rows))
-	for _, row := range rows {
-		counts[row.ID] = row.Count
-	}
-
-	return counts, nil
+		Group("api_scopes.api_id"))
 }
 
 type APIApplication struct {
@@ -90,7 +73,7 @@ type APIApplication struct {
 }
 
 func (s *Store) APIApplications(ctx context.Context, apiID uuid.UUID, only []uuid.UUID) ([]APIApplication, error) {
-	apps, _, err := s.Applications(ctx, ApplicationQuery{Only: only, Limit: 1000})
+	apps, err := s.applicationsAmong(ctx, only)
 	if err != nil {
 		return nil, err
 	}
@@ -108,19 +91,30 @@ func (s *Store) APIApplications(ctx context.Context, apiID uuid.UUID, only []uui
 	if err != nil {
 		return nil, err
 	}
+	allowed := map[uuid.UUID][]uuid.UUID{}
+	for _, row := range rows {
+		allowed[row.ApplicationID] = append(allowed[row.ApplicationID], row.APIScopeID)
+	}
 
-	out := make([]APIApplication, 0, len(apps))
-	for _, app := range apps {
-		entry := APIApplication{Application: app, Authorized: slices.Contains(authorized, app.ID), Allowed: []uuid.UUID{}}
-		for _, row := range rows {
-			if row.ApplicationID == app.ID {
-				entry.Allowed = append(entry.Allowed, row.APIScopeID)
-			}
+	isAuthorized := setOf(authorized)
+	out := make([]APIApplication, len(apps))
+	for i, app := range apps {
+		out[i] = APIApplication{
+			Application: app,
+			Authorized:  isAuthorized[app.ID],
+			Allowed:     append([]uuid.UUID{}, allowed[app.ID]...),
 		}
-		out = append(out, entry)
 	}
 
 	return out, nil
+}
+
+func setOf(ids []uuid.UUID) map[uuid.UUID]bool {
+	set := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	return set
 }
 
 func (s *Store) APIAuditLog(ctx context.Context, apiID uuid.UUID, limit int) ([]model.AuditLog, error) {
@@ -131,7 +125,7 @@ func (s *Store) APIAuditLog(ctx context.Context, apiID uuid.UUID, limit int) ([]
 		Where(`(target_type = ? AND target_id = ?)
 			OR metadata ->> 'api_id' = ?`,
 			"api", apiID.String(), apiID.String()).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(limit).
 		Find(&events).Error
 
@@ -156,104 +150,55 @@ func (s *Store) CreateAPI(ctx context.Context, api *model.API) error {
 
 func (s *Store) SaveAPI(ctx context.Context, api *model.API) error {
 	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Omit(clause.Associations).Save(api).Error; err != nil {
+		if err := saveRow(tx, api); err != nil {
 			return err
 		}
 
-		kept := []uuid.UUID{}
-		for _, scope := range api.Scopes {
-			if scope.ID != uuid.Nil {
-				kept = append(kept, scope.ID)
-			}
-		}
-
-		gone := tx.Model(&model.APIScope{}).Select("id").Where("api_id = ?", api.ID)
-		if len(kept) > 0 {
-			gone = gone.Where("id NOT IN ?", kept)
-		}
-
-		var goneIDs []uuid.UUID
-		if err := gone.Pluck("id", &goneIDs).Error; err != nil {
-			return err
-		}
-
-		if err := removeScopes(tx, goneIDs); err != nil {
-			return err
-		}
-
-		// Names are unique per row, so kept scopes are renamed to their own ids
-		// first to let two scopes swap names.
-		if len(kept) > 0 {
-			err := tx.Exec("UPDATE api_scopes SET name = id::text WHERE api_id = ? AND id IN ?", api.ID, kept).Error
-			if err != nil {
-				return err
-			}
-		}
-
-		for i := range api.Scopes {
-			scope := &api.Scopes[i]
-			scope.APIID = api.ID
-
-			if scope.ID == uuid.Nil {
-				if err := tx.Create(scope).Error; err != nil {
-					return err
-				}
-				continue
-			}
-
-			err := tx.Model(&model.APIScope{}).
-				Where("id = ? AND api_id = ?", scope.ID, api.ID).
-				Updates(map[string]any{
-					"name":        scope.Name,
-					"description": scope.Description,
-					"is_default":  scope.IsDefault,
-				}).Error
-			if err != nil {
-				return err
-			}
-		}
-
-		return nil
+		return saveScopes(tx, api)
 	})), cache.Grants)
 }
 
-func (s *Store) DeleteAPI(ctx context.Context, api *model.API) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var scopeIDs []uuid.UUID
-		if err := tx.Model(&model.APIScope{}).Where("api_id = ?", api.ID).Pluck("id", &scopeIDs).Error; err != nil {
+// saveScopes makes an API's scopes the ones it lists: those with an id are
+// kept, the rest are new, and one it no longer lists goes, from the
+// applications and roles that had it too (ON DELETE CASCADE).
+func saveScopes(tx *gorm.DB, api *model.API) error {
+	kept := []uuid.UUID{}
+	for i := range api.Scopes {
+		api.Scopes[i].APIID = api.ID
+		if id := api.Scopes[i].ID; id != uuid.Nil {
+			kept = append(kept, id)
+		}
+	}
+
+	gone := tx.Where("api_id = ?", api.ID)
+	if len(kept) > 0 {
+		gone = gone.Where("id NOT IN ?", kept)
+	}
+	if err := gone.Delete(&model.APIScope{}).Error; err != nil || len(api.Scopes) == 0 {
+		return err
+	}
+
+	// Names are unique per row, so kept scopes are renamed to their own ids
+	// first to let two scopes swap names.
+	if len(kept) > 0 {
+		err := tx.Exec("UPDATE api_scopes SET name = id::text WHERE api_id = ? AND id IN ?", api.ID, kept).Error
+		if err != nil {
 			return err
 		}
+	}
 
-		if err := removeScopes(tx, scopeIDs); err != nil {
-			return err
-		}
-
-		if err := tx.Exec("DELETE FROM application_apis WHERE api_id = ?", api.ID).Error; err != nil {
-			return err
-		}
-
-		return tx.Delete(api).Error
-	}), cache.Grants)
+	return tx.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"name", "description", "is_default", "updated_at"}),
+		// An id is a scope of this API or nothing: never another API's.
+		Where: clause.Where{Exprs: []clause.Expression{gorm.Expr("api_scopes.api_id = EXCLUDED.api_id")}},
+	}).Create(&api.Scopes).Error
 }
 
-func removeScopes(tx *gorm.DB, ids []uuid.UUID) error {
-	if len(ids) == 0 {
-		return nil
-	}
-
-	statements := []string{
-		"DELETE FROM application_api_scopes WHERE api_scope_id IN ?",
-		"DELETE FROM user_role_api_scopes WHERE api_scope_id IN ?",
-		"DELETE FROM api_scopes WHERE id IN ?",
-	}
-
-	for _, statement := range statements {
-		if err := tx.Exec(statement, ids).Error; err != nil {
-			return err
-		}
-	}
-
-	return nil
+// DeleteAPI takes its scopes along, and what was allowed of them (ON DELETE
+// CASCADE).
+func (s *Store) DeleteAPI(ctx context.Context, api *model.API) error {
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(api).Error, cache.Grants)
 }
 
 type APIAccess struct {
@@ -282,25 +227,15 @@ func (s *Store) ApplicationAPIAccess(ctx context.Context, applicationID uuid.UUI
 		return nil, err
 	}
 
-	out := make([]APIAccess, 0, len(apis))
-	for _, api := range apis {
-		access := APIAccess{API: api, Allowed: []uuid.UUID{}}
-
-		for _, id := range authorized {
-			if id == api.ID {
-				access.Authorized = true
-			}
-		}
-
+	isAuthorized, isAllowed := setOf(authorized), setOf(allowed)
+	out := make([]APIAccess, len(apis))
+	for i, api := range apis {
+		out[i] = APIAccess{API: api, Authorized: isAuthorized[api.ID], Allowed: []uuid.UUID{}}
 		for _, scope := range api.Scopes {
-			for _, id := range allowed {
-				if id == scope.ID {
-					access.Allowed = append(access.Allowed, scope.ID)
-				}
+			if isAllowed[scope.ID] {
+				out[i].Allowed = append(out[i].Allowed, scope.ID)
 			}
 		}
-
-		out = append(out, access)
 	}
 
 	return out, nil
@@ -321,14 +256,7 @@ func (s *Store) AuthorizeApplicationAPI(ctx context.Context, applicationID, apiI
 			return err
 		}
 
-		for _, scope := range scopes {
-			row := model.ApplicationAPIScope{ApplicationID: applicationID, APIScopeID: scope}
-			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
-				return err
-			}
-		}
-
-		return nil
+		return allowScopes(tx, applicationID, scopes)
 	}), cache.Grants)
 }
 
@@ -354,6 +282,11 @@ func (s *Store) CreateStarterSet(ctx context.Context, api *model.API, apps []*mo
 		if err := tx.Create(api).Error; err != nil {
 			return err
 		}
+		scopes := make([]uuid.UUID, len(api.Scopes))
+		for i, scope := range api.Scopes {
+			scopes[i] = scope.ID
+		}
+
 		for _, app := range apps {
 			if err := tx.Create(app).Error; err != nil {
 				return err
@@ -361,13 +294,24 @@ func (s *Store) CreateStarterSet(ctx context.Context, api *model.API, apps []*mo
 			if err := tx.Create(&model.ApplicationAPI{ApplicationID: app.ID, APIID: api.ID}).Error; err != nil {
 				return err
 			}
-			for _, scope := range api.Scopes {
-				if err := tx.Create(&model.ApplicationAPIScope{ApplicationID: app.ID, APIScopeID: scope.ID}).Error; err != nil {
-					return err
-				}
+			if err := allowScopes(tx, app.ID, scopes); err != nil {
+				return err
 			}
 		}
 		return nil
 	})
 	return s.forgetting(ctx, translate(err), cache.Clients, cache.Grants)
+}
+
+func allowScopes(tx *gorm.DB, application uuid.UUID, scopes []uuid.UUID) error {
+	if len(scopes) == 0 {
+		return nil
+	}
+
+	rows := make([]model.ApplicationAPIScope, len(scopes))
+	for i, scope := range scopes {
+		rows[i] = model.ApplicationAPIScope{ApplicationID: application, APIScopeID: scope}
+	}
+
+	return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
 }

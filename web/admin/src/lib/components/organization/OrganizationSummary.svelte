@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { organizationApi, type Organization, type OrganizationSettings } from '#lib/api/index.js';
-	import { Badge, Code, Thumb } from '#lib/ui/index.js';
+	import { Badge, Thumb } from '#lib/ui/index.js';
 	import { formatDate } from '#lib/utils/format.js';
 	import { publicDetails } from './settings';
 
@@ -24,8 +24,6 @@
 		<div class="names">
 			<strong title={input.name}>{input.name || 'Unnamed organization'}</strong>
 			<span class="line">
-				<Code tone="quiet" truncate>{input.slug || saved.slug}</Code>
-				<span aria-hidden="true">·</span>
 				<span title="When this organization's record was created">
 					Since {formatDate(saved.created_at)}
 				</span>

@@ -6,11 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 
 	"github.com/a1i6ek/iam/internal/cache"
@@ -20,88 +19,13 @@ type Store struct {
 	db       *gorm.DB
 	cache    *cache.Cache
 	sessions *cache.Cache
+	loads    singleflight.Group
 
 	onLogout func()
 }
 
 func New(db *gorm.DB) *Store {
 	return &Store{db: db}
-}
-
-func (s *Store) WithCache(r *cache.Redis) *Store {
-	s.cache = r.CacheDB()
-	s.sessions = r.SessionDB()
-	return s
-}
-
-func (s *Store) in(group string) *cache.Cache {
-	if slices.Contains(cache.Groups[cache.SessionDatabase], group) {
-		return s.sessions
-	}
-	return s.cache
-}
-
-func cached[T any](ctx context.Context, s *Store, group, field string, load func() (T, error)) (T, error) {
-	var value T
-	// Write back into the generation read, so a write that forgets the group
-	// during `load` leaves this value unread.
-	generation, ok := s.in(group).GetAt(ctx, group, field, &value)
-	if ok {
-		return value, nil
-	}
-
-	value, err := load()
-	if err != nil {
-		return value, err
-	}
-
-	s.in(group).SetAt(ctx, group, field, value, generation)
-
-	return value, nil
-}
-
-// cachedFor is cached for a group that ages out instead of being forgotten:
-// what it holds may be up to ttl old.
-func cachedFor[T any](ctx context.Context, s *Store, group, field string, ttl time.Duration, load func() (T, error)) (T, error) {
-	var value T
-	generation, ok := s.in(group).GetAt(ctx, group, field, &value)
-	if ok {
-		return value, nil
-	}
-
-	value, err := load()
-	if err != nil {
-		return value, err
-	}
-
-	s.in(group).SetAtFor(ctx, group, field, value, generation, ttl)
-
-	return value, nil
-}
-
-// forget is called only after commit; forgetting earlier would let a reader
-// cache the old row again.
-func (s *Store) forget(ctx context.Context, groups ...string) {
-	ctx, cancel := afterCommit(ctx)
-	defer cancel()
-
-	for _, group := range groups {
-		s.in(group).Forget(ctx, group)
-	}
-}
-
-const afterCommitTimeout = 2 * time.Second
-
-func afterCommit(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.WithoutCancel(ctx), afterCommitTimeout)
-}
-
-func (s *Store) forgetting(ctx context.Context, err error, groups ...string) error {
-	if err == nil {
-		s.forget(ctx, groups...)
-	}
-
-	return err
 }
 
 var ErrNotFound = errors.New("not found")

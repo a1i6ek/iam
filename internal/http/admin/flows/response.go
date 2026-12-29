@@ -31,7 +31,7 @@ type flowResponse struct {
 
 	// Applications is how many applications name this flow. The ones that
 	// name none are not counted: they follow whichever flow is the default.
-	Applications int `json:"applications"`
+	Applications int64 `json:"applications"`
 
 	// Planned are the steps this flow names that the sign-in pages do not run
 	// yet. Empty means the flow is the sign-in it describes.
@@ -50,7 +50,7 @@ type response struct {
 	Flow flowResponse `json:"flow"`
 }
 
-func newListResponse(flows []model.LoginFlow, counts map[uuid.UUID]int) listResponse {
+func newListResponse(flows []model.LoginFlow, counts map[uuid.UUID]int64) listResponse {
 	out := listResponse{
 		Flows: make([]flowResponse, 0, len(flows)),
 		Steps: model.LoginStepSpecs,
@@ -63,7 +63,7 @@ func newListResponse(flows []model.LoginFlow, counts map[uuid.UUID]int) listResp
 	return out
 }
 
-func newFlowResponse(flow model.LoginFlow, applications int) flowResponse {
+func newFlowResponse(flow model.LoginFlow, applications int64) flowResponse {
 	return flowResponse{
 		ID:                    flow.ID,
 		Name:                  flow.Name,

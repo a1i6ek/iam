@@ -137,6 +137,7 @@ func (s *Store) StartAdminPasskey(ctx context.Context, factor *model.AdminFactor
 	})
 }
 
+// ConfirmAdminPasskey is ErrDuplicate for a passkey already registered.
 func (s *Store) ConfirmAdminPasskey(ctx context.Context, factor *model.AdminFactor) error {
 	err := s.db.WithContext(ctx).Model(&model.AdminFactor{}).
 		Where("id = ? AND confirmed_at IS NULL", factor.ID).
@@ -144,11 +145,8 @@ func (s *Store) ConfirmAdminPasskey(ctx context.Context, factor *model.AdminFact
 			"secret": factor.Secret, "credential_id": factor.CredentialID,
 			"label": factor.Label, "confirmed_at": factor.ConfirmedAt,
 		}).Error
-	if err == nil {
-		s.forget(ctx, cache.Admins)
-	}
 
-	return err
+	return s.forgetting(ctx, translate(err), cache.Admins)
 }
 
 func (s *Store) UsedAdminPasskey(ctx context.Context, factor uuid.UUID, sealed string, at time.Time) error {

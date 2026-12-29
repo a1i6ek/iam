@@ -31,7 +31,7 @@ func (s *Store) LoginFlow(ctx context.Context, id uuid.UUID) (*model.LoginFlow, 
 
 func (s *Store) DefaultLoginFlow(ctx context.Context) (*model.LoginFlow, error) {
 	flow, err := cached(ctx, s, cache.LoginFlows, "default", func() (model.LoginFlow, error) {
-		loaded, err := s.loadDefaultLoginFlow(ctx)
+		loaded, err := findOrMake(s.db.WithContext(ctx).Where("is_default"), model.DefaultLoginFlow)
 		if err != nil {
 			return model.LoginFlow{}, err
 		}
@@ -40,26 +40,6 @@ func (s *Store) DefaultLoginFlow(ctx context.Context) (*model.LoginFlow, error) 
 	if err != nil {
 		return nil, err
 	}
-	return &flow, nil
-}
-
-func (s *Store) loadDefaultLoginFlow(ctx context.Context) (*model.LoginFlow, error) {
-	var flow model.LoginFlow
-	err := translate(s.db.WithContext(ctx).Order("created_at").First(&flow, "is_default = ?", true).Error)
-	switch {
-	case err == nil:
-		return &flow, nil
-	case !errors.Is(err, ErrNotFound):
-		return nil, err
-	}
-
-	flow = model.DefaultLoginFlow()
-	if err := s.db.WithContext(ctx).Create(&flow).Error; err != nil {
-		return nil, translate(err)
-	}
-
-	s.forget(ctx, cache.LoginFlows)
-
 	return &flow, nil
 }
 
@@ -79,59 +59,30 @@ func (s *Store) EffectiveLoginFlow(ctx context.Context, app *model.Application) 
 
 func (s *Store) EnabledLoginFlowOffers(ctx context.Context, step model.LoginStep) (bool, error) {
 	return cached(ctx, s, cache.LoginFlows, "offers:"+string(step), func() (bool, error) {
-		var flows int64
-		err := s.db.WithContext(ctx).Model(&model.LoginFlow{}).
-			Where("is_enabled AND steps @> ?::jsonb", `["`+string(step)+`"]`).
-			Count(&flows).Error
-
-		return flows > 0, err
+		return exists(s.db.WithContext(ctx).Model(&model.LoginFlow{}).
+			Where("is_enabled AND steps @> ?::jsonb", `["`+string(step)+`"]`))
 	})
 }
 
 func (s *Store) CreateLoginFlow(ctx context.Context, flow *model.LoginFlow) error {
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(flow).Error; err != nil {
-			return translate(err)
-		}
-
-		return demoteOtherDefaults(tx, flow)
-	})
-	if err != nil {
-		return err
-	}
-
-	s.forget(ctx, cache.LoginFlows)
-
-	return nil
+	return s.writeLoginFlow(ctx, flow, func(tx *gorm.DB) error { return tx.Create(flow).Error })
 }
 
 func (s *Store) SaveLoginFlow(ctx context.Context, flow *model.LoginFlow) error {
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(flow).Error; err != nil {
-			return translate(err)
-		}
-
-		return demoteOtherDefaults(tx, flow)
-	})
-	if err != nil {
-		return err
-	}
-
-	s.forget(ctx, cache.LoginFlows)
-
-	return nil
+	return s.writeLoginFlow(ctx, flow, func(tx *gorm.DB) error { return saveRow(tx, flow) })
 }
 
-func demoteOtherDefaults(tx *gorm.DB, flow *model.LoginFlow) error {
-	if !flow.IsDefault {
-		return nil
-	}
+func (s *Store) writeLoginFlow(ctx context.Context, flow *model.LoginFlow, write func(*gorm.DB) error) error {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if flow.IsDefault {
+			if err := demoteDefault(tx, &model.LoginFlow{}, "login flow", flow.ID); err != nil {
+				return err
+			}
+		}
+		return write(tx)
+	})
 
-	err := tx.Model(&model.LoginFlow{}).
-		Where("id <> ? AND is_default = ?", flow.ID, true).
-		Update("is_default", false).Error
-
-	return translate(err)
+	return s.forgetting(ctx, translate(err), cache.LoginFlows)
 }
 
 var ErrDefaultLoginFlow = errors.New("the default flow cannot be removed")
@@ -141,45 +92,10 @@ func (s *Store) DeleteLoginFlow(ctx context.Context, flow *model.LoginFlow) erro
 		return ErrDefaultLoginFlow
 	}
 
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		err := tx.Model(&model.Application{}).
-			Where("login_flow_id = ?", flow.ID).
-			Update("login_flow_id", nil).Error
-		if err != nil {
-			return translate(err)
-		}
-
-		return translate(tx.Delete(flow).Error)
-	})
-	if err != nil {
-		return err
-	}
-
-	s.forget(ctx, cache.LoginFlows, cache.Clients)
-
-	return nil
+	// The applications that used it go back to the default (ON DELETE SET NULL).
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(flow).Error, cache.LoginFlows, cache.Clients)
 }
 
-func (s *Store) LoginFlowApplications(ctx context.Context) (map[uuid.UUID]int, error) {
-	var rows []struct {
-		LoginFlowID uuid.UUID
-		Count       int
-	}
-
-	err := s.db.WithContext(ctx).
-		Model(&model.Application{}).
-		Select("login_flow_id, count(*) as count").
-		Where("login_flow_id IS NOT NULL").
-		Group("login_flow_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-
-	counts := make(map[uuid.UUID]int, len(rows))
-	for _, row := range rows {
-		counts[row.LoginFlowID] = row.Count
-	}
-
-	return counts, nil
+func (s *Store) LoginFlowApplications(ctx context.Context) (map[uuid.UUID]int64, error) {
+	return s.countBy(ctx, "applications", "login_flow_id", nil)
 }

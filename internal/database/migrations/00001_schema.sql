@@ -1,11 +1,11 @@
-package setup
+-- The whole schema and the rows an installation starts with, in one step:
+-- every table, constraint and index, grouped by what it holds, each table after
+-- those it refers to. A change made after a release is a migration of its own
+-- (make migrate-new name=x), never an edit here. The drift test,
+-- TestLiveTheMigrationsMakeWhatTheModelsDescribe, holds this file to the models.
 
-// schemaUp is the whole schema of version 1: every table, constraint and
-// index, grouped by what it holds, each table after those it refers to. The
-// trigram search indexes are made in setup.go, where a database without
-// pg_trgm can go without them. A later change is a changelog, and
-// TestLiveTheMigrationsMakeWhatTheModelsDescribe holds the two together.
-const schemaUp = `
+-- +goose Up
+
 -- The installation
 
 CREATE TABLE organizations (
@@ -13,7 +13,6 @@ CREATE TABLE organizations (
     created_at            timestamptz  NOT NULL,
     updated_at            timestamptz  NOT NULL,
     name                  varchar(100) NOT NULL,
-    slug                  varchar(64)  NOT NULL,
     logo_version          varchar(16)  NOT NULL DEFAULT '',
     support_email         varchar(255) NOT NULL DEFAULT '',
     support_phone         varchar(32)  NOT NULL DEFAULT '',
@@ -22,7 +21,6 @@ CREATE TABLE organizations (
     timezone              varchar(64)  NOT NULL DEFAULT 'UTC',
     agreements_updated_at timestamptz
 );
-CREATE UNIQUE INDEX idx_organizations_slug ON organizations (slug);
 CREATE UNIQUE INDEX idx_organizations_one_row ON organizations ((true));
 
 CREATE TABLE organization_logos (
@@ -33,6 +31,7 @@ CREATE TABLE organization_logos (
     data         bytea       NOT NULL,
     version      varchar(16) NOT NULL DEFAULT ''
 );
+CREATE UNIQUE INDEX idx_organization_logos_one_row ON organization_logos ((true));
 
 CREATE TABLE languages (
     id          uuid        PRIMARY KEY,
@@ -46,6 +45,7 @@ CREATE TABLE languages (
     "position"  bigint      NOT NULL
 );
 CREATE UNIQUE INDEX idx_languages_code ON languages (code);
+CREATE UNIQUE INDEX idx_languages_one_default ON languages (is_default) WHERE is_default;
 
 CREATE TABLE translations (
     id          uuid        PRIMARY KEY,
@@ -54,44 +54,47 @@ CREATE TABLE translations (
     language_id uuid        NOT NULL,
     app         varchar(16) NOT NULL,
     messages    jsonb       NOT NULL,
+    CONSTRAINT chk_translations_app CHECK (app IN ('iam')),
     CONSTRAINT fk_languages_translations FOREIGN KEY (language_id) REFERENCES languages (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX idx_translations_language_app ON translations (language_id, app);
 
 CREATE TABLE mail_settings (
-    id           uuid         PRIMARY KEY,
-    created_at   timestamptz  NOT NULL,
-    updated_at   timestamptz  NOT NULL,
-    is_enabled   boolean      NOT NULL,
-    host         varchar(255) NOT NULL DEFAULT '',
-    port         bigint       NOT NULL,
-    encryption   varchar(16)  NOT NULL,
-    username     varchar(255) NOT NULL DEFAULT '',
-    password     bytea,
-    from_address varchar(255) NOT NULL DEFAULT '',
-    from_name    varchar(100) NOT NULL DEFAULT '',
+    id             uuid         PRIMARY KEY,
+    created_at     timestamptz  NOT NULL,
+    updated_at     timestamptz  NOT NULL,
+    is_enabled     boolean      NOT NULL,
+    host           varchar(255) NOT NULL DEFAULT '',
+    port           bigint       NOT NULL,
+    encryption     varchar(16)  NOT NULL,
+    username       varchar(255) NOT NULL DEFAULT '',
+    password       bytea,
+    from_address   varchar(255) NOT NULL DEFAULT '',
+    from_name      varchar(100) NOT NULL DEFAULT '',
+    test_addresses jsonb        NOT NULL DEFAULT '[]',
     CONSTRAINT chk_mail_settings_encryption CHECK (encryption IN ('starttls', 'tls', 'none'))
 );
 CREATE UNIQUE INDEX idx_mail_settings_one_row ON mail_settings ((true));
 
 CREATE TABLE phone_settings (
-    id                           uuid         PRIMARY KEY,
-    created_at                   timestamptz  NOT NULL,
-    updated_at                   timestamptz  NOT NULL,
-    telegram_enabled             boolean      NOT NULL,
-    telegram_token               bytea,
-    whatsapp_enabled             boolean      NOT NULL,
-    whatsapp_phone_number_id     varchar(64)  NOT NULL DEFAULT '',
-    whatsapp_token               bytea,
-    whatsapp_template            varchar(512) NOT NULL DEFAULT '',
-    whatsapp_language            varchar(16)  NOT NULL DEFAULT '',
-    whatsapp_template_languages  jsonb        NOT NULL DEFAULT '{}',
-    whatsapp_app_secret          bytea,
-    whatsapp_reported_at         timestamptz,
-    whatsapp_failure             varchar(512) NOT NULL DEFAULT '',
-    whatsapp_failed_at           timestamptz,
-    countries                    jsonb        NOT NULL DEFAULT '[]',
-    default_country              varchar(2)   NOT NULL DEFAULT ''
+    id                          uuid         PRIMARY KEY,
+    created_at                  timestamptz  NOT NULL,
+    updated_at                  timestamptz  NOT NULL,
+    telegram_enabled            boolean      NOT NULL,
+    telegram_token              bytea,
+    whatsapp_enabled            boolean      NOT NULL,
+    whatsapp_phone_number_id    varchar(64)  NOT NULL DEFAULT '',
+    whatsapp_token              bytea,
+    whatsapp_template           varchar(512) NOT NULL DEFAULT '',
+    whatsapp_language           varchar(16)  NOT NULL DEFAULT '',
+    whatsapp_template_languages jsonb        NOT NULL DEFAULT '{}',
+    whatsapp_app_secret         bytea,
+    whatsapp_reported_at        timestamptz,
+    whatsapp_failure            varchar(512) NOT NULL DEFAULT '',
+    whatsapp_failed_at          timestamptz,
+    countries                   jsonb        NOT NULL DEFAULT '[]',
+    default_country             varchar(2)   NOT NULL DEFAULT '',
+    test_numbers                jsonb        NOT NULL DEFAULT '[]'
 );
 CREATE UNIQUE INDEX idx_phone_settings_one_row ON phone_settings ((true));
 
@@ -117,9 +120,9 @@ CREATE TABLE signing_keys (
     algorithm   varchar(16) NOT NULL,
     private_key bytea       NOT NULL,
     created_at  timestamptz NOT NULL,
-    retired_at  timestamptz
+    retired_at  timestamptz,
+    CONSTRAINT chk_signing_keys_algorithm CHECK (algorithm IN ('RS256', 'PS256', 'ES256'))
 );
-CREATE INDEX idx_signing_keys_algorithm ON signing_keys (algorithm);
 
 CREATE TABLE login_flows (
     id                       uuid         PRIMARY KEY,
@@ -142,6 +145,7 @@ CREATE TABLE login_flows (
     session_lifetime_hours   bigint       NOT NULL
 );
 CREATE UNIQUE INDEX idx_login_flows_slug ON login_flows (slug);
+CREATE UNIQUE INDEX idx_login_flows_one_default ON login_flows (is_default) WHERE is_default;
 
 CREATE TABLE user_fields (
     id          uuid         PRIMARY KEY,
@@ -170,13 +174,14 @@ CREATE TABLE users (
     is_email_verified      boolean      NOT NULL DEFAULT false,
     phone                  varchar(20)  NOT NULL DEFAULT '',
     is_phone_verified      boolean      NOT NULL DEFAULT false,
-    username               varchar(32)  NOT NULL DEFAULT '',
+    username               varchar(32)  NOT NULL,
     first_name             varchar(100) NOT NULL DEFAULT '',
     last_name              varchar(100) NOT NULL DEFAULT '',
     is_active              boolean      NOT NULL,
     is_blocked             boolean      NOT NULL DEFAULT false,
     password_hash          varchar(255) NOT NULL DEFAULT '',
     is_password_temporary  boolean      NOT NULL DEFAULT false,
+    delete_after           timestamptz,
     last_login_at          timestamptz,
     agreements_accepted_at timestamptz,
     data                   jsonb,
@@ -186,9 +191,24 @@ CREATE TABLE users (
 );
 CREATE UNIQUE INDEX idx_users_email ON users (email) WHERE email <> '';
 CREATE UNIQUE INDEX idx_users_phone ON users (phone) WHERE phone <> '';
-CREATE UNIQUE INDEX idx_users_username ON users (username) WHERE username <> '';
-CREATE INDEX idx_users_created ON users (created_at DESC);
+CREATE UNIQUE INDEX idx_users_username ON users (username);
+CREATE INDEX idx_users_created ON users (created_at DESC, id DESC);
 CREATE INDEX idx_users_email_prefix ON users (email text_pattern_ops);
+CREATE INDEX idx_users_delete_after ON users (delete_after) WHERE delete_after IS NOT NULL;
+-- Finds the account holding a unique field's value (store.FieldValueTaken).
+CREATE INDEX idx_users_data ON users USING gin (data jsonb_path_ops);
+
+CREATE TABLE user_avatars (
+    id           uuid        PRIMARY KEY,
+    created_at   timestamptz NOT NULL,
+    updated_at   timestamptz NOT NULL,
+    user_id      uuid        NOT NULL,
+    content_type varchar(32) NOT NULL DEFAULT '',
+    data         bytea       NOT NULL,
+    version      varchar(16) NOT NULL DEFAULT '',
+    CONSTRAINT fk_user_avatars_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX idx_user_avatars_user_id ON user_avatars (user_id);
 
 CREATE TABLE user_sessions (
     id               uuid         PRIMARY KEY,
@@ -200,6 +220,8 @@ CREATE TABLE user_sessions (
     methods          jsonb,
     expires_at       timestamptz  NOT NULL,
     remember_me      boolean      NOT NULL,
+    renew_for        bigint       NOT NULL DEFAULT 0,
+    last_used_at     timestamptz,
     revoked_at       timestamptz,
     ip               varchar(45)  NOT NULL DEFAULT '',
     user_agent       varchar(255) NOT NULL DEFAULT '',
@@ -211,20 +233,20 @@ CREATE UNIQUE INDEX idx_user_sessions_token_hash ON user_sessions (token_hash);
 CREATE INDEX idx_user_sessions_recent ON user_sessions (created_at DESC, id DESC);
 
 CREATE TABLE user_factors (
-    id            uuid         PRIMARY KEY,
-    created_at    timestamptz  NOT NULL,
-    updated_at    timestamptz  NOT NULL,
-    user_id       uuid         NOT NULL,
-    method        varchar(32)  NOT NULL,
-    label         varchar(100) NOT NULL DEFAULT '',
-    secret        text         NOT NULL,
-    credential_id varchar(255) NOT NULL DEFAULT '',
+    id            uuid          PRIMARY KEY,
+    created_at    timestamptz   NOT NULL,
+    updated_at    timestamptz   NOT NULL,
+    user_id       uuid          NOT NULL,
+    method        varchar(32)   NOT NULL,
+    label         varchar(100)  NOT NULL DEFAULT '',
+    secret        text          NOT NULL,
+    credential_id varchar(1364) NOT NULL DEFAULT '',
     confirmed_at  timestamptz,
     last_used_at  timestamptz,
     CONSTRAINT chk_user_factors_method CHECK (method IN ('totp', 'webauthn')),
     CONSTRAINT fk_user_factors_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
-CREATE INDEX idx_user_factors_credential_id ON user_factors (credential_id);
+CREATE UNIQUE INDEX idx_user_factors_credential_id ON user_factors (credential_id) WHERE credential_id <> '';
 CREATE INDEX idx_user_factors_user_id ON user_factors (user_id);
 
 CREATE TABLE user_recovery_codes (
@@ -268,10 +290,10 @@ CREATE INDEX idx_password_resets_user_id ON password_resets (user_id);
 CREATE UNIQUE INDEX idx_password_resets_token_hash ON password_resets (token_hash);
 
 CREATE TABLE login_codes (
-    id          uuid        PRIMARY KEY,
-    created_at  timestamptz NOT NULL,
-    updated_at  timestamptz NOT NULL,
-    handle_hash varchar(64) NOT NULL,
+    id          uuid         PRIMARY KEY,
+    created_at  timestamptz  NOT NULL,
+    updated_at  timestamptz  NOT NULL,
+    handle_hash varchar(64)  NOT NULL,
     code_hash   varchar(64)  NOT NULL,
     email       varchar(255) NOT NULL,
     request     varchar(64)  NOT NULL DEFAULT '',
@@ -281,25 +303,26 @@ CREATE TABLE login_codes (
     used_at     timestamptz
 );
 CREATE INDEX idx_login_codes_expires_at ON login_codes (expires_at);
-CREATE INDEX idx_login_codes_email ON login_codes (email);
+CREATE INDEX idx_login_codes_email ON login_codes (email, sent_at);
 CREATE UNIQUE INDEX idx_login_codes_handle_hash ON login_codes (handle_hash);
 
 CREATE TABLE phone_codes (
-    id          uuid         PRIMARY KEY,
-    created_at  timestamptz  NOT NULL,
-    updated_at  timestamptz  NOT NULL,
-    handle_hash varchar(64)  NOT NULL,
-    code_hash   varchar(64)  NOT NULL,
-    phone       varchar(20)  NOT NULL,
-    channel     varchar(16)  NOT NULL,
-    request     varchar(64)  NOT NULL DEFAULT '',
-    attempts    bigint       NOT NULL,
-    sent_at     timestamptz  NOT NULL,
-    expires_at  timestamptz  NOT NULL,
+    id          uuid        PRIMARY KEY,
+    created_at  timestamptz NOT NULL,
+    updated_at  timestamptz NOT NULL,
+    handle_hash varchar(64) NOT NULL,
+    code_hash   varchar(64) NOT NULL,
+    phone       varchar(20) NOT NULL,
+    channel     varchar(16) NOT NULL,
+    request     varchar(64) NOT NULL DEFAULT '',
+    attempts    bigint      NOT NULL,
+    sent_at     timestamptz NOT NULL,
+    expires_at  timestamptz NOT NULL,
     used_at     timestamptz,
     CONSTRAINT chk_phone_codes_channel CHECK (channel IN ('telegram', 'whatsapp'))
 );
 CREATE UNIQUE INDEX idx_phone_codes_handle_hash ON phone_codes (handle_hash);
+CREATE INDEX idx_phone_codes_phone ON phone_codes (phone, sent_at);
 CREATE INDEX idx_phone_codes_expires_at ON phone_codes (expires_at);
 
 CREATE TABLE passkey_logins (
@@ -341,9 +364,12 @@ CREATE TABLE apis (
     signing_algorithm    varchar(16)  NOT NULL,
     token_lifetime       bigint       NOT NULL,
     allow_offline_access boolean      NOT NULL,
-    system               varchar(16)  NOT NULL DEFAULT ''
+    system               varchar(16)  NOT NULL DEFAULT '',
+    CONSTRAINT chk_apis_signing_algorithm CHECK (signing_algorithm IN ('RS256', 'PS256', 'ES256')),
+    CONSTRAINT chk_apis_system CHECK (system IN ('', 'admin', 'my'))
 );
 CREATE UNIQUE INDEX idx_apis_identifier ON apis (identifier);
+CREATE UNIQUE INDEX idx_apis_system ON apis (system) WHERE system <> '';
 
 CREATE TABLE api_scopes (
     id          uuid         PRIMARY KEY,
@@ -395,7 +421,6 @@ CREATE TABLE applications (
     require_pushed_requests         boolean      NOT NULL,
     access_token_lifetime           bigint       NOT NULL,
     id_token_lifetime               bigint       NOT NULL,
-    refresh_token_lifetime          bigint       NOT NULL,
     refresh_token_idle_lifetime     bigint       NOT NULL,
     id_token_signed_response_alg    varchar(8)   NOT NULL DEFAULT 'RS256',
     assert_roles                    boolean      NOT NULL,
@@ -410,9 +435,7 @@ CREATE TABLE applications (
     CONSTRAINT chk_applications_token_auth_method CHECK (token_auth_method IN ('client_secret_basic', 'client_secret_post', 'private_key_jwt', 'none')),
     CONSTRAINT fk_applications_login_flow FOREIGN KEY (login_flow_id) REFERENCES login_flows (id) ON DELETE SET NULL
 );
-CREATE INDEX idx_applications_is_enabled ON applications (is_enabled);
 CREATE INDEX idx_applications_login_flow_id ON applications (login_flow_id);
-CREATE INDEX idx_applications_profile ON applications (profile);
 CREATE UNIQUE INDEX idx_applications_client_id ON applications (client_id);
 
 CREATE TABLE app_challenges (
@@ -525,7 +548,6 @@ CREATE TABLE user_roles (
     is_default     boolean      NOT NULL DEFAULT false,
     CONSTRAINT fk_user_roles_application FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE
 );
-CREATE INDEX idx_user_roles_is_default ON user_roles (is_default);
 CREATE UNIQUE INDEX idx_user_roles_application_name ON user_roles (application_id, name);
 CREATE UNIQUE INDEX idx_user_roles_global_name ON user_roles (name) WHERE application_id IS NULL;
 
@@ -672,6 +694,7 @@ CREATE TABLE sso_domain_verifications (
     method        varchar(16)  NOT NULL DEFAULT '',
     verified_at   timestamptz,
     checked_at    timestamptz,
+    CONSTRAINT chk_sso_domain_verifications_method CHECK (method IN ('', 'dns')),
     CONSTRAINT fk_sso_domain_verifications_connection FOREIGN KEY (connection_id) REFERENCES sso_connections (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX idx_sso_domain_verifications_domain ON sso_domain_verifications (connection_id, domain);
@@ -709,7 +732,7 @@ CREATE TABLE sso_logins (
 );
 CREATE INDEX idx_sso_logins_connection_id ON sso_logins (connection_id);
 CREATE INDEX idx_sso_logins_expires_at ON sso_logins (expires_at);
-CREATE INDEX idx_sso_logins_relay_hash ON sso_logins (relay_hash);
+CREATE UNIQUE INDEX idx_sso_logins_relay_hash ON sso_logins (relay_hash) WHERE relay_hash <> '';
 CREATE UNIQUE INDEX idx_sso_logins_state_hash ON sso_logins (state_hash);
 
 CREATE TABLE saml_assertions (
@@ -954,7 +977,6 @@ CREATE TABLE admins (
     CONSTRAINT chk_admins_status CHECK (status IN ('invited', 'active', 'suspended', 'disabled')),
     CONSTRAINT chk_admins_username_lower CHECK (username = lower(username))
 );
-CREATE INDEX idx_admins_status ON admins (status);
 CREATE UNIQUE INDEX idx_admins_email ON admins (email);
 CREATE UNIQUE INDEX idx_admins_username ON admins (username);
 
@@ -1013,14 +1035,14 @@ CREATE INDEX idx_admin_sessions_expires_at ON admin_sessions (expires_at);
 CREATE UNIQUE INDEX idx_admin_sessions_token_hash ON admin_sessions (token_hash);
 
 CREATE TABLE admin_factors (
-    id             uuid         PRIMARY KEY,
-    created_at     timestamptz  NOT NULL,
-    updated_at     timestamptz  NOT NULL,
-    admin_id       uuid         NOT NULL,
-    method         varchar(32)  NOT NULL,
-    label          varchar(100) NOT NULL DEFAULT '',
-    secret         text         NOT NULL,
-    credential_id  varchar(255) NOT NULL DEFAULT '',
+    id             uuid          PRIMARY KEY,
+    created_at     timestamptz   NOT NULL,
+    updated_at     timestamptz   NOT NULL,
+    admin_id       uuid          NOT NULL,
+    method         varchar(32)   NOT NULL,
+    label          varchar(100)  NOT NULL DEFAULT '',
+    secret         text          NOT NULL,
+    credential_id  varchar(1364) NOT NULL DEFAULT '',
     recovery_codes jsonb,
     confirmed_at   timestamptz,
     last_used_at   timestamptz,
@@ -1028,6 +1050,7 @@ CREATE TABLE admin_factors (
     CONSTRAINT fk_admins_factors FOREIGN KEY (admin_id) REFERENCES admins (id) ON DELETE CASCADE
 );
 CREATE INDEX idx_admin_factors_admin_id ON admin_factors (admin_id);
+CREATE UNIQUE INDEX idx_admin_factors_credential_id ON admin_factors (credential_id) WHERE credential_id <> '';
 
 CREATE TABLE audit_logs (
     id          uuid         PRIMARY KEY,
@@ -1046,11 +1069,66 @@ CREATE INDEX idx_audit_logs_action_created ON audit_logs (action, created_at DES
 CREATE INDEX idx_audit_logs_actor_created ON audit_logs (actor_email, created_at DESC);
 CREATE INDEX idx_audit_logs_target ON audit_logs (target_type, target_id, created_at DESC);
 CREATE INDEX idx_audit_logs_api ON audit_logs ((metadata ->> 'api_id')) WHERE metadata ->> 'api_id' IS NOT NULL;
-`
 
-// schemaDown drops everything schemaUp makes, the join tables included;
-// CASCADE drops the foreign keys between them, so the order does not matter.
-const schemaDown = `
+-- Searching
+
+-- The trigram indexes find a fragment anywhere in a text: the users page's
+-- search over an address, a name or a field, and the activity log's over who
+-- acted, what they did, the address and the record. They need pg_trgm, which a
+-- managed database may not let us install; without it both searches still
+-- work, by scanning.
+-- +goose StatementBegin
+DO $$
+BEGIN
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+    CREATE INDEX idx_users_search ON users USING gin (
+        LOWER(email || ' ' || phone || ' ' || username || ' ' || COALESCE(first_name, '') || ' ' || COALESCE(last_name, '') || ' ' || COALESCE(data::text, ''))
+        gin_trgm_ops);
+    CREATE INDEX idx_audit_logs_search ON audit_logs
+        USING gin (actor_email gin_trgm_ops, action gin_trgm_ops, ip gin_trgm_ops, target_id gin_trgm_ops);
+EXCEPTION
+    WHEN insufficient_privilege OR undefined_file OR feature_not_supported THEN
+        RAISE NOTICE 'pg_trgm is not available: searches will scan';
+END
+$$;
+-- +goose StatementEnd
+
+-- The rows an installation starts with. There is no administrator among them:
+-- the first is made at setup, so no default password exists anywhere.
+
+-- super_admin is built in: it grants every permission by name, so it lists
+-- none, and it alone manages administrators. app_manager is meant to be held
+-- for one application: each of its permissions can be scoped to one.
+INSERT INTO admin_roles (id, created_at, updated_at, name, description, permissions) VALUES
+    (gen_random_uuid(), now(), now(), 'super_admin', 'Everything, including managing administrators', NULL),
+    (gen_random_uuid(), now(), now(), 'admin', 'Everything but managing administrators',
+        '["activity.read", "users.read", "users.write", "user_fields.write", "organization.read", "organization.write", "social.read", "social.write", "login_flows.read", "login_flows.write", "sso.read", "sso.write", "languages.read", "languages.write", "apis.read", "apis.write", "applications.read", "applications.write", "user_roles.write", "role_assignments.write"]'),
+    (gen_random_uuid(), now(), now(), 'moderator', 'Manage users, application roles and who holds them, and read the activity log',
+        '["activity.read", "users.read", "users.write", "apis.read", "applications.read", "user_roles.write", "role_assignments.write"]'),
+    (gen_random_uuid(), now(), now(), 'app_manager', 'Look after an application: its settings, its roles, and who holds them',
+        '["applications.read", "applications.write", "user_roles.write", "role_assignments.write"]'),
+    (gen_random_uuid(), now(), now(), 'support', 'Look users up, fix their records and give them application roles',
+        '["users.read", "users.write", "applications.read", "role_assignments.write"]'),
+    (gen_random_uuid(), now(), now(), 'auditor', 'Read only, including the activity log',
+        '["activity.read", "users.read", "apis.read", "applications.read"]');
+
+INSERT INTO login_flows (id, created_at, updated_at, name, slug, description, is_default, is_enabled, steps,
+    allow_sign_in, allow_registration, allow_password_reset, allow_remember_me,
+    verify_email_on_register, require_verified_email, require_second_factor, allow_email_change, session_lifetime_hours)
+VALUES (gen_random_uuid(), now(), now(), 'Default sign-in', 'default',
+    'A code emailed to the address or sent to the phone number, a password instead, and the registered providers beside them.',
+    true, true, '["identifier", "email_code", "phone_code", "password", "social"]',
+    true, true, true, true,
+    false, true, false, false, 4320);
+
+INSERT INTO languages (id, created_at, updated_at, code, name, native_name, is_enabled, is_default, "position") VALUES
+    (gen_random_uuid(), now(), now(), 'en', 'English', 'English', true, true, 1),
+    (gen_random_uuid(), now(), now(), 'ru', 'Russian', 'Русский', true, false, 2),
+    (gen_random_uuid(), now(), now(), 'ky', 'Kyrgyz', 'Кыргызча', true, false, 3);
+
+-- +goose Down
+
 DROP TABLE IF EXISTS
     admin_factors,
     admin_role_assignments,
@@ -1061,10 +1139,10 @@ DROP TABLE IF EXISTS
     api_introspectors,
     api_scopes,
     apis,
-    application_api_scopes,
-    application_apis,
     app_attest_keys,
     app_challenges,
+    application_api_scopes,
+    application_apis,
     applications,
     audit_logs,
     authorization_codes,
@@ -1103,6 +1181,7 @@ DROP TABLE IF EXISTS
     token_exchange_rules,
     token_revocations,
     translations,
+    user_avatars,
     user_factors,
     user_fields,
     user_recovery_codes,
@@ -1113,4 +1192,3 @@ DROP TABLE IF EXISTS
     user_sessions,
     users
 CASCADE;
-`

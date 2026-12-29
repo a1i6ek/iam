@@ -72,12 +72,11 @@ func TestLiveSessionsEndAtTheirLifetime(t *testing.T) {
 			ctx := context.Background()
 			s, c := liveService(t, tt.requireMFA)
 
-			security, err := s.store.AdminSettings(ctx)
+			_, err := s.store.UpdateAdminSettings(ctx, func(settings *model.AdminSettings) (bool, error) {
+				settings.IdleTimeoutMinutes = model.MaxAdminIdleTimeout
+				return true, nil
+			})
 			if err != nil {
-				t.Fatal(err)
-			}
-			security.IdleTimeoutMinutes = model.MaxAdminIdleTimeout
-			if err := s.store.SaveAdminSettings(ctx, security); err != nil {
 				t.Fatal(err)
 			}
 

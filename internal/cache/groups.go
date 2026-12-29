@@ -1,72 +1,73 @@
 package cache
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"strconv"
+	"maps"
+	"slices"
 	"time"
 
-	"github.com/a1i6ek/iam/internal/metrics"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/a1i6ek/iam/internal/metrics"
 )
 
-// TTL only bounds how long an abandoned generation occupies memory; writes
-// forget what they change.
+// TTL bounds how long an entry nobody reads takes up memory; writes forget
+// what they change.
 const TTL = time.Hour
 
-// get and set read and write a group's entry at its current generation.
-// Unexported: a value loaded before a concurrent Forget and set after it
-// would land in the new generation, stale; callers use GetAt and SetAt
-// (store.cached), which write back into the generation they read.
-func (c *Cache) get(ctx context.Context, group, entry string, dst any) bool {
+// Read fills dst with a group's entry and says whether it had it. The version
+// is the group's at that moment: what is then loaded from the database is
+// written back under it (Write), so a Forget meanwhile leaves it unread. It is
+// empty while there is no Redis to use.
+func (c *Cache) Read(ctx context.Context, group, entry string, dst any) (version string, hit bool) {
 	if c == nil || !c.available() || !c.settle(ctx) {
-		return false
+		return "", false
 	}
 
-	key, err := c.entryKey(ctx, group, entry)
+	values, err := c.client.MGet(ctx, c.versionKey(group), c.entryKey(group, entry)).Result()
 	if err != nil {
-		c.failed(err)
-		return false
+		c.failed(ctx, err)
+		return "", false
 	}
 
-	raw, err := c.client.Get(ctx, key).Bytes()
-	switch {
-	case errors.Is(err, redis.Nil):
-		c.recovered()
-		metrics.CacheReads.WithLabelValues(group, "miss").Inc()
-		return false
-	case err != nil:
-		c.failed(err)
-		return false
+	version, _ = values[0].(string)
+	if version == "" {
+		if version, err = c.firstVersion(ctx, group); err != nil {
+			c.failed(ctx, err)
+			return "", false
+		}
 	}
-
 	c.recovered()
-	metrics.CacheReads.WithLabelValues(group, "hit").Inc()
 
-	return json.Unmarshal(raw, dst) == nil
+	kept, _ := values[1].(string)
+	of, raw, _ := bytes.Cut([]byte(kept), separator)
+	hit = string(of) == version && json.Unmarshal(raw, dst) == nil
+
+	result := "miss"
+	if hit {
+		result = "hit"
+	}
+	metrics.CacheReads.WithLabelValues(group, result).Inc()
+
+	return version, hit
 }
 
-func (c *Cache) set(ctx context.Context, group, entry string, value any) {
-	if c == nil || !c.available() || !c.settle(ctx) {
+// Write keeps an entry, encoded as JSON, under the version Read gave.
+func (c *Cache) Write(ctx context.Context, group, entry string, raw []byte, version string, ttl time.Duration) {
+	if c == nil || version == "" || ctx.Err() != nil || !c.available() {
 		return
 	}
 
-	raw, err := json.Marshal(value)
-	if err != nil {
-		c.log.Error("cache: a value would not encode", "group", group, "entry", entry, "error", err)
+	value := slices.Concat([]byte(version), separator, raw)
+	if err := c.client.Set(ctx, c.entryKey(group, entry), value, ttl).Err(); err != nil {
+		c.failed(ctx, err)
 		return
 	}
-
-	key, err := c.entryKey(ctx, group, entry)
-	if err != nil {
-		c.failed(err)
-		return
-	}
-
-	if err := c.client.Set(ctx, key, raw, TTL).Err(); err != nil {
-		c.failed(err)
-	}
+	c.recovered()
 }
 
 // Forget drops everything cached in the given groups, for every process. It is
@@ -79,137 +80,95 @@ func (c *Cache) Forget(ctx context.Context, groups ...string) {
 
 	err := errUnavailable
 	if c.available() {
-		err = c.incr(ctx, groups)
+		if err = c.renew(ctx, groups); err == nil {
+			c.recovered()
+			return
+		}
+		c.failed(ctx, err)
 	}
 
-	if err != nil {
-		c.failed(err)
-
-		c.mu.Lock()
-		if c.pending == nil {
-			c.pending = map[string]bool{}
-		}
-		for _, group := range groups {
-			c.pending[group] = true
-		}
-		c.mu.Unlock()
-
-		c.log.Error("cache: could not forget a group; not using the cache until it is forgotten",
-			"groups", groups, "error", err)
-	}
-}
-
-func (c *Cache) settle(ctx context.Context) bool {
 	c.mu.Lock()
-	groups := make([]string, 0, len(c.pending))
-	for group := range c.pending {
-		groups = append(groups, group)
+	c.missed++
+	for _, group := range groups {
+		c.pending[group] = c.missed
 	}
 	c.mu.Unlock()
 
-	if len(groups) == 0 {
+	c.log.Error("cache: could not forget a group; not using the cache until it is forgotten",
+		"groups", groups, "error", err)
+}
+
+// settle forgets what is pending, and says whether nothing is.
+func (c *Cache) settle(ctx context.Context) bool {
+	c.mu.Lock()
+	pending := maps.Clone(c.pending)
+	c.mu.Unlock()
+
+	if len(pending) == 0 {
 		return true
 	}
 
-	if err := c.incr(ctx, groups); err != nil {
-		c.failed(err)
+	groups := slices.Sorted(maps.Keys(pending))
+	if err := c.renew(ctx, groups); err != nil {
+		c.failed(ctx, err)
 		return false
 	}
+	c.recovered()
 
 	c.mu.Lock()
-	for _, group := range groups {
-		delete(c.pending, group)
-	}
+	// A group a write missed again meanwhile stays pending.
+	maps.DeleteFunc(c.pending, func(group string, missed uint64) bool { return pending[group] == missed })
+	settled := len(c.pending) == 0
 	c.mu.Unlock()
 
 	c.log.Info("cache: forgot what a write changed while redis was away", "groups", groups)
 
-	return true
+	return settled
 }
 
-func (c *Cache) incr(ctx context.Context, groups []string) error {
-	pipe := c.client.Pipeline()
+func (c *Cache) hasPending() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return len(c.pending) > 0
+}
+
+// renew gives each group a version never used before. Versions are random, not
+// counted: a counter that Redis evicted or lost would start again and bring
+// back what it had named the first time.
+func (c *Cache) renew(ctx context.Context, groups []string) error {
+	pairs := make([]any, 0, 2*len(groups))
 	for _, group := range groups {
-		pipe.Incr(ctx, c.generationKey(group))
+		pairs = append(pairs, c.versionKey(group), rand.Text())
 	}
 
-	_, err := pipe.Exec(ctx)
-
-	return err
+	return c.client.MSet(ctx, pairs...).Err()
 }
 
-func (c *Cache) generationKey(group string) string {
-	return c.key("cache", group, "generation")
-}
-
-func (c *Cache) generation(ctx context.Context, group string) (int64, error) {
-	generation, err := c.client.Get(ctx, c.generationKey(group)).Int64()
-	if err != nil && !errors.Is(err, redis.Nil) {
-		return 0, err
-	}
-
-	return generation, nil
-}
-
-func (c *Cache) keyAt(group string, generation int64, entry string) string {
-	return c.key("cache", group, "v"+strconv.FormatInt(generation, 10), entry)
-}
-
-func (c *Cache) entryKey(ctx context.Context, group, entry string) (string, error) {
-	generation, err := c.generation(ctx, group)
-	if err != nil {
+// firstVersion versions a group that has none. Of the processes that find it
+// missing at once, one sets it and all of them read that one.
+func (c *Cache) firstVersion(ctx context.Context, group string) (string, error) {
+	key := c.versionKey(group)
+	if err := c.client.SetNX(ctx, key, rand.Text(), 0).Err(); err != nil {
 		return "", err
 	}
 
-	return c.keyAt(group, generation, entry), nil
+	version, err := c.client.Get(ctx, key).Result()
+	if errors.Is(err, redis.Nil) {
+		return "", errEvicted
+	}
+	return version, err
 }
 
-func (c *Cache) GetAt(ctx context.Context, group, entry string, dst any) (int64, bool) {
-	if c == nil || !c.available() || !c.settle(ctx) {
-		return 0, false
-	}
+var (
+	separator  = []byte("\n")
+	errEvicted = errors.New("redis dropped a key it was just given; is it out of memory?")
+)
 
-	generation, err := c.generation(ctx, group)
-	if err != nil {
-		c.failed(err)
-		return 0, false
-	}
-
-	raw, err := c.client.Get(ctx, c.keyAt(group, generation, entry)).Bytes()
-	switch {
-	case errors.Is(err, redis.Nil):
-		c.recovered()
-		metrics.CacheReads.WithLabelValues(group, "miss").Inc()
-		return generation, false
-	case err != nil:
-		c.failed(err)
-		return 0, false
-	}
-
-	c.recovered()
-	metrics.CacheReads.WithLabelValues(group, "hit").Inc()
-
-	return generation, json.Unmarshal(raw, dst) == nil
+func (c *Cache) versionKey(group string) string {
+	return c.key("cache", group, "version")
 }
 
-func (c *Cache) SetAt(ctx context.Context, group, entry string, value any, generation int64) {
-	c.SetAtFor(ctx, group, entry, value, generation, TTL)
-}
-
-// SetAtFor is SetAt for a value that is only good for ttl: a group whose
-// writes are too frequent to forget it by, which ages out instead.
-func (c *Cache) SetAtFor(ctx context.Context, group, entry string, value any, generation int64, ttl time.Duration) {
-	if c == nil || !c.available() || !c.settle(ctx) {
-		return
-	}
-
-	raw, err := json.Marshal(value)
-	if err != nil {
-		c.log.Error("cache: a value would not encode", "group", group, "entry", entry, "error", err)
-		return
-	}
-
-	if err := c.client.Set(ctx, c.keyAt(group, generation, entry), raw, ttl).Err(); err != nil {
-		c.failed(err)
-	}
+func (c *Cache) entryKey(group, entry string) string {
+	return c.key("cache", group, "entry", entry)
 }

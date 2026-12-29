@@ -51,7 +51,7 @@ func (s *Service) SSOButtons(ctx context.Context) ([]signin.SSOButton, bool, err
 
 	out := make([]signin.SSOButton, 0, len(connections))
 	for i := range connections {
-		out = append(out, signin.NewSSOButton(&connections[i]))
+		out = append(out, signin.SSOButton(connections[i]))
 	}
 
 	return out, available, nil

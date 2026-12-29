@@ -14,7 +14,6 @@ import (
 func (r *organizationRequest) applyTo(organization *model.Organization) ([]string, error) {
 	updated := *organization
 	updated.Name = validate.Text(r.Name, organization.Name)
-	updated.Slug = validate.Lower(r.Slug, organization.Slug)
 	updated.SupportEmail = validate.Text(r.SupportEmail, organization.SupportEmail)
 	updated.SupportPhone = validate.Text(r.SupportPhone, organization.SupportPhone)
 	updated.TermsURL = validate.Text(r.TermsURL, organization.TermsURL)
@@ -32,7 +31,6 @@ func (r *organizationRequest) applyTo(organization *model.Organization) ([]strin
 		became string
 	}{
 		{"name", organization.Name, updated.Name},
-		{"slug", organization.Slug, updated.Slug},
 		{"support_email", organization.SupportEmail, updated.SupportEmail},
 		{"support_phone", organization.SupportPhone, updated.SupportPhone},
 		{"terms_url", organization.TermsURL, updated.TermsURL},

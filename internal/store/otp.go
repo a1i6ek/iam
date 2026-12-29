@@ -2,9 +2,9 @@ package store
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"github.com/a1i6ek/iam/internal/cache"
@@ -13,17 +13,7 @@ import (
 
 func (s *Store) OTPSettings(ctx context.Context) (*model.OTPSettings, error) {
 	settings, err := cached(ctx, s, cache.OTPSettings, "settings", func() (model.OTPSettings, error) {
-		var settings model.OTPSettings
-
-		err := translate(s.db.WithContext(ctx).Order("created_at").First(&settings).Error)
-		switch {
-		case err == nil:
-			return settings, nil
-		case !errors.Is(err, ErrNotFound):
-			return settings, err
-		}
-
-		return model.DefaultOTPSettings(), nil
+		return readSettings(ctx, s, model.DefaultOTPSettings)
 	})
 	if err != nil {
 		return nil, err
@@ -33,17 +23,7 @@ func (s *Store) OTPSettings(ctx context.Context) (*model.OTPSettings, error) {
 }
 
 func (s *Store) EnsureOTPSettings(ctx context.Context) error {
-	var count int64
-	if err := s.db.WithContext(ctx).Model(&model.OTPSettings{}).Count(&count).Error; err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
-	settings := model.DefaultOTPSettings()
-
-	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Create(&settings).Error), cache.OTPSettings)
+	return s.forgetting(ctx, makeIfMissing(s.db.WithContext(ctx), model.DefaultOTPSettings()), cache.OTPSettings)
 }
 
 func (s *Store) UpdateOTPSettings(ctx context.Context, change func(*model.OTPSettings) (bool, error)) (*model.OTPSettings, error) {
@@ -61,15 +41,13 @@ func (s *Store) CreateLoginCode(ctx context.Context, code *model.LoginCode, rese
 	created := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "email:"+code.Email).Error; err != nil {
+		if err := lockUntilCommit(tx, "email:"+code.Email); err != nil {
 			return err
 		}
 
-		var recent int64
-		err := tx.Model(&model.LoginCode{}).
-			Where("email = ? AND sent_at > ?", code.Email, code.SentAt.Add(-resend)).
-			Count(&recent).Error
-		if err != nil || recent > 0 {
+		recent, err := exists(tx.Model(&model.LoginCode{}).
+			Where("email = ? AND sent_at > ?", code.Email, code.SentAt.Add(-resend)))
+		if err != nil || recent {
 			return err
 		}
 
@@ -93,26 +71,28 @@ func (s *Store) LoginCodeByHash(ctx context.Context, hash string) (*model.LoginC
 }
 
 func (s *Store) RecordLoginCodeAttempt(ctx context.Context, code *model.LoginCode, max int) (int, bool, error) {
-	var rows []struct {
-		Attempts int
+	attempts, counted, err := s.countAttempt(ctx, "login_codes", code.ID, max)
+	if counted {
+		code.Attempts = attempts
 	}
 
-	err := s.db.WithContext(ctx).Raw(
-		`UPDATE login_codes SET attempts = attempts + 1
+	return code.Attempts, counted, err
+}
+
+// countAttempt counts one more try at a code before it is compared, in one
+// UPDATE: nothing is counted once the code has had max or was used.
+func (s *Store) countAttempt(ctx context.Context, table string, id uuid.UUID, max int) (attempts int, counted bool, err error) {
+	var now []int
+	err = s.db.WithContext(ctx).Raw(
+		"UPDATE "+table+` SET attempts = attempts + 1
 		WHERE id = ? AND used_at IS NULL AND attempts < ?
-		RETURNING attempts`,
-		code.ID, max,
-	).Scan(&rows).Error
-	if err != nil {
-		return 0, false, translate(err)
-	}
-	if len(rows) == 0 {
-		return code.Attempts, false, nil
+		RETURNING attempts`, id, max,
+	).Scan(&now).Error
+	if err != nil || len(now) == 0 {
+		return 0, false, err
 	}
 
-	code.Attempts = rows[0].Attempts
-
-	return code.Attempts, true, nil
+	return now[0], true, nil
 }
 
 func (s *Store) ConsumeLoginCode(ctx context.Context, code *model.LoginCode, now time.Time) (bool, error) {
@@ -137,15 +117,13 @@ func (s *Store) ResendLoginCode(ctx context.Context, code *model.LoginCode, hash
 	sent := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "email:"+code.Email).Error; err != nil {
+		if err := lockUntilCommit(tx, "email:"+code.Email); err != nil {
 			return err
 		}
 
-		var recent int64
-		err := tx.Model(&model.LoginCode{}).
-			Where("email = ? AND sent_at > ?", code.Email, sentAt.Add(-resend)).
-			Count(&recent).Error
-		if err != nil || recent > 0 {
+		recent, err := exists(tx.Model(&model.LoginCode{}).
+			Where("email = ? AND sent_at > ?", code.Email, sentAt.Add(-resend)))
+		if err != nil || recent {
 			return err
 		}
 

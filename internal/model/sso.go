@@ -421,7 +421,7 @@ type SSOLogin struct {
 	// RelayHash names a SAML sign-in to its provider (RelayState). It is not
 	// the browser's state, so the secret that binds the sign-in to this
 	// browser never passes through the provider.
-	RelayHash string `gorm:"size:64;not null;default:'';index" json:"-"`
+	RelayHash string `gorm:"size:64;not null;default:'';uniqueIndex:idx_sso_logins_relay_hash,where:relay_hash <> ''" json:"-"`
 	// SAMLResponse is the provider's answer, sealed, held from its cross-site
 	// POST until this browser comes back for it with its state cookie.
 	SAMLResponse string `gorm:"type:text;not null;default:''" json:"-"`

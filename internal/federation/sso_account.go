@@ -222,7 +222,7 @@ func (s *Service) syncFromSSO(ctx context.Context, connection *model.SSOConnecti
 			if last != "" {
 				user.LastName = last
 			}
-			if err := s.store.SaveUser(ctx, user); err != nil {
+			if err := s.store.SaveUserProfile(ctx, user); err != nil {
 				return err
 			}
 		}
@@ -232,40 +232,35 @@ func (s *Service) syncFromSSO(ctx context.Context, connection *model.SSOConnecti
 		return nil
 	}
 
-	held := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles {
-		held = append(held, role.ID.String())
+	held := make([]uuid.UUID, len(user.Roles))
+	for i, role := range user.Roles {
+		held[i] = role.ID
 	}
 
 	given := connection.RoleMappings.For(person.Groups)
 
-	var add []model.UserRole
+	var add []uuid.UUID
 	for _, id := range given {
-		if !slices.Contains(held, id.String()) {
-			add = append(add, model.UserRole{ID: id})
+		if !slices.Contains(held, id) {
+			add = append(add, id)
 		}
 	}
 
-	var removed []string
+	var removed []uuid.UUID
 	if connection.SyncRoles {
 		for _, id := range connection.RoleMappings.Roles() {
-			if slices.Contains(held, id.String()) && !slices.Contains(given, id) {
-				if err := s.store.RemoveUserRole(ctx, user.ID, id); err != nil {
-					return err
-				}
-				removed = append(removed, id.String())
+			if slices.Contains(held, id) && !slices.Contains(given, id) {
+				removed = append(removed, id)
 			}
 		}
 	}
 
-	if len(add) > 0 {
-		existing, err := s.store.UserRolesByID(ctx, rolesIDs(add))
-		if err != nil {
-			return err
-		}
-		if err := s.store.AddUserRoles(ctx, user.ID, existing); err != nil {
-			return err
-		}
+	if err := s.store.RemoveUserRoles(ctx, user.ID, removed); err != nil {
+		return err
+	}
+	// A mapped role deleted since is passed over: it must not keep people out.
+	if err := s.store.AddUserRoles(ctx, user.ID, add); err != nil {
+		return err
 	}
 
 	if len(add) > 0 || len(removed) > 0 {
@@ -275,13 +270,4 @@ func (s *Service) syncFromSSO(ctx context.Context, connection *model.SSOConnecti
 	}
 
 	return nil
-}
-
-func rolesIDs(roles []model.UserRole) []uuid.UUID {
-	out := make([]uuid.UUID, 0, len(roles))
-	for _, role := range roles {
-		out = append(out, role.ID)
-	}
-
-	return out
 }

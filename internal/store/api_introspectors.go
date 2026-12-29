@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,7 +16,7 @@ type APIIntrospector struct {
 }
 
 func (s *Store) APIIntrospectors(ctx context.Context, apiID uuid.UUID, only []uuid.UUID) ([]APIIntrospector, error) {
-	apps, _, err := s.Applications(ctx, ApplicationQuery{Only: only, Limit: 1000})
+	apps, err := s.applicationsAmong(ctx, only)
 	if err != nil {
 		return nil, err
 	}
@@ -28,10 +27,12 @@ func (s *Store) APIIntrospectors(ctx context.Context, apiID uuid.UUID, only []uu
 		return nil, err
 	}
 
-	out := make([]APIIntrospector, 0, len(apps))
-	for _, app := range apps {
-		out = append(out, APIIntrospector{Application: app, Listed: slices.Contains(listed, app.ID)})
+	isListed := setOf(listed)
+	out := make([]APIIntrospector, len(apps))
+	for i, app := range apps {
+		out[i] = APIIntrospector{Application: app, Listed: isListed[app.ID]}
 	}
+
 	return out, nil
 }
 
@@ -57,11 +58,7 @@ func (s *Store) MayIntrospect(ctx context.Context, applicationID uuid.UUID, audi
 		return false, nil
 	}
 
-	var count int64
-	err := s.db.WithContext(ctx).Model(&model.APIIntrospector{}).
+	return exists(s.db.WithContext(ctx).Model(&model.APIIntrospector{}).
 		Joins("JOIN apis ON apis.id = api_introspectors.api_id").
-		Where("api_introspectors.application_id = ? AND apis.identifier IN ?", applicationID, audiences).
-		Limit(1).Count(&count).Error
-
-	return count > 0, err
+		Where("api_introspectors.application_id = ? AND apis.identifier IN ?", applicationID, audiences))
 }

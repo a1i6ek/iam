@@ -2,26 +2,17 @@ package store
 
 import (
 	"context"
-	"errors"
 
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-// MailSettings returns the oldest (seeded) row, or the default, which sends
-// nothing. It is not cached: email is rare, and the row carries a sealed
-// password.
+// MailSettings is not cached: email is rare, and the row carries a sealed
+// password. Until it is saved, it is the default, which sends nothing.
 func (s *Store) MailSettings(ctx context.Context) (*model.MailSettings, error) {
-	var settings model.MailSettings
-
-	err := translate(s.db.WithContext(ctx).Order("created_at").First(&settings).Error)
-	switch {
-	case err == nil:
-		return &settings, nil
-	case !errors.Is(err, ErrNotFound):
+	settings, err := readSettings(ctx, s, model.DefaultMailSettings)
+	if err != nil {
 		return nil, err
 	}
-
-	settings = model.DefaultMailSettings()
 
 	return &settings, nil
 }

@@ -29,18 +29,13 @@ func (s *Store) CreateUserField(ctx context.Context, field *model.UserField) err
 }
 
 func (s *Store) SaveUserField(ctx context.Context, field *model.UserField) error {
-	return translate(s.db.WithContext(ctx).Save(field).Error)
+	return saveRow(s.db.WithContext(ctx), field)
 }
 
 func (s *Store) DeleteUserField(ctx context.Context, field *model.UserField) error {
 	return s.db.WithContext(ctx).Delete(field).Error
 }
 
-func (s *Store) NextFieldPosition(ctx context.Context) int {
-	var last model.UserField
-	if err := s.db.WithContext(ctx).Order("position DESC").First(&last).Error; err != nil {
-		return 1
-	}
-
-	return last.Position + 1
+func (s *Store) NextFieldPosition(ctx context.Context) (int, error) {
+	return s.nextPosition(ctx, &model.UserField{})
 }

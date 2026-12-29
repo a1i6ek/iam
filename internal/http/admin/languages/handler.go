@@ -85,7 +85,10 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	language.Position = h.store.NextLanguagePosition(ctx)
+	if language.Position, err = h.store.NextLanguagePosition(ctx); err != nil {
+		respond.Failure(c, h.log, err, "placing a language failed")
+		return
+	}
 
 	if err := h.store.CreateLanguage(ctx, language, text); err != nil {
 		if errors.Is(err, store.ErrDuplicate) {

@@ -330,6 +330,8 @@ func (s *Service) confirmFactor(ctx context.Context, owner factorOwner, factor *
 	switch {
 	case errors.Is(err, store.ErrAlreadyUsed):
 		return nil, ErrSecondFactorExpired
+	case errors.Is(err, store.ErrDuplicate):
+		return nil, ErrPasskeyRefused
 	case errors.Is(err, store.ErrHasFactor):
 		return nil, ErrTwoStepNotOffered
 	case err != nil:

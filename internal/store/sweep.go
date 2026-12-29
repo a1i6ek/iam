@@ -2,8 +2,11 @@ package store
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
+
+	"gorm.io/gorm/clause"
 
 	"github.com/a1i6ek/iam/internal/model"
 )
@@ -37,45 +40,48 @@ var expiring = []any{
 	&model.SignInThrottle{},
 }
 
+// Sweep deletes what has expired and says how many rows went. A table that
+// fails is reported and does not keep the rest from being swept.
 func (s *Store) Sweep(ctx context.Context, now, auditBefore time.Time) (int64, error) {
 	var removed int64
-
-	for _, table := range expiring {
-		n, err := s.deleteInBatches(ctx, table, "expires_at < ?", now)
+	var failures []error
+	swept := func(n int64, err error) {
 		removed += n
 		if err != nil {
-			return removed, err
+			failures = append(failures, err)
 		}
 	}
 
-	n, err := s.DeleteDueUsers(ctx, now)
-	removed += n
-	if err != nil {
-		return removed, err
+	for _, table := range expiring {
+		if ctx.Err() != nil {
+			break
+		}
+		swept(s.deleteInBatches(ctx, table, "expires_at < ?", now))
 	}
+
+	swept(s.DeleteDueUsers(ctx, now))
 
 	// KeepSwept clears these every grace; this is for a server that sweeps
 	// only through here.
-	if _, err := s.ForgetRefreshSuccessors(ctx, now); err != nil {
-		return removed, err
-	}
+	_, err := s.ForgetRefreshSuccessors(ctx, now)
+	swept(0, err)
 
 	if !auditBefore.IsZero() {
-		n, err := s.deleteInBatches(ctx, &model.AuditLog{}, "created_at < ?", auditBefore)
-		removed += n
-		if err != nil {
-			return removed, err
-		}
+		swept(s.deleteInBatches(ctx, &model.AuditLog{}, "created_at < ?", auditBefore))
 	}
 
-	return removed, nil
+	return removed, errors.Join(failures...)
 }
 
+// deleteInBatches skips rows another server is sweeping, so two of them share
+// the work and neither waits.
 func (s *Store) deleteInBatches(ctx context.Context, table any, where string, arg any) (int64, error) {
 	var removed int64
 
 	for {
-		batch := s.db.Model(table).Select("id").Where(where, arg).Limit(sweepBatch)
+		batch := s.db.Model(table).
+			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+			Select("id").Where(where, arg).Limit(sweepBatch)
 
 		result := s.db.WithContext(ctx).Where("id IN (?)", batch).Delete(table)
 		if result.Error != nil {

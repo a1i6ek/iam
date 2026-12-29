@@ -790,7 +790,6 @@ export type Organization = {
 	logo_version: string;
 	name: string;
 	privacy_url: string;
-	slug: string;
 	support_email: string;
 	support_phone: string;
 	terms_url: string;
@@ -800,7 +799,6 @@ export type Organization = {
 export type OrganizationSettings = {
 	name: string;
 	privacy_url: string;
-	slug: string;
 	support_email: string;
 	support_phone: string;
 	terms_url: string;
@@ -810,7 +808,6 @@ export type OrganizationSettings = {
 export type OrganizationInput = {
 	name?: string;
 	privacy_url?: string;
-	slug?: string;
 	support_email?: string;
 	support_phone?: string;
 	terms_url?: string;

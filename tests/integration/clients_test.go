@@ -38,8 +38,9 @@ func (s *liveServer) changeApplication(clientID string, change func(*model.Appli
 	if err != nil {
 		s.t.Fatal(err)
 	}
+	before := *app
 	change(app)
-	if err := s.store.SaveApplication(ctx, app); err != nil {
+	if err := s.store.SaveApplication(ctx, &before, app); err != nil {
 		s.t.Fatal(err)
 	}
 }

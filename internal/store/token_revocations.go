@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,6 +19,9 @@ func revokeTokensIn(tx *gorm.DB, at time.Time, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
 	}
+
+	// In one order, so two revocations sharing keys never deadlock.
+	keys = slices.Compact(slices.Sorted(slices.Values(keys)))
 
 	rows := make([]model.TokenRevocation, len(keys))
 	for i, key := range keys {
@@ -42,12 +46,8 @@ func (s *Store) RevokeAccessToken(ctx context.Context, jti string, at time.Time)
 // at or after it was issued. It reads the database every time: a revocation
 // is never only in a cache.
 func (s *Store) AccessTokenRevoked(ctx context.Context, keys []string, issued time.Time) (bool, error) {
-	var count int64
-	err := s.db.WithContext(ctx).Model(&model.TokenRevocation{}).
-		Where("key IN ? AND revoked_at >= ?", keys, issued).
-		Limit(1).Count(&count).Error
-
-	return count > 0, err
+	return exists(s.db.WithContext(ctx).Model(&model.TokenRevocation{}).
+		Where("key IN ? AND revoked_at >= ?", keys, issued))
 }
 
 // familiesRevokedIn records the refresh families of the tokens matched as

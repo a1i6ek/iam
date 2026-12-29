@@ -26,13 +26,13 @@ type API struct {
 
 	// SigningAlgorithm is asymmetric, so the API verifies with published keys
 	// and never holds one that signs.
-	SigningAlgorithm string `gorm:"type:varchar(16);not null" json:"signing_algorithm"`
+	SigningAlgorithm string `gorm:"type:varchar(16);not null;check:chk_apis_signing_algorithm,signing_algorithm IN ('RS256','PS256','ES256')" json:"signing_algorithm"`
 
 	TokenLifetime int `gorm:"not null" json:"token_lifetime"`
 
 	AllowOfflineAccess bool `gorm:"not null" json:"allow_offline_access"`
 
-	System string `gorm:"type:varchar(16);not null;default:''" json:"system,omitempty"`
+	System string `gorm:"type:varchar(16);not null;default:'';uniqueIndex:idx_apis_system,where:system <> '';check:chk_apis_system,system IN ('','admin','my')" json:"system,omitempty"`
 
 	Scopes []APIScope `gorm:"constraint:OnDelete:CASCADE" json:"scopes,omitempty"`
 }

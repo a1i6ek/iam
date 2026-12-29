@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/a1i6ek/iam/internal/cache"
 	"github.com/a1i6ek/iam/internal/model"
@@ -60,7 +59,7 @@ func (s *Store) UserRoles(ctx context.Context, q RoleQuery) ([]model.UserRole, i
 		Preload("APIScopes", scopesByName).
 		Order("application_id IS NOT NULL").
 		Order("(SELECT LOWER(applications.name) FROM applications WHERE applications.id = user_roles.application_id)").
-		Order("name").
+		Order("name, id").
 		Limit(q.Limit).
 		Offset(q.Offset).
 		Find(&roles).Error
@@ -102,25 +101,24 @@ func (s *Store) DefaultUserRoles(ctx context.Context) ([]model.UserRole, error) 
 	return roles, err
 }
 
-func (s *Store) AddUserRoles(ctx context.Context, userID uuid.UUID, roles []model.UserRole) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, role := range roles {
-			err := tx.Exec(
-				"INSERT INTO user_role_members (user_id, user_role_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-				userID, role.ID,
-			).Error
-			if err != nil {
-				return err
-			}
-		}
-
+func (s *Store) AddUserRoles(ctx context.Context, userID uuid.UUID, roles []uuid.UUID) error {
+	if len(roles) == 0 {
 		return nil
-	})
+	}
+
+	return s.db.WithContext(ctx).Exec(
+		"INSERT INTO user_role_members (user_id, user_role_id) SELECT ?, id FROM user_roles WHERE id IN ? ON CONFLICT DO NOTHING",
+		userID, roles,
+	).Error
 }
 
-func (s *Store) RemoveUserRole(ctx context.Context, userID, roleID uuid.UUID) error {
+func (s *Store) RemoveUserRoles(ctx context.Context, userID uuid.UUID, roles []uuid.UUID) error {
+	if len(roles) == 0 {
+		return nil
+	}
+
 	return s.db.WithContext(ctx).
-		Exec("DELETE FROM user_role_members WHERE user_id = ? AND user_role_id = ?", userID, roleID).
+		Exec("DELETE FROM user_role_members WHERE user_id = ? AND user_role_id IN ?", userID, roles).
 		Error
 }
 
@@ -161,7 +159,7 @@ func (s *Store) CreateUserRole(ctx context.Context, role *model.UserRole) error 
 
 func (s *Store) SaveUserRole(ctx context.Context, role *model.UserRole) error {
 	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Omit(clause.Associations).Save(role).Error; err != nil {
+		if err := saveRow(tx, role); err != nil {
 			return err
 		}
 
@@ -173,66 +171,10 @@ func (s *Store) SaveUserRole(ctx context.Context, role *model.UserRole) error {
 	})), cache.Grants)
 }
 
+// DeleteUserRole takes it from its holders and from the roles that inherit it
+// (ON DELETE CASCADE).
 func (s *Store) DeleteUserRole(ctx context.Context, role *model.UserRole) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		statements := []string{
-			"DELETE FROM user_role_inherits WHERE role_id = @id OR inherited_role_id = @id",
-			"DELETE FROM user_role_members WHERE user_role_id = @id",
-			"DELETE FROM user_role_api_scopes WHERE user_role_id = @id",
-		}
-
-		for _, statement := range statements {
-			if err := tx.Exec(statement, map[string]any{"id": role.ID}).Error; err != nil {
-				return err
-			}
-		}
-
-		return tx.Delete(role).Error
-	}), cache.Grants)
-}
-
-func (s *Store) byID(ctx context.Context, ids []uuid.UUID, into any, found func() int) error {
-	seen := make(map[uuid.UUID]bool, len(ids))
-	for _, id := range ids {
-		seen[id] = true
-	}
-
-	if len(seen) == 0 {
-		return nil
-	}
-
-	if err := s.db.WithContext(ctx).Where("id IN ?", ids).Order("name").Find(into).Error; err != nil {
-		return err
-	}
-
-	if found() != len(seen) {
-		return ErrNotFound
-	}
-
-	return nil
-}
-
-func (s *Store) countBy(ctx context.Context, table, column string, only []uuid.UUID) (map[uuid.UUID]int64, error) {
-	var rows []struct {
-		ID    uuid.UUID
-		Count int64
-	}
-
-	query := s.db.WithContext(ctx).Table(table).Select(column + " AS id, COUNT(*) AS count").Group(column)
-	if only != nil {
-		query = query.Where(column+" IN ?", only)
-	}
-
-	if err := query.Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-
-	counts := make(map[uuid.UUID]int64, len(rows))
-	for _, row := range rows {
-		counts[row.ID] = row.Count
-	}
-
-	return counts, nil
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(role).Error, cache.Grants)
 }
 
 func (s *Store) EffectiveRoles(ctx context.Context, user *model.User) ([]model.UserRole, error) {

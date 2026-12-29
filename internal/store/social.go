@@ -78,7 +78,7 @@ func (s *Store) CreateSocialProvider(ctx context.Context, provider *model.Social
 }
 
 func (s *Store) SaveSocialProvider(ctx context.Context, provider *model.SocialProvider) error {
-	if err := translate(s.db.WithContext(ctx).Save(provider).Error); err != nil {
+	if err := saveRow(s.db.WithContext(ctx), provider); err != nil {
 		return err
 	}
 
@@ -89,24 +89,20 @@ func (s *Store) SaveSocialProvider(ctx context.Context, provider *model.SocialPr
 
 var ErrOnlyWayIn = errors.New("the only way an account signs in")
 
-const stranded = `SELECT count(*) FROM users
+// stranded are the accounts that sign in through one provider alone.
+const stranded = `SELECT EXISTS (SELECT 1 FROM users
 	WHERE email = '' AND phone = ''
 	  AND EXISTS (SELECT 1 FROM social_identities WHERE user_id = users.id AND provider_id = ?)
-	  AND NOT EXISTS (SELECT 1 FROM social_identities WHERE user_id = users.id AND provider_id <> ?)`
+	  AND NOT EXISTS (SELECT 1 FROM social_identities WHERE user_id = users.id AND provider_id <> ?))`
 
 func (s *Store) DeleteSocialProvider(ctx context.Context, provider *model.SocialProvider) error {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var count int64
-		if err := tx.Raw(stranded, provider.ID, provider.ID).Scan(&count).Error; err != nil {
+		var found bool
+		if err := tx.Raw(stranded, provider.ID, provider.ID).Scan(&found).Error; err != nil {
 			return err
 		}
-		if count > 0 {
+		if found {
 			return ErrOnlyWayIn
-		}
-
-		err := tx.Where("provider_id = ?", provider.ID).Delete(&model.SocialIdentity{}).Error
-		if err != nil {
-			return err
 		}
 
 		return tx.Delete(provider).Error
@@ -120,36 +116,12 @@ func (s *Store) DeleteSocialProvider(ctx context.Context, provider *model.Social
 	return nil
 }
 
-func (s *Store) NextSocialPosition(ctx context.Context) int {
-	var last model.SocialProvider
-	if err := s.db.WithContext(ctx).Order("position DESC").First(&last).Error; err != nil {
-		return 1
-	}
-
-	return last.Position + 1
+func (s *Store) NextSocialPosition(ctx context.Context) (int, error) {
+	return s.nextPosition(ctx, &model.SocialProvider{})
 }
 
 func (s *Store) SocialIdentityCounts(ctx context.Context) (map[uuid.UUID]int64, error) {
-	var rows []struct {
-		ProviderID uuid.UUID
-		Count      int64
-	}
-
-	err := s.db.WithContext(ctx).
-		Model(&model.SocialIdentity{}).
-		Select("provider_id, count(*) AS count").
-		Group("provider_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-
-	counts := make(map[uuid.UUID]int64, len(rows))
-	for _, row := range rows {
-		counts[row.ProviderID] = row.Count
-	}
-
-	return counts, nil
+	return s.countBy(ctx, "social_identities", "provider_id", nil)
 }
 
 func (s *Store) SocialIdentity(ctx context.Context, providerID uuid.UUID, subject string) (*model.SocialIdentity, error) {
@@ -187,14 +159,12 @@ func (s *Store) DeleteSocialIdentity(ctx context.Context, identity *model.Social
 		}
 
 		if user.SignsInOnlyThroughProviders() {
-			var others int64
-			err := tx.Model(&model.SocialIdentity{}).
-				Where("user_id = ? AND id <> ?", identity.UserID, identity.ID).
-				Count(&others).Error
+			others, err := exists(tx.Model(&model.SocialIdentity{}).
+				Where("user_id = ? AND id <> ?", identity.UserID, identity.ID))
 			if err != nil {
 				return err
 			}
-			if others == 0 {
+			if !others {
 				return ErrOnlyWayIn
 			}
 		}
@@ -204,12 +174,7 @@ func (s *Store) DeleteSocialIdentity(ctx context.Context, identity *model.Social
 }
 
 func (s *Store) SignsInThroughProviders(ctx context.Context, userID uuid.UUID) (bool, error) {
-	var has bool
-	err := s.db.WithContext(ctx).
-		Raw(`SELECT EXISTS (SELECT 1 FROM social_identities WHERE user_id = ?)`, userID).
-		Scan(&has).Error
-
-	return has, err
+	return exists(s.db.WithContext(ctx).Model(&model.SocialIdentity{}).Where("user_id = ?", userID))
 }
 
 func (s *Store) CreateSocialLogin(ctx context.Context, login *model.SocialLogin) error {

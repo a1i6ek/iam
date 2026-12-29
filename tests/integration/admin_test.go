@@ -549,7 +549,7 @@ func TestLiveOrganizationSaveIgnoresAStaleCache(t *testing.T) {
 	stale := model.DefaultOrganization()
 	stale.ID = uuid.New()
 	stale.Name = "stale"
-	plant(s.cache.Cache, cache.Organization, stale)
+	plant(t, s.cache.Cache, cache.Organization, stale)
 
 	var answer struct {
 		Organization struct {
@@ -624,7 +624,7 @@ func TestLiveOTPSaveIgnoresAStaleCache(t *testing.T) {
 
 	stale := model.DefaultOTPSettings()
 	stale.ID = uuid.New()
-	plant(s.cache.Cache, cache.OTPSettings, stale)
+	plant(t, s.cache.Cache, cache.OTPSettings, stale)
 
 	super.must(http.StatusOK, http.MethodPatch, "/otp", map[string]any{"resend_seconds": 90}, nil)
 
@@ -646,7 +646,6 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	type organizationBody struct {
 		Organization struct {
 			Name         string `json:"name"`
-			Slug         string `json:"slug"`
 			Timezone     string `json:"timezone"`
 			SupportEmail string `json:"support_email"`
 			SupportPhone string `json:"support_phone"`
@@ -658,14 +657,13 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	var seeded organizationBody
 	super.must(http.StatusOK, http.MethodGet, "/organization", nil, &seeded)
 
-	if seeded.Organization.Name != brand.Name || seeded.Organization.Slug != brand.Slug || seeded.Organization.Timezone != "UTC" {
+	if seeded.Organization.Name != brand.Name || seeded.Organization.Timezone != "UTC" {
 		t.Errorf("seeded = %+v, want the default organization", seeded.Organization)
 	}
 
 	var updated organizationBody
 	super.must(http.StatusOK, http.MethodPatch, "/organization", map[string]any{
 		"name":          "  Acme Inc  ",
-		"slug":          "Acme",
 		"timezone":      "Asia/Bishkek",
 		"support_email": "support@acme.example.com",
 		"support_phone": "+996 555 123456",
@@ -673,8 +671,8 @@ func TestLiveOrganizationSettings(t *testing.T) {
 		"privacy_url":   "https://acme.example.com/privacy",
 	}, &updated)
 
-	if got := updated.Organization; got.Name != "Acme Inc" || got.Slug != "acme" || got.Timezone != "Asia/Bishkek" {
-		t.Errorf("updated = %+v, want the values trimmed and lower cased", got)
+	if got := updated.Organization; got.Name != "Acme Inc" || got.Timezone != "Asia/Bishkek" {
+		t.Errorf("updated = %+v, want the values trimmed", got)
 	}
 
 	settings, err := mail.FromStore(s.store, nil, s.cfg.SignInURL)(context.Background())
@@ -692,13 +690,18 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	}
 
 	super.must(http.StatusBadRequest, http.MethodPatch, "/organization", map[string]any{
-		"slug": "acme inc",
+		"timezone": "Mars/Olympus",
 	}, nil)
 
 	var reread organizationBody
 	super.must(http.StatusOK, http.MethodGet, "/organization", nil, &reread)
-	if reread.Organization.Slug != "acme" {
-		t.Errorf("slug = %q, want the stored one after a refused change", reread.Organization.Slug)
+	if reread.Organization.Timezone != "Asia/Bishkek" {
+		t.Errorf("timezone = %q, want the stored one after a refused change", reread.Organization.Timezone)
+	}
+
+	stored, err := s.store.Organization(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	var logs struct {
@@ -716,8 +719,8 @@ func TestLiveOrganizationSettings(t *testing.T) {
 	var changed []string
 	for _, entry := range logs.Logs {
 		if entry.Action == "organization.updated" {
-			if entry.Target == nil || entry.Target.Type != "organization" || entry.Target.ID != "acme" {
-				t.Errorf("target = %+v, want the organization by its slug", entry.Target)
+			if entry.Target == nil || entry.Target.Type != "organization" || entry.Target.ID != stored.ID.String() {
+				t.Errorf("target = %+v, want the organization by its id", entry.Target)
 			}
 			changed = append(changed, entry.Detail)
 		}
@@ -798,9 +801,20 @@ func TestLiveReadyFollowsTheDatabase(t *testing.T) {
 	}
 }
 
-func plant(c *cache.Cache, group string, value any) {
+func plant(t *testing.T, c *cache.Cache, group string, value any) {
+	t.Helper()
+
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	ctx := context.Background()
 	var ignored json.RawMessage
-	generation, _ := c.GetAt(ctx, group, "settings", &ignored)
-	c.SetAt(ctx, group, "settings", value, generation)
+	version, _ := c.Read(ctx, group, "settings", &ignored)
+	c.Write(ctx, group, "settings", raw, version, cache.TTL)
+
+	if _, hit := c.Read(ctx, group, "settings", &ignored); !hit {
+		t.Fatalf("nothing planted in %s", group)
+	}
 }

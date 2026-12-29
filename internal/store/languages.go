@@ -40,7 +40,7 @@ func (s *Store) Language(ctx context.Context, code string) (*model.Language, err
 
 func (s *Store) DefaultLanguage(ctx context.Context) (*model.Language, error) {
 	language, err := cached(ctx, s, cache.Languages, "default", func() (model.Language, error) {
-		loaded, err := s.loadDefaultLanguage(ctx)
+		loaded, err := findOrMake(s.db.WithContext(ctx).Where("is_default"), model.DefaultLanguage)
 		if err != nil {
 			return model.Language{}, err
 		}
@@ -49,26 +49,6 @@ func (s *Store) DefaultLanguage(ctx context.Context) (*model.Language, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &language, nil
-}
-
-func (s *Store) loadDefaultLanguage(ctx context.Context) (*model.Language, error) {
-	var language model.Language
-	err := translate(s.db.WithContext(ctx).Order("position, code").First(&language, "is_default = ?", true).Error)
-	switch {
-	case err == nil:
-		return &language, nil
-	case !errors.Is(err, ErrNotFound):
-		return nil, err
-	}
-
-	language = model.DefaultLanguage()
-	if err := s.db.WithContext(ctx).Create(&language).Error; err != nil {
-		return nil, translate(err)
-	}
-
-	s.forget(ctx, cache.Languages)
-
 	return &language, nil
 }
 
@@ -88,43 +68,29 @@ func (s *Store) OfferedLanguages(ctx context.Context) ([]model.Language, error) 
 func (s *Store) CreateLanguage(ctx context.Context, language *model.Language, messages map[string]map[string]string) error {
 	language.Code = strings.TrimSpace(language.Code)
 
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.writeLanguage(ctx, language, func(tx *gorm.DB) error {
 		if err := tx.Create(language).Error; err != nil {
-			return translate(err)
+			return err
 		}
-
-		for app, text := range messages {
-			if err := saveTranslation(tx, language.ID, app, text); err != nil {
-				return err
-			}
-		}
-
-		return demoteOtherLanguages(tx, language)
+		return saveTranslations(tx, language.ID, messages)
 	})
-	if err != nil {
-		return err
-	}
-
-	s.forget(ctx, cache.Languages)
-
-	return nil
 }
 
 func (s *Store) SaveLanguage(ctx context.Context, language *model.Language) error {
+	return s.writeLanguage(ctx, language, func(tx *gorm.DB) error { return saveRow(tx, language) })
+}
+
+func (s *Store) writeLanguage(ctx context.Context, language *model.Language, write func(*gorm.DB) error) error {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(language).Error; err != nil {
-			return translate(err)
+		if language.IsDefault {
+			if err := demoteDefault(tx, &model.Language{}, "language", language.ID); err != nil {
+				return err
+			}
 		}
-
-		return demoteOtherLanguages(tx, language)
+		return write(tx)
 	})
-	if err != nil {
-		return err
-	}
 
-	s.forget(ctx, cache.Languages)
-
-	return nil
+	return s.forgetting(ctx, translate(err), cache.Languages)
 }
 
 func (s *Store) DeleteLanguage(ctx context.Context, language *model.Language) error {
@@ -132,36 +98,12 @@ func (s *Store) DeleteLanguage(ctx context.Context, language *model.Language) er
 		return ErrProtectedLanguage
 	}
 
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("language_id = ?", language.ID).Delete(&model.Translation{}).Error; err != nil {
-			return translate(err)
-		}
-
-		return translate(tx.Delete(language).Error)
-	})
-	if err != nil {
-		return err
-	}
-
-	s.forget(ctx, cache.Languages)
-
-	return nil
+	// Its translations go with it (ON DELETE CASCADE).
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(language).Error, cache.Languages)
 }
 
-func demoteOtherLanguages(tx *gorm.DB, language *model.Language) error {
-	if !language.IsDefault {
-		return nil
-	}
-
-	err := tx.Model(&model.Language{}).
-		Where("id <> ? AND is_default = ?", language.ID, true).
-		Update("is_default", false).Error
-
-	return translate(err)
-}
-
-func (s *Store) NextLanguagePosition(ctx context.Context) int {
-	return nextPosition(s.db.WithContext(ctx))
+func (s *Store) NextLanguagePosition(ctx context.Context) (int, error) {
+	return s.nextPosition(ctx, &model.Language{})
 }
 
 func (s *Store) Translations(ctx context.Context, languages ...uuid.UUID) (map[uuid.UUID]map[string]map[string]string, error) {
@@ -253,8 +195,13 @@ func (s *Store) SaveTranslation(ctx context.Context, language *model.Language, a
 
 func (s *Store) SaveTranslationKeys(ctx context.Context, language *model.Language, app string, messages map[string]string) error {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var row model.Translation
+		// The text is read, merged and written back: the language is locked, or
+		// of two saves at once the later would drop the earlier's keys.
+		if err := lockRow(tx, &model.Language{}, language.ID); err != nil {
+			return err
+		}
 
+		var row model.Translation
 		err := translate(tx.First(&row, "language_id = ? AND app = ?", language.ID, app).Error)
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			return err
@@ -286,25 +233,26 @@ func (s *Store) SaveTranslationKeys(ctx context.Context, language *model.Languag
 }
 
 func saveTranslation(tx *gorm.DB, language uuid.UUID, app string, messages map[string]string) error {
-	if messages == nil {
-		messages = map[string]string{}
-	}
-
-	row := model.Translation{LanguageID: language, App: app, Messages: messages}
-
-	err := tx.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "language_id"}, {Name: "app"}},
-		DoUpdates: clause.AssignmentColumns([]string{"messages", "updated_at"}),
-	}).Create(&row).Error
-
-	return translate(err)
+	return saveTranslations(tx, language, map[string]map[string]string{app: messages})
 }
 
-func nextPosition(tx *gorm.DB) int {
-	var last model.Language
-	if err := tx.Order("position DESC").First(&last).Error; err != nil {
-		return 1
+// saveTranslations writes a language's text for each app, replacing what it
+// had.
+func saveTranslations(tx *gorm.DB, language uuid.UUID, byApp map[string]map[string]string) error {
+	if len(byApp) == 0 {
+		return nil
 	}
 
-	return last.Position + 1
+	rows := make([]model.Translation, 0, len(byApp))
+	for app, messages := range byApp {
+		if messages == nil {
+			messages = map[string]string{}
+		}
+		rows = append(rows, model.Translation{LanguageID: language, App: app, Messages: messages})
+	}
+
+	return translate(tx.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "language_id"}, {Name: "app"}},
+		DoUpdates: clause.AssignmentColumns([]string{"messages", "updated_at"}),
+	}).Create(&rows).Error)
 }

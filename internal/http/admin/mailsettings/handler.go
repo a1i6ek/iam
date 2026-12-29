@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"github.com/a1i6ek/iam/i18n"
 	"github.com/a1i6ek/iam/internal/brand"
@@ -157,17 +158,21 @@ func (h *Handler) Content(c *gin.Context) {
 		return
 	}
 
+	ids := make([]uuid.UUID, len(languages))
+	for i, language := range languages {
+		ids[i] = language.ID
+	}
+	text, err := h.store.Translations(ctx, ids...)
+	if err != nil {
+		respond.Failure(c, h.log, err, "loading translations failed")
+		return
+	}
+
 	english := i18n.Resolve(i18n.IAM)
 
 	out := make([]languageContent, 0, len(languages))
 	for _, language := range languages {
-		messages, err := h.store.Translation(ctx, language.ID, string(i18n.IAM))
-		if err != nil {
-			respond.Failure(c, h.log, err, "loading a translation failed")
-			return
-		}
-
-		out = append(out, newLanguageContent(language, messages, english))
+		out = append(out, newLanguageContent(language, text[language.ID][string(i18n.IAM)], english))
 	}
 
 	c.JSON(http.StatusOK, contentResponse{Messages: model.MailMessageSpecs, Languages: out})

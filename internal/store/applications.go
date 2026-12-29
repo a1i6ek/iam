@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	"github.com/a1i6ek/iam/internal/cache"
 	"github.com/a1i6ek/iam/internal/model"
@@ -53,9 +52,23 @@ func (s *Store) Applications(ctx context.Context, q ApplicationQuery) ([]model.A
 	}
 
 	var apps []model.Application
-	err := query.Order("LOWER(name), created_at").Limit(q.Limit).Offset(q.Offset).Find(&apps).Error
+	err := query.Order("LOWER(name), id").Limit(q.Limit).Offset(q.Offset).Find(&apps).Error
 
 	return apps, total, err
+}
+
+// applicationsAmong are the applications in only, or every one when it is nil,
+// by name.
+func (s *Store) applicationsAmong(ctx context.Context, only []uuid.UUID) ([]model.Application, error) {
+	query := s.db.WithContext(ctx).Order("LOWER(name), id")
+	if only != nil {
+		query = query.Where("id IN ?", only)
+	}
+
+	var apps []model.Application
+	err := query.Find(&apps).Error
+
+	return apps, err
 }
 
 func (s *Store) Application(ctx context.Context, id uuid.UUID) (*model.Application, error) {
@@ -67,6 +80,15 @@ func (s *Store) Application(ctx context.Context, id uuid.UUID) (*model.Applicati
 	return &app, nil
 }
 
+func (s *Store) ApplicationsByID(ctx context.Context, ids []uuid.UUID) ([]model.Application, error) {
+	apps := []model.Application{}
+	if err := s.byID(ctx, ids, &apps, func() int { return len(apps) }); err != nil {
+		return nil, err
+	}
+
+	return apps, nil
+}
+
 func (s *Store) ApplicationRoleCounts(ctx context.Context) (map[uuid.UUID]int64, error) {
 	return s.countBy(ctx, "user_roles", "application_id", nil)
 }
@@ -75,47 +97,28 @@ func (s *Store) CreateApplication(ctx context.Context, app *model.Application) e
 	return translate(s.db.WithContext(ctx).Create(app).Error)
 }
 
-func (s *Store) SaveApplication(ctx context.Context, app *model.Application) error {
-	// last_used_at is the token endpoint's to write: a save from the panel
-	// would put back what it read.
-	return s.forgetting(ctx, translate(s.db.WithContext(ctx).Omit("last_used_at").Save(app).Error), cache.Clients, cache.Admins)
+// SaveApplication writes what an edit changed on an application, before being
+// the application as the edit read it: a secret replaced since is kept, and so
+// is last_used_at, which the token endpoint writes.
+func (s *Store) SaveApplication(ctx context.Context, before, app *model.Application) error {
+	return s.forgetting(ctx, saveChanges(s.db.WithContext(ctx), before, app), cache.Clients, cache.Admins)
 }
 
+// DeleteApplication takes its roles, grants, sign-ins and tokens along (ON
+// DELETE CASCADE). Administrators with a role scoped to it lose that role, so
+// every one of them is read again.
 func (s *Store) DeleteApplication(ctx context.Context, app *model.Application) error {
-	// Administrators with a role scoped to it lose that role, so every one of
-	// them is read again.
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		roles := "SELECT id FROM user_roles WHERE application_id = @id"
-
-		statements := []string{
-			"DELETE FROM user_role_members WHERE user_role_id IN (" + roles + ")",
-			"DELETE FROM user_role_inherits WHERE role_id IN (" + roles + ") OR inherited_role_id IN (" + roles + ")",
-			"DELETE FROM user_role_api_scopes WHERE user_role_id IN (" + roles + ")",
-			"DELETE FROM user_roles WHERE application_id = @id",
-			"DELETE FROM admin_role_assignments WHERE application_id = @id",
-			"DELETE FROM application_api_scopes WHERE application_id = @id",
-			"DELETE FROM application_apis WHERE application_id = @id",
-		}
-
-		for _, statement := range statements {
-			if err := tx.Exec(statement, map[string]any{"id": app.ID}).Error; err != nil {
-				return err
-			}
-		}
-
-		return tx.Delete(app).Error
-	}), cache.Clients, cache.Admins, cache.Grants)
+	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(app).Error, cache.Clients, cache.Admins, cache.Grants)
 }
 
 func (s *Store) ApplicationByClientID(ctx context.Context, clientID string) (*model.Application, error) {
 	kept, err := cached(ctx, s, cache.Clients, "client_id:"+clientID, func() (client, error) {
-		var app model.Application
-		if err := s.db.WithContext(ctx).First(&app, "client_id = ?", clientID).Error; err != nil {
-			return client{}, translate(err)
+		app, err := s.applicationWithClientID(ctx, clientID)
+		if err != nil {
+			return client{}, err
 		}
-
 		return client{
-			Application: app, SecretHash: app.ClientSecretHash, PreviousSecretHash: app.PreviousSecretHash,
+			Application: *app, SecretHash: app.ClientSecretHash, PreviousSecretHash: app.PreviousSecretHash,
 			PlayIntegrityDecryptionKey: app.PlayIntegrityDecryptionKey,
 		}, nil
 	})
@@ -128,6 +131,14 @@ func (s *Store) ApplicationByClientID(ctx context.Context, clientID string) (*mo
 	app.PreviousSecretHash = kept.PreviousSecretHash
 	app.PlayIntegrityDecryptionKey = kept.PlayIntegrityDecryptionKey
 
+	return &app, nil
+}
+
+func (s *Store) applicationWithClientID(ctx context.Context, clientID string) (*model.Application, error) {
+	var app model.Application
+	if err := s.db.WithContext(ctx).First(&app, "client_id = ?", clientID).Error; err != nil {
+		return nil, translate(err)
+	}
 	return &app, nil
 }
 
@@ -169,7 +180,7 @@ func (s *Store) ApplicationAuditLog(ctx context.Context, applicationID uuid.UUID
 	var events []model.AuditLog
 	err := s.db.WithContext(ctx).
 		Where("target_type = ? AND target_id = ?", "application", applicationID.String()).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(limit).
 		Find(&events).Error
 

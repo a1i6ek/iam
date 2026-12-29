@@ -30,15 +30,13 @@ func (s *Store) AddSigningKeyIfDue(ctx context.Context, key *model.SigningKey, d
 	added := false
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", keyLock).Error; err != nil {
+		if err := lockUntilCommit(tx, keyLock); err != nil {
 			return err
 		}
 
-		var fresh int64
-		err := tx.Model(&model.SigningKey{}).
-			Where("algorithm = ? AND retired_at IS NULL AND created_at > ?", key.Algorithm, dueBefore).
-			Count(&fresh).Error
-		if err != nil || fresh > 0 {
+		fresh, err := exists(tx.Model(&model.SigningKey{}).
+			Where("algorithm = ? AND retired_at IS NULL AND created_at > ?", key.Algorithm, dueBefore))
+		if err != nil || fresh {
 			return err
 		}
 

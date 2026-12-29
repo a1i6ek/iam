@@ -45,8 +45,9 @@ func TestLiveSavingAUserLeavesTheirBlockAlone(t *testing.T) {
 				t.Fatalf("SetUserBlocked = %+v, %v", change, err)
 			}
 
+			read := *stale
 			stale.FirstName = "Saved"
-			if err := st.SaveUser(ctx, stale); err != nil {
+			if _, _, err := st.UpdateUser(ctx, &read, stale, false, time.Now()); err != nil {
 				t.Fatal(err)
 			}
 

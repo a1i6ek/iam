@@ -89,6 +89,8 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
+	before := *admin
+
 	var req adminRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		respond.Fail(c, respond.InvalidBody)
@@ -102,7 +104,17 @@ func (h *Handler) Update(c *gin.Context) {
 
 	ctx := c.Request.Context()
 
-	if err := h.store.SaveAdmin(ctx, admin); err != nil {
+	// Your own sessions are left alone, or saving your own password here
+	// would sign you out of the page you saved it from.
+	changedAccess := req.Password != "" || admin.Status != model.StatusActive
+	signOut := changedAccess && admin.ID != session.Admin(c).ID
+
+	err := h.store.UpdateAdmin(ctx, &before, admin, signOut, time.Now())
+	if errors.Is(err, store.ErrNotFound) {
+		respond.Fail(c, adminAbsent)
+		return
+	}
+	if err != nil {
 		respond.Taken(c, h.log, err, respond.AdminEmailTaken, "updating administrator failed")
 		return
 	}
@@ -115,16 +127,6 @@ func (h *Handler) Update(c *gin.Context) {
 		// made to wait, so the guesses that made them wait are forgotten.
 		if err := h.auth.Unthrottle(ctx, admin); err != nil {
 			respond.Failure(c, h.log, err, "forgetting the administrator's failed attempts failed")
-			return
-		}
-	}
-
-	// Your own sessions are left alone, or saving your own password here
-	// would sign you out of the page you saved it from.
-	changedAccess := req.Password != "" || admin.Status != model.StatusActive
-	if changedAccess && admin.ID != session.Admin(c).ID {
-		if err := h.store.RevokeAdminSessionsFor(ctx, admin.ID, time.Now()); err != nil {
-			respond.Failure(c, h.log, err, "ending the administrator's sessions failed")
 			return
 		}
 	}
@@ -153,29 +155,27 @@ func (h *Handler) UpdateSecurity(c *gin.Context) {
 		return
 	}
 
-	security, err := h.store.AdminSettings(c.Request.Context())
-	if err != nil {
-		respond.Failure(c, h.log, err, "loading the admin security settings failed")
-		return
-	}
-
 	if t := req.IdleTimeoutMinutes; t != nil && (*t < model.MinAdminIdleTimeout || *t > model.MaxAdminIdleTimeout) {
 		respond.Fail(c, idleTimeoutOutOfRange, "min", model.MinAdminIdleTimeout, "max", model.MaxAdminIdleTimeout)
 		return
 	}
 
-	was, wasIdle := security.RequireMFA, security.IdleTimeoutMinutes
-	security.RequireMFA = validate.Flag(req.RequireMFA, security.RequireMFA)
-	if req.IdleTimeoutMinutes != nil {
-		security.IdleTimeoutMinutes = *req.IdleTimeoutMinutes
-	}
-
-	if err := h.store.SaveAdminSettings(c.Request.Context(), security); err != nil {
+	changed := false
+	security, err := h.store.UpdateAdminSettings(c.Request.Context(), func(security *model.AdminSettings) (bool, error) {
+		before := *security
+		security.RequireMFA = validate.Flag(req.RequireMFA, security.RequireMFA)
+		if req.IdleTimeoutMinutes != nil {
+			security.IdleTimeoutMinutes = *req.IdleTimeoutMinutes
+		}
+		changed = *security != before
+		return changed, nil
+	})
+	if err != nil {
 		respond.Failure(c, h.log, err, "saving the admin security settings failed")
 		return
 	}
 
-	if was != security.RequireMFA || wasIdle != security.IdleTimeoutMinutes {
+	if changed {
 		h.audit.RecordWith(c, "admin_security.updated", "admin_security", "", map[string]any{
 			"require_mfa": security.RequireMFA, "idle_timeout_minutes": security.IdleTimeoutMinutes,
 		})
@@ -315,6 +315,20 @@ func (h *Handler) assignments(c *gin.Context, requested []assignmentRequest) ([]
 		byID[role.ID] = role
 	}
 
+	var applications []uuid.UUID
+	for _, a := range requested {
+		if a.ApplicationID != nil {
+			applications = append(applications, *a.ApplicationID)
+		}
+	}
+	_, err = h.store.ApplicationsByID(ctx, applications)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, assignedApplicationUnknown.Fault(nil)
+	}
+	if err != nil {
+		return nil, err
+	}
+
 	out := []model.AdminRoleAssignment{}
 	seen := map[string]bool{}
 
@@ -325,13 +339,6 @@ func (h *Handler) assignments(c *gin.Context, requested []assignmentRequest) ([]
 		if a.ApplicationID != nil {
 			if role.IsSuperAdmin() {
 				return nil, superAdminScoped.Fault(nil)
-			}
-
-			if _, err := h.store.Application(ctx, *a.ApplicationID); err != nil {
-				if errors.Is(err, store.ErrNotFound) {
-					return nil, assignedApplicationUnknown.Fault(nil)
-				}
-				return nil, err
 			}
 
 			key += "/" + a.ApplicationID.String()

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -11,30 +12,32 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
+// ReserveSignIn counts an attempt against every key before it is checked, or
+// refuses it, counting nothing, while any of them has to wait.
 func (s *Store) ReserveSignIn(ctx context.Context, keys []model.ThrottleKey, now time.Time) (bool, error) {
+	if len(keys) == 0 {
+		return true, nil
+	}
+
+	// In one order, so two attempts sharing keys never lock each other out.
 	sorted := slices.Clone(keys)
-	slices.SortFunc(sorted, func(a, b model.ThrottleKey) int {
-		switch {
-		case a.Key < b.Key:
-			return -1
-		case a.Key > b.Key:
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(sorted, func(a, b model.ThrottleKey) int { return strings.Compare(a.Key, b.Key) })
+	sorted = slices.CompactFunc(sorted, func(a, b model.ThrottleKey) bool { return a.Key == b.Key })
 
 	allowed := false
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		rows := make([]model.SignInThrottle, len(sorted))
 		for i, key := range sorted {
-			fresh := model.SignInThrottle{Key: key.Key, ExpiresAt: now.Add(model.ThrottleMemory)}
-			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&fresh).Error; err != nil {
-				return err
-			}
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&rows[i], "key = ?", key.Key).Error; err != nil {
-				return err
-			}
+			rows[i] = model.SignInThrottle{Key: key.Key, ExpiresAt: now.Add(model.ThrottleMemory)}
+		}
 
+		// One statement makes the missing rows, locks the others and reads
+		// them all: an update that changes nothing still locks its row.
+		if err := upsertThrottles(tx, rows, "key"); err != nil {
+			return err
+		}
+
+		for i := range rows {
 			if !now.Before(rows[i].ExpiresAt) {
 				rows[i].Failures, rows[i].BlockedUntil = 0, nil
 			}
@@ -42,8 +45,8 @@ func (s *Store) ReserveSignIn(ctx context.Context, keys []model.ThrottleKey, now
 				return nil
 			}
 		}
-
 		allowed = true
+
 		for i, key := range sorted {
 			row := &rows[i]
 			row.Failures++
@@ -52,19 +55,21 @@ func (s *Store) ReserveSignIn(ctx context.Context, keys []model.ThrottleKey, now
 				until := now.Add(wait)
 				row.BlockedUntil = &until
 			}
-
-			err := tx.Model(&model.SignInThrottle{}).Where("id = ?", row.ID).Updates(map[string]any{
-				"failures": row.Failures, "blocked_until": row.BlockedUntil, "expires_at": row.ExpiresAt,
-			}).Error
-			if err != nil {
-				return err
-			}
 		}
 
-		return nil
+		return upsertThrottles(tx, rows, "failures", "blocked_until", "expires_at", "updated_at")
 	})
 
-	return allowed, err
+	return allowed && err == nil, err
+}
+
+// upsertThrottles writes rows, taking only these columns for a key already
+// there, and leaves in rows what the table then holds.
+func upsertThrottles(tx *gorm.DB, rows []model.SignInThrottle, columns ...string) error {
+	return tx.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "key"}},
+		DoUpdates: clause.AssignmentColumns(columns),
+	}, clause.Returning{}).Create(&rows).Error
 }
 
 // ClearSignIn forgets the counts of keys an attempt has just succeeded

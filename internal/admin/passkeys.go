@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/a1i6ek/iam/internal/model"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
 const maxAdminPasskeys = 10
@@ -120,7 +121,11 @@ func (s *Service) FinishPasskey(ctx context.Context, admin *model.Admin, label s
 	factor.Label = label
 	factor.ConfirmedAt = &now
 
-	if err := s.store.ConfirmAdminPasskey(ctx, &factor); err != nil {
+	err = s.store.ConfirmAdminPasskey(ctx, &factor)
+	if errors.Is(err, store.ErrDuplicate) {
+		return ErrPasskeyRefused
+	}
+	if err != nil {
 		return err
 	}
 

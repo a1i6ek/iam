@@ -14,7 +14,6 @@ export function settingsOf({
 export function tidy(form: OrganizationSettings): OrganizationSettings {
 	return {
 		name: form.name.trim(),
-		slug: form.slug.trim().toLowerCase(),
 		support_email: form.support_email.trim(),
 		support_phone: form.support_phone.trim(),
 		terms_url: form.terms_url.trim(),
