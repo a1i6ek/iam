@@ -18,6 +18,9 @@ export type Labels = {
 	nothingToChoose: string;
 	openSearch: string;
 	closeSearch: string;
+	/** What the arrows and Enter do in a list, beside those keys. */
+	move: string;
+	open: string;
 	toLight: string;
 	toDark: string;
 	/** Of a folded group in a menu. */
@@ -41,6 +44,8 @@ const ENGLISH: Labels = {
 	nothingToChoose: 'Nothing to choose from',
 	openSearch: 'Open the search',
 	closeSearch: 'Close the search',
+	move: 'Move',
+	open: 'Open',
 	toLight: 'Switch to the light theme',
 	toDark: 'Switch to the dark theme',
 	holdsCurrent: 'holds the page you are on'

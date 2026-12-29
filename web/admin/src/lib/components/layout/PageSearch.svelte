@@ -1,20 +1,27 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import type { Admin } from '#lib/api/index.js';
-	import { HeaderSearch } from '#lib/ui/index.js';
+	import { useShell } from '#lib/state/shell.svelte.js';
+	import { SearchDialog } from '#lib/ui/index.js';
 	import { searchPages } from './sidebar/search';
-	import { visibleGroups } from './sidebar/sections';
+	import type { SidebarGroup } from './sidebar/sections';
 
-	const groups = $derived(visibleGroups(page.data.admin as Admin | undefined));
+	type Props = { groups: SidebarGroup[] };
+
+	let { groups }: Props = $props();
+
+	const shell = useShell();
 </script>
 
-<HeaderSearch
-	label="Search the admin panel"
+<SearchDialog
+	bind:open={shell.searchOpen}
+	label="Search pages"
 	placeholder="Search pages"
 	empty="No page matches"
 	search={(query) => searchPages(groups, query)}
-	suggests
-	onselect={(match) => void goto(resolve(match.route))}
+	onselect={(match) => {
+		// The page chosen may be the one already open, which closes nothing.
+		shell.panelOpen = false;
+		void goto(resolve(match.route));
+	}}
 />

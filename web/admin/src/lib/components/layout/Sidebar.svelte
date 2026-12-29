@@ -4,14 +4,16 @@
 	import { page } from '$app/state';
 	import type { Admin } from '#lib/api/index.js';
 	import { useShell } from '#lib/state/shell.svelte.js';
-	import { BrandLogo, Dialog, IconButton, SideNav } from '#lib/ui/index.js';
+	import { BrandLogo, Dialog, IconButton, SearchButton, SideNav } from '#lib/ui/index.js';
+	import PageSearch from './PageSearch.svelte';
 	import { currentIcon, isCurrentSection, visibleGroups } from './sidebar/sections';
 
 	const shell = useShell();
 	const wide = new MediaQuery('min-width: 48rem', true);
 
+	const visible = $derived(visibleGroups(page.data.admin as Admin | undefined));
 	const groups = $derived(
-		visibleGroups(page.data.admin as Admin | undefined).map(({ id, label, items }) => ({
+		visible.map(({ id, label, items }) => ({
 			id,
 			label,
 			closed: !shell.isOpen(id),
@@ -33,8 +35,17 @@
 	});
 </script>
 
+{#snippet menu(mini: boolean)}
+	<div class="search">
+		<SearchButton label="Search" {mini} onclick={() => (shell.searchOpen = true)} />
+	</div>
+	<div class="nav">
+		<SideNav label="Sections" {groups} {mini} ontoggle={shell.toggleGroup} />
+	</div>
+{/snippet}
+
 <div id="sidebar" class:mini={shell.collapsed}>
-	<SideNav label="Sections" {groups} mini={shell.collapsed} ontoggle={shell.toggleGroup} />
+	{@render menu(shell.collapsed)}
 </div>
 
 <Dialog bind:open={shell.panelOpen} kind="drawer" side="left" label="Menu">
@@ -49,9 +60,11 @@
 		/>
 	</div>
 	<div class="panel">
-		<SideNav label="Sections" {groups} ontoggle={shell.toggleGroup} />
+		{@render menu(false)}
 	</div>
 </Dialog>
+
+<PageSearch groups={visible} />
 
 <style>
 	#sidebar {
@@ -60,6 +73,8 @@
 		bottom: 0;
 		left: 0;
 		z-index: 10;
+		display: flex;
+		flex-direction: column;
 		width: var(--sidebar-width);
 		overflow: hidden;
 		border-right: var(--vk-border-width) solid var(--color-border);
@@ -81,8 +96,20 @@
 		border-bottom: var(--vk-border-width) solid var(--color-border);
 	}
 
-	.panel {
+	.search {
+		flex: none;
+		padding: var(--space-3) var(--space-3) var(--space-1);
+	}
+
+	.nav {
 		flex: 1;
+		min-height: 0;
+	}
+
+	.panel {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
 		min-height: 0;
 		padding-bottom: env(safe-area-inset-bottom);
 	}

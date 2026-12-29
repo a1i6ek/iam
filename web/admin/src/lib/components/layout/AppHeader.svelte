@@ -7,7 +7,6 @@
 	import { AppBar, IconButton } from '#lib/ui/index.js';
 	import AccountMenu from './AccountMenu.svelte';
 	import ApiCollectionButton from './ApiCollectionButton.svelte';
-	import PageSearch from './PageSearch.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
 	type Props = { admin: Admin };
@@ -29,8 +28,6 @@
 			onclick={() => (narrow.current ? (shell.panelOpen = !shell.panelOpen) : shell.toggle())}
 		/>
 	{/snippet}
-
-	{#snippet search()}<PageSearch />{/snippet}
 
 	{#snippet end()}
 		<ApiCollectionButton />

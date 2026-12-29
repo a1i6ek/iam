@@ -1,18 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { useQueryClient } from '@tanstack/svelte-query';
+	import { type Language, type PhoneResponse, type PhoneSettings } from '#lib/api/index.js';
+	import { notify } from '#lib/components/common/index.js';
 	import {
-		phoneApi,
-		type Language,
-		type PhoneChannel,
-		type PhoneResponse,
-		type PhoneSettings
-	} from '#lib/api/index.js';
-	import { notify, PhoneField } from '#lib/components/common/index.js';
-	import {
-		Alert,
 		Badge,
-		Button,
 		FieldGrid,
 		FormSection,
 		SaveBar,
@@ -23,9 +15,10 @@
 	} from '#lib/ui/index.js';
 	import { keys } from '#lib/query/index.js';
 	import { submit } from '#lib/forms.js';
-	import { formatDateTime } from '#lib/utils/format.js';
 	import { countryList } from '#lib/utils/phone.js';
 	import CountryChecklist from './CountryChecklist.svelte';
+	import TestCode from './TestCode.svelte';
+	import WhatsAppWebhook from './WhatsAppWebhook.svelte';
 
 	type Props = {
 		settings: PhoneResponse;
@@ -139,15 +132,6 @@
 		tokenInput(appSecret, forgetAppSecret, stored.has_whatsapp_app_secret)
 	);
 
-	const callbackReachable = $derived.by(() => {
-		const callback = URL.parse(stored.whatsapp_callback_url);
-		return (
-			callback !== null &&
-			callback.protocol === 'https:' &&
-			!['localhost', '127.0.0.1', '[::1]'].includes(callback.hostname)
-		);
-	});
-
 	/** Whether a channel will have its token once saved. */
 	const hasTelegram = $derived(
 		tokens.telegram_token !== undefined ? tokens.telegram_token !== '' : stored.has_telegram_token
@@ -208,52 +192,6 @@
 		},
 		failed: (err) => notify.error(err, 'Could not save these settings')
 	});
-
-	let testTo = $state('');
-	let testToReady = $state(false);
-	let testChannel = $state<PhoneChannel>('telegram');
-	// svelte-ignore state_referenced_locally
-	let testLanguage = $state(
-		(languages.find((language) => language.is_default) ?? languages[0])?.code ?? ''
-	);
-	const languageOptions = $derived(
-		languages.map((language) => ({ value: language.code, label: language.name }))
-	);
-
-	const channelOptions = [
-		{ value: 'telegram' as const, label: 'Telegram' },
-		{ value: 'whatsapp' as const, label: 'WhatsApp' }
-	];
-
-	const testReady = $derived(
-		testToReady && (testChannel === 'telegram' ? hasTelegram : whatsAppComplete)
-	);
-
-	const test = createMutation(() => ({
-		mutationFn: () =>
-			phoneApi.test({
-				...input,
-				...tokens,
-				whatsapp_template_languages: templateLanguages,
-				channel: testChannel,
-				language: testLanguage,
-				phone: testTo.trim()
-			}),
-		onSuccess: (result) => {
-			notify.success(
-				`Test code sent to ${result.to}`,
-				result.channel === 'telegram'
-					? 'It arrives in Telegram, from the Verification Codes account.'
-					: 'It arrives in WhatsApp, from your business number.'
-			);
-		},
-		onError: (err: unknown) => notify.error(err, 'Could not send a test code')
-	}));
-
-	function sendTest() {
-		if (test.isPending || !testReady) return;
-		test.mutate();
-	}
 </script>
 
 <form method="POST" action="/actions/phone?/update" use:enhance={save}>
@@ -392,75 +330,7 @@
 		{/if}
 	</FormSection>
 
-	<FormSection
-		title="WhatsApp webhook"
-		description="Where Meta reports on every code sent: delivered, read, or failed, and why. Most failures — a number not on WhatsApp, a template paused — are told only here. In your app's dashboard, under WhatsApp → Configuration, give Meta the callback URL and verify token below, then subscribe to the messages field."
-		icon="ri-webhook-line"
-	>
-		{#snippet meta()}
-			{#if stored.whatsapp_reported_at}
-				<Badge size="sm" tone="success" dot>Reporting</Badge>
-			{:else}
-				<Badge size="sm" tone="neutral" dot>No report yet</Badge>
-			{/if}
-		{/snippet}
-
-		<FieldGrid spacing="comfortable">
-			<TextField
-				label="Callback URL"
-				value={stored.whatsapp_callback_url}
-				readonly
-				copyable
-				hint="The sign-in pages' address, with /webhooks/whatsapp."
-			/>
-
-			<TextField
-				label="Verify token"
-				value={stored.whatsapp_verify_token}
-				readonly
-				copyable
-				hint="Meta sends it back once, to prove the address is yours."
-			/>
-		</FieldGrid>
-
-		{#if !callbackReachable}
-			<Alert tone="warning">
-				Meta posts only to a public https address. Set IAM_ACCOUNT_URL to where the sign-in pages
-				are served on the internet, such as https://id.example.com.
-			</Alert>
-		{/if}
-
-		<TextField
-			label="App secret"
-			icon="ri-lock-line"
-			bind:value={appSecret}
-			type="password"
-			autocomplete="off"
-			maxlength={1024}
-			disabled={forgetAppSecret}
-			placeholder={stored.has_whatsapp_app_secret ? 'Stored — type to replace it' : ''}
-			hint="In your app's dashboard under App settings → Basic. Meta signs every report with it, and one not signed is refused. Sealed, and never read back."
-		/>
-
-		{#if stored.has_whatsapp_app_secret}
-			<SwitchField
-				label="Forget the stored app secret"
-				description="Removed when you save. No report is taken without it."
-				bind:checked={forgetAppSecret}
-				onchange={() => (appSecret = '')}
-			/>
-		{/if}
-
-		{#if stored.whatsapp_reported_at}
-			<p class="report">
-				Last report {formatDateTime(stored.whatsapp_reported_at)}.
-				{#if stored.whatsapp_failure && stored.whatsapp_failed_at}
-					Last failure {formatDateTime(stored.whatsapp_failed_at)}:
-					<code>{stored.whatsapp_failure}</code>
-				{/if}
-			</p>
-		{/if}
-	</FormSection>
+	<WhatsAppWebhook {stored} bind:secret={appSecret} bind:forget={forgetAppSecret} />
 
 	<FormSection
 		title="Countries"
@@ -518,36 +388,12 @@
 		/>
 	</FormSection>
 
-	<FormSection
-		title="Send a test"
-		description="One code with the settings on this form, saved or not, so a channel can be tried before anybody's sign-in depends on it. A token left blank is the stored one."
-		icon="ri-chat-check-line"
-	>
-		<div class="try">
-			<Select label="Channel" bind:value={testChannel} options={channelOptions} />
-
-			{#if testChannel === 'whatsapp' && languageOptions.length > 1}
-				<Select label="Page language" bind:value={testLanguage} options={languageOptions} />
-			{/if}
-
-			<PhoneField
-				label="Send a test code to"
-				bind:value={testTo}
-				bind:ready={testToReady}
-				defaultCountry={stored.default_country}
-			/>
-
-			<Button
-				size="lg"
-				variant="outline"
-				onclick={sendTest}
-				loading={test.isPending}
-				disabled={test.isPending || !testReady}
-			>
-				Send
-			</Button>
-		</div>
-	</FormSection>
+	<TestCode
+		{languages}
+		defaultCountry={stored.default_country}
+		settings={{ ...input, ...tokens, whatsapp_template_languages: templateLanguages }}
+		ready={{ telegram: hasTelegram, whatsapp: whatsAppComplete }}
+	/>
 
 	{#if dirty}
 		<SaveBar {saving} ready={complete} ondiscard={discard} />
@@ -557,18 +403,6 @@
 <style>
 	form > :global(.save-bar) {
 		margin-top: var(--space-5);
-	}
-
-	.try {
-		display: flex;
-		align-items: flex-end;
-		gap: var(--space-2);
-	}
-
-	.report {
-		margin: 0;
-		color: var(--color-text-hint);
-		font: var(--font-body);
 	}
 
 	.warning {
@@ -586,18 +420,5 @@
 		margin: 0;
 		color: var(--color-text-hint);
 		font: var(--font-body);
-	}
-
-	.try > :global(:has(.phone)) {
-		flex: 1;
-		min-width: 0;
-	}
-
-	@media (max-width: 34rem) {
-		.try {
-			flex-direction: column;
-			align-items: stretch;
-			gap: var(--space-3);
-		}
 	}
 </style>

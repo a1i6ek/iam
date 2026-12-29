@@ -17,7 +17,7 @@ afterEach(() => {
 	document.body.innerHTML = '';
 });
 
-function search(suggests = false) {
+function search() {
 	const onselect = vi.fn();
 	mounted = mount(HeaderSearch, {
 		target: document.body,
@@ -27,7 +27,6 @@ function search(suggests = false) {
 			empty: 'Nothing',
 			search: (query: string) =>
 				pages.filter((page) => page.title.toLowerCase().includes(query.toLowerCase())),
-			suggests,
 			onselect
 		}
 	});
@@ -66,23 +65,18 @@ describe('the search in the header', () => {
 		expect(document.activeElement).not.toBe(input);
 	});
 
-	it('shows suggestions before anything is typed only where asked to', () => {
-		const plain = search();
-		plain.input.focus();
+	it('shows nothing until something is typed', () => {
+		const { input, options } = search();
+		input.focus();
 		flushSync();
-		expect(plain.options()).toHaveLength(0);
-		unmount(mounted!);
-		mounted = undefined;
-
-		const suggesting = search(true);
-		suggesting.input.focus();
-		flushSync();
-		expect(suggesting.options()).toHaveLength(3);
+		expect(options()).toHaveLength(0);
 	});
 
 	it('moves through what matches with the arrows and opens it with Enter', () => {
-		const { input, press, onselect } = search(true);
+		const { input, press, onselect } = search();
 		input.focus();
+		input.value = 's';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
 		flushSync();
 		press('ArrowDown');
 		press('Enter');
