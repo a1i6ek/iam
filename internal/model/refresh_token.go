@@ -1,24 +1,33 @@
 package model
 
 import (
+	"crypto/subtle"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-// RefreshToken rotates on use; presenting a replaced one revokes the whole
-// family (RFC 9700 4.14.2), unless it was replaced within RefreshReuseGrace.
+// RefreshToken is one sign-in's refresh family: a row for as long as it
+// lasts, whose id is the family's, holding the hash of the one token that is
+// live. A use replaces that hash in place, so a family never grows. A
+// replaced token presented again ends the family (RFC 9700 4.14.2), unless
+// within RefreshReuseGrace.
+//
+// The token itself names the row and is signed (oauth/refresh_token.go), so one
+// that was replaced is told from one that was made up without keeping it.
 type RefreshToken struct {
 	Base
 
-	TokenHash     string       `gorm:"size:64;uniqueIndex;not null"`
-	FamilyID      uuid.UUID    `gorm:"type:uuid;not null;index"`
+	// TokenHash is the live token's. No index has it, nor anything else a
+	// use changes, or Postgres would write every index again at each use.
+	TokenHash     string       `gorm:"size:64;not null"`
 	ApplicationID uuid.UUID    `gorm:"type:uuid;not null;index"`
 	Application   *Application `gorm:"constraint:OnDelete:CASCADE"`
 	UserID        uuid.UUID    `gorm:"type:uuid;not null;index"`
 	User          *User        `gorm:"constraint:OnDelete:CASCADE"`
-	// The code, session and successor a token names may be swept before it
-	// is: it outlives them, and forgets them.
+	// The code and session a family names may be swept before it is: it
+	// outlives them, and forgets them.
 	CodeID *uuid.UUID         `gorm:"type:uuid;index"`
 	Code   *AuthorizationCode `gorm:"constraint:OnDelete:SET NULL"`
 	// SessionID is the browser session the family began in, so an ID token
@@ -31,30 +40,29 @@ type RefreshToken struct {
 	AuthenticatedAt time.Time  `gorm:"not null"`
 	Methods         StringList `gorm:"type:jsonb;serializer:json"`
 
-	// ExpiresAt is when this token ends unused: its issue time and the
-	// application's idle lifetime, so each use moves the family on. A token from
-	// before that may end sooner, at its family's fixed end.
-	ExpiresAt time.Time `gorm:"not null;index"`
-	// IdleExpiresAt is when this token ends if it is not used first, never
-	// past ExpiresAt: the same for a token issued now. Nil for a token from
-	// before there was one.
-	IdleExpiresAt *time.Time
-	// The partial index finds the rows still holding a sealed successor, so
-	// clearing them every RefreshReuseGrace reads only those.
-	RevokedAt *time.Time `gorm:"index:idx_refresh_tokens_sealed,where:successor_sealed IS NOT NULL"`
+	// ExpiresAt is when the live token ends unused: its issue time and the
+	// application's idle lifetime, so each use moves the family on.
+	ExpiresAt time.Time `gorm:"not null"`
+	// SweepAfter is ExpiresAt rounded up (Ends): the sweep's index, which most
+	// uses therefore leave alone.
+	SweepAfter time.Time `gorm:"not null;index"`
+	RevokedAt  *time.Time
 
-	// SuccessorID is the token that replaced this one. SuccessorSealed is
-	// that token itself, sealed with IAM_SECRET_KEY, so that a retry within
-	// RefreshReuseGrace is answered with the same token rather than a new
-	// one. It is cleared within one more grace: when read past it, at the
-	// family's next rotation, or by KeepSwept every RefreshReuseGrace.
-	SuccessorID     *uuid.UUID    `gorm:"type:uuid;index"`
-	Successor       *RefreshToken `gorm:"foreignKey:SuccessorID;constraint:OnDelete:SET NULL"`
-	SuccessorSealed []byte        `gorm:"type:bytea"`
+	// Replaced are the tokens replaced within RefreshReuseGrace, oldest first.
+	Replaced []ReplacedToken `gorm:"type:jsonb;serializer:json"`
 }
 
 func (RefreshToken) TableName() string {
 	return "refresh_tokens"
+}
+
+// ReplacedToken is a token a use replaced, for a retry of that use. Next is
+// the token that replaced it, sealed to the replaced one (jose.SealTo): only
+// who presents that can have it opened, so the row alone gives neither away.
+type ReplacedToken struct {
+	Hash string    `json:"hash"`
+	At   time.Time `json:"at"`
+	Next []byte    `json:"next"`
 }
 
 // RefreshReuseGrace is how long a replaced refresh token is still answered,
@@ -62,24 +70,54 @@ func (RefreshToken) TableName() string {
 // look like theft. Past it, reuse revokes the family.
 const RefreshReuseGrace = 30 * time.Second
 
-// InGrace says a token replaced by rotation, not revoked, is still within
+// MaxReplacedTokens is how many replaced tokens a family remembers for a
+// retry: more uses than this within the grace is no lost answer.
+const MaxReplacedTokens = 8
+
+// refreshSweepStep is what SweepAfter is rounded to: a family in daily use
+// moves in the sweep's index once a week.
+const refreshSweepStep = 7 * 24 * time.Hour
+
+// Ends sets when the family ends unless its live token is used first.
+func (t *RefreshToken) Ends(at time.Time) {
+	t.ExpiresAt = at
+	t.SweepAfter = at.Truncate(refreshSweepStep).Add(refreshSweepStep)
+}
+
+// Live says the token with this hash is the family's live one, whether or not
+// it has expired.
+func (t RefreshToken) Live(hash string) bool {
+	return t.RevokedAt == nil && sameHash(t.TokenHash, hash)
+}
+
+// ReplacedBy is the token with this hash, if a use replaced it within
 // RefreshReuseGrace.
-func (t RefreshToken) InGrace(now time.Time) bool {
-	return t.RevokedAt != nil && t.SuccessorID != nil && len(t.SuccessorSealed) > 0 &&
-		now.Sub(*t.RevokedAt) < RefreshReuseGrace && now.Before(t.ExpiresAt)
+func (t RefreshToken) ReplacedBy(hash string, now time.Time) (ReplacedToken, bool) {
+	at := slices.IndexFunc(t.Replaced, func(r ReplacedToken) bool {
+		return sameHash(r.Hash, hash) && now.Sub(r.At) < RefreshReuseGrace
+	})
+	if at < 0 {
+		return ReplacedToken{}, false
+	}
+	return t.Replaced[at], true
+}
+
+// Remember is Replaced with one more, without those past their grace.
+func (t RefreshToken) Remember(replaced ReplacedToken) []ReplacedToken {
+	kept := []ReplacedToken{}
+	for _, r := range t.Replaced {
+		if replaced.At.Sub(r.At) < RefreshReuseGrace {
+			kept = append(kept, r)
+		}
+	}
+	kept = append(kept, replaced)
+	return kept[max(0, len(kept)-MaxReplacedTokens):]
+}
+
+func sameHash(a, b string) bool {
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
 
 func (t RefreshToken) Usable(now time.Time) bool {
-	return t.RevokedAt == nil && now.Before(t.ExpiresAt) && !t.Idle(now)
-}
-
-func (t RefreshToken) Idle(now time.Time) bool {
-	return t.IdleExpiresAt != nil && !now.Before(*t.IdleExpiresAt)
-}
-
-func (t RefreshToken) Lasts() time.Time {
-	if t.IdleExpiresAt != nil && t.IdleExpiresAt.Before(t.ExpiresAt) {
-		return *t.IdleExpiresAt
-	}
-	return t.ExpiresAt
+	return t.RevokedAt == nil && now.Before(t.ExpiresAt)
 }

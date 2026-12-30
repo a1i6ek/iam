@@ -64,6 +64,7 @@ administrator.
 | `make test-integration` | Tests against a real Postgres              |
 | `make ci`               | What CI runs, but the stack and examples   |
 | `make test-examples`    | Signs in to every example on a real IAM    |
+| `make load-test`        | What a token refresh costs, many signed in |
 | `make stack-test`       | Builds the images and runs the whole stack |
 | `make docker-up`        | Production, from `.env.prod` (`DEPLOY.md`) |
 

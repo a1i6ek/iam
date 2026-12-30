@@ -165,6 +165,13 @@ const actions: Record<string, Action> = {
 		tone: 'warning',
 		icon: 'ri-lock-line'
 	},
+	'user.refresh_token_replayed': {
+		label: 'Refresh token reused',
+		verb: 'was signed out of an application: a used refresh token came back',
+		category: 'access',
+		tone: 'danger',
+		icon: 'ri-alarm-warning-line'
+	},
 	'user.registered': {
 		label: 'User registered',
 		verb: 'created an account',
@@ -925,6 +932,7 @@ const selfTargeted = new Set([
 	'user.logout',
 	'user.login_failed',
 	'user.login_blocked',
+	'user.refresh_token_replayed',
 	'user.registered',
 	'user.registration_repeated',
 	'user.password_reset_requested',

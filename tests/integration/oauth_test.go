@@ -3,6 +3,8 @@ package integration
 import (
 	"bytes"
 	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/base64"
@@ -339,18 +341,31 @@ func (f *oauthFixture) verifyJWT(token string) (map[string]any, map[string]any) 
 		if key["kid"] != header["kid"] {
 			continue
 		}
-		if key["kty"] != "RSA" || header["alg"] != "RS256" {
-			t.Fatalf("test only checks RS256; got key %v and header %v", key, header)
-		}
-
-		n, _ := base64.RawURLEncoding.DecodeString(key["n"])
-		e, _ := base64.RawURLEncoding.DecodeString(key["e"])
-		public := &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}
-
 		signature, _ := base64.RawURLEncoding.DecodeString(parts[2])
 		digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
-		if err := rsa.VerifyPKCS1v15(public, crypto.SHA256, digest[:], signature); err != nil {
-			t.Fatalf("signature does not verify against the JWKS: %v", err)
+
+		// What the standards leave at RS256, such as a signed introspection.
+		if key["kty"] == "RSA" && header["alg"] == "RS256" {
+			n, _ := base64.RawURLEncoding.DecodeString(key["n"])
+			e, _ := base64.RawURLEncoding.DecodeString(key["e"])
+			public := &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}
+			if err := rsa.VerifyPKCS1v15(public, crypto.SHA256, digest[:], signature); err != nil {
+				t.Fatalf("signature does not verify against the JWKS: %v", err)
+			}
+			return header, claims
+		}
+
+		if key["kty"] != "EC" || key["crv"] != "P-256" || header["alg"] != "ES256" {
+			t.Fatalf("test only checks ES256 and RS256; got key %v and header %v", key, header)
+		}
+		x, _ := base64.RawURLEncoding.DecodeString(key["x"])
+		y, _ := base64.RawURLEncoding.DecodeString(key["y"])
+		public, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), slices.Concat([]byte{4}, x, y))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(signature) != 64 || !ecdsa.Verify(public, digest[:], new(big.Int).SetBytes(signature[:32]), new(big.Int).SetBytes(signature[32:])) {
+			t.Fatal("the signature does not verify against the JWKS")
 		}
 
 		return header, claims

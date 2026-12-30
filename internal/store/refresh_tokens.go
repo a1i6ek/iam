@@ -15,62 +15,6 @@ func (s *Store) CreateRefreshToken(ctx context.Context, token *model.RefreshToke
 	return translate(s.db.WithContext(ctx).Omit(clause.Associations).Create(token).Error)
 }
 
-func (s *Store) RefreshTokenByHash(ctx context.Context, hash string) (*model.RefreshToken, error) {
-	var token model.RefreshToken
-	if err := s.db.WithContext(ctx).First(&token, "token_hash = ?", hash).Error; err != nil {
-		return nil, translate(err)
-	}
-
-	return &token, nil
-}
-
-// RotateRefreshToken stores `next` and revokes `old`, naming `next` as what
-// replaced it with `sealed`, its token sealed, in one transaction; if `old`
-// was already revoked it returns ErrAlreadyUsed and `next` is never kept.
-// `next` goes first because `old` names it. The family's sealed successors
-// older than the grace are cleared on the way.
-func (s *Store) RotateRefreshToken(ctx context.Context, old, next *model.RefreshToken, sealed []byte, at time.Time) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Omit(clause.Associations).Create(next).Error; err != nil {
-			return translate(err)
-		}
-
-		result := tx.Model(&model.RefreshToken{}).
-			Where("id = ? AND revoked_at IS NULL", old.ID).
-			Updates(map[string]any{"revoked_at": at, "successor_id": next.ID, "successor_sealed": sealed})
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected == 0 {
-			return ErrAlreadyUsed
-		}
-
-		if err := tx.Model(&model.RefreshToken{}).
-			Where("family_id = ? AND successor_sealed IS NOT NULL AND revoked_at < ?", old.FamilyID, at.Add(-model.RefreshReuseGrace)).
-			Update("successor_sealed", nil).Error; err != nil {
-			return err
-		}
-
-		return nil
-	})
-}
-
-// ForgetRefreshSuccessors clears every sealed successor whose grace is over,
-// and says how many it cleared.
-func (s *Store) ForgetRefreshSuccessors(ctx context.Context, now time.Time) (int64, error) {
-	result := s.db.WithContext(ctx).Model(&model.RefreshToken{}).
-		Where("successor_sealed IS NOT NULL AND revoked_at < ?", now.Add(-model.RefreshReuseGrace)).
-		Update("successor_sealed", nil)
-	return result.RowsAffected, result.Error
-}
-
-// ForgetRefreshSuccessor clears one replaced token's sealed successor.
-func (s *Store) ForgetRefreshSuccessor(ctx context.Context, id uuid.UUID) error {
-	return s.db.WithContext(ctx).Model(&model.RefreshToken{}).
-		Where("id = ?", id).
-		Update("successor_sealed", nil).Error
-}
-
 func (s *Store) RefreshToken(ctx context.Context, id uuid.UUID) (*model.RefreshToken, error) {
 	var token model.RefreshToken
 	if err := s.db.WithContext(ctx).First(&token, "id = ?", id).Error; err != nil {
@@ -80,19 +24,41 @@ func (s *Store) RefreshToken(ctx context.Context, id uuid.UUID) (*model.RefreshT
 	return &token, nil
 }
 
-// RevokeRefreshFamily revokes a family's refresh tokens and the access tokens
-// issued with them.
-func (s *Store) RevokeRefreshFamily(ctx context.Context, family uuid.UUID, at time.Time) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		err := tx.Model(&model.RefreshToken{}).
-			Where("family_id = ? AND revoked_at IS NULL", family).
-			Update("revoked_at", at).Error
-		if err != nil {
-			return err
+// RotateRefreshToken puts `next`, the family with its next token, in place of
+// `old`, the family as it was read: one UPDATE, held to the token read being
+// live still. ErrAlreadyUsed when it is not.
+func (s *Store) RotateRefreshToken(ctx context.Context, old, next *model.RefreshToken) error {
+	result := s.db.WithContext(ctx).Model(&model.RefreshToken{}).
+		Where("id = ? AND token_hash = ? AND revoked_at IS NULL", old.ID, old.TokenHash).
+		Select("token_hash", "scope", "expires_at", "sweep_after", "replaced", "updated_at").
+		Updates(next)
+	if result.Error != nil {
+		return translate(result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return ErrAlreadyUsed
+	}
+
+	return nil
+}
+
+// RevokeRefreshFamily revokes a family's refresh token and the access tokens
+// issued with it, and says whether the family was live until now.
+func (s *Store) RevokeRefreshFamily(ctx context.Context, family uuid.UUID, at time.Time) (bool, error) {
+	var ended bool
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&model.RefreshToken{}).
+			Where("id = ? AND revoked_at IS NULL", family).
+			Update("revoked_at", at)
+		if result.Error != nil {
+			return result.Error
 		}
+		ended = result.RowsAffected > 0
 
 		return revokeTokensIn(tx, at, model.RevokedFamily(family))
 	})
+
+	return ended && err == nil, err
 }
 
 // RevokeCodeGrant ends what a code's first exchange issued, once the code is
@@ -125,9 +91,9 @@ type Grant struct {
 func (s *Store) UserGrants(ctx context.Context, user uuid.UUID, now time.Time) ([]Grant, error) {
 	var tokens []model.RefreshToken
 	err := s.db.WithContext(ctx).
-		Select("application_id", "scope", "authenticated_at", "created_at").
-		Where("user_id = ? AND revoked_at IS NULL AND expires_at > ? AND (idle_expires_at IS NULL OR idle_expires_at > ?)", user, now, now).
-		Order("created_at DESC").
+		Select("application_id", "scope", "authenticated_at", "updated_at").
+		Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", user, now).
+		Order("updated_at DESC").
 		Find(&tokens).Error
 	if err != nil {
 		return nil, err
@@ -138,7 +104,7 @@ func (s *Store) UserGrants(ctx context.Context, user uuid.UUID, now time.Time) (
 	for _, token := range tokens {
 		grant, seen := byApp[token.ApplicationID]
 		if !seen {
-			grant = &Grant{FirstIssued: token.AuthenticatedAt, LastIssued: token.CreatedAt}
+			grant = &Grant{FirstIssued: token.AuthenticatedAt, LastIssued: token.UpdatedAt}
 			byApp[token.ApplicationID] = grant
 			order = append(order, token.ApplicationID)
 		}

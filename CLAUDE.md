@@ -34,6 +34,7 @@ nowhere (`DEPLOY.md`).
 | Live tests          | `make test-integration` (every `TestLive…`, throwaway databases; `shard=1/4` a share) |
 | Everything, locally | `make ci` (`lint-ci`, `check`, `test-integration`, `docker-config`, `vuln`, `audit`) |
 | The examples, live  | `make test-examples` (`examples/e2e`: a real IAM, all five examples; `part=api`, `web`, `flutter`) |
+| A refresh's cost    | `make load-test ref=origin/main` (100,000 people signed in, that commit beside this one) |
 | The images, as run  | `make stack-test` (builds and runs the stack on a throwaway database; CI too) |
 | Migrations          | `make migrate-new name=x`, `migrate-up`, `migrate-down`, `db-reset`           |
 | Production          | `make docker-up` (`docker-compose.yml`, `.env.prod`): `DEPLOY.md`             |
@@ -102,8 +103,16 @@ every new case.
   gets its `…Where` in `model/sealed.go` and joins `store.SealedColumns`).
   `IAM_OLD_SECRET_KEYS` open what older keys sealed until `keys reseal`
  . Short codes and throttle keys are keyed hashes (`Sealer.Tag`).
-  Nothing keeps a token it hands out, except a just-replaced refresh token's
-  successor for the reuse grace.
+  Nothing keeps a token it hands out; a just-replaced refresh token's
+  successor is kept for a retry sealed to the replaced token itself
+  (`jose.SealTo`), which only its holder can present.
+- **A refresh family is one row** (`model.RefreshToken`), its live token's hash
+  replaced in place; no index holds a column a use changes
+  (`TestLiveRefreshLoad`). The token names the row and is signed
+  (`oauth/refresh_token.go`, `Sealer.Tag`): only a token this server signed
+  ends a family, so the family's id, in every access token (`fid`), ends
+  nothing. A replay that ends one is in the activity log
+  (`user.refresh_token_replayed`).
 - **Single use is one conditional UPDATE** (`… WHERE used_at IS NULL`, checked
   by `RowsAffected`): codes (emailed and phone), refresh tokens, PAR handles, device approvals,
   passkey ceremonies, client assertion `jti`s, app attestation challenges;
@@ -134,6 +143,11 @@ every new case.
   client's (`AllowsOrigin`, checked in `authenticate` once the client has
   proved itself). Web and SPA: those listed, else their redirect URIs'
   origins; native and desktop: those listed, else any; a machine: none.
+- **Signing** is ES256 by default (`model.DefaultSigningAlgorithm`), for
+  APIs' access tokens and applications' ID and logout tokens; the panel offers
+  RS256 for a library that takes nothing else. Left as the standards say: a
+  client that registers itself naming none gets RS256, and a signed
+  introspection answer is RS256.
 - **Client assertions** (`private_key_jwt`) are verified fully, then their
   `jti` taken once, last. One authentication method per request.
 - **Bearer tokens only**: no DPoP. Only the `Bearer` scheme is a
@@ -353,9 +367,17 @@ every new case.
   drift test (`TestLiveTheMigrationsMakeWhatTheModelsDescribe`) holds models
   and migrations together. Goose records versions in `schema_migrations`: a
   database with `goose_db_version`, a version not here, or a version 1 from
-  before the single schema (it has no `idx_login_flows_one_default`) is
+  before the last fold (it has no `audit_logs_rest`) is
   refused (`ErrSquashedHistory`);
   `make db-reset` rebuilds one. `/migration` walks through it.
+- **The activity log is a part a month** (`audit_logs_2026_12`), kept by the
+  hourly sweep (`store.keepAuditMonths`): three months are made ahead, and a
+  month is dropped whole once all of it is past `IAM_AUDIT_RETENTION_DAYS`,
+  never row by row. The runtime role has no DDL, so both are the owner's
+  functions (`add_audit_months`, `drop_audit_months`), granted to it in
+  `database/owner.go`. `audit_logs_rest` takes what no month does. A new
+  column goes on `audit_logs` and reaches every month; an index too, but never
+  `CONCURRENTLY` (`/migration` says how).
 - **A metric:** a package-level vector in `internal/metrics`, labelled only
   with bounded values (a route's pattern, an action, a grant type known
   here), never an address, an id or what a caller typed. Served on

@@ -117,7 +117,7 @@ func SystemAPIs() []API {
 		Identifier:       brand.AdminAPIIdentifier,
 		Description:      "This server's admin API, for software managing users and settings as a service.",
 		System:           SystemAdminAPI,
-		SigningAlgorithm: AlgRS256,
+		SigningAlgorithm: DefaultSigningAlgorithm,
 	}
 	for _, permission := range AdminPermissions {
 		admin.Scopes = append(admin.Scopes, APIScope{
@@ -132,7 +132,7 @@ func SystemAPIs() []API {
 		Identifier:       brand.MyAPIIdentifier,
 		Description:      "A signed-in person's own account: what the account app (my.<domain>) does.",
 		System:           SystemMyAPI,
-		SigningAlgorithm: AlgRS256,
+		SigningAlgorithm: DefaultSigningAlgorithm,
 		Scopes: []APIScope{
 			{Name: ScopeMyRead, Description: "Read the user's profile, sessions and connected applications", IsDefault: true},
 			{Name: ScopeMyWrite, Description: "Change the user's profile, password and email, and end their sessions"},
@@ -161,6 +161,11 @@ const (
 	AlgPS256 = "PS256"
 	AlgES256 = "ES256"
 )
+
+// DefaultSigningAlgorithm signs what nobody chose otherwise for: some forty
+// times quicker than RSA, and every token is signed. RS256 is there for a
+// library that takes nothing else.
+const DefaultSigningAlgorithm = AlgES256
 
 var SigningAlgorithms = []string{AlgRS256, AlgPS256, AlgES256}
 
@@ -212,7 +217,7 @@ var scopeNamePattern = regexp.MustCompile(`^[a-z][a-z0-9]*([:._-][a-z0-9]+)*$`)
 
 func (a *API) AccessTokenAlgorithm() string {
 	if a == nil || a.SigningAlgorithm == "" {
-		return AlgRS256
+		return DefaultSigningAlgorithm
 	}
 	return a.SigningAlgorithm
 }

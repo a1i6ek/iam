@@ -74,13 +74,13 @@ api="$(admin GET /apis | jq -c --arg id "$API_IDENTIFIER" '.apis[] | select(.ide
 if [[ -z "$api" ]]; then
   echo "Registering the API $API_IDENTIFIER"
   api="$(admin POST /apis "$(jq -nc --arg id "$API_IDENTIFIER" --argjson scopes "$api_scopes_wanted" '{
-    name: "Examples API", identifier: $id, signing_algorithm: "RS256", enforce_roles: true,
+    name: "Examples API", identifier: $id, signing_algorithm: "ES256", enforce_roles: true,
     description: "The API the examples protect (go-api, spring-boot-api).", scopes: $scopes}')" | jq -c '.api')"
 else
-  # Brought up to date: every scope above (each kept by its id), roles enforced.
+  # Brought up to date: every scope above (each kept by its id), roles enforced, signed as the APIs expect.
   api="$(admin PATCH "/apis/$(jq -r '.id' <<<"$api")" "$(jq -nc --argjson api "$api" --argjson scopes "$api_scopes_wanted" '{
     name: $api.name, identifier: $api.identifier, description: $api.description,
-    signing_algorithm: $api.signing_algorithm, enforce_roles: true,
+    signing_algorithm: "ES256", enforce_roles: true,
     scopes: [$scopes[] as $s | $s + ({id: ($api.scopes[] | select(.name == $s.name) | .id)} // {})]}')" | jq -c '.api')"
 fi
 api_id="$(jq -r '.id' <<<"$api")"

@@ -19,7 +19,7 @@ func (ServerSecret) TableName() string {
 }
 
 // ServerSecretTag keys recovery codes, device user codes, sign-in throttle
-// keys and known-device cookies.
+// keys and known-device cookies, and signs refresh tokens.
 const ServerSecretTag = "tag"
 
 func (s ServerSecret) ValueWhere() jose.Context {

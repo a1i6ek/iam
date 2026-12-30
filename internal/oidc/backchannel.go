@@ -16,7 +16,6 @@ import (
 	"github.com/a1i6ek/iam/internal/crypto/jose"
 	"github.com/a1i6ek/iam/internal/metrics"
 	"github.com/a1i6ek/iam/internal/model"
-	"github.com/a1i6ek/iam/internal/oauth"
 	"github.com/a1i6ek/iam/internal/outbound"
 	"github.com/a1i6ek/iam/internal/store"
 )
@@ -210,7 +209,7 @@ func (s *Service) logoutToken(notice store.LogoutNotice) (string, error) {
 
 	algorithm := notice.SigningAlg
 	if algorithm == "" {
-		algorithm = oauth.IDTokenAlgorithm
+		algorithm = model.DefaultSigningAlgorithm
 	}
 	key, ok := s.keys.Signing(algorithm)
 	if !ok {

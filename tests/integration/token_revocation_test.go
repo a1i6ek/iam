@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/a1i6ek/iam/internal/model"
 )
 
 func (f *oauthFixture) userinfoStatus(token string) int {
@@ -52,9 +54,7 @@ func TestLiveAnAccessTokenEndsWithWhatItWasIssuedIn(t *testing.T) {
 				t.Fatalf("the first refresh = %d", next.status)
 			}
 			// Past the grace, the replaced token presented again is a replay.
-			if err := f.s.db.Exec("UPDATE refresh_tokens SET revoked_at = now() - interval '1 minute' WHERE revoked_at IS NOT NULL").Error; err != nil {
-				t.Fatal(err)
-			}
+			f.s.agoRefreshRotations(model.RefreshReuseGrace)
 			if replayed := f.refresh(tokens.str("refresh_token")); replayed.status != http.StatusBadRequest {
 				t.Fatalf("the replay = %d, want refused", replayed.status)
 			}

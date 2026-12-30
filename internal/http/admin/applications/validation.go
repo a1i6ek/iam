@@ -206,7 +206,7 @@ func (r *starterRequest) build() (starterSet, error) {
 		Name:             r.Name + " API",
 		Identifier:       r.APIIdentifier,
 		Description:      "The backend the website and the mobile app call.",
-		SigningAlgorithm: model.AlgRS256,
+		SigningAlgorithm: model.DefaultSigningAlgorithm,
 		Scopes: []model.APIScope{
 			{Name: "read", Description: "Read through the API", IsDefault: true},
 			{Name: "write", Description: "Make changes through the API", IsDefault: true},

@@ -336,6 +336,8 @@ func detail(c *gin.Context, event model.AuditLog) string {
 	switch event.Action {
 	case "admin.login_failed", "admin.login_blocked", "admin.mfa_failed", "user.login_failed", "user.login_blocked":
 		return text("reason")
+	case "user.refresh_token_replayed":
+		return text("application")
 	case "application.api_authorized", "application.api_revoked":
 		if admin := session.Admin(c); admin != nil && admin.HasPermission(model.PermAPIsRead) {
 			return text("api")

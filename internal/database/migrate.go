@@ -83,11 +83,11 @@ func refuseSquashedHistory(db *gorm.DB) error {
 		}
 	}
 
-	// A version 1 from before a fold is version 1 still. An index no earlier
+	// A version 1 from before a fold is version 1 still. A table no earlier
 	// one made tells them apart, whatever versions came after it.
 	if slices.Contains(applied, 1) {
 		var folded bool
-		if err := db.Raw(`SELECT to_regclass('idx_login_flows_one_default') IS NOT NULL`).Row().Scan(&folded); err != nil {
+		if err := db.Raw(`SELECT to_regclass('audit_logs_rest') IS NOT NULL`).Row().Scan(&folded); err != nil {
 			return err
 		}
 		if !folded {

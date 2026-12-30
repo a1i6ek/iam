@@ -30,7 +30,7 @@
 	let name = $state('');
 	let description = $state('');
 	let enforceRoles = $state(true);
-	let algorithm = $state<SigningAlgorithm>('RS256');
+	let algorithm = $state<SigningAlgorithm>('ES256');
 	let lifetimeMinutes = $state('');
 	let offlineAccess = $state(false);
 

@@ -178,6 +178,39 @@ func openWith(aead cipher.AEAD, sealed, context []byte) ([]byte, error) {
 	return aead.Open(nil, sealed[:size], sealed[size:], context)
 }
 
+// SealTo seals plain to a holder, a secret this server does not keep: only
+// with it presented again, beside the installation's own key (UseTagKey), can
+// the value be opened. Resealing leaves it alone, as it does a Tag.
+func (s *Sealer) SealTo(holder string, where Context, plain []byte) ([]byte, error) {
+	aead, err := s.heldBy(holder)
+	if err != nil {
+		return nil, err
+	}
+
+	nonce := make([]byte, aead.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	return aead.Seal(nonce, nonce, plain, []byte(where)), nil
+}
+
+func (s *Sealer) OpenHeldBy(holder string, where Context, sealed []byte) ([]byte, error) {
+	aead, err := s.heldBy(holder)
+	if err != nil {
+		return nil, err
+	}
+
+	plain, err := openWith(aead, sealed, []byte(where))
+	if err != nil {
+		return nil, ErrWrongSecret
+	}
+	return plain, nil
+}
+
+func (s *Sealer) heldBy(holder string) (cipher.AEAD, error) {
+	return newGCM(s.Tag("sealed to a holder", []byte(holder)))
+}
+
 var ErrWrongSecret = errors.New("jose: a sealed value could not be opened; is IAM_SECRET_KEY the one it was sealed with, and is it where it was sealed for?")
 
 // Seal seals a private key, bound to where it will be kept.

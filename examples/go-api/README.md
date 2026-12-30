@@ -24,7 +24,7 @@ go test ./...          # without IAM: a stand-in issuer signs the tokens
 ## Where to look
 
 - [`auth.go`](auth.go): the token check. `go-oidc` verifies the signature
-  (RS256 only), `iss`, `aud` (this API's identifier) and `exp`; the
+  (ES256 only), `iss`, `aud` (this API's identifier) and `exp`; the
   middleware then refuses anything not typed `at+jwt` (an ID token) and
   answers 403 without the route's scope (`Require`). The caller's `sub`,
   `client_id`, scopes and roles go in the request's context; `Caller.Can`

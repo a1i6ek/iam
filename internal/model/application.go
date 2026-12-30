@@ -104,9 +104,10 @@ type Application struct {
 	RefreshTokenIdleLifetime int `gorm:"not null" json:"refresh_token_idle_lifetime"`
 
 	// IDTokenSigningAlg signs the application's ID tokens and logout tokens
-	// (id_token_signed_response_alg): RS256, which every client accepts,
-	// unless it asks for PS256 or ES256.
-	IDTokenSigningAlg string `gorm:"column:id_token_signed_response_alg;type:varchar(8);not null;default:'RS256';check:chk_applications_id_token_signed_response_alg,id_token_signed_response_alg IN ('RS256','PS256','ES256')" json:"id_token_signed_response_alg"`
+	// (id_token_signed_response_alg): DefaultSigningAlgorithm unless chosen
+	// otherwise, or RS256 for one that registers itself (OpenID Connect
+	// Dynamic Client Registration §2).
+	IDTokenSigningAlg string `gorm:"column:id_token_signed_response_alg;type:varchar(8);not null;default:'ES256';check:chk_applications_id_token_signed_response_alg,id_token_signed_response_alg IN ('RS256','PS256','ES256')" json:"id_token_signed_response_alg"`
 
 	AssertRoles           bool `gorm:"not null" json:"assert_roles"`
 	RequireRoleAssignment bool `gorm:"not null;default:false" json:"require_role_assignment"`
@@ -136,7 +137,7 @@ func NewApplication(profile Profile) Application {
 		IsEnabled:                  true,
 		AssertRoles:                true,
 		AllowRegistration:          profile != ProfileMachine,
-		IDTokenSigningAlg:          AlgRS256,
+		IDTokenSigningAlg:          DefaultSigningAlgorithm,
 		AppAttestation:             AttestationOff,
 		PlayIntegrityDeviceVerdict: VerdictDevice,
 		AccessTokenLifetime:        DefaultAccessTokenLifetime,
@@ -292,7 +293,7 @@ func (a *Application) Normalize() {
 	a.JWKSURI = strings.TrimSpace(a.JWKSURI)
 
 	if a.IDTokenSigningAlg == "" {
-		a.IDTokenSigningAlg = AlgRS256
+		a.IDTokenSigningAlg = DefaultSigningAlgorithm
 	}
 	if a.AppAttestation == "" {
 		a.AppAttestation = AttestationOff

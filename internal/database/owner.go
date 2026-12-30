@@ -88,6 +88,7 @@ func grantRuntime(owner *gorm.DB, runtimeDSN string, log *slog.Logger) error {
 			`GRANT USAGE ON SCHEMA public TO "` + role + `"`,
 			`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "` + role + `"`,
 			`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "` + role + `"`,
+			`GRANT EXECUTE ON FUNCTION add_audit_months(integer), drop_audit_months(timestamptz) TO "` + role + `"`,
 			`REVOKE ALL ON schema_migrations FROM "` + role + `"`,
 		} {
 			if err := tx.Exec(statement).Error; err != nil {

@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -162,7 +163,7 @@ func applicationFrom(m ClientMetadata) (*model.Application, error) {
 		Scopes:                   strings.Fields(m.Scope),
 		BackchannelLogoutURI:     m.BackchannelLogoutURI,
 		JWKSURI:                  m.JWKSURI,
-		IDTokenSigningAlg:        m.IDTokenSignedResponseAlg,
+		IDTokenSigningAlg:        cmp.Or(m.IDTokenSignedResponseAlg, model.AlgRS256),
 		RequirePushedRequests:    m.RequirePushedAuthorizationRequests,
 		AssertRoles:              true,
 		IsEnabled:                true,

@@ -432,7 +432,7 @@ func TestEvaluateTokenAPISettings(t *testing.T) {
 
 	r.API, r.Authorized, r.Allowed = nil, false, nil
 	plain := EvaluateToken(r)
-	if plain.AccessToken["exp"].(int64)-plain.AccessToken["iat"].(int64) != 3600 || plain.AccessTokenHeader["alg"] != AlgRS256 {
+	if plain.AccessToken["exp"].(int64)-plain.AccessToken["iat"].(int64) != 3600 || plain.AccessTokenHeader["alg"] != DefaultSigningAlgorithm {
 		t.Errorf("no audience: %v %v", plain.AccessTokenHeader, plain.AccessToken)
 	}
 }

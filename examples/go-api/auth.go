@@ -47,11 +47,11 @@ type Authenticator struct {
 
 // NewAuthenticator verifies with go-oidc: the signature by IAM's published
 // keys (refetched for a key it does not know), iss exactly the issuer, aud
-// holding this API's identifier, and exp; only RS256, never none.
+// holding this API's identifier, and exp; only ES256, never none.
 func NewAuthenticator(provider *oidc.Provider, audience string) *Authenticator {
 	return &Authenticator{verifier: provider.Verifier(&oidc.Config{
 		ClientID:             audience,
-		SupportedSigningAlgs: []string{oidc.RS256},
+		SupportedSigningAlgs: []string{oidc.ES256},
 	})}
 }
 
@@ -102,7 +102,7 @@ func (a *Authenticator) Require(scope string, next http.Handler) http.Handler {
 }
 
 func isAccessToken(raw string) bool {
-	signed, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256})
+	signed, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
 	if err != nil || len(signed.Signatures) != 1 {
 		return false
 	}

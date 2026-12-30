@@ -8,8 +8,10 @@ import (
 )
 
 type AuditLog struct {
-	ID        uuid.UUID `gorm:"type:uuid;primarykey" json:"id"`
-	CreatedAt time.Time `gorm:"not null" json:"created_at"`
+	ID uuid.UUID `gorm:"type:uuid;primarykey" json:"id"`
+	// CreatedAt says which month's part of the table holds the entry, so
+	// Postgres wants it in the key.
+	CreatedAt time.Time `gorm:"primarykey;not null" json:"created_at"`
 
 	// AdminID is the admin who acted, and is null for actions the system
 	// took on its own. It is not a foreign key: the log outlives the account.

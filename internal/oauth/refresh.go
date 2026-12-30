@@ -21,8 +21,9 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 		return nil, authreq.OAuthError(authreq.ErrInvalidRequest, "refresh_token is required")
 	}
 
+	from := authreq.Client{IP: p.From.IP, UserAgent: p.From.UserAgent}
 	now := s.now()
-	old, err := s.store.RefreshTokenByHash(ctx, model.HashSecret(p.RefreshToken))
+	old, err := s.findRefreshToken(ctx, p.RefreshToken)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token is not valid")
@@ -35,7 +36,7 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 	}
 
 	var again string
-	if old.RevokedAt != nil {
+	if !old.Live(model.HashSecret(p.RefreshToken)) {
 		// A block ended the family: its holder has proved whose account it
 		// is, so it is told why (authreq.CannotSignIn), and its app can say
 		// so instead of only asking for a sign-in that will be refused.
@@ -47,24 +48,15 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, RefreshAccountBlocked)
 		}
 
-		if again, err = s.retried(ctx, old, now); err != nil {
+		if again, err = s.retried(old, p.RefreshToken, now); err != nil {
 			return nil, err
 		}
 		if again == "" {
-			// A replaced token presented again: one of the two presenters is
-			// not the client. The whole family goes, so the thief's copy dies
-			// too.
-			if err := s.store.RevokeRefreshFamily(ctx, old.FamilyID, now); err != nil {
-				return nil, err
-			}
-			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has been revoked")
+			return nil, s.replayed(ctx, old, app, user, from, now)
 		}
 	}
 
 	if !now.Before(old.ExpiresAt) {
-		return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has expired")
-	}
-	if old.Idle(now) && again == "" {
 		return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has expired: it was not used for too long")
 	}
 
@@ -115,19 +107,37 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 		Replaces: old,
 		Again:    again,
 		Refusal:  authreq.ErrInvalidGrant,
+
+		Presented: p.RefreshToken,
+		From:      from,
 	})
 }
 
+// newRefreshToken starts a family with its first token, or gives the family
+// the grant refreshes its next one.
 func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope string) (string, error) {
 	now := s.now()
 
-	token, hash, err := model.NewSecret()
+	token, err := s.mintRefreshToken(*g.Family)
 	if err != nil {
 		return "", err
 	}
 
-	next := &model.RefreshToken{
-		TokenHash:       hash,
+	if old := g.Replaces; old != nil {
+		replaced, err := s.replacedNow(old.ID, g.Presented, token, now)
+		if err != nil {
+			return "", err
+		}
+
+		next := *old
+		next.TokenHash, next.Scope, next.Replaced = model.HashSecret(token), scope, old.Remember(replaced)
+		next.Ends(lastsUntil(now, g.App))
+		return s.rotated(ctx, g, token, s.store.RotateRefreshToken(ctx, old, &next))
+	}
+
+	family := &model.RefreshToken{
+		Base:            model.Base{ID: *g.Family},
+		TokenHash:       model.HashSecret(token),
 		ApplicationID:   g.App.ID,
 		UserID:          g.User.ID,
 		CodeID:          g.CodeID,
@@ -136,86 +146,71 @@ func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope st
 		Resource:        g.Audience,
 		AuthenticatedAt: g.AuthTime,
 		Methods:         g.Methods,
-		ExpiresAt:       lastsUntil(now, g.App),
 	}
-	idle := next.ExpiresAt
-	next.IdleExpiresAt = &idle
+	family.Ends(lastsUntil(now, g.App))
+	return token, s.store.CreateRefreshToken(ctx, family)
+}
 
-	if g.Replaces == nil {
-		next.FamilyID = *g.Family
-		return token, s.store.CreateRefreshToken(ctx, next)
-	}
-
-	next.FamilyID = g.Replaces.FamilyID
-	next.CodeID = g.Replaces.CodeID
-
-	if next.ID, err = uuid.NewV7(); err != nil {
-		return "", err
-	}
-	sealed, err := s.sealer.SealFor(g.Replaces.SuccessorWhere(), []byte(token))
-	if err != nil {
-		return "", err
-	}
-
-	err = s.store.RotateRefreshToken(ctx, g.Replaces, next, sealed, now)
+// rotated is the token a use is answered with: the one it made or, when
+// another request with the same token was first, what that one was given.
+func (s *Service) rotated(ctx context.Context, g authreq.Grant, token string, err error) (string, error) {
 	if !errors.Is(err, store.ErrAlreadyUsed) {
 		return token, err
 	}
 
-	// Another request rotated it first: a retry racing the first, which gets
-	// what the first got, or the same replay as above.
+	now := s.now()
 	current, err := s.store.RefreshToken(ctx, g.Replaces.ID)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token is not valid")
+	}
 	if err != nil {
 		return "", err
 	}
-	again, err := s.retried(ctx, current, now)
+	again, err := s.retried(current, g.Presented, now)
 	if err != nil || again != "" {
 		return again, err
 	}
-	if err := s.store.RevokeRefreshFamily(ctx, g.Replaces.FamilyID, now); err != nil {
-		return "", err
-	}
-	return "", authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has been revoked")
+	return "", s.replayed(ctx, current, g.App, g.User, g.From, now)
 }
 
-const maxRetryHops = 8
+// retried is what a replaced token is answered with when it comes within the
+// grace: the family's live token, reached through each token that replaced
+// the last. "" when there is none, which makes it a replay.
+func (s *Service) retried(family *model.RefreshToken, token string, now time.Time) (string, error) {
+	if !family.Usable(now) {
+		return "", nil
+	}
 
-// retried is the refresh token a replaced one is answered with when it comes
-// within the grace: the token that replaced it, or, if that was itself
-// replaced within the grace, its replacement, as long as one is still live.
-// "" when there is none, which makes the presentation a replay.
-func (s *Service) retried(ctx context.Context, replaced *model.RefreshToken, now time.Time) (string, error) {
-	current := replaced
-	for range maxRetryHops {
-		if !current.InGrace(now) {
-			// Read past its grace, a sealed copy is of no more use.
-			if len(current.SuccessorSealed) > 0 {
-				if err := s.store.ForgetRefreshSuccessor(ctx, current.ID); err != nil {
-					return "", err
-				}
-			}
+	for range model.MaxReplacedTokens {
+		replaced, ok := family.ReplacedBy(model.HashSecret(token), now)
+		if !ok {
 			return "", nil
 		}
-
-		next, err := s.store.RefreshToken(ctx, *current.SuccessorID)
-		if errors.Is(err, store.ErrNotFound) {
-			return "", nil
-		}
+		next, err := s.sealer.OpenHeldBy(token, replacedWhere(family.ID), replaced.Next)
 		if err != nil {
 			return "", err
 		}
-
-		if next.Usable(now) {
-			plain, err := s.sealer.OpenFor(current.SuccessorWhere(), current.SuccessorSealed)
-			if err != nil {
-				return "", err
-			}
-			return string(plain), nil
+		if token = string(next); family.Live(model.HashSecret(token)) {
+			return token, nil
 		}
-		current = next
 	}
 
 	return "", nil
+}
+
+// replayed answers a replaced token presented again: one of the two that
+// presented it is not the client, so the whole family goes, the thief's copy
+// with it. The one that ends the family is written down.
+func (s *Service) replayed(ctx context.Context, family *model.RefreshToken, app *model.Application, user *model.User, from authreq.Client, now time.Time) error {
+	ended, err := s.store.RevokeRefreshFamily(ctx, family.ID, now)
+	if err != nil {
+		return err
+	}
+	if ended && user != nil {
+		s.authreq.Record(ctx, user, user.Identifier(), "user.refresh_token_replayed", from, map[string]any{"application": app.Name})
+	}
+
+	return authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has been revoked")
 }
 
 func (s *Service) renewSession(ctx context.Context, id uuid.UUID, now time.Time) error {

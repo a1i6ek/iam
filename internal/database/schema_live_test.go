@@ -42,11 +42,12 @@ func TestLiveTheMigrationsMakeWhatTheModelsDescribe(t *testing.T) {
 			|| CASE WHEN is_nullable = 'NO' THEN ' not null' ELSE '' END
 			|| COALESCE(' default ' || column_default, '')
 			FROM information_schema.columns
-			WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`},
+			WHERE table_schema = 'public' AND table_name <> 'schema_migrations' AND table_name NOT LIKE 'audit_logs\_%'`},
 		{name: "constraints", query: `SELECT conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
 			FROM pg_constraint
-			WHERE connamespace = 'public'::regnamespace AND conrelid::regclass::text <> 'schema_migrations'`},
-		{name: "indexes", subset: true, query: `SELECT indexdef FROM pg_indexes
+			WHERE connamespace = 'public'::regnamespace AND conrelid::regclass::text <> 'schema_migrations'
+				AND conrelid::regclass::text NOT LIKE 'audit_logs\_%'`},
+		{name: "indexes", subset: true, query: `SELECT replace(indexdef, ' ON ONLY ', ' ON ') FROM pg_indexes
 			WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`},
 	} {
 		t.Run(part.name, func(t *testing.T) {
@@ -259,7 +260,7 @@ func TestLiveTheDatabaseRefusesWhatGoNeverWrites(t *testing.T) {
 		{"a second set of phone settings", "idx_phone_settings_one_row",
 			&model.PhoneSettings{WhatsAppLanguage: "en"}},
 		{"a refresh token naming a session that never was", "fk_refresh_tokens_session",
-			&model.RefreshToken{TokenHash: "h", FamilyID: uuid.New(), ApplicationID: app.ID, UserID: user.ID, SessionID: &nowhere}},
+			&model.RefreshToken{TokenHash: "h", ApplicationID: app.ID, UserID: user.ID, SessionID: &nowhere}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := db.Omit(clause.Associations).Create(tt.row).Error; err == nil || !strings.Contains(err.Error(), tt.refusedBy) {
@@ -345,10 +346,14 @@ func TestLiveTheServerRunsAsARoleThatCannotChangeTheSchema(t *testing.T) {
 	if err := db.Exec("UPDATE login_flows SET name = 'Renamed'").Error; err != nil {
 		t.Errorf("writing a row as the runtime role = %v, want it allowed", err)
 	}
+	if err := db.Exec("SELECT add_audit_months(4), drop_audit_months(now())").Error; err != nil {
+		t.Errorf("keeping the activity log's months as the runtime role = %v, want it allowed", err)
+	}
 	for _, statement := range []string{
 		"CREATE TABLE stolen (id int)",
 		"ALTER TABLE users ADD COLUMN stolen text",
 		"DROP TABLE audit_logs",
+		"DROP TABLE audit_logs_rest",
 		"DELETE FROM schema_migrations",
 	} {
 		if err := db.Exec(statement).Error; err == nil || !strings.Contains(err.Error(), "permission denied") &&
@@ -417,6 +422,15 @@ func TestLiveADatabaseFromBeforeASquashIsRefused(t *testing.T) {
 		{"a version 1 from before the single schema", "schema_migrations", "(0, true), (1, true)", []string{
 			"CREATE TABLE social_providers (id uuid PRIMARY KEY, native_client_ids jsonb)",
 			"CREATE TABLE organizations (id uuid PRIMARY KEY, slug varchar(64) NOT NULL)",
+		}},
+		{"a version 1 from before a refresh family was one row", "schema_migrations", "(0, true), (1, true)", []string{
+			"CREATE TABLE login_flows (id uuid PRIMARY KEY, is_default boolean NOT NULL)",
+			"CREATE UNIQUE INDEX idx_login_flows_one_default ON login_flows (is_default) WHERE is_default",
+		}},
+		{"a version 1 from before the activity log was in months", "schema_migrations", "(0, true), (1, true)", []string{
+			"CREATE TABLE refresh_tokens (id uuid PRIMARY KEY, sweep_after timestamptz NOT NULL)",
+			"CREATE INDEX idx_refresh_tokens_sweep_after ON refresh_tokens (sweep_after)",
+			"CREATE TABLE audit_logs (id uuid PRIMARY KEY)",
 		}},
 		{"with a version folded since", "schema_migrations", "(0, true), (1, true), (9, true)", nil},
 	} {

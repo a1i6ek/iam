@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -56,21 +57,47 @@ func (s *Store) Sweep(ctx context.Context, now, auditBefore time.Time) (int64, e
 		if ctx.Err() != nil {
 			break
 		}
-		swept(s.deleteInBatches(ctx, table, "expires_at < ?", now))
+		// A refresh family's expiry moves at every use, so its sweep has a
+		// column of its own (model.RefreshToken).
+		column := "expires_at"
+		if _, ok := table.(*model.RefreshToken); ok {
+			column = "sweep_after"
+		}
+		swept(s.deleteInBatches(ctx, table, column+" < ?", now))
 	}
 
 	swept(s.DeleteDueUsers(ctx, now))
 
-	// KeepSwept clears these every grace; this is for a server that sweeps
-	// only through here.
-	_, err := s.ForgetRefreshSuccessors(ctx, now)
-	swept(0, err)
-
-	if !auditBefore.IsZero() {
-		swept(s.deleteInBatches(ctx, &model.AuditLog{}, "created_at < ?", auditBefore))
+	if err := s.keepAuditMonths(ctx, auditBefore); err != nil {
+		failures = append(failures, err)
 	}
 
 	return removed, errors.Join(failures...)
+}
+
+// auditMonthsAhead is how many months of the activity log are made before they
+// come: as long as making them may fail before an entry lands outside them.
+const auditMonthsAhead = 3
+
+// keepAuditMonths makes the activity log's coming months, and drops those that
+// ended before the time given; none for the zero time. An entry therefore goes
+// with its month, up to a month after its retention.
+func (s *Store) keepAuditMonths(ctx context.Context, before time.Time) error {
+	db := s.db.WithContext(ctx)
+	if err := db.Exec("SELECT add_audit_months(?)", auditMonthsAhead).Error; err != nil {
+		return fmt.Errorf("make the activity log's months: %w", err)
+	}
+	if before.IsZero() {
+		return nil
+	}
+
+	if err := db.Exec("SELECT drop_audit_months(?)", before).Error; err != nil {
+		return fmt.Errorf("drop the activity log's old months: %w", err)
+	}
+	// What no month took, such as entries brought in from elsewhere.
+	month := before.UTC()
+	month = time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC)
+	return translate(db.Exec("DELETE FROM audit_logs_rest WHERE created_at < ?", month).Error)
 }
 
 // deleteInBatches skips rows another server is sweeping, so two of them share
@@ -118,21 +145,12 @@ func (s *Store) KeepSwept(ctx context.Context, retention time.Duration, log *slo
 	ticker := time.NewTicker(sweepInterval)
 	defer ticker.Stop()
 
-	// A replaced refresh token's sealed successor is a copy of a live token,
-	// kept only for a retry within the grace, so it goes within one more.
-	successors := time.NewTicker(model.RefreshReuseGrace)
-	defer successors.Stop()
-
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 			sweep()
-		case <-successors.C:
-			if _, err := s.ForgetRefreshSuccessors(ctx, time.Now()); err != nil && ctx.Err() == nil {
-				log.Error("clearing sealed refresh tokens failed", "error", err)
-			}
 		}
 	}
 }

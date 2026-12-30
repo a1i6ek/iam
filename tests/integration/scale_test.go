@@ -72,7 +72,7 @@ func TestLiveSweepRemovesOnlyWhatExpired(t *testing.T) {
 	}
 	super.must(http.StatusOK, http.MethodGet, "/logs?limit=100", nil, &logs)
 	if len(logs.Logs) == 0 {
-		t.Fatal("the activity log is empty before the sweep that should empty it")
+		t.Fatal("the activity log is empty before the sweep that should keep it")
 	}
 
 	later := now.Add(400 * 24 * time.Hour)
@@ -92,7 +92,7 @@ func TestLiveSweepRemovesOnlyWhatExpired(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(left) != 0 {
-		t.Errorf("%d log entries survived their retention", len(left))
+	if len(left) == 0 {
+		t.Error("the activity log's month went before it ended")
 	}
 }

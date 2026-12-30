@@ -19,6 +19,10 @@ type Grant struct {
 	Session  *uuid.UUID
 	CodeID   *uuid.UUID
 	Replaces *model.RefreshToken
+	// Presented is the refresh token itself that was presented for them, and
+	// From who presented it.
+	Presented string
+	From      Client
 	// again is the refresh token a retry within the grace is given back:
 	// the one that already replaced `replaces`.
 	Again   string

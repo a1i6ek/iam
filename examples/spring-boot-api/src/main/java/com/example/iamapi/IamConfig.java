@@ -58,7 +58,7 @@ public class IamConfig {
 	}
 
 	/**
-	 * IAM's access tokens (RFC 9068): signed RS256 by a key in IAM's JWKS
+	 * IAM's access tokens (RFC 9068): signed ES256 by a key in IAM's JWKS
 	 * (found through discovery and refetched for a key it does not know),
 	 * typ at+jwt, iss exactly the issuer, aud holding this API's identifier,
 	 * and exp, iat, sub and client_id present.
@@ -66,7 +66,7 @@ public class IamConfig {
 	@Bean
 	JwtDecoder jwtDecoder(IamProperties iam) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(iam.issuer())
-			.jwsAlgorithm(SignatureAlgorithm.RS256)
+			.jwsAlgorithm(SignatureAlgorithm.ES256)
 			// The at+jwt type is checked by the validator below.
 			.validateType(false)
 			.build();

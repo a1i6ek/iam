@@ -36,7 +36,7 @@ func (s *Service) Revoke(ctx context.Context, client ClientAuth, token string) e
 		return s.store.RevokeAccessToken(ctx, claims.JTI, s.now())
 	}
 
-	refresh, err := s.store.RefreshTokenByHash(ctx, model.HashSecret(token))
+	refresh, err := s.findRefreshToken(ctx, token)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	}
@@ -50,7 +50,8 @@ func (s *Service) Revoke(ctx context.Context, client ClientAuth, token string) e
 		return nil
 	}
 
-	return s.store.RevokeRefreshFamily(ctx, refresh.FamilyID, s.now())
+	_, err = s.store.RevokeRefreshFamily(ctx, refresh.ID, s.now())
+	return err
 }
 
 // Introspect reports whether a token is active (RFC 7662). Only confidential
@@ -75,6 +76,7 @@ func (s *Service) IntrospectAsJWT(ctx context.Context, client ClientAuth, token 
 		return "", err
 	}
 
+	// What a resource server that named none expects (RFC 9701 §6).
 	key, ok := s.keys.Signing(model.AlgRS256)
 	if !ok {
 		return "", errors.New("oauth: no signing key for " + model.AlgRS256)
@@ -141,7 +143,7 @@ func (s *Service) introspect(ctx context.Context, client ClientAuth, token strin
 		return app, out, nil
 	}
 
-	refresh, err := s.store.RefreshTokenByHash(ctx, model.HashSecret(token))
+	refresh, err := s.findRefreshToken(ctx, token)
 	if errors.Is(err, store.ErrNotFound) {
 		return app, inactive, nil
 	}
@@ -149,7 +151,7 @@ func (s *Service) introspect(ctx context.Context, client ClientAuth, token strin
 		return nil, nil, err
 	}
 
-	if refresh.ApplicationID != app.ID || !refresh.Usable(s.now()) {
+	if refresh.ApplicationID != app.ID || !refresh.Live(model.HashSecret(token)) || !refresh.Usable(s.now()) {
 		return app, inactive, nil
 	}
 
@@ -174,8 +176,8 @@ func (s *Service) introspect(ctx context.Context, client ClientAuth, token strin
 		"client_id":  app.ClientID,
 		"sub":        refresh.UserID.String(),
 		"scope":      refresh.Scope,
-		"exp":        refresh.Lasts().Unix(),
-		"iat":        refresh.CreatedAt.Unix(),
+		"exp":        refresh.ExpiresAt.Unix(),
+		"iat":        refresh.UpdatedAt.Unix(),
 		"iss":        s.issuer,
 	}, nil
 }
