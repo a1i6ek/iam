@@ -8,9 +8,9 @@
 		Alert,
 		Badge,
 		FieldGrid,
+		FormSection,
 		List,
 		ListItem,
-		Panel,
 		SaveBar,
 		TextField,
 		Thumb
@@ -98,14 +98,20 @@
 
 <form method="POST" action="/actions/otp?/update" use:enhance={save}>
 	{#if settings.flows.length === 0}
-		<Alert tone="warning">
-			No login flow asks for an emailed code yet, so nothing reads these. Add the
-			<strong>Emailed code</strong> step to a flow on the
-			<a href={resolve('/(panel)/flows')}>Login flows</a> page.
-		</Alert>
+		<div class="notice">
+			<Alert tone="warning">
+				No login flow asks for an emailed code yet, so nothing reads these. Add the
+				<strong>Emailed code</strong> step to a flow on the
+				<a href={resolve('/(panel)/flows')}>Login flows</a> page.
+			</Alert>
+		</div>
 	{/if}
 
-	<Panel title="The code" icon="ri-hashtag">
+	<FormSection
+		title="The code"
+		description="Longer codes and fewer guesses are harder to break."
+		icon="ri-hashtag"
+	>
 		<FieldGrid spacing="comfortable">
 			<TextField
 				label="Digits"
@@ -129,9 +135,13 @@
 		{#if odds}
 			<p class="note">{odds}</p>
 		{/if}
-	</Panel>
+	</FormSection>
 
-	<Panel title="Timing" icon="ri-timer-line">
+	<FormSection
+		title="Timing"
+		description="How long a code works, and how soon another may be sent."
+		icon="ri-timer-line"
+	>
 		<FieldGrid spacing="comfortable">
 			<TextField
 				label="Valid for"
@@ -153,15 +163,19 @@
 				hint="What stops “send it again” being a way to post mail to a stranger. Zero turns the wait off."
 			/>
 		</FieldGrid>
-	</Panel>
+	</FormSection>
 
 	{#if settings.flows.length > 0}
-		<Panel title="Flows that ask for a code" icon="ri-git-branch-line" flush>
+		<FormSection
+			title="Flows that ask for a code"
+			description="The login flows these settings apply to."
+			icon="ri-git-branch-line"
+		>
 			{#snippet meta()}
 				<Badge size="sm">{settings.flows.length}</Badge>
 			{/snippet}
 
-			<List look="flush">
+			<List>
 				{#each settings.flows as flow (flow.id)}
 					<ListItem title={flow.name} description={flow.slug}>
 						{#snippet lead()}
@@ -181,7 +195,7 @@
 					</ListItem>
 				{/each}
 			</List>
-		</Panel>
+		</FormSection>
 	{/if}
 
 	{#if dirty}
@@ -190,15 +204,17 @@
 </form>
 
 <style>
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
+	form > :global(.save-bar) {
+		margin-top: var(--space-5);
+	}
+
+	.notice {
+		margin-bottom: var(--space-5);
 	}
 
 	.note {
-		font: var(--font-body-sm);
-		margin: var(--space-3) 0 0;
+		margin: 0;
 		color: var(--color-text-hint);
+		font: var(--font-body-sm);
 	}
 </style>

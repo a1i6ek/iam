@@ -73,6 +73,20 @@ a ground says so, and what stands on it is filled to match (`styles/ground.css`)
 component takes `--fill-field`, `--fill-outline`, `--fill-chip` and the rest,
 never the palette's own colours.
 
+## How wide a form is
+
+A field as wide as the window is hard to read and says nothing about what goes
+in it. Three tokens in `styles/tokens.css` decide:
+
+- `--form-max-width`: a page of settings. Put the whole page, header and tabs
+  too, in a `PageContainer`, and its fields in `FormSection`s: what they are
+  for on the left, the fields in a card on the right.
+- `--field-max-width`: the most any field takes, wherever it stands.
+- `--dialog-column-width`: the column of a full-screen dialog.
+
+Short values go two to a line in a `FieldGrid`; an address or a token somebody
+reads or copies has a line of its own. Tables take the whole page.
+
 ## Rules
 
 - Files here import only each other, `svelte` and `$app/forms`; what knows

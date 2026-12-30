@@ -73,30 +73,32 @@
 		</Badge>
 	{/snippet}
 
-	<SwitchField
-		label="Require an authenticator"
-		description="Every administrator sets one up before they can do anything else, and none of them can turn it off again."
-		checked={current.require_mfa}
-		disabled={saving}
-		onchange={(on) => set(on)}
-	/>
+	<div class="settings">
+		<SwitchField
+			label="Require an authenticator"
+			description="Every administrator sets one up before they can do anything else, and none of them can turn it off again."
+			checked={current.require_mfa}
+			disabled={saving}
+			onchange={(on) => set(on)}
+		/>
 
-	<Select
-		label="Sign out an idle session after"
-		value={String(current.idle_timeout_minutes)}
-		options={idleChoices.some((choice) => choice.value === String(current.idle_timeout_minutes))
-			? idleChoices
-			: [
-					{
-						value: String(current.idle_timeout_minutes),
-						label: `${current.idle_timeout_minutes} minutes`
-					},
-					...idleChoices
-				]}
-		hint="An administrator who has not used the panel for this long signs in again. Every session ends after twelve hours whatever this says."
-		disabled={saveIdle.isPending}
-		onchange={(value) => saveIdle.mutate(Number(value))}
-	/>
+		<Select
+			label="Sign out an idle session after"
+			value={String(current.idle_timeout_minutes)}
+			options={idleChoices.some((choice) => choice.value === String(current.idle_timeout_minutes))
+				? idleChoices
+				: [
+						{
+							value: String(current.idle_timeout_minutes),
+							label: `${current.idle_timeout_minutes} minutes`
+						},
+						...idleChoices
+					]}
+			hint="An administrator who has not used the panel for this long signs in again. Every session ends after twelve hours whatever this says."
+			disabled={saveIdle.isPending}
+			onchange={(value) => saveIdle.mutate(Number(value))}
+		/>
+	</div>
 </Panel>
 
 <ConfirmDialog
@@ -118,3 +120,17 @@
 		</Alert>
 	{/if}
 </ConfirmDialog>
+
+<style>
+	/* The page is a table's width: side by side, neither setting is drawn across it. */
+	.settings {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+		align-items: start;
+		gap: var(--space-4) var(--space-6);
+	}
+
+	.settings > :global(.switch-field) {
+		padding-top: 0;
+	}
+</style>

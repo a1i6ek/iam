@@ -25,15 +25,15 @@
 
 <svelte:head><title>{pageTitle('Phone')}</title></svelte:head>
 
-<PageHeader
-	title="Phone"
-	description="How sign-in codes reach phones. People who sign in with a phone number pick one of the channels switched on here, each time. Turn the Phone number step on in a login flow to offer it."
->
-	{#snippet secondary()}
-		<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
-	{/snippet}
-</PageHeader>
+<PageContainer>
+	<PageHeader
+		title="Phone"
+		description="How sign-in codes reach phones. People who sign in with a phone number pick one of the channels switched on here, each time. Turn the Phone number step on in a login flow to offer it."
+	>
+		{#snippet secondary()}
+			<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
+		{/snippet}
+	</PageHeader>
 
-<PageContainer size="lg">
 	<PhoneChannels settings={settings.data} languages={pageLanguages} />
 </PageContainer>

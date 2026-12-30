@@ -1,35 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Props = {
-		size?: 'sm' | 'md' | 'lg';
-		children: Snippet;
-	};
-
-	let { size = 'md', children }: Props = $props();
+	/** A page read or filled in, not scanned as a table is: its header, tabs and
+	    form, one width in the middle. */
+	let { children }: { children: Snippet } = $props();
 </script>
 
-<div class="container {size}">
+<div class="container">
 	{@render children()}
 </div>
 
 <style>
 	.container {
-		--container-width: var(--form-max-width);
-
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
 		width: 100%;
-		max-width: var(--container-width);
 		min-width: 0;
-	}
-
-	.sm {
-		--container-width: 27rem;
-	}
-
-	.lg {
-		--container-width: none;
+		max-width: var(--form-max-width);
+		margin-inline: auto;
 	}
 </style>

@@ -160,9 +160,9 @@
 		}
 	}
 
-	@container (min-width: 60rem) {
+	@container (min-width: 56rem) {
 		.layout {
-			grid-template-columns: 17rem minmax(0, 1fr);
+			grid-template-columns: 20rem minmax(0, 1fr);
 		}
 	}
 </style>
