@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { api, ApiError, whoAmI } from '#lib/server/api.js';
 import type { Actions, PageServerLoad } from './$types';
 
-type Note = { id: string; owner: string; text: string; created_at?: string; createdAt?: string };
+type Note = { id: string; owner: string; text: string; created_at: string };
 
 /**
  * The person's notes (notes.read), or everyone's for a moderator

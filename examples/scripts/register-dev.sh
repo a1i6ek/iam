@@ -6,6 +6,9 @@
 #
 # EXAMPLES_MODERATOR=an@address also gives that account the notes-admin role.
 #
+# EXAMPLES_GO_API_URL, EXAMPLES_SPRING_API_URL, EXAMPLES_SVELTEKIT_URL and
+# EXAMPLES_REACT_URL move the examples off their usual ports.
+#
 # Safe to run again: what exists is reused, and the two client secrets are
 # rotated (a secret is shown only once, so a new one is the only way to write
 # it down again). For development only: on a real server, register the
@@ -20,13 +23,18 @@ EMAIL="${IAM_ADMIN_EMAIL:?set IAM_ADMIN_EMAIL to a super administrator}"
 PASSWORD="${IAM_ADMIN_PASSWORD:?set IAM_ADMIN_PASSWORD}"
 
 API_IDENTIFIER="${EXAMPLES_API_IDENTIFIER:-urn:examples:api}"
-GO_API_URL="http://localhost:8070"
-SPRING_API_URL="http://localhost:8071"
-SVELTEKIT_URL="http://localhost:5190"
-REACT_URL="http://localhost:5191"
+GO_API_URL="${EXAMPLES_GO_API_URL:-http://localhost:8070}"
+SPRING_API_URL="${EXAMPLES_SPRING_API_URL:-http://localhost:8071}"
+SVELTEKIT_URL="${EXAMPLES_SVELTEKIT_URL:-http://localhost:5190}"
+REACT_URL="${EXAMPLES_REACT_URL:-http://localhost:5191}"
 FLUTTER_REDIRECT="com.example.iamexamples:/callback"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Where an example's settings go: beside it, or as <example>.env in
+# EXAMPLES_SETTINGS_DIR (examples/e2e, which must not touch yours).
+settings_of() { # settings_of EXAMPLE FILE
+  if [[ -n "${EXAMPLES_SETTINGS_DIR:-}" ]]; then echo "$EXAMPLES_SETTINGS_DIR/$1.${2##*.}"; else echo "$here/$1/$2"; fi
+}
 jar="$(mktemp)"
 trap 'rm -f "$jar"' EXIT
 
@@ -178,10 +186,10 @@ CORS_ORIGINS=$REACT_URL,$SVELTEKIT_URL
 EOF
 }
 
-backend_env "${GO_API_URL##*:}" >"$here/go-api/.env"
-backend_env "${SPRING_API_URL##*:}" >"$here/spring-boot-api/.env"
+backend_env "${GO_API_URL##*:}" >"$(settings_of go-api .env)"
+backend_env "${SPRING_API_URL##*:}" >"$(settings_of spring-boot-api .env)"
 
-cat >"$here/sveltekit/.env" <<EOF
+cat >"$(settings_of sveltekit .env)" <<EOF
 # Written by examples/scripts/register-dev.sh: development values, never commit.
 ORIGIN=$SVELTEKIT_URL
 PORT=${SVELTEKIT_URL##*:}
@@ -193,7 +201,7 @@ API_AUDIENCE=$API_IDENTIFIER
 SESSION_SECRET=$(openssl rand -base64 32)
 EOF
 
-cat >"$here/react-tanstack/.env" <<EOF
+cat >"$(settings_of react-tanstack .env)" <<EOF
 # Written by examples/scripts/register-dev.sh: development values, never commit.
 VITE_IAM_ISSUER=$ISSUER
 VITE_IAM_CLIENT_ID=$(client_of "$react")
@@ -201,7 +209,7 @@ VITE_API_URL=$GO_API_URL
 VITE_API_AUDIENCE=$API_IDENTIFIER
 EOF
 
-cat >"$here/flutter/config/dev.json" <<EOF
+cat >"$(settings_of flutter config/dev.json)" <<EOF
 {
   "IAM_ISSUER": "$ISSUER",
   "IAM_CLIENT_ID": "$(client_of "$flutter")",

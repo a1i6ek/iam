@@ -72,8 +72,13 @@ func fillPath(path string, r *http.Request) string {
 
 func (a *Account) pass(w http.ResponseWriter, r *http.Request, method, path string) {
 	var body io.Reader
-	if r.ContentLength != 0 && method != http.MethodGet {
+	switch {
+	case r.ContentLength != 0 && method != http.MethodGet:
 		body = http.MaxBytesReader(w, r.Body, 64*1024)
+	case method == http.MethodDelete && path == "/me":
+		// An account with no password has nothing to send, but the My API
+		// takes JSON here.
+		body = strings.NewReader("{}")
 	}
 	res, ok := a.call(w, r, method, path, body)
 	if !ok {

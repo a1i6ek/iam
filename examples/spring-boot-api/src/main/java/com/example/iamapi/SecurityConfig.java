@@ -35,7 +35,9 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/account/**").hasAuthority("SCOPE_my.read")
 				.requestMatchers("/api/account/**").hasAuthority("SCOPE_my.write")
 				.anyRequest().authenticated())
-			.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+			.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
+				.authenticationEntryPoint(Problems::unauthorized)
+				.accessDeniedHandler(Problems::forbidden))
 			// Bearer tokens only: no session, no cookie, so no CSRF to guard.
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(csrf -> csrf.disable())

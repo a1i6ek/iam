@@ -3,6 +3,9 @@
 spring:
   application:
     name: iam-example-api
+  # created_at, as the Go API and IAM itself write it.
+  jackson:
+    property-naming-strategy: SNAKE_CASE
   config:
     import: optional:file:.env[.properties]
   security:

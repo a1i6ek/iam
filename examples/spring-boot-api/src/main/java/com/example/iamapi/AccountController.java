@@ -54,6 +54,7 @@ public class AccountController {
 		token.put("client_id", caller.getClaimAsString("client_id"));
 		token.put("scopes", Scopes.of(caller));
 		token.put("roles", Scopes.roles(caller));
+		token.put("sid", caller.getClaimAsString("sid"));
 		answer.put("token", token);
 		try {
 			answer.put("userinfo", plain.get().uri(userInfoUri).headers(h -> h.setBearerAuth(caller.getTokenValue()))

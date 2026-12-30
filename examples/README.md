@@ -86,6 +86,10 @@ flowchart LR
    | `notes-user`  | every new user | `notes.read`, `notes.write`, `my.read`, `my.write`         |
    | `notes-admin` | moderators     | `notes.manage`, and everything `notes-user` has (inherits) |
 
+   A role taken away narrows the person's token at its next refresh, within
+   ten minutes. A role given counts from their next sign-in: a refresh never
+   adds a permission (RFC 6749, section 6).
+
 4. **Who the person is.** The ID token says who signed in; `GET /api/me`
    shows what the API sees: the token's claims, and IAM's userinfo, which
    takes the same access token.
@@ -118,6 +122,20 @@ flowchart LR
 | `DELETE /api/account/sessions/{id}`            | `my.write`     | Sign one of them out                                                   |
 | `GET /api/account/applications`                | `my.read`      | Apps that can still act for them                                       |
 | `DELETE /api/account/applications/{client_id}` | `my.write`     | Take an app's access away                                              |
+
+Every refusal answers `{"error", "detail"}`, a code for the app and a sentence
+for the person, the same from both APIs:
+
+| Status | `error`                            | When                                                        | The app                      |
+| ------ | ---------------------------------- | ----------------------------------------------------------- | ---------------------------- |
+| 400    | `invalid_request`                  | The body is not what the route takes                        | Shows `detail`               |
+| 401    | `invalid_request`, `invalid_token` | No token; or one not for this API, run out, or ended at IAM | Refreshes, or signs in again |
+| 403    | `insufficient_scope`               | A good token without the permission                         | Hides or explains the action |
+| 404    | `not_found`                        | No such note                                                | Loads the list again         |
+| 502    | `exchange_failed`, `my_api_…`      | The API's own setup in IAM, or IAM out of reach             | Says to try later            |
+
+401 and 403 also carry `WWW-Authenticate` (RFC 6750). An account route passes
+on IAM's own problem, with its `code` and `detail`, when IAM refuses a change.
 
 ## What to register in IAM
 
@@ -200,6 +218,14 @@ store.
 
 ## Tests
 
+**Together, on a real IAM:** `make test-examples` starts IAM and all five
+examples, signs people in to the website, the single-page app and the mobile
+app, and checks permissions, profiles and accounts on both APIs. CI runs it on
+every pull request. [`e2e`](e2e) says what it covers and how to look into a
+failure.
+
+**Each alone, without IAM:**
+
 | Example           | Checks                                           |
 | ----------------- | ------------------------------------------------ |
 | `go-api`          | `go vet ./... && go test ./...`                  |
@@ -208,7 +234,7 @@ store.
 | `react-tanstack`  | `npm run lint && npm run build`                  |
 | `flutter`         | `flutter analyze && flutter test`                |
 
-The unit tests run without IAM: the APIs' against a stand-in issuer and My
+The unit tests use stand-ins: the APIs' against a stand-in issuer and My
 API (the permissions, and each account route reaching the My API with the
 exchanged token), the Flutter app's against a stand-in native sign-in API
 (PKCE, each sign-in step, the token exchange's checks, and the sign-in

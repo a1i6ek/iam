@@ -35,7 +35,7 @@ export async function api<T>(
   return body as T
 }
 
-export type Note = { id: string; owner: string; text: string; created_at?: string; createdAt?: string }
+export type Note = { id: string; owner: string; text: string; created_at: string }
 
 /** Who the API sees: the access token's subject, permissions (scopes) and roles. */
 export type Me = {
