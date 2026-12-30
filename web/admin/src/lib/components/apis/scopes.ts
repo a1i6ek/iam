@@ -45,12 +45,16 @@ export function scopeInput(rows: ScopeRow[]): APIInput['scopes'] {
 
 export const algorithms: SelectOption<SigningAlgorithm>[] = [
 	{
+		value: 'ES256',
+		label: 'ES256',
+		description: 'ECDSA P-256 with SHA-256. Recommended: the quickest, with the smallest tokens.'
+	},
+	{
 		value: 'RS256',
 		label: 'RS256',
-		description: 'RSA with SHA-256. Recommended: every JWT library supports it.'
+		description: 'RSA with SHA-256. For a library that takes nothing else.'
 	},
-	{ value: 'PS256', label: 'PS256', description: 'RSA-PSS with SHA-256.' },
-	{ value: 'ES256', label: 'ES256', description: 'ECDSA P-256 with SHA-256. Smaller tokens.' }
+	{ value: 'PS256', label: 'PS256', description: 'RSA-PSS with SHA-256.' }
 ];
 
 export function apiInput(api: API, changes: Partial<APIInput>): APIInput {

@@ -15,8 +15,6 @@ import (
 	"github.com/a1i6ek/iam/internal/store"
 )
 
-const IDTokenAlgorithm = jose.RS256
-
 const IDTokenType = "JWT"
 
 type TokenParams struct {
@@ -220,7 +218,7 @@ func (s *Service) issue(ctx context.Context, g authreq.Grant) (*TokenResponse, e
 			slices.Contains(strings.Fields(scopeOf(evaluated.AccessToken)), model.ScopeOfflineAccess))
 	switch {
 	case g.Replaces != nil:
-		g.Family = &g.Replaces.FamilyID
+		g.Family = &g.Replaces.ID
 	case refreshes:
 		family, err := uuid.NewV7()
 		if err != nil {

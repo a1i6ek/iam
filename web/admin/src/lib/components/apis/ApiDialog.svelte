@@ -34,7 +34,7 @@
 	let enforceRoles = $state(true);
 	let rows = $state<ScopeRow[]>([]);
 
-	let algorithm = $state<SigningAlgorithm>('RS256');
+	let algorithm = $state<SigningAlgorithm>('ES256');
 	let lifetimeMinutes = $state('');
 	let offlineAccess = $state(false);
 
@@ -55,7 +55,7 @@
 			description = '';
 			enforceRoles = true;
 			rows = [];
-			algorithm = 'RS256';
+			algorithm = 'ES256';
 			lifetimeMinutes = '';
 			offlineAccess = false;
 		});

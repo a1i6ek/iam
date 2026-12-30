@@ -22,7 +22,7 @@ COMPOSE := docker compose
 each-app = for app in $(APPS); do echo "==> web/$$app"; (cd web/$$app && $(1)) || exit 1; done
 
 .PHONY: help setup deps deps-web tidy dev start run build build-api build-web \
-	ui brand fmt lint lint-go lint-web lint-ci test test-go test-web test-integration test-examples bench vuln audit check ci \
+	ui brand fmt lint lint-go lint-web lint-ci test test-go test-web test-integration test-examples load-test bench vuln audit check ci \
 	migrate-up migrate-down migrate-status migrate-new db-create db-reset db-psql \
 	docker-up db-backup docker-down docker-logs docker-build docker-ps docker-config stack-test \
 	clean
@@ -109,8 +109,11 @@ test-web: ## Run the apps' unit tests only
 test-integration: ## Run the TestLive… tests against Postgres and Redis (throwaway databases) — a share of them: shard=1/4
 	@scripts/test-integration.sh $(shard)
 
-test-examples: ## Sign in to every example against a real IAM — one part: part=api, web or flutter
+test-examples: ## Sign in to every example against a real IAM — some parts: part=api, web, flutter or api,flutter
 	@examples/e2e/run.sh $(or $(part),all)
+
+load-test: ## Measure what a token refresh costs with 100,000 people signed in — beside another commit: ref=origin/main
+	@scripts/load-test.sh $(ref)
 
 bench: ## Run the Go benchmarks
 	go test -run '^$$' -bench . -benchmem $(PKGS)

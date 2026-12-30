@@ -31,7 +31,7 @@ wins over it.
 - [`Problems.java`](src/main/java/com/example/iamapi/Problems.java): every
   refusal as `{"error", "detail"}`; Spring Security alone sends an empty body.
 - [`IamConfig.java`](src/main/java/com/example/iamapi/IamConfig.java):
-  - `jwtDecoder`: IAM's keys through discovery, RS256 only, and Spring's
+  - `jwtDecoder`: IAM's keys through discovery, ES256 only, and Spring's
     RFC 9068 validator (`createAtJwtValidator`): `typ` `at+jwt`, `iss`,
     `aud` (this API's identifier), `exp`, `iat`, `sub`, `client_id`.
   - `authorizedClientManager`: Spring Security's token exchange, as the

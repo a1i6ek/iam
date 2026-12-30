@@ -22,8 +22,8 @@ type apiRequest struct {
 	// enforces roles and refuses refresh tokens; an existing one keeps them.
 	EnforceRoles *bool `json:"enforce_roles"`
 
-	// SigningAlgorithm left empty is RS256. TokenLifetime is in seconds, and
-	// zero leaves it to each application.
+	// SigningAlgorithm left empty is model.DefaultSigningAlgorithm.
+	// TokenLifetime is in seconds, and zero leaves it to each application.
 	SigningAlgorithm   string `json:"signing_algorithm"`
 	TokenLifetime      int    `json:"token_lifetime"`
 	AllowOfflineAccess *bool  `json:"allow_offline_access"`
@@ -44,7 +44,7 @@ func (r *apiRequest) clean() {
 	r.Description = strings.TrimSpace(r.Description)
 	r.SigningAlgorithm = strings.ToUpper(strings.TrimSpace(r.SigningAlgorithm))
 	if r.SigningAlgorithm == "" {
-		r.SigningAlgorithm = model.AlgRS256
+		r.SigningAlgorithm = model.DefaultSigningAlgorithm
 	}
 
 	for i := range r.Scopes {

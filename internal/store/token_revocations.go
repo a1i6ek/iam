@@ -54,7 +54,7 @@ func (s *Store) AccessTokenRevoked(ctx context.Context, keys []string, issued ti
 // revoked, so the access tokens issued with them end too.
 func familiesRevokedIn(tx *gorm.DB, at time.Time, condition string, args ...any) error {
 	var families []uuid.UUID
-	if err := tx.Model(&model.RefreshToken{}).Distinct("family_id").Where(condition, args...).Pluck("family_id", &families).Error; err != nil {
+	if err := tx.Model(&model.RefreshToken{}).Where(condition, args...).Pluck("id", &families).Error; err != nil {
 		return err
 	}
 
@@ -67,10 +67,9 @@ func familiesRevokedIn(tx *gorm.DB, at time.Time, condition string, args ...any)
 }
 
 // revokeSessionRefreshIn revokes the refresh families issued in these
-// sessions, and the access tokens of those families. Every token of a family
-// carries the session it began in, so the whole family is matched. Unless
-// offline is true, a family granted offline_access is kept: the application
-// asked for it to outlive the session (OpenID Connect Core §11).
+// sessions, and the access tokens of those families. Unless offline is true,
+// a family granted offline_access is kept: the application asked for it to
+// outlive the session (OpenID Connect Core §11).
 func revokeSessionRefreshIn(tx *gorm.DB, at time.Time, sessions []uuid.UUID, offline bool) error {
 	condition := "session_id IN ?"
 	if !offline {

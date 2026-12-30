@@ -23,12 +23,14 @@ whole first schema and the rows it starts with, and is never touched.
   lost.
 - A new model goes in `model.All()`, and `TestAllListsEveryModel` counts them,
   so bump the count.
-- An index on a table that grows (refresh_tokens, audit_logs, users) is made
+- An index on a table that grows (refresh_tokens, users) is made
   `CREATE INDEX CONCURRENTLY`, so an upgrade does not hold up writes while it
   builds. That cannot run in a transaction: give it a file of its own with
   `-- +goose NO TRANSACTION` at the top, and `SET statement_timeout = 0;` before
   it and `RESET statement_timeout;` after. `DROP INDEX CONCURRENTLY IF EXISTS`
-  first: a build that fails leaves an INVALID one behind.
+  first: a build that fails leaves an INVALID one behind. `audit_logs` is a part
+  a month and takes no `CONCURRENTLY`: make the index on it `ON ONLY`, then
+  `CONCURRENTLY` on each part, and `ATTACH PARTITION` each to it.
 - The server's connections end a statement after `IAM_DB_STATEMENT_TIMEOUT`
   (15 s). A step that may take longer on a large database starts with
   `SET LOCAL statement_timeout = 0;` in its transaction.

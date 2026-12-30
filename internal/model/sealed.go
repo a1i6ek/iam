@@ -41,13 +41,6 @@ func (p PhoneSettings) WhatsAppAppSecretWhere() jose.Context {
 	return jose.Bind("phone_settings", "whatsapp_app_secret", p.ID)
 }
 
-// SuccessorWhere is where a replaced refresh token keeps its successor:
-// bound to the replaced token's row, so a sealed value from anywhere else
-// put there does not open as a refresh token.
-func (t RefreshToken) SuccessorWhere() jose.Context {
-	return jose.Bind("refresh_tokens", "successor_sealed", t.ID)
-}
-
 func SAMLResponseWhere(relayHash string) jose.Context {
 	return jose.Bind("sso_logins", "saml_response", relayHash)
 }

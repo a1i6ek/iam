@@ -55,11 +55,11 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 
 		month := 30 * 24 * time.Hour
 		start := row(first)
-		if !near(start.ExpiresAt, month) || start.IdleExpiresAt == nil || !start.IdleExpiresAt.Equal(start.ExpiresAt) {
-			t.Fatalf("the first token ends %v (idle %v), want a month from now", start.ExpiresAt, start.IdleExpiresAt)
+		if !near(start.ExpiresAt, month) {
+			t.Fatalf("the first token ends %v, want a month from now", start.ExpiresAt)
 		}
 
-		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() + interval '1 minute', idle_expires_at = now() + interval '1 minute' WHERE token_hash = ?",
+		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() + interval '1 minute' WHERE token_hash = ?",
 			model.HashSecret(first)).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -67,11 +67,11 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		if second.status != http.StatusOK {
 			t.Fatalf("refreshing = %d %v", second.status, second.body)
 		}
-		if next := row(second.str("refresh_token")); !near(next.ExpiresAt, month) || next.FamilyID != start.FamilyID {
+		if next := row(second.str("refresh_token")); !near(next.ExpiresAt, month) || next.ID != start.ID {
 			t.Errorf("after a use the family ends %v, want a month from now in the same family", next.ExpiresAt)
 		}
 
-		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() - interval '1 second', idle_expires_at = now() - interval '1 second' WHERE token_hash = ?",
+		if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() - interval '1 second' WHERE token_hash = ?",
 			model.HashSecret(second.str("refresh_token"))).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -87,10 +87,7 @@ func TestLiveKeepingPeopleSignedIn(t *testing.T) {
 		verifier, challenge := pkce(t)
 		first := f.exchange(f.signInWith(f.s.browser(), challenge, withoutOffline).Query().Get("code"), verifier).str("refresh_token")
 		second := f.refresh(first).str("refresh_token")
-		if err := f.s.db.Exec("UPDATE refresh_tokens SET revoked_at = now() - interval '1 minute' WHERE token_hash = ?",
-			model.HashSecret(first)).Error; err != nil {
-			t.Fatal(err)
-		}
+		f.s.agoRefreshRotations(model.RefreshReuseGrace)
 		if replay := f.refresh(first); replay.status != http.StatusBadRequest {
 			t.Fatalf("a replay past the grace = %d %v", replay.status, replay.body)
 		}

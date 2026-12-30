@@ -28,7 +28,7 @@ func TestASealedValueOpensOnlyWhereItWasSealedFor(t *testing.T) {
 		opens bool
 	}{
 		{"where it was sealed for", here, true},
-		{"another table's column", Bind("refresh_tokens", "successor_sealed", "0192"), false},
+		{"another table's column", Bind("user_factors", "secret", "0192"), false},
 		{"another row of the same column", Bind("mail_settings", "password", "0193"), false},
 	}
 	for _, c := range cases {
@@ -109,5 +109,49 @@ func TestAKeyringOpensWhatItsOlderKeysSealed(t *testing.T) {
 	}
 	if _, err := alone.OpenFor(where, sealed); err == nil {
 		t.Error("the new key alone opened what the old one sealed")
+	}
+}
+
+func TestAValueSealedToAHolderOpensOnlyWithWhatTheyHold(t *testing.T) {
+	tagKey := []byte("the installation's own tag key, 32b")
+	sealer := mustSealer(t, secretBefore)
+	sealer.UseTagKey(tagKey)
+	where := Bind("refresh_tokens", "replaced", "0192")
+
+	sealed, err := sealer.SealTo("the replaced token", where, []byte("the next token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(sealed, []byte("the next token")) {
+		t.Fatal("it was kept as it is")
+	}
+
+	rekeyed := mustSealer(t, secretNow)
+	rekeyed.UseTagKey(tagKey)
+	elsewhere := mustSealer(t, secretBefore)
+
+	tests := []struct {
+		name   string
+		sealer *Sealer
+		holder string
+		where  Context
+		opens  bool
+	}{
+		{"with it", sealer, "the replaced token", where, true},
+		{"with it, under a new secret key", rekeyed, "the replaced token", where, true},
+		{"with another token", sealer, "another token", where, false},
+		{"with it, in another row", sealer, "the replaced token", Bind("refresh_tokens", "replaced", "0193"), false},
+		{"with it, in another installation", elsewhere, "the replaced token", where, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plain, err := tt.sealer.OpenHeldBy(tt.holder, tt.where, sealed)
+			if tt.opens != (err == nil) || tt.opens && string(plain) != "the next token" {
+				t.Errorf("OpenHeldBy = %q, %v; want it to open: %v", plain, err, tt.opens)
+			}
+		})
+	}
+	if _, err := sealer.OpenHeldBy("the replaced token", where, nil); err == nil {
+		t.Error("nothing at all opened")
 	}
 }

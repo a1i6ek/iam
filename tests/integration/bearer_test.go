@@ -75,9 +75,9 @@ func TestLiveATokenBoundToAKeyIsRefused(t *testing.T) {
 	_, claims := f.verifyJWT(issued)
 
 	claims["cnf"] = map[string]any{"jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"}
-	key, ok := f.s.provider.Signing.Keys().Signing(jose.RS256)
+	key, ok := f.s.provider.Signing.Keys().Signing(jose.ES256)
 	if !ok {
-		t.Fatal("the server has no RS256 key")
+		t.Fatal("the server has no ES256 key")
 	}
 	bound, err := jose.Sign(key, "at+jwt", claims)
 	if err != nil {

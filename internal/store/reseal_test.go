@@ -29,7 +29,6 @@ func TestEverySealedColumnIsResealed(t *testing.T) {
 		"phone_settings.whatsapp_app_secret":         model.PhoneSettings{Base: base}.WhatsAppAppSecretWhere(),
 		"user_factors.secret":                        model.UserFactor{Base: base}.SecretWhere(),
 		"admin_factors.secret":                       model.AdminFactor{Base: base}.SecretWhere(),
-		"refresh_tokens.successor_sealed":            model.RefreshToken{Base: base}.SuccessorWhere(),
 		"sso_logins.saml_response":                   model.SAMLResponseWhere("relay-hash"),
 	}
 	keyOf := map[string]string{

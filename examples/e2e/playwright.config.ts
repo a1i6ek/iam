@@ -7,7 +7,7 @@ export default defineConfig({
 	// A test that passes only the second time is a bug to find, not to hide.
 	retries: 0,
 	forbidOnly: !!process.env.CI,
-	workers: process.env.CI ? 2 : 4,
+	workers: 4,
 	timeout: 30_000,
 	expect: { timeout: 10_000 },
 	reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',

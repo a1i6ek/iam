@@ -200,7 +200,7 @@ export function blank(profile: ApplicationProfile): ApplicationSettings {
 		backchannel_logout_uri: '',
 		jwks: null,
 		jwks_uri: '',
-		id_token_signed_response_alg: 'RS256',
+		id_token_signed_response_alg: 'ES256',
 		scopes: machine ? [] : ['openid', 'profile', 'phone', 'email'],
 		require_pushed_authorization_requests: false,
 		native_sign_in: false,

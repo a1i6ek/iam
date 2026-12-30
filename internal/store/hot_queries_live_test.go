@@ -23,8 +23,7 @@ func TestLiveTheHotQueriesUseAnIndex(t *testing.T) {
 	}{
 		{"a person's session by its cookie", `SELECT * FROM user_sessions WHERE token_hash = ? LIMIT 1`, []any{hash}},
 		{"an administrator's session by its cookie", `SELECT * FROM admin_sessions WHERE token_hash = ? LIMIT 1`, []any{hash}},
-		{"a refresh token", `SELECT * FROM refresh_tokens WHERE token_hash = ? LIMIT 1`, []any{hash}},
-		{"a refresh family's live token", `SELECT * FROM refresh_tokens WHERE family_id = ? AND revoked_at IS NULL`, []any{id}},
+		{"a refresh token", `SELECT * FROM refresh_tokens WHERE id = ? LIMIT 1`, []any{id}},
 		{"an authorization code, once", `UPDATE authorization_codes SET used_at = ? WHERE code_hash = ? AND application_id = ? AND used_at IS NULL`, []any{now, hash, id}},
 		{"a waiting authorization request", `SELECT * FROM authorization_requests WHERE handle_hash = ? LIMIT 1`, []any{hash}},
 		{"a pushed request", `SELECT * FROM pushed_requests WHERE handle_hash = ? LIMIT 1`, []any{hash}},
@@ -45,7 +44,8 @@ func TestLiveTheHotQueriesUseAnIndex(t *testing.T) {
 		{"the log of one kind", `SELECT * FROM audit_logs WHERE action IN ('user.login_failed', 'user.login_blocked') ORDER BY created_at DESC LIMIT 51`, nil},
 		{"the log of one actor", `SELECT * FROM audit_logs WHERE actor_email = ? ORDER BY created_at DESC LIMIT 51`, []any{"root@example.com"}},
 		{"an API's log", `SELECT * FROM audit_logs WHERE (target_type = 'api' AND target_id = ?) OR metadata ->> 'api_id' = ? ORDER BY created_at DESC LIMIT 50`, []any{"x", "x"}},
-		{"expired rows to sweep", `DELETE FROM refresh_tokens WHERE expires_at < ?`, []any{now}},
+		{"expired rows to sweep", `DELETE FROM authorization_codes WHERE expires_at < ?`, []any{now}},
+		{"ended refresh families to sweep", `DELETE FROM refresh_tokens WHERE sweep_after < ?`, []any{now}},
 		{"due logout notices", `SELECT * FROM logout_deliveries WHERE status = 'pending' AND next_try_at <= ? LIMIT 50`, []any{now}},
 	}
 

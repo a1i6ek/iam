@@ -422,7 +422,7 @@ CREATE TABLE applications (
     access_token_lifetime           bigint       NOT NULL,
     id_token_lifetime               bigint       NOT NULL,
     refresh_token_idle_lifetime     bigint       NOT NULL,
-    id_token_signed_response_alg    varchar(8)   NOT NULL DEFAULT 'RS256',
+    id_token_signed_response_alg    varchar(8)   NOT NULL DEFAULT 'ES256',
     assert_roles                    boolean      NOT NULL,
     require_role_assignment         boolean      NOT NULL DEFAULT false,
     login_flow_id                   uuid,
@@ -817,12 +817,13 @@ CREATE INDEX idx_authorization_codes_session_id ON authorization_codes (session_
 CREATE INDEX idx_authorization_codes_user_id ON authorization_codes (user_id);
 CREATE UNIQUE INDEX idx_authorization_codes_code_hash ON authorization_codes (code_hash);
 
+-- A row a refresh family, updated in place at each use: what a use changes is
+-- in no index, and its page has room for the change.
 CREATE TABLE refresh_tokens (
     id               uuid         PRIMARY KEY,
     created_at       timestamptz  NOT NULL,
     updated_at       timestamptz  NOT NULL,
     token_hash       varchar(64)  NOT NULL,
-    family_id        uuid         NOT NULL,
     application_id   uuid         NOT NULL,
     user_id          uuid         NOT NULL,
     code_id          uuid,
@@ -832,25 +833,19 @@ CREATE TABLE refresh_tokens (
     authenticated_at timestamptz  NOT NULL,
     methods          jsonb,
     expires_at       timestamptz  NOT NULL,
-    idle_expires_at  timestamptz,
+    sweep_after      timestamptz  NOT NULL,
     revoked_at       timestamptz,
-    successor_id     uuid,
-    successor_sealed bytea,
+    replaced         jsonb,
     CONSTRAINT fk_refresh_tokens_application FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
     CONSTRAINT fk_refresh_tokens_code FOREIGN KEY (code_id) REFERENCES authorization_codes (id) ON DELETE SET NULL,
     CONSTRAINT fk_refresh_tokens_session FOREIGN KEY (session_id) REFERENCES user_sessions (id) ON DELETE SET NULL,
-    CONSTRAINT fk_refresh_tokens_successor FOREIGN KEY (successor_id) REFERENCES refresh_tokens (id) ON DELETE SET NULL,
     CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-);
+) WITH (fillfactor = 80);
 CREATE INDEX idx_refresh_tokens_application_id ON refresh_tokens (application_id);
 CREATE INDEX idx_refresh_tokens_code_id ON refresh_tokens (code_id);
-CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens (expires_at);
-CREATE INDEX idx_refresh_tokens_family_id ON refresh_tokens (family_id);
-CREATE INDEX idx_refresh_tokens_sealed ON refresh_tokens (revoked_at) WHERE (successor_sealed IS NOT NULL);
 CREATE INDEX idx_refresh_tokens_session_id ON refresh_tokens (session_id);
-CREATE INDEX idx_refresh_tokens_successor_id ON refresh_tokens (successor_id);
+CREATE INDEX idx_refresh_tokens_sweep_after ON refresh_tokens (sweep_after);
 CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens (user_id);
-CREATE UNIQUE INDEX idx_refresh_tokens_token_hash ON refresh_tokens (token_hash);
 
 CREATE TABLE device_authorizations (
     id               uuid         PRIMARY KEY,
@@ -1052,8 +1047,10 @@ CREATE TABLE admin_factors (
 CREATE INDEX idx_admin_factors_admin_id ON admin_factors (admin_id);
 CREATE UNIQUE INDEX idx_admin_factors_credential_id ON admin_factors (credential_id) WHERE credential_id <> '';
 
+-- A part a month, so a month past its retention goes at once and not row by
+-- row. audit_logs_rest takes what no month does, so an entry is never refused.
 CREATE TABLE audit_logs (
-    id          uuid         PRIMARY KEY,
+    id          uuid         NOT NULL,
     created_at  timestamptz  NOT NULL,
     admin_id    uuid,
     actor_email varchar(255) NOT NULL DEFAULT '',
@@ -1062,8 +1059,10 @@ CREATE TABLE audit_logs (
     target_id   varchar(64)  NOT NULL DEFAULT '',
     metadata    jsonb,
     ip          varchar(45)  NOT NULL DEFAULT '',
-    user_agent  varchar(255) NOT NULL DEFAULT ''
-);
+    user_agent  varchar(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+CREATE TABLE audit_logs_rest PARTITION OF audit_logs DEFAULT;
 CREATE INDEX idx_audit_logs_created_id ON audit_logs (created_at DESC, id DESC);
 CREATE INDEX idx_audit_logs_action_created ON audit_logs (action, created_at DESC);
 CREATE INDEX idx_audit_logs_actor_created ON audit_logs (actor_email, created_at DESC);
@@ -1093,6 +1092,84 @@ EXCEPTION
 END
 $$;
 -- +goose StatementEnd
+
+-- The activity log's months
+
+-- The server runs as a role that cannot change the schema, so its months are
+-- made and dropped by these two alone, as their owner. A month is named in UTC.
+-- Each gives up soon on a lock, which writing the log would wait behind, and
+-- leaves it to the next hour.
+
+-- add_audit_months makes this month's part and the next ones', taking over
+-- what audit_logs_rest holds of them, and says how many it made.
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION add_audit_months(ahead integer) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+SET timezone = 'UTC'
+SET lock_timeout = '2s'
+AS $$
+DECLARE
+    first timestamptz;
+    part  text;
+    made  integer := 0;
+BEGIN
+    IF NOT pg_try_advisory_xact_lock(hashtext('audit_logs months')) THEN
+        RETURN 0;
+    END IF;
+
+    FOR i IN 0..least(ahead, 12) LOOP
+        first := date_trunc('month', now()) + make_interval(months => i);
+        part := 'audit_logs_' || to_char(first, 'YYYY_MM');
+        CONTINUE WHEN to_regclass('public.' || part) IS NOT NULL;
+
+        LOCK TABLE public.audit_logs_rest IN ACCESS EXCLUSIVE MODE;
+        EXECUTE format('CREATE TABLE public.%I (LIKE public.audit_logs INCLUDING ALL)', part);
+        EXECUTE format('WITH moved AS (DELETE FROM public.audit_logs_rest WHERE created_at >= %L AND created_at < %L RETURNING *)
+            INSERT INTO public.%I SELECT * FROM moved', first, first + interval '1 month', part);
+        EXECUTE format('ALTER TABLE public.audit_logs ATTACH PARTITION public.%I FOR VALUES FROM (%L) TO (%L)',
+            part, first, first + interval '1 month');
+        made := made + 1;
+    END LOOP;
+    RETURN made;
+END
+$$;
+-- +goose StatementEnd
+
+-- drop_audit_months drops each month that ended by then, never this one or a
+-- later one, and says how many went.
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION drop_audit_months(ended_by timestamptz) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+SET timezone = 'UTC'
+SET lock_timeout = '2s'
+AS $$
+DECLARE
+    keep_from timestamptz := date_trunc('month', least(ended_by, now()));
+    part      text;
+    dropped   integer := 0;
+BEGIN
+    IF NOT pg_try_advisory_xact_lock(hashtext('audit_logs months')) THEN
+        RETURN 0;
+    END IF;
+
+    FOR part IN
+        SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+        WHERE i.inhparent = 'public.audit_logs'::regclass
+            AND c.relname ~ '^audit_logs_[0-9]{4}_[0-9]{2}$'
+            AND c.relname < 'audit_logs_' || to_char(keep_from, 'YYYY_MM')
+    LOOP
+        EXECUTE format('DROP TABLE public.%I', part);
+        dropped := dropped + 1;
+    END LOOP;
+    RETURN dropped;
+END
+$$;
+-- +goose StatementEnd
+
+REVOKE ALL ON FUNCTION add_audit_months(integer), drop_audit_months(timestamptz) FROM PUBLIC;
+SELECT add_audit_months(3);
 
 -- The rows an installation starts with. There is no administrator among them:
 -- the first is made at setup, so no default password exists anywhere.
@@ -1192,3 +1269,4 @@ DROP TABLE IF EXISTS
     user_sessions,
     users
 CASCADE;
+DROP FUNCTION IF EXISTS add_audit_months(integer), drop_audit_months(timestamptz);

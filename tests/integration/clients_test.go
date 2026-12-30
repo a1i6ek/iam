@@ -12,10 +12,13 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
+// agoRefreshRotations moves every use of a refresh token back in time.
 func (s *liveServer) agoRefreshRotations(d time.Duration) {
 	s.t.Helper()
 
-	if err := s.db.Exec("UPDATE refresh_tokens SET revoked_at = revoked_at - make_interval(secs => ?) WHERE revoked_at IS NOT NULL", d.Seconds()+1).Error; err != nil {
+	if err := s.db.Exec(`UPDATE refresh_tokens SET replaced = (
+		SELECT jsonb_agg(jsonb_set(r, '{at}', to_jsonb((r->>'at')::timestamptz - make_interval(secs => ?))))
+		FROM jsonb_array_elements(replaced) r) WHERE jsonb_typeof(replaced) = 'array' AND replaced <> '[]'`, d.Seconds()+1).Error; err != nil {
 		s.t.Fatal(err)
 	}
 }
@@ -87,19 +90,8 @@ func TestLiveRefreshSurvivesALostAnswer(t *testing.T) {
 		t.Fatalf("refresh with the retry's token = %d %v", next.status, next.body)
 	}
 
-	// Past the grace, the sealed copies go, and the first token presented
-	// again is a replay.
+	// Past the grace, the first token presented again is a replay.
 	f.s.agoRefreshRotations(model.RefreshReuseGrace)
-	if _, err := f.s.store.Sweep(t.Context(), time.Now(), time.Time{}); err != nil {
-		t.Fatal(err)
-	}
-	var sealed int64
-	if err := f.s.db.Model(&model.RefreshToken{}).Where("successor_sealed IS NOT NULL").Count(&sealed).Error; err != nil {
-		t.Fatal(err)
-	}
-	if sealed != 0 {
-		t.Errorf("%d sealed refresh tokens kept past the grace, want none", sealed)
-	}
 	if replay := f.refresh(first); replay.status != http.StatusBadRequest || replay.str("error") != "invalid_grant" {
 		t.Errorf("the first token after the grace = %d %v, want invalid_grant", replay.status, replay.body)
 	}
@@ -285,16 +277,6 @@ func TestLiveDesktopAppRedirectsToAnyLoopbackPort(t *testing.T) {
 	}
 }
 
-func (s *liveServer) sealedRefreshTokens() int64 {
-	s.t.Helper()
-
-	var count int64
-	if err := s.db.Model(&model.RefreshToken{}).Where("successor_sealed IS NOT NULL").Count(&count).Error; err != nil {
-		s.t.Fatal(err)
-	}
-	return count
-}
-
 func TestLiveRefreshGraceKeepsTheBindings(t *testing.T) {
 	t.Parallel()
 
@@ -320,52 +302,6 @@ func TestLiveRefreshGraceKeepsTheBindings(t *testing.T) {
 			t.Errorf("the client's own retry after those = %d %v, want the token it already got", got.status, got.body)
 		}
 	})
-}
-
-func TestLiveSealedRefreshTokensGoWithTheGrace(t *testing.T) {
-	t.Parallel()
-
-	f := newOAuthFixture(t)
-	ctx := t.Context()
-
-	signedIn := func() string {
-		verifier, challenge := pkce(t)
-		return f.exchange(f.signIn(f.s.browser(), challenge).Query().Get("code"), verifier).str("refresh_token")
-	}
-
-	read := signedIn()
-	f.refresh(read)
-	swept := signedIn()
-	f.refresh(swept)
-	if sealed := f.s.sealedRefreshTokens(); sealed != 2 {
-		t.Fatalf("%d sealed refresh tokens after two rotations, want 2", sealed)
-	}
-
-	if _, err := f.s.store.ForgetRefreshSuccessors(ctx, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if sealed := f.s.sealedRefreshTokens(); sealed != 2 {
-		t.Errorf("%d sealed refresh tokens after clearing within the grace, want both kept", sealed)
-	}
-
-	f.s.agoRefreshRotations(model.RefreshReuseGrace)
-
-	// Read past the grace: refused as a replay, and its copy cleared.
-	if got := f.refresh(read); got.status != http.StatusBadRequest {
-		t.Errorf("a replaced token past the grace = %d %v, want refused", got.status, got.body)
-	}
-	if sealed := f.s.sealedRefreshTokens(); sealed != 1 {
-		t.Errorf("%d sealed refresh tokens after one was read past the grace, want 1", sealed)
-	}
-
-	// Not read at all: the sweep that runs every grace clears it.
-	cleared, err := f.s.store.ForgetRefreshSuccessors(ctx, time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cleared != 1 || f.s.sealedRefreshTokens() != 0 {
-		t.Errorf("the sweep cleared %d, leaving %d, want the last one gone", cleared, f.s.sealedRefreshTokens())
-	}
 }
 
 func TestLiveARotatedSecretMayOverlapItsSuccessor(t *testing.T) {
@@ -421,31 +357,28 @@ func TestLiveAnIdleRefreshFamilyEnds(t *testing.T) {
 	verifier, challenge := pkce(t)
 	first := f.exchange(f.signIn(f.s.browser(), challenge).Query().Get("code"), verifier).str("refresh_token")
 
-	idle := func(token string) (idleAt, endsAt time.Time) {
+	ends := func(token string) time.Time {
 		var row model.RefreshToken
 		if err := f.s.db.Where("token_hash = ?", model.HashSecret(token)).First(&row).Error; err != nil {
 			t.Fatal(err)
 		}
-		if row.IdleExpiresAt == nil {
-			t.Fatal("a refresh token issued now has no idle expiry")
-		}
-		return *row.IdleExpiresAt, row.ExpiresAt
+		return row.ExpiresAt
 	}
 
-	idleAt, endsAt := idle(first)
-	if d := time.Until(idleAt); d < 59*time.Minute || d > 61*time.Minute || !idleAt.Equal(endsAt) {
-		t.Errorf("the first token goes idle in %v (ends %v), want an hour, both alike", d, endsAt)
+	endsAt := ends(first)
+	if d := time.Until(endsAt); d < 59*time.Minute || d > 61*time.Minute {
+		t.Errorf("the first token ends in %v, want an hour", d)
 	}
 
 	second := f.refresh(first)
 	if second.status != http.StatusOK {
 		t.Fatalf("refreshing = %d %v", second.status, second.body)
 	}
-	if nextIdle, nextEnd := idle(second.str("refresh_token")); !nextIdle.After(idleAt) || !nextEnd.After(endsAt) {
-		t.Errorf("after a rotation: idle %v (was %v), end %v (was %v); want both moved on", nextIdle, idleAt, nextEnd, endsAt)
+	if next := ends(second.str("refresh_token")); !next.After(endsAt) {
+		t.Errorf("after a rotation it ends %v (was %v), want it moved on", next, endsAt)
 	}
 
-	if err := f.s.db.Exec("UPDATE refresh_tokens SET idle_expires_at = now() - interval '1 second' WHERE token_hash = ?",
+	if err := f.s.db.Exec("UPDATE refresh_tokens SET expires_at = now() - interval '1 second' WHERE token_hash = ?",
 		model.HashSecret(second.str("refresh_token"))).Error; err != nil {
 		t.Fatal(err)
 	}

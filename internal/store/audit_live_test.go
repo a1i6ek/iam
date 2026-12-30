@@ -106,7 +106,8 @@ func TestLiveTheLogSearchCanUseItsIndex(t *testing.T) {
 	if err := tx.Raw("EXPLAIN "+dry.SQL.String(), dry.Vars...).Scan(&lines).Error; err != nil {
 		t.Fatal(err)
 	}
-	if text := strings.Join(lines, "\n"); !strings.Contains(text, "idx_audit_logs_search") {
+	// Each month's part has an index of its own, named by Postgres.
+	if text := strings.Join(lines, "\n"); !strings.Contains(text, "actor_email_action_ip_target_id_idx") || strings.Contains(text, "Seq Scan") {
 		t.Errorf("the search does not use idx_audit_logs_search:\n%s", text)
 	}
 }
