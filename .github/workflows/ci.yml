@@ -1,45 +1,85 @@
-# Everything `make ci` runs, and the production stack, on every pull request
-# and every push to main: lint and unit tests, the live tests against
-# Postgres and Redis, the Go and package vulnerability checks, the compose
-# file, the images run as a server runs them (`make stack-test`), and each
-# integration example's own checks.
+# Every pull request, and every push to main: what `make ci` runs, the
+# production stack (`make stack-test`), and each integration example's own
+# checks. Jobs run side by side; `ci passed` at the end is the one to require
+# before merging. The versions of outside actions are commits: a tag can move.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request stops the run before it. Each commit on main
+# keeps its own, so main always says which one broke.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: lint and unit tests
+  workflows:
+    name: workflows and compose file
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+      - uses: ./.github/actions/go
         with:
-          node-version: 24
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - run: make deps
-      - run: make check
+          cache: tools
+      - run: make lint-ci
+      - run: make docker-config
 
-  # Every TestLive…, each on a throwaway database of its own.
-  integration:
-    name: live tests
+  go:
+    name: Go (${{ matrix.check }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/go
+        with:
+          cache: ${{ matrix.check }}
+      - run: make ${{ matrix.check }}-go
+
+  web:
+    name: web (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin, auth, my]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/web
+        with:
+          apps: ${{ matrix.app }}
+      - run: make lint-web APPS=${{ matrix.app }}
+      # After a lint failure too, so one run says everything.
+      - if: ${{ !cancelled() }}
+        run: make test-web APPS=${{ matrix.app }}
+
+  # Every TestLive…, each on a throwaway database of its own, in four shares.
+  live:
+    name: live tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:18-alpine
@@ -49,43 +89,29 @@ jobs:
       redis:
         image: redis:8-alpine
         ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 30
     env:
       IAM_TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
       IAM_TEST_REDIS: localhost:6379
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version-file: go.mod
-      - run: make test-integration
+          persist-credentials: false
+      - uses: ./.github/actions/go
+        with:
+          cache: ${{ matrix.shard == 1 && 'live-packages' || 'live-server' }}
+      - run: make test-integration shard=${{ matrix.shard }}/4
 
-  audit:
-    name: package vulnerabilities
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - run: make deps-web
-      - run: make audit
-
-  # A vulnerability published in a dependency fails the build from the day it is known.
-  vuln:
-    name: Go vulnerabilities
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      - run: make vuln
+  security:
+    name: security
+    uses: ./.github/workflows/security.yml
 
   # Each integration example in examples/ by its own checks: they are apps of
   # their own, outside make check, and would otherwise break unnoticed.
   examples:
     name: examples (${{ matrix.example }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -94,15 +120,18 @@ jobs:
       run:
         working-directory: examples/${{ matrix.example }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - if: matrix.example == 'go-api'
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: examples/go-api/go.mod
+          cache-dependency-path: examples/go-api/go.sum
       - if: matrix.example == 'go-api'
         run: go vet ./... && go test ./...
       - if: matrix.example == 'spring-boot-api'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
@@ -110,7 +139,7 @@ jobs:
       - if: matrix.example == 'spring-boot-api'
         run: ./mvnw -B verify
       - if: matrix.example == 'sveltekit' || matrix.example == 'react-tanstack'
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - if: matrix.example == 'sveltekit'
@@ -126,19 +155,12 @@ jobs:
       - if: matrix.example == 'react-tanstack'
         run: npm ci && npm run lint && npm run build
       - if: matrix.example == 'flutter'
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: 3.50.2
       - if: matrix.example == 'flutter'
         run: flutter pub get && flutter analyze && flutter test
-
-  deploy:
-    name: compose file
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: make docker-config
 
   # Builds the images and starts them as a server runs them, with Postgres
   # and Redis on the host, until every container is healthy. Nothing else
@@ -159,7 +181,24 @@ jobs:
         image: redis:8-alpine
         ports: ["6379:6379"]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Postgres and Redis are the runner's services, reached from the
       # containers at host.docker.internal; the script makes its own database.
       - run: make stack-test
+
+  # One name to require before merging, whatever the jobs above are called:
+  # green only when every one of them ran and passed.
+  passed:
+    name: ci passed
+    if: always()
+    needs: [workflows, go, web, live, security, examples, stack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [[ $result == success ]] || exit 1; done

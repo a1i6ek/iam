@@ -31,8 +31,8 @@ nowhere (`DEPLOY.md`).
 | Format              | `make fmt` (`lint` only reports)                                              |
 | Design system       | `make ui` (copies `web/ui` into the apps; `lint-web` fails on a difference)   |
 | Brand               | `make brand` (shows it; `name="…" logo=x.svg icon=y.svg` change it, never the slug) |
-| Live tests          | `make test-integration` (every `TestLive…`, throwaway databases)              |
-| Everything, locally | `make ci` (`check`, `test-integration`, `docker-config`, `vuln`, `audit`)     |
+| Live tests          | `make test-integration` (every `TestLive…`, throwaway databases; `shard=1/4` a share) |
+| Everything, locally | `make ci` (`lint-ci`, `check`, `test-integration`, `docker-config`, `vuln`, `audit`) |
 | The images, as run  | `make stack-test` (builds and runs the stack on a throwaway database; CI too) |
 | Migrations          | `make migrate-new name=x`, `migrate-up`, `migrate-down`, `db-reset`           |
 | Production          | `make docker-up` (`docker-compose.yml`, `.env.prod`): `DEPLOY.md`             |
@@ -522,6 +522,14 @@ every new case.
 - **Tests** are table-driven and named for what they prove. Live tests are
   `TestLive…`, start with `t.Parallel()`, and skip without
   `IAM_TEST_DB_DSN`. New components join the app's `a11y.spec.ts`.
+- **A test that compares times** (the same answer for an unknown account)
+  takes the quickest of several tries, the two sides in turn: one slow moment
+  on a busy runner is not a leak.
+- **CI** (`.github/workflows`): `ci.yml` runs make's own targets side by side,
+  ending in `ci passed`, green only when every job is; a new job joins its
+  `needs`. `security.yml` (`vuln`, `audit`) is part of it, and runs daily.
+  Outside actions are pinned by commit; Go's cache is per job
+  (`.github/actions/go`), written on main only. It deploys nothing.
 - **Formatting** is enforced: gofmt and each app's Prettier (a hook runs
   them on every write).
 
@@ -556,7 +564,8 @@ every new case.
 ## Done means
 
 1. `make check` passes.
-2. `make docker-config` and `make stack-test` pass if compose or a Dockerfile changed.
+2. `make docker-config` and `make stack-test` pass if compose or a Dockerfile changed;
+   `make lint-ci` if a workflow did.
 3. `make test-integration` passes if a migration, the store, SQL or a route
    changed.
 4. New problem codes, translation keys and permissions are everywhere they

@@ -22,7 +22,7 @@ COMPOSE := docker compose
 each-app = for app in $(APPS); do echo "==> web/$$app"; (cd web/$$app && $(1)) || exit 1; done
 
 .PHONY: help setup deps deps-web tidy dev start run build build-api build-web \
-	ui brand fmt lint lint-go lint-web test test-go test-web test-integration bench vuln audit check ci \
+	ui brand fmt lint lint-go lint-web lint-ci test test-go test-web test-integration bench vuln audit check ci \
 	migrate-up migrate-down migrate-status migrate-new db-create db-reset db-psql \
 	docker-up db-backup docker-down docker-logs docker-build docker-ps docker-config stack-test \
 	clean
@@ -95,6 +95,9 @@ lint-web: ## Lint and type-check both apps: Prettier, ESLint, Stylelint, svelte-
 	@scripts/ui.sh check
 	@$(call each-app,bun run lint && bun run check)
 
+lint-ci: ## Check the GitHub workflows (actionlint)
+	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
 test: test-go test-web ## Run the Go and app unit tests
 
 test-go: ## Run the Go unit tests only
@@ -103,13 +106,8 @@ test-go: ## Run the Go unit tests only
 test-web: ## Run the apps' unit tests only
 	@$(call each-app,bun run test)
 
-test-integration: ## Run the TestLive… tests against Postgres and Redis (throwaway databases)
-	@. scripts/lib.sh && load_env && \
-		dsn="$${IAM_TEST_DB_DSN:-$${DB_URL:-$$IAM_DB_DSN}}" && \
-		{ [[ -n "$$dsn" ]] || { echo "test-integration: no database to test against: set IAM_DB_DSN in .env.local, or IAM_TEST_DB_DSN" >&2; exit 1; }; } && \
-		IAM_TEST_DB_DSN="$$dsn" \
-		IAM_TEST_REDIS="$${IAM_TEST_REDIS:-$${IAM_REDIS_HOST:+$$IAM_REDIS_HOST:$${IAM_REDIS_PORT:-6379}}}" \
-		go test -count=1 -parallel 8 -run Live ./internal/... ./tests/...
+test-integration: ## Run the TestLive… tests against Postgres and Redis (throwaway databases) — a share of them: shard=1/4
+	@scripts/test-integration.sh $(shard)
 
 bench: ## Run the Go benchmarks
 	go test -run '^$$' -bench . -benchmem $(PKGS)
@@ -120,20 +118,15 @@ VULN_IGNORE :=
 vuln: ## Report known vulnerabilities the Go code calls; fails on any not in VULN_IGNORE
 	@VULN_IGNORE="$(VULN_IGNORE)" scripts/vuln.sh $(PKGS)
 
-# Each advisory ignored is in build and lint tooling only, never in a built
-# app (neither app's build output holds it), and matches only globs we write:
-# - GHSA-g3hv-75wg-m249, minimatch: its fix (11.0.1) is outside the ^10 that
-#   eslint and typescript-eslint ask for. Drop it when they move to 11.
-# - GHSA-fc5q-39xc-vjpf, picomatch (vite, vitest, svelte-check, eslint): no
-#   release fixes it (4.0.7 is the last). Drop it when one does.
-AUDIT_IGNORE := --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-fc5q-39xc-vjpf
+# Advisories to ignore, as --ignore=GHSA-…, each with its reason; none now.
+AUDIT_IGNORE :=
 
 audit: ## Report known vulnerabilities in both apps' packages (bun audit)
 	@$(call each-app,bun audit $(AUDIT_IGNORE))
 
 check: lint test ## Lint and unit-test everything: the check before a change is done
 
-ci: check test-integration docker-config vuln audit ## Everything a CI run would do
+ci: lint-ci check test-integration docker-config vuln audit ## Everything a CI run would do
 
 ## Database
 
