@@ -428,7 +428,7 @@ every new case.
   name the company (`BRAND.company`), never a product name. The company's
   logo: `BrandLogo` in `web/ui`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
-  and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
+  and `GateShell` (the panel's sign-in and setup: the logo and the theme, over a box as the sign-in pages'); the admin header, fixed at the top, is the menu button and the logo
   at the start, the Postman collection button, the theme and the account at the end, and never changes with the sidebar (the menu button folds it, or
   opens it as a panel on a narrow screen; folded, it shows icons
   only, a rule between its groups and each name in a tooltip). It is drawn inline in

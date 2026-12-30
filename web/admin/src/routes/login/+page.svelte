@@ -5,7 +5,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { adminApi, ApiError, messageOf } from '#lib/api/index.js';
-	import { BRAND, pageTitle } from '#lib/brand.js';
+	import { pageTitle } from '#lib/brand.js';
 	import GateShell from '#lib/components/layout/GateShell.svelte';
 	import { Alert, Button, PasswordField, TextField } from '#lib/ui/index.js';
 	import { submit } from '#lib/forms.js';
@@ -106,6 +106,7 @@
 {#if step === 'code'}
 	<GateShell
 		title="Two-factor sign-in"
+		onback={startOver}
 		description={useRecovery
 			? 'Enter one of your recovery codes. Each works once.'
 			: 'Enter the six-digit code from your authenticator app.'}
@@ -116,6 +117,8 @@
 			{#key useRecovery}
 				<TextField
 					label={useRecovery ? 'Recovery code' : 'Code'}
+					look="none"
+					autofocus
 					bind:value={code}
 					inputmode={useRecovery ? 'text' : 'numeric'}
 					autocomplete="one-time-code"
@@ -144,17 +147,21 @@
 				<Button variant="link" size="sm" onclick={switchCode}>
 					{useRecovery ? 'Use the authenticator app' : 'Use a recovery code'}
 				</Button>
-				<Button variant="link" size="sm" onclick={startOver}>Start over</Button>
 			</div>
 		</form>
 	</GateShell>
 {:else}
-	<GateShell title={BRAND.name} description="Sign in to the admin panel">
+	<GateShell
+		title="Sign in"
+		description="Enter the email and password of your administrator account"
+	>
 		<form method="POST" action="/actions/session?/login" use:enhance={signIn}>
 			{#if error}<Alert>{error}</Alert>{/if}
 
 			<TextField
 				label="Email"
+				look="none"
+				autofocus
 				bind:value={email}
 				type="email"
 				disabled={submitting}
@@ -164,9 +171,15 @@
 				spellcheck={false}
 			/>
 
-			<PasswordField label="Password" bind:value={password} disabled={submitting} required />
+			<PasswordField
+				label="Password"
+				look="none"
+				bind:value={password}
+				disabled={submitting}
+				required
+			/>
 
-			<Button type="submit" size="lg" loading={submitting} disabled={!canSubmit}>Sign in</Button>
+			<Button type="submit" size="lg" loading={submitting}>Sign in</Button>
 		</form>
 	</GateShell>
 {/if}
@@ -174,7 +187,6 @@
 <style>
 	.links {
 		display: flex;
-		justify-content: space-between;
-		gap: var(--space-2);
+		justify-content: center;
 	}
 </style>

@@ -1,6 +1,6 @@
 /**
- * The admin panel's brand: its fallback name and mark, its favicon, and every name it builds from the
- * slug. The sign-in pages keep their own (web/auth/src/lib/brand.ts) and the server its own
+ * The admin panel's brand: the company's name, its favicon, and every name it builds from the slug.
+ * The sign-in pages keep their own (web/auth/src/lib/brand.ts) and the server its own
  * (internal/brand); internal/brand's tests hold the three to the same slug and to the cookie names
  * the server reads back.
  *
@@ -11,8 +11,6 @@
 import favicon from '#lib/assets/favicon.svg';
 
 export const BRAND = {
-	name: 'Admin panel',
-
 	company: 'Avtotet',
 
 	slug: 'iam',

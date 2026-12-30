@@ -329,12 +329,13 @@ describe('the panel is usable without seeing it', () => {
 		}
 	});
 
-	it('the sign-in frame, under the company logo', () =>
+	it('the sign-in frame, under the header', () =>
 		expectAccessible(
 			GateShell,
 			{
-				title: 'Admin panel',
-				description: 'Sign in to the admin panel',
+				title: 'Two-factor sign-in',
+				description: 'Enter the six-digit code from your authenticator app.',
+				onback: () => {},
 				children: text('The form')
 			},
 			{ page: true }
