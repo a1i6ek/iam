@@ -9,6 +9,7 @@ make test-examples              # everything, a minute and a half
 make test-examples part=api     # the two APIs, without a browser
 make test-examples part=web     # the website and the single-page app, in Chrome
 make test-examples part=flutter # the mobile app's screens, on each API
+make test-examples part=api,flutter # both; only what they need is built
 ```
 
 It needs Go, Node 24, Bun, Java 25, Flutter, Google Chrome, `jq`, `psql` and

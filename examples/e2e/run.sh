@@ -6,6 +6,7 @@
 #
 #   examples/e2e/run.sh                    # everything (make test-examples)
 #   examples/e2e/run.sh api                # one part: api, web or flutter
+#   examples/e2e/run.sh api,flutter        # or some of them, building only what they need
 #   examples/e2e/run.sh web --headed -g "website"   # the rest goes to Playwright
 #   KEEP=1 examples/e2e/run.sh none        # only start it, to look around
 #
@@ -28,17 +29,18 @@ part="${1:-all}"
 die() { echo "e2e: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "$1 is missing: $2"; }
 
-case "$part" in
-all | api | web | flutter | none) ;;
-*) die "no part $part: all, api, web, flutter or none" ;;
-esac
+[[ $part =~ ^(all|none|(api|web|flutter)(,(api|web|flutter))*)$ ]] || die "no part $part: all, none, or of api, web and flutter"
+# wants <part>: whether this run tests it.
+wants() { [[ $part == all || ",$part," == *",$1,"* ]]; }
+# The website and the single-page app, which only their own tests open.
+apps() { wants web || [[ $part == none ]]; }
 need go https://go.dev/dl
 need node https://nodejs.org
 need bun https://bun.sh
 need java https://adoptium.net
 need jq https://jqlang.org/download
 need psql https://www.postgresql.org/download
-[[ $part != all && $part != flutter ]] || need flutter https://docs.flutter.dev/get-started
+! wants flutter || need flutter https://docs.flutter.dev/get-started
 
 admin_dsn="${E2E_DB_ADMIN_DSN:-postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable}"
 database=iam_examples_e2e
@@ -216,23 +218,27 @@ spa() {
 	echo "VITE_API_URL=$E2E_SPRING_API_URL" >>"$E2E_SETTINGS/react-tanstack.env"
 	cd "$work/examples/react-tanstack" && with react-tanstack ./node_modules/.bin/vite build
 }
-job website website
-job single-page-app spa
-jobs_done
+if apps; then
+	job website website
+	job single-page-app spa
+	jobs_done
+fi
 start go-api "$E2E_GO_API_URL/api/health" with go-api "$work/go-api"
 start spring-boot-api "$E2E_SPRING_API_URL/api/health" with spring-boot-api java -jar "$work/spring-boot-api.jar"
-start website "$E2E_SVELTEKIT_URL" with sveltekit env HOST=127.0.0.1 node "$work/examples/sveltekit/build"
-start single-page-app "$E2E_REACT_URL" bash -c \
-	"cd examples/react-tanstack && exec ./node_modules/.bin/vite preview --host 127.0.0.1 --port $react --strictPort"
+if apps; then
+	start website "$E2E_SVELTEKIT_URL" with sveltekit env HOST=127.0.0.1 node "$work/examples/sveltekit/build"
+	start single-page-app "$E2E_REACT_URL" bash -c \
+		"cd examples/react-tanstack && exec ./node_modules/.bin/vite preview --host 127.0.0.1 --port $react --strictPort"
+fi
 ready
 
 failed=()
-if [[ $part == all || $part == api || $part == web ]]; then
-	project=()
-	[[ $part == all ]] || project=(--project "$part")
-	(cd "$here" && npx --no-install playwright test ${project[@]+"${project[@]}"} "$@") || failed+=(playwright)
+projects=()
+for name in api web; do ! wants "$name" || projects+=(--project "$name"); done
+if [[ ${#projects[@]} != 0 ]]; then
+	(cd "$here" && npx --no-install playwright test "${projects[@]}" "$@") || failed+=(playwright)
 fi
-if [[ $part == all || $part == flutter ]]; then
+if wants flutter; then
 	# The app's own screens, against each API.
 	for api in "$E2E_GO_API_URL" "$E2E_SPRING_API_URL"; do
 		echo "==> the Flutter app, with the API at $api"
