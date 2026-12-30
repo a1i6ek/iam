@@ -43,7 +43,7 @@
 	});
 </script>
 
-<svelte:head><title>{pageTitle('Set up')}</title></svelte:head>
+<svelte:head><title>{pageTitle('Setup')}</title></svelte:head>
 
 <GateShell
 	title="Set up the admin panel"

@@ -97,10 +97,6 @@
 </form>
 
 <style>
-	form {
-		max-width: 52rem;
-	}
-
 	.lead {
 		font: var(--font-body-sm);
 		margin: 0 0 var(--space-4);

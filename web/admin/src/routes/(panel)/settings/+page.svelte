@@ -30,26 +30,26 @@
 
 <svelte:head><title>{pageTitle('Settings')}</title></svelte:head>
 
-<PageHeader
-	title="Settings"
-	description="Who this installation belongs to, and the languages its sign-in pages speak."
->
-	{#snippet secondary()}
-		<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
-	{/snippet}
-</PageHeader>
+<PageContainer>
+	<PageHeader
+		title="Settings"
+		description="Who this installation belongs to, and the languages its sign-in pages speak."
+	>
+		{#snippet secondary()}
+			<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
+		{/snippet}
+	</PageHeader>
 
-<Tabs {tabs} bind:value={tab} label="Settings">
-	{#snippet panel(value)}
-		{#if value === 'organization' && data.organization}
-			<PageContainer size="lg">
+	<Tabs {tabs} bind:value={tab} label="Settings">
+		{#snippet panel(value)}
+			{#if value === 'organization' && data.organization}
 				<OrganizationSettings
 					initial={data.organization}
 					editable={can(data.admin, 'organization.write')}
 				/>
-			</PageContainer>
-		{:else if value === 'languages' && data.languages}
-			<LanguageSettings initial={data.languages} canWrite={can(data.admin, 'languages.write')} />
-		{/if}
-	{/snippet}
-</Tabs>
+			{:else if value === 'languages' && data.languages}
+				<LanguageSettings initial={data.languages} canWrite={can(data.admin, 'languages.write')} />
+			{/if}
+		{/snippet}
+	</Tabs>
+</PageContainer>

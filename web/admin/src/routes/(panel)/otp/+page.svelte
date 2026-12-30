@@ -15,19 +15,19 @@
 
 <svelte:head><title>{pageTitle('One-time codes')}</title></svelte:head>
 
-<PageHeader
-	title="One-time codes"
-	description="The codes this server emails people as they sign in: how long one is, how long it lasts, and how many guesses it takes. The codes an authenticator app shows are not these — those are fixed by the apps that read them."
->
-	{#snippet secondary()}
-		<IconButton
-			icon="ri-refresh-line"
-			label="Reload these settings"
-			onclick={() => queryClient.invalidateQueries({ queryKey: keys.otp.settings })}
-		/>
-	{/snippet}
-</PageHeader>
-
 <PageContainer>
+	<PageHeader
+		title="One-time codes"
+		description="The codes this server emails people as they sign in: how long one is, how long it lasts, and how many guesses it takes. The codes an authenticator app shows are not these — those are fixed by the apps that read them."
+	>
+		{#snippet secondary()}
+			<IconButton
+				icon="ri-refresh-line"
+				label="Reload these settings"
+				onclick={() => queryClient.invalidateQueries({ queryKey: keys.otp.settings })}
+			/>
+		{/snippet}
+	</PageHeader>
+
 	<OtpSettings settings={settings.data} />
 </PageContainer>

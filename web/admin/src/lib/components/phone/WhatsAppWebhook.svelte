@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PhoneSettings } from '#lib/api/index.js';
-	import { Alert, Badge, FieldGrid, FormSection, SwitchField, TextField } from '#lib/ui/index.js';
+	import { Alert, Badge, FormSection, SwitchField, TextField } from '#lib/ui/index.js';
 	import { formatDateTime } from '#lib/utils/format.js';
 
 	type Props = {
@@ -35,23 +35,21 @@
 		{/if}
 	{/snippet}
 
-	<FieldGrid spacing="comfortable">
-		<TextField
-			label="Callback URL"
-			value={stored.whatsapp_callback_url}
-			readonly
-			copyable
-			hint="The sign-in pages' address, with /webhooks/whatsapp."
-		/>
+	<TextField
+		label="Callback URL"
+		value={stored.whatsapp_callback_url}
+		readonly
+		copyable
+		hint="The sign-in pages' address, with /webhooks/whatsapp."
+	/>
 
-		<TextField
-			label="Verify token"
-			value={stored.whatsapp_verify_token}
-			readonly
-			copyable
-			hint="Meta sends it back once, to prove the address is yours."
-		/>
-	</FieldGrid>
+	<TextField
+		label="Verify token"
+		value={stored.whatsapp_verify_token}
+		readonly
+		copyable
+		hint="Meta sends it back once, to prove the address is yours."
+	/>
 
 	{#if !callbackReachable}
 		<Alert tone="warning">

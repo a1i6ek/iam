@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { ADMIN_API_PATH, pageTitle } from '#lib/brand.js';
-	import { Badge, DetailHeader, type Tab, Tabs } from '#lib/ui/index.js';
+	import { Badge, DetailHeader, PageContainer, type Tab, Tabs } from '#lib/ui/index.js';
 	import ApplicationMark from '#lib/components/applications/ApplicationMark.svelte';
 	import { can } from '#lib/permissions.js';
 	import { applicationAccessOptions, applicationOptions } from '#lib/query/index.js';
@@ -57,9 +57,9 @@
 	const adminApiUrl = $derived(`${page.url.origin}${ADMIN_API_PATH}`);
 </script>
 
-<svelte:head><title>{pageTitle(application.name, 'Applications')}</title></svelte:head>
+<svelte:head><title>{pageTitle(application.name)}</title></svelte:head>
 
-<div class="page">
+<PageContainer>
 	<DetailHeader
 		trail={[{ label: 'Applications', href: resolve('/(panel)/applications') }]}
 		title={application.name}
@@ -94,10 +94,9 @@
 					</section>
 				{:else if value === 'apis'}
 					<ApplicationApis applicationId={application.id} {editable} />
-					<section class="preview" aria-labelledby="preview-title">
-						<h3 id="preview-title">Preview a token</h3>
+					<div class="preview">
 						<TokenPreviewPanel {application} admin={data.admin} />
-					</section>
+					</div>
 				{:else if value === 'settings'}
 					<ApplicationSettings {application} {editable} />
 				{:else if value === 'activity'}
@@ -106,15 +105,9 @@
 			</div>
 		{/snippet}
 	</Tabs>
-</div>
+</PageContainer>
 
 <style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
 	.panel {
 		padding-bottom: var(--space-6);
 	}
@@ -124,7 +117,6 @@
 		margin-top: var(--space-6);
 	}
 
-	.preview h3,
 	.credentials h3 {
 		font: var(--font-body);
 		margin: 0 0 var(--space-1);

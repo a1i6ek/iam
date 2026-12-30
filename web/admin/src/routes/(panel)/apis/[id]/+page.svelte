@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { pageTitle } from '#lib/brand.js';
-	import { Badge, DetailHeader, Note, Tabs, Thumb } from '#lib/ui/index.js';
+	import { Badge, DetailHeader, Note, PageContainer, Tabs, Thumb } from '#lib/ui/index.js';
 	import { apiIcon } from '#lib/components/apis/scopes.js';
 	import { can } from '#lib/permissions.js';
 	import { apiOptions } from '#lib/query/index.js';
@@ -54,9 +54,9 @@
 	]);
 </script>
 
-<svelte:head><title>{pageTitle(api.name, 'APIs')}</title></svelte:head>
+<svelte:head><title>{pageTitle(api.name)}</title></svelte:head>
 
-<div class="page">
+<PageContainer>
 	<DetailHeader
 		trail={[{ label: 'APIs', href: resolve('/(panel)/apis') }]}
 		title={api.name}
@@ -108,15 +108,9 @@
 			</div>
 		{/snippet}
 	</Tabs>
-</div>
+</PageContainer>
 
 <style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
 	.panel {
 		padding-bottom: var(--space-6);
 	}

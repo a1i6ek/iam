@@ -400,6 +400,11 @@ every new case.
   first and with no icon (`CellText`), `CellCode`, `CellTags`, `CellCount`,
   `CellEmpty`, a state as a dotted small `Badge`; a time on a page is `common/Time`, in
   the reader's zone (the `time-zone` cookie), so a reload never redraws it.
+- **A page's width:** a table or the activity page takes the panel's whole
+  width (`--content-max-width`); a page of settings, or of one thing, goes in a
+  `PageContainer`, its header and tabs too (`--form-max-width`, in the
+  middle), its fields in `FormSection`s. A field alone on its line is then
+  about 36rem, as in a dialog, and none passes `--field-max-width`.
 - **A panel form:** posts to an action in `src/routes/actions/<subject>/`
   with `use:enhance` and `submit()`, or calls the typed client for one-click
   changes.
@@ -410,7 +415,9 @@ every new case.
   `i18n/iam/*.json`); the panel is English in the markup, showing the API's
   sentence for errors. Sentences have no plural forms: write them to read
   right with any number (`Осталось попыток: {count}`). A page's title is its short
-  name and the company's (`BRAND.company`), nothing more (`PageTitle`: «Вход · Avtotet»).
+  name and the company's (`BRAND.company`), nothing more (`PageTitle`, the
+  panel's `pageTitle`: «Войти в аккаунт · Avtotet»); a panel page is titled as
+  its heading (`brand.spec.ts`), one thing's page by its name.
 - **Names:** the organisation's name and logo, set in the admin panel
   (Settings, Email branding), head its emails alone (`mail.Brand`: a
   `multipart/alternative` message, the logo linked at

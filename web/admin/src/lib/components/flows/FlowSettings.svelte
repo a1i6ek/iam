@@ -10,7 +10,7 @@
 		Button,
 		ConfirmDialog,
 		DangerZone,
-		FieldGrid,
+		PageContainer,
 		PageHeader,
 		Panel,
 		SaveBar,
@@ -153,20 +153,20 @@
 	}
 </script>
 
-<PageHeader
-	title={creating ? 'New flow' : draft.name || flow!.name}
-	trail={[{ label: 'Login flows', href: resolve('/(panel)/flows') }]}
-	description="How people sign in to the applications that use this flow. Turn on what they may do; everything else is off."
->
-	{#snippet actions()}
-		{#if !creating && flow!.is_default}<Badge size="sm" tone="info">Default</Badge>{/if}
-	{/snippet}
-</PageHeader>
+<PageContainer>
+	<PageHeader
+		title={creating ? 'New login flow' : draft.name || flow!.name}
+		trail={[{ label: 'Login flows', href: resolve('/(panel)/flows') }]}
+		description="How people sign in to the applications that use this flow. Turn on what they may do; everything else is off."
+	>
+		{#snippet actions()}
+			{#if !creating && flow!.is_default}<Badge size="sm" tone="info">Default</Badge>{/if}
+		{/snippet}
+	</PageHeader>
 
-{#snippet about()}
-	<div class="wide">
-		<Panel title="About this flow" icon="ri-information-line">
-			<FieldGrid>
+	<form onsubmit={save}>
+		<fieldset disabled={!editable}>
+			<Panel title="About this flow" icon="ri-information-line">
 				<TextField
 					label="Name"
 					value={draft.name}
@@ -184,185 +184,177 @@
 						? 'Lower case letters, numbers and dashes. It cannot change later.'
 						: 'Set when the flow was made.'}
 				/>
-			</FieldGrid>
-			<Textarea label="Description" bind:value={draft.description} maxlength={500} rows={2} />
+				<Textarea label="Description" bind:value={draft.description} maxlength={500} rows={2} />
 
-			<SwitchField
-				label="On"
-				description={draft.is_default
-					? 'The default flow is always on.'
-					: 'Off, its applications fall back to the default flow.'}
-				bind:checked={draft.is_enabled}
-				disabled={draft.is_default}
-			/>
-			<SwitchField
-				label="Default flow"
-				description={!creating && flow!.is_default
-					? 'Applications with no flow of their own use this one. Make another flow the default to change it.'
-					: 'Applications with no flow of their own use the default.'}
-				bind:checked={draft.is_default}
-				disabled={!creating && flow!.is_default}
-				onchange={(on) => {
-					if (on) draft.is_enabled = true;
-				}}
-			/>
-		</Panel>
-	</div>
-{/snippet}
+				<SwitchField
+					label="On"
+					description={draft.is_default
+						? 'The default flow is always on.'
+						: 'Off, its applications fall back to the default flow.'}
+					bind:checked={draft.is_enabled}
+					disabled={draft.is_default}
+				/>
+				<SwitchField
+					label="Default flow"
+					description={!creating && flow!.is_default
+						? 'Applications with no flow of their own use this one. Make another flow the default to change it.'
+						: 'Applications with no flow of their own use the default.'}
+					bind:checked={draft.is_default}
+					disabled={!creating && flow!.is_default}
+					onchange={(on) => {
+						if (on) draft.is_enabled = true;
+					}}
+				/>
+			</Panel>
 
-<form onsubmit={save}>
-	<fieldset disabled={!editable}>
-		{#if creating}{@render about()}{/if}
+			<Panel title="Signing in" icon="ri-login-box-line">
+				<SwitchField
+					label="Allow signing in"
+					description="Off, the sign-in pages say signing in is closed, and ask for nothing."
+					bind:checked={draft.allow_sign_in}
+				/>
+				<SwitchField
+					label="Emailed code"
+					description="Sign in, or sign up, with a one-time code emailed to the address: no password. Offered first when passwords are on too; set on the One-time codes page."
+					checked={has('email_code')}
+					onchange={(on) => toggle('email_code', on)}
+				/>
+				<SwitchField
+					label="Password"
+					description={has('email_code')
+						? 'Offered instead of the emailed code: “Sign in with a password”.'
+						: 'Sign in with an email address and a password.'}
+					checked={has('password')}
+					onchange={(on) => toggle('password', on)}
+				/>
+				<SwitchField
+					label="Phone number"
+					description="Sign in, or sign up, with a code sent to the number by Telegram or WhatsApp; set on the Phone page. No password."
+					checked={has('phone_code')}
+					onchange={(on) => toggle('phone_code', on)}
+				/>
+				<SwitchField
+					label="Other accounts"
+					description="Offer the providers on the Social sign-in page, such as Google."
+					checked={has('social')}
+					onchange={(on) => toggle('social', on)}
+				/>
+				<SwitchField
+					label="Stay signed in after the browser closes"
+					description="The browser keeps the sign-in when it is closed, as on most sites; how long is set under Sessions. Off: every session ends when the browser closes, for shared or kiosk computers."
+					bind:checked={draft.allow_remember_me}
+				/>
+			</Panel>
 
-		<Panel title="Signing in" icon="ri-login-box-line">
-			<SwitchField
-				label="Allow signing in"
-				description="Off, the sign-in pages say signing in is closed, and ask for nothing."
-				bind:checked={draft.allow_sign_in}
-			/>
-			<SwitchField
-				label="Emailed code"
-				description="Sign in, or sign up, with a one-time code emailed to the address: no password. Offered first when passwords are on too; set on the One-time codes page."
-				checked={has('email_code')}
-				onchange={(on) => toggle('email_code', on)}
-			/>
-			<SwitchField
-				label="Password"
-				description={has('email_code')
-					? 'Offered instead of the emailed code: “Sign in with a password”.'
-					: 'Sign in with an email address and a password.'}
-				checked={has('password')}
-				onchange={(on) => toggle('password', on)}
-			/>
-			<SwitchField
-				label="Phone number"
-				description="Sign in, or sign up, with a code sent to the number by Telegram or WhatsApp; set on the Phone page. No password."
-				checked={has('phone_code')}
-				onchange={(on) => toggle('phone_code', on)}
-			/>
-			<SwitchField
-				label="Other accounts"
-				description="Offer the providers on the Social sign-in page, such as Google."
-				checked={has('social')}
-				onchange={(on) => toggle('social', on)}
-			/>
-			<SwitchField
-				label="Stay signed in after the browser closes"
-				description="The browser keeps the sign-in when it is closed, as on most sites; how long is set under Sessions. Off: every session ends when the browser closes, for shared or kiosk computers."
-				bind:checked={draft.allow_remember_me}
-			/>
-		</Panel>
+			<Panel title="Sessions" icon="ri-time-line">
+				<p class="lead">
+					People stay signed in until they sign out, as in Telegram: each visit starts the time
+					below again.
+				</p>
+				<Select
+					label="Sign out after not being used for"
+					value={String(draft.session_lifetime_hours)}
+					options={lifetimeOptions}
+					onchange={(value) => (draft.session_lifetime_hours = Number(value))}
+					hint="Signing out, or ending the session from the account’s devices, ends it at once."
+				/>
+			</Panel>
 
-		<Panel title="Sessions" icon="ri-time-line">
-			<p class="lead">
-				People stay signed in until they sign out, as in Telegram: each visit starts the time below
-				again.
-			</p>
-			<Select
-				label="Sign out after not being used for"
-				value={String(draft.session_lifetime_hours)}
-				options={lifetimeOptions}
-				onchange={(value) => (draft.session_lifetime_hours = Number(value))}
-				hint="Signing out, or ending the session from the account’s devices, ends it at once."
-			/>
-		</Panel>
+			<Panel title="New accounts" icon="ri-user-add-line">
+				<SwitchField
+					label="Allow sign-ups"
+					description={has('email_code') || has('password') || has('phone_code')
+						? 'People can make an account themselves, with an emailed code, a password or a phone number.'
+						: 'Needs emailed codes, passwords or phone numbers: a new account is made with one.'}
+					bind:checked={draft.allow_registration}
+					disabled={!has('email_code') && !has('password') && !has('phone_code')}
+				/>
+				<SwitchField
+					label="Send a verification email on sign-up"
+					description="A link to confirm the address, sent as the account is made."
+					bind:checked={draft.verify_email_on_register}
+				/>
+				<SwitchField
+					label="Require a verified address"
+					description="An account is not used until its address is confirmed. Recommended: an unproved address may be somebody else’s."
+					bind:checked={draft.require_verified_email}
+				/>
+			</Panel>
 
-		<Panel title="New accounts" icon="ri-user-add-line">
-			<SwitchField
-				label="Allow sign-ups"
-				description={has('email_code') || has('password') || has('phone_code')
-					? 'People can make an account themselves, with an emailed code, a password or a phone number.'
-					: 'Needs emailed codes, passwords or phone numbers: a new account is made with one.'}
-				bind:checked={draft.allow_registration}
-				disabled={!has('email_code') && !has('password') && !has('phone_code')}
-			/>
-			<SwitchField
-				label="Send a verification email on sign-up"
-				description="A link to confirm the address, sent as the account is made."
-				bind:checked={draft.verify_email_on_register}
-			/>
-			<SwitchField
-				label="Require a verified address"
-				description="An account is not used until its address is confirmed. Recommended: an unproved address may be somebody else’s."
-				bind:checked={draft.require_verified_email}
-			/>
-		</Panel>
+			<Panel title="Passwords and addresses" icon="ri-key-2-line">
+				<SwitchField
+					label="Forgot password"
+					description={has('password')
+						? 'Offer a link to reset a forgotten password by email.'
+						: 'Needs passwords.'}
+					bind:checked={draft.allow_password_reset}
+					disabled={!has('password')}
+				/>
+				<SwitchField
+					label="Change email address"
+					description="Let people change their address on their account page; the new one is confirmed first."
+					bind:checked={draft.allow_email_change}
+				/>
+			</Panel>
 
-		<Panel title="Passwords and addresses" icon="ri-key-2-line">
-			<SwitchField
-				label="Forgot password"
-				description={has('password')
-					? 'Offer a link to reset a forgotten password by email.'
-					: 'Needs passwords.'}
-				bind:checked={draft.allow_password_reset}
-				disabled={!has('password')}
-			/>
-			<SwitchField
-				label="Change email address"
-				description="Let people change their address on their account page; the new one is confirmed first."
-				bind:checked={draft.allow_email_change}
-			/>
-		</Panel>
+			<Panel title="Two-step verification" icon="ri-shield-keyhole-line">
+				<SwitchField
+					label="Offer two-step verification"
+					description="An authenticator app or a passkey, asked at every sign-in of anyone who set one up."
+					checked={has('totp')}
+					onchange={(on) => toggle('totp', on)}
+				/>
+				<SwitchField
+					label="Require it"
+					description={has('totp')
+						? 'Everyone must use it. Someone without one sets it up while signing in.'
+						: 'Turn on two-step verification first.'}
+					bind:checked={draft.require_second_factor}
+					disabled={!has('totp')}
+				/>
+			</Panel>
 
-		<Panel title="Two-step verification" icon="ri-shield-keyhole-line">
-			<SwitchField
-				label="Offer two-step verification"
-				description="An authenticator app or a passkey, asked at every sign-in of anyone who set one up."
-				checked={has('totp')}
-				onchange={(on) => toggle('totp', on)}
+			<Panel title="Before the application" icon="ri-file-text-line">
+				<SwitchField
+					label="Agreements"
+					description="Ask for the terms and privacy policy to be accepted, and again when they change."
+					checked={has('terms')}
+					onchange={(on) => toggle('terms', on)}
+				/>
+				<SwitchField
+					label="Consent screen"
+					description="Show what the application asks for and wait to be allowed, once for each new thing."
+					checked={has('consent')}
+					onchange={(on) => toggle('consent', on)}
+				/>
+			</Panel>
+		</fieldset>
+
+		{#if editable && dirty && problems.length > 0}
+			<Alert tone="warning">
+				{#each problems as problem (problem)}<span class="problem">{problem}</span>{/each}
+			</Alert>
+		{/if}
+
+		{#if editable && !creating && !flow!.is_default}
+			<DangerZone
+				title="Delete this flow"
+				description="Its applications fall back to the default flow."
+				label="Delete flow"
+				onclick={() => (confirmingDelete = true)}
 			/>
-			<SwitchField
-				label="Require it"
-				description={has('totp')
-					? 'Everyone must use it. Someone without one sets it up while signing in.'
-					: 'Turn on two-step verification first.'}
-				bind:checked={draft.require_second_factor}
-				disabled={!has('totp')}
-			/>
-		</Panel>
+		{/if}
 
-		<Panel title="Before the application" icon="ri-file-text-line">
-			<SwitchField
-				label="Agreements"
-				description="Ask for the terms and privacy policy to be accepted, and again when they change."
-				checked={has('terms')}
-				onchange={(on) => toggle('terms', on)}
-			/>
-			<SwitchField
-				label="Consent screen"
-				description="Show what the application asks for and wait to be allowed, once for each new thing."
-				checked={has('consent')}
-				onchange={(on) => toggle('consent', on)}
-			/>
-		</Panel>
-
-		{#if !creating}{@render about()}{/if}
-	</fieldset>
-
-	{#if editable && dirty && problems.length > 0}
-		<Alert tone="warning">
-			{#each problems as problem (problem)}<span class="problem">{problem}</span>{/each}
-		</Alert>
-	{/if}
-
-	{#if editable && !creating && !flow!.is_default}
-		<DangerZone
-			title="Delete this flow"
-			description="Its applications fall back to the default flow."
-			label="Delete flow"
-			onclick={() => (confirmingDelete = true)}
-		/>
-	{/if}
-
-	{#if editable && creating}
-		<div class="create">
-			<Button variant="outline" onclick={() => goto(resolve('/(panel)/flows'))}>Cancel</Button>
-			<Button type="submit" loading={saving} disabled={problems.length > 0}>Create flow</Button>
-		</div>
-	{:else if editable && dirty}
-		<SaveBar {saving} ready={problems.length === 0} ondiscard={discard} />
-	{/if}
-</form>
+		{#if editable && creating}
+			<div class="create">
+				<Button variant="outline" onclick={() => goto(resolve('/(panel)/flows'))}>Cancel</Button>
+				<Button type="submit" loading={saving} disabled={problems.length > 0}>Create flow</Button>
+			</div>
+		{:else if editable && dirty}
+			<SaveBar {saving} ready={problems.length === 0} ondiscard={discard} />
+		{/if}
+	</form>
+</PageContainer>
 
 {#if !creating}
 	<ConfirmDialog
@@ -406,15 +398,11 @@
 		border: 0;
 	}
 
-	@container (min-width: 60rem) {
+	@container (min-width: 44rem) {
 		fieldset {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
-		}
-
-		.wide {
-			grid-column: 1 / -1;
 		}
 	}
 

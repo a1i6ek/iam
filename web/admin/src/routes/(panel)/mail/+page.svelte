@@ -28,23 +28,23 @@
 
 <svelte:head><title>{pageTitle('Mail')}</title></svelte:head>
 
-<PageHeader
-	title="Mail"
-	description="How this installation sends email — the server it hands a message to, and what each message says. Password resets, address confirmations, one-time codes and two-step notices all go this way."
->
-	{#snippet secondary()}
-		<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
-	{/snippet}
-</PageHeader>
+<PageContainer>
+	<PageHeader
+		title="Mail"
+		description="How this installation sends email — the server it hands a message to, and what each message says. Password resets, address confirmations, one-time codes and two-step notices all go this way."
+	>
+		{#snippet secondary()}
+			<IconButton icon="ri-refresh-line" label="Reload these settings" onclick={reload} />
+		{/snippet}
+	</PageHeader>
 
-<Tabs {tabs} bind:value={tab} label="Mail settings">
-	{#snippet panel(value)}
-		<PageContainer size="lg">
+	<Tabs {tabs} bind:value={tab} label="Mail settings">
+		{#snippet panel(value)}
 			{#if value === 'server'}
 				<MailServer settings={settings.data} />
 			{:else}
 				<MailContent content={content.data} />
 			{/if}
-		</PageContainer>
-	{/snippet}
-</Tabs>
+		{/snippet}
+	</Tabs>
+</PageContainer>

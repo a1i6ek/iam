@@ -23,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>{pageTitle('Set up two-factor sign-in')}</title>
+	<title>{pageTitle('Two-factor setup')}</title>
 </svelte:head>
 
 <GateShell

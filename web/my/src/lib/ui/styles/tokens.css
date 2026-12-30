@@ -173,7 +173,13 @@
 	--account-width: 64rem;
 	--content-width: 40rem;
 	--bar-height: 56px;
-	--form-max-width: 48rem;
+
+	/* A page of settings, its header too: beside its description, a field alone
+	   on its line is then about 36rem, as in a dialog. */
+	--form-max-width: 60rem;
+
+	/* No field is wider, whatever it stands in. */
+	--field-max-width: 40rem;
 	--dialog-column-width: 55rem;
 }
 

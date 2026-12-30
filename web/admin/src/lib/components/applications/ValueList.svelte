@@ -37,7 +37,7 @@
 
 	.row {
 		display: grid;
-		grid-template-columns: minmax(9rem, 14rem) 1fr;
+		grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3);

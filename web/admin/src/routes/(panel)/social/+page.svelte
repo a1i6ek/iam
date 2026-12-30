@@ -163,7 +163,7 @@
 	];
 </script>
 
-<svelte:head><title>{pageTitle('Social')}</title></svelte:head>
+<svelte:head><title>{pageTitle('Social sign-in')}</title></svelte:head>
 
 <PageHeader title="Social sign-in" count={social.data.providers.length}>
 	{#snippet secondary()}

@@ -44,7 +44,7 @@
     "not_found_body": "Check the address for a typing mistake. If you followed a link from an application, go back to it and try again.",
     "failed": "Something went wrong",
     "failed_body": "This page could not be loaded. Try again in a moment.",
-    "refused": "This page can’t be shown",
+    "refused": "Page unavailable",
     "refused_body": "Go back to the application you came from and try again."
   },
   "time": {

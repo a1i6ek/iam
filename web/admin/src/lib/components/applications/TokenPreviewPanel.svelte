@@ -8,7 +8,13 @@
 		type UserRecord
 	} from '#lib/api/index.js';
 	import { notify } from '#lib/components/common/index.js';
-	import { Button, SegmentedControl, Select, type SelectOption } from '#lib/ui/index.js';
+	import {
+		Button,
+		FormSection,
+		SegmentedControl,
+		Select,
+		type SelectOption
+	} from '#lib/ui/index.js';
 	import { can } from '#lib/permissions.js';
 	import { applicationAccessOptions } from '#lib/query/index.js';
 	import { userGrants } from './applications';
@@ -105,12 +111,10 @@
 	}
 </script>
 
-<p class="lead">
-	See exactly what a token for this application would carry, without issuing one. It runs the same
-	rules the token endpoint uses.
-</p>
-
-<div class="form" data-ground="card">
+<FormSection
+	title="Preview a token"
+	description="See exactly what a token for this application would carry, without issuing one. It runs the same rules the token endpoint uses."
+>
 	<div class="field">
 		<span class="label">Token for</span>
 		<div class="subject">
@@ -137,29 +141,13 @@
 			Evaluate
 		</Button>
 	</div>
-</div>
+</FormSection>
 
 {#if preview}
 	<TokenVerdict {preview} />
 {/if}
 
 <style>
-	.lead {
-		font: var(--font-body-sm);
-		margin: 0 0 var(--space-4);
-		color: var(--color-text-hint);
-	}
-
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4);
-		padding: var(--space-4);
-		border-radius: var(--radius-surface);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-
 	.field {
 		display: flex;
 		flex-direction: column;
