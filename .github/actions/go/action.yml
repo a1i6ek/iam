@@ -1,0 +1,35 @@
+name: Set up Go
+description: >-
+  Go, with the modules and the build cache of the job that asks. setup-go's own
+  cache has one key for every job and is never written again until go.sum
+  changes, so the quickest job's small one was all the others ever got.
+inputs:
+  cache:
+    description: Whose cache; jobs that compile the same thing share one.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false
+    # Written on main only: a pull request reads main's.
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+          ~/.cache/staticcheck
+        key: go-${{ inputs.cache }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('**/*.go') }}
+        restore-keys: go-${{ inputs.cache }}-${{ hashFiles('go.mod', 'go.sum') }}-
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+          ~/.cache/staticcheck
+        key: go-${{ inputs.cache }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('**/*.go') }}
+        restore-keys: go-${{ inputs.cache }}-${{ hashFiles('go.mod', 'go.sum') }}-

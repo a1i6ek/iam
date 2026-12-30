@@ -62,7 +62,7 @@ administrator.
 | `make ui`               | Copies the design system into the apps     |
 | `make brand`            | Shows or changes the name, logo and icon   |
 | `make test-integration` | Tests against a real Postgres              |
-| `make ci`               | Everything CI runs                         |
+| `make ci`               | What CI runs, but the stack and examples   |
 | `make stack-test`       | Builds the images and runs the whole stack |
 | `make docker-up`        | Production, from `.env.prod` (`DEPLOY.md`) |
 
