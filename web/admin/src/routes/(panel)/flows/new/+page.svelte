@@ -7,6 +7,6 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-<svelte:head><title>{pageTitle('New flow', 'Login flows')}</title></svelte:head>
+<svelte:head><title>{pageTitle('New login flow')}</title></svelte:head>
 
 <FlowSettings flow={null} initial={NEW_FLOW} taken={data.taken} editable />

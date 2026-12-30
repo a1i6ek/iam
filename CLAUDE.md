@@ -410,7 +410,9 @@ every new case.
   `i18n/iam/*.json`); the panel is English in the markup, showing the API's
   sentence for errors. Sentences have no plural forms: write them to read
   right with any number (`Осталось попыток: {count}`). A page's title is its short
-  name and the company's (`BRAND.company`), nothing more (`PageTitle`: «Вход · Avtotet»).
+  name and the company's (`BRAND.company`), nothing more (`PageTitle`, the
+  panel's `pageTitle`: «Войти в аккаунт · Avtotet»); a panel page is titled as
+  its heading (`brand.spec.ts`), one thing's page by its name.
 - **Names:** the organisation's name and logo, set in the admin panel
   (Settings, Email branding), head its emails alone (`mail.Brand`: a
   `multipart/alternative` message, the logo linked at

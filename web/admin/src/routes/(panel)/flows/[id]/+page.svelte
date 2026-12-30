@@ -7,7 +7,7 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-<svelte:head><title>{pageTitle(data.flow.name, 'Login flows')}</title></svelte:head>
+<svelte:head><title>{pageTitle(data.flow.name)}</title></svelte:head>
 
 {#key data.flow.id}
 	<FlowSettings

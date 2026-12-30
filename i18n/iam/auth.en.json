@@ -60,7 +60,7 @@
     "tabs": "How you sign in"
   },
   "register": {
-    "head": "Create an account",
+    "head": "Create account",
     "title": "Create your account",
     "subtitle_app": "to continue to {app}",
     "submit": "Create account",
@@ -74,7 +74,7 @@
     "closed_body_here": "New accounts are not being created here. Ask whoever runs this service for access."
   },
   "forgot": {
-    "head": "Reset your password",
+    "head": "Reset password",
     "title": "Forgot your password?",
     "subtitle": "Enter your email and we’ll send you a link to choose a new one.",
     "submit": "Send reset link",
@@ -85,7 +85,7 @@
     "sent_hint": "Didn’t get it? Check your spam folder, or try again in a few minutes."
   },
   "reset": {
-    "head": "Choose a new password",
+    "head": "New password",
     "title": "Choose a new password",
     "temporary": "Your password was set by an administrator. Choose your own to continue.",
     "submit": "Update password",
@@ -99,7 +99,7 @@
     "expired_new": "Send a new link"
   },
   "verify": {
-    "head": "Confirm your email",
+    "head": "Confirm email",
     "title": "Confirm your email address",
     "subtitle": "One click, and you can sign in.",
     "submit": "Confirm my address",
@@ -196,7 +196,7 @@
     "expired_body": "Sign in again to continue."
   },
   "device": {
-    "head": "Sign in a device",
+    "head": "Device sign-in",
     "title": "Sign in on your device",
     "subtitle": "Signed in as {email}",
     "enter": "Enter the code your device shows. It’s two groups of four letters.",

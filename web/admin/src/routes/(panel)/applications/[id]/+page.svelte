@@ -57,7 +57,7 @@
 	const adminApiUrl = $derived(`${page.url.origin}${ADMIN_API_PATH}`);
 </script>
 
-<svelte:head><title>{pageTitle(application.name, 'Applications')}</title></svelte:head>
+<svelte:head><title>{pageTitle(application.name)}</title></svelte:head>
 
 <div class="page">
 	<DetailHeader

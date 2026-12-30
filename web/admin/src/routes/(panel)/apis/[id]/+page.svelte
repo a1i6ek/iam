@@ -54,7 +54,7 @@
 	]);
 </script>
 
-<svelte:head><title>{pageTitle(api.name, 'APIs')}</title></svelte:head>
+<svelte:head><title>{pageTitle(api.name)}</title></svelte:head>
 
 <div class="page">
 	<DetailHeader

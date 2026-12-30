@@ -20,8 +20,8 @@ export const BRAND = {
 	favicon
 } as const;
 
-export function pageTitle(...parts: (string | null | undefined)[]): string {
-	return [...parts, BRAND.company].filter(Boolean).join(' · ');
+export function pageTitle(name: string): string {
+	return [...new Set([name.trim(), BRAND.company])].filter(Boolean).join(' · ');
 }
 
 export const COOKIES = {

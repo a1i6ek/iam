@@ -23,7 +23,7 @@ function byStatus(status: number): ErrorPage {
 
 	if (status === 403)
 		return {
-			title: 'You don’t have access to this page',
+			title: 'Access denied',
 			description: 'Your roles do not allow you to see this page.',
 			retry: false
 		};
@@ -36,7 +36,7 @@ function byStatus(status: number): ErrorPage {
 		};
 
 	return {
-		title: 'This page can’t be shown',
+		title: 'Page unavailable',
 		description: 'The request could not be completed.',
 		retry: false
 	};
