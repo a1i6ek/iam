@@ -170,7 +170,8 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		margin: 0;
-		padding-left: 1.25rem;
+		padding: 0;
+		list-style: none;
 	}
 
 	.steps li {

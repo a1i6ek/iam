@@ -63,8 +63,16 @@ administrator.
 | `make brand`            | Shows or changes the name, logo and icon   |
 | `make test-integration` | Tests against a real Postgres              |
 | `make ci`               | What CI runs, but the stack and examples   |
+| `make test-examples`    | Signs in to every example on a real IAM    |
 | `make stack-test`       | Builds the images and runs the whole stack |
 | `make docker-up`        | Production, from `.env.prod` (`DEPLOY.md`) |
+
+## Integrating an application
+
+[`examples/`](examples) has a website (SvelteKit), a single-page app (React), a
+mobile app (Flutter) and the same protected API twice (Go, Spring Boot), each
+signing people in or checking their permissions with IAM. CI runs them together
+against a real server.
 
 ## Configuration
 

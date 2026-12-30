@@ -45,7 +45,8 @@ The app never calls IAM's My API: the API does, for the person.
 cp config/example.json config/dev.json   # or: ../scripts/register-dev.sh
 flutter pub get
 flutter run --dart-define-from-file=config/dev.json
-flutter analyze && flutter test
+flutter analyze && flutter test          # without IAM
+make -C ../.. test-examples part=flutter # these screens on a real IAM and API
 ```
 
 The application in IAM needs **Sign in from the app's own screens** on

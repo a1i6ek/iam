@@ -33,6 +33,7 @@ nowhere (`DEPLOY.md`).
 | Brand               | `make brand` (shows it; `name="…" logo=x.svg icon=y.svg` change it, never the slug) |
 | Live tests          | `make test-integration` (every `TestLive…`, throwaway databases; `shard=1/4` a share) |
 | Everything, locally | `make ci` (`lint-ci`, `check`, `test-integration`, `docker-config`, `vuln`, `audit`) |
+| The examples, live  | `make test-examples` (`examples/e2e`: a real IAM, all five examples; `part=api`, `web`, `flutter`) |
 | The images, as run  | `make stack-test` (builds and runs the stack on a throwaway database; CI too) |
 | Migrations          | `make migrate-new name=x`, `migrate-up`, `migrate-down`, `db-reset`           |
 | Production          | `make docker-up` (`docker-compose.yml`, `.env.prod`): `DEPLOY.md`             |
@@ -79,7 +80,9 @@ web/<app>/            an independent SvelteKit app each; `src/lib/ui` is a copy
                       of web/ui (`make ui`), never edited there
 examples/             integration examples, apps of their own (Go, Spring
                       Boot, SvelteKit, React, Flutter): outside make check,
-                      CI's examples job runs each one's checks
+                      CI's examples job runs each one's checks, and
+                      examples/e2e signs in to all of them on a real IAM.
+                      The two APIs answer every route alike, refusals too
 ```
 
 A handler reads a request, asks a service or the store, and answers. Only
@@ -425,7 +428,7 @@ every new case.
   name the company (`BRAND.company`), never a product name. The company's
   logo: `BrandLogo` in `web/ui`, the full wordmark from `app-logo.svg`, heads
   the headers of the sign-in pages (`AppHeader`) and the account pages,
-  and `GateShell`; the admin header, fixed at the top, is the menu button and the logo
+  and `GateShell` (the panel's sign-in and setup: the logo and the theme, over a box as the sign-in pages'); the admin header, fixed at the top, is the menu button and the logo
   at the start, the Postman collection button, the theme and the account at the end, and never changes with the sidebar (the menu button folds it, or
   opens it as a panel on a narrow screen; folded, it shows icons
   only, a rule between its groups and each name in a tooltip). It is drawn inline in
@@ -565,7 +568,8 @@ every new case.
 
 1. `make check` passes.
 2. `make docker-config` and `make stack-test` pass if compose or a Dockerfile changed;
-   `make lint-ci` if a workflow did.
+   `make lint-ci` if a workflow did; `make test-examples` if an example, the
+   provider, native sign-in or the My API did.
 3. `make test-integration` passes if a migration, the store, SQL or a route
    changed.
 4. New problem codes, translation keys and permissions are everywhere they

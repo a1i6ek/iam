@@ -265,6 +265,8 @@ func TestAccountCallsReachTheMyAPI(t *testing.T) {
 		{http.MethodPost, "/api/account/password", `{"current_password":"a","new_password":"b"}`,
 			passed{http.MethodPost, "/api/v1/my/password", "", `{"current_password":"a","new_password":"b"}`}},
 		{http.MethodDelete, "/api/account", `{"current_password":"a"}`, passed{http.MethodDelete, "/api/v1/my/me", "", `{"current_password":"a"}`}},
+		// An account with no password sends nothing; the My API still takes JSON.
+		{http.MethodDelete, "/api/account", "", passed{http.MethodDelete, "/api/v1/my/me", "", "{}"}},
 		{http.MethodDelete, "/api/account/deletion", "", passed{http.MethodDelete, "/api/v1/my/me/deletion", "", ""}},
 		{http.MethodGet, "/api/account/connections", "", passed{http.MethodGet, "/api/v1/my/connections", "", ""}},
 		{http.MethodDelete, "/api/account/sessions/a%2Fb", "", passed{http.MethodDelete, "/api/v1/my/sessions/a%2Fb", "", ""}},

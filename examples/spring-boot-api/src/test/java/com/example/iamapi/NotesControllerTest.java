@@ -1,9 +1,12 @@
 package com.example.iamapi;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,13 +41,17 @@ class NotesControllerTest {
 
 	@Test
 	void aRequestWithoutATokenIsRefused() throws Exception {
-		mvc.perform(get("/api/notes")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/notes")).andExpect(status().isUnauthorized())
+			.andExpect(header().string("WWW-Authenticate", startsWith("Bearer")))
+			.andExpect(jsonPath("$.error").value("invalid_request"));
 	}
 
 	@Test
 	void readingNeedsNotesRead() throws Exception {
 		mvc.perform(get("/api/notes").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.write"))))
-			.andExpect(status().isForbidden());
+			.andExpect(status().isForbidden())
+			.andExpect(header().string("WWW-Authenticate", containsString("insufficient_scope")))
+			.andExpect(jsonPath("$.error").value("insufficient_scope"));
 		mvc.perform(get("/api/notes").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.read"))))
 			.andExpect(status().isOk());
 	}
@@ -54,7 +61,8 @@ class NotesControllerTest {
 		var write = new SimpleGrantedAuthority("SCOPE_notes.write");
 		var read = new SimpleGrantedAuthority("SCOPE_notes.read");
 		mvc.perform(post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"Ada's\"}")
-			.with(jwt().jwt(j -> j.subject("ada")).authorities(write))).andExpect(status().isCreated());
+			.with(jwt().jwt(j -> j.subject("ada")).authorities(write))).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.created_at").exists());
 
 		mvc.perform(get("/api/notes").with(jwt().jwt(j -> j.subject("ada")).authorities(read)))
 			.andExpect(jsonPath("$.notes.length()").value(1));
@@ -65,7 +73,8 @@ class NotesControllerTest {
 	@Test
 	void anEmptyNoteIsRefused() throws Exception {
 		mvc.perform(post("/api/notes").contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"  \"}")
-			.with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.write")))).andExpect(status().isBadRequest());
+			.with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_notes.write")))).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error").value("invalid_request"));
 	}
 
 	/**

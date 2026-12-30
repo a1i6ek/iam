@@ -28,6 +28,8 @@ wins over it.
 
 ## Where to look
 
+- [`Problems.java`](src/main/java/com/example/iamapi/Problems.java): every
+  refusal as `{"error", "detail"}`; Spring Security alone sends an empty body.
 - [`IamConfig.java`](src/main/java/com/example/iamapi/IamConfig.java):
   - `jwtDecoder`: IAM's keys through discovery, RS256 only, and Spring's
     RFC 9068 validator (`createAtJwtValidator`): `typ` `at+jwt`, `iss`,
