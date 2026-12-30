@@ -104,25 +104,45 @@ func TestLiveEachWaitIsLongerThanTheLast(t *testing.T) {
 func TestLiveAnUnknownAddressIsThrottledLikeAKnownOne(t *testing.T) {
 	f := throttledFixture(t)
 
-	answers := map[string][]string{}
-	took := map[string]time.Duration{}
-	for _, email := range []string{adaEmail, "nobody@example.com"} {
-		for i := range 7 {
-			start := time.Now()
-			status, code := f.s.browser().signInFrom(fmt.Sprintf("198.51.100.%d", i+1), email, "wrong-password")
-			took[email] += time.Since(start)
-			answers[email] = append(answers[email], fmt.Sprintf("%d %s", status, code))
+	const nobody = "nobody@example.com"
+	const attempts, rounds = 7, 6
+
+	// The quickest of several rounds, each attempt with its own: a busy machine
+	// slows some rounds, a real difference shows in every one. The first round
+	// only warms the server up.
+	best := map[string]*[attempts]time.Duration{adaEmail: {}, nobody: {}}
+	for round := range rounds {
+		if err := f.s.db.Exec("DELETE FROM sign_in_throttles").Error; err != nil {
+			t.Fatal(err)
+		}
+
+		answers := map[string][]string{}
+		for i := range attempts {
+			for _, email := range []string{adaEmail, nobody} {
+				start := time.Now()
+				status, code := f.s.browser().signInFrom(fmt.Sprintf("198.51.100.%d", i+1), email, "wrong-password")
+				took := time.Since(start)
+
+				answers[email] = append(answers[email], fmt.Sprintf("%d %s", status, code))
+				if round == 1 || (round > 1 && took < best[email][i]) {
+					best[email][i] = took
+				}
+			}
+		}
+		if fmt.Sprint(answers[adaEmail]) != fmt.Sprint(answers[nobody]) {
+			t.Fatalf("answers differ:\n  an account: %v\n  nobody:     %v", answers[adaEmail], answers[nobody])
 		}
 	}
 
-	if fmt.Sprint(answers[adaEmail]) != fmt.Sprint(answers["nobody@example.com"]) {
-		t.Errorf("answers differ:\n  an account: %v\n  nobody:     %v", answers[adaEmail], answers["nobody@example.com"])
+	var known, unknown time.Duration
+	for i := range attempts {
+		known += best[adaEmail][i]
+		unknown += best[nobody][i]
 	}
-
-	known, unknown := took[adaEmail], took["nobody@example.com"]
 	if ratio := float64(known) / float64(unknown); ratio < 0.5 || ratio > 2 {
 		t.Errorf("seven attempts took %v for an account and %v for nobody, want about the same", known, unknown)
 	}
+	t.Logf("seven attempts took %v for an account and %v for nobody", known, unknown)
 }
 
 func TestLiveAResetEndsTheWait(t *testing.T) {

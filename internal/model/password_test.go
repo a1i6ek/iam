@@ -72,15 +72,18 @@ func TestTheDummyCheckCostsWhatARealOneDoes(t *testing.T) {
 	}
 	CompareDummyPassword("warm up")
 
+	// The quickest of each, taken in turn: a busy machine slows some checks,
+	// a real difference shows in all of them.
 	measure := func(check func()) time.Duration {
 		start := time.Now()
-		for range 5 {
-			check()
-		}
+		check()
 		return time.Since(start)
 	}
-	real := measure(func() { VerifyPassword(hash, "a wrong password") })
-	dummy := measure(func() { CompareDummyPassword("a wrong password") })
+	real, dummy := time.Hour, time.Hour
+	for range 10 {
+		real = min(real, measure(func() { VerifyPassword(hash, "a wrong password") }))
+		dummy = min(dummy, measure(func() { CompareDummyPassword("a wrong password") }))
+	}
 
 	if ratio := float64(dummy) / float64(real); ratio < 0.5 || ratio > 2 {
 		t.Errorf("a dummy check took %v and a real one %v, want about the same", dummy, real)
