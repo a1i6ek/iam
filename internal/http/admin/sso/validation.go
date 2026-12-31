@@ -61,6 +61,15 @@ func (r *connectionRequest) applyTo(connection *model.SSOConnection, sealer *jos
 		connection.Domains = domains
 	}
 
+	connection.LimitApplications = validate.Flag(r.LimitApplications, connection.LimitApplications)
+	if r.Applications != nil {
+		connection.Applications = slices.Compact(slices.SortedFunc(slices.Values(*r.Applications),
+			func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }))
+	}
+	if r.SessionLifetimeHours != nil {
+		connection.SessionLifetimeHours = *r.SessionLifetimeHours
+	}
+
 	connection.Issuer = strings.TrimRight(validate.Text(r.Issuer, connection.Issuer), "/")
 	connection.ClientID = validate.Text(r.ClientID, connection.ClientID)
 	connection.ClientAuth = model.SSOClientAuth(validate.Text(r.ClientAuth, string(connection.ClientAuth)))
@@ -133,10 +142,11 @@ func (r *connectionRequest) applyTo(connection *model.SSOConnection, sealer *jos
 }
 
 func settle(connection *model.SSOConnection) error {
-	// Without domains no address leads to the connection, so it needs its
-	// button — and there is nobody to require it of.
-	if len(connection.Domains) == 0 && (connection.EnforceDomains || !connection.ShowOnLogin) {
-		return unreachable.Fault(nil)
+	if len(connection.Domains) == 0 {
+		return domainsRequired.Fault(nil)
+	}
+	if connection.LimitApplications && len(connection.Applications) == 0 {
+		return appsRequired.Fault(nil)
 	}
 
 	switch connection.Protocol {
@@ -159,19 +169,11 @@ func settle(connection *model.SSOConnection) error {
 		}
 	}
 
-	// Linking takes accounts over, so only a connection that names the
-	// domains it answers for does it, and without a word that is the only
-	// one that links.
-	switch {
-	case connection.Matching == "" && len(connection.Domains) == 0:
-		connection.Matching = model.SSOMatchDeny
-	case connection.Matching == "":
+	if connection.Matching == "" {
 		connection.Matching = model.SSOMatchLink
-	case connection.Matching == model.SSOMatchLink && len(connection.Domains) == 0:
-		return linkNeedsDomains.Fault(nil)
 	}
-	if connection.Domains == nil {
-		connection.Domains = model.StringList{}
+	if connection.Applications == nil {
+		connection.Applications = []uuid.UUID{}
 	}
 	if connection.RoleMappings == nil {
 		connection.RoleMappings = model.SSORoleMappings{}

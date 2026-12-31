@@ -17,6 +17,12 @@ type Grant struct {
 	AuthTime time.Time
 	Methods  []string
 	Session  *uuid.UUID
+	// SSOConnection is the single sign-on connection the person came in
+	// through, nil for any other way, and EndsAt the latest the sign-in may
+	// last because of it.
+	SSOConnection *uuid.UUID
+	EndsAt        *time.Time
+
 	CodeID   *uuid.UUID
 	Replaces *model.RefreshToken
 	// Presented is the refresh token itself that was presented for them, and

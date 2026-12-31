@@ -226,7 +226,6 @@ func registerAdminRoutes(r *gin.Engine, service *auth.Service, provider *service
 		readSSO := managed.Group("", session.Can(model.PermSSORead))
 		readSSO.GET("/sso-connections", h.sso.List)
 		readSSO.GET("/sso-connections/:id", h.sso.Get)
-		readSSO.GET("/sso-connections/:id/domains", h.sso.Domains)
 
 		writeSSO := managed.Group("", session.Can(model.PermSSOWrite))
 		writeSSO.POST("/sso-connections", h.sso.Create)

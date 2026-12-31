@@ -72,7 +72,7 @@ func (s *Service) enrolling(ctx context.Context, handle string, current *Session
 	if !user.CanSignIn() {
 		return factorOwner{}, nil, authreq.CannotSignIn(user, authreq.ErrInvalidCredentials)
 	}
-	if pending.LinkConnectionID != nil {
+	if pending.LinkSubject != "" {
 		return factorOwner{}, nil, ErrTwoStepNotOffered
 	}
 
@@ -113,6 +113,11 @@ func (s *Service) finishEnrolment(ctx context.Context, owner factorOwner, curren
 		return nil, ErrSecondFactorExpired
 	}
 
+	through, err := s.heldThrough(ctx, pending)
+	if err != nil {
+		return nil, err
+	}
+
 	codes, err := s.confirmFactor(ctx, owner, factor, client)
 	if err != nil {
 		return nil, err
@@ -131,7 +136,7 @@ func (s *Service) finishEnrolment(ctx context.Context, owner factorOwner, curren
 		result, err = s.stepUp(ctx, current, pending.Request, proved, method, client)
 	} else {
 		methods := model.WithSecondFactor(pending.Methods, proved...)
-		result, err = s.openSession(ctx, owner.user, flow, pending.Request, methods, client, "user.login")
+		result, err = s.openSession(ctx, owner.user, flow, pending.Request, methods, through, client, "user.login")
 	}
 	if err != nil {
 		return nil, err

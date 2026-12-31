@@ -31,8 +31,16 @@ type UserSession struct {
 	// never this: proving a second factor does not stretch a session.
 	LastUsedAt *time.Time
 	RevokedAt  *time.Time
-	IP         string `gorm:"size:45;not null;default:''"`
-	UserAgent  string `gorm:"size:255;not null;default:''"`
+	// SSOConnectionID is the connection the sign-in came through, nil for any
+	// other way in: it holds the session to the applications the connection
+	// reaches, and ends it with the connection.
+	SSOConnectionID *uuid.UUID     `gorm:"type:uuid;index:idx_user_sessions_sso_connection_id,where:sso_connection_id IS NOT NULL"`
+	SSOConnection   *SSOConnection `gorm:"constraint:OnDelete:SET NULL"`
+	// EndsAt is the latest the session may last, which no use moves
+	// (SSOConnection.SessionLifetimeHours); nil for none.
+	EndsAt    *time.Time
+	IP        string `gorm:"size:45;not null;default:''"`
+	UserAgent string `gorm:"size:255;not null;default:''"`
 }
 
 func (UserSession) TableName() string {
@@ -41,6 +49,19 @@ func (UserSession) TableName() string {
 
 func (s UserSession) Active(now time.Time) bool {
 	return s.RevokedAt == nil && now.Before(s.ExpiresAt)
+}
+
+// Until is when the session ends if it is to end at `at`: then, or at EndsAt
+// when that is sooner.
+func (s UserSession) Until(at time.Time) time.Time {
+	return earlier(at, s.EndsAt)
+}
+
+func earlier(at time.Time, limit *time.Time) time.Time {
+	if limit != nil && limit.Before(at) {
+		return *limit
+	}
+	return at
 }
 
 const SessionRenewInterval = time.Hour

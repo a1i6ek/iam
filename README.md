@@ -33,6 +33,10 @@ browser ─▶ web/auth  ─▶ API :8080   /oauth2, /.well-known, /api/v1/auth
   ask for a phone number or an email address and send a one-time code
   (WhatsApp or Telegram, or email). Passwords, passkeys, social providers
   and SSO (OIDC, SAML) are switched on per login flow in the panel.
+- **Partners' SSO:** a connection signs people in only at email domains its
+  company has proved in DNS. The panel says which applications it reaches,
+  how long a sign-in lasts and which roles it may never give, and signs its
+  people out when it is turned off or made the only way in.
 - **Tokens:** the token endpoint issues signed JWT access tokens, ID tokens
   and rotating refresh tokens. Servers use `client_credentials`.
 - **Admin panel:** applications, APIs and scopes, users and roles, login

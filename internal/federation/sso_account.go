@@ -59,18 +59,15 @@ func (s *Service) signInThroughSSO(
 		return nil, authreq.Refused(ErrSSODomainMismatch, "%s is outside the connection's domains", email)
 	}
 
-	// A connection without domains is trusted with any address but the ones
-	// another connection holds, enabled or not: otherwise a partner's
-	// provider could sign in as anybody at a company with SSO of its own.
-	if len(connection.Domains) == 0 {
-		_, domain, _ := strings.Cut(email, "@")
-		taken, err := s.store.SSODomainsTaken(ctx, []string{domain}, connection.ID)
-		if err != nil {
-			return nil, err
-		}
-		if len(taken) > 0 {
-			return nil, authreq.Refused(ErrSSODomainMismatch, "%s is at a domain another connection holds", email)
-		}
+	// Listing a domain is only a claim: until DNS proves it, the provider
+	// signs nobody in there, neither an account that exists nor a new one
+	// that would keep the address from its owner.
+	proved, err := s.signin.SSOProvedFor(ctx, connection, email)
+	if err != nil {
+		return nil, err
+	}
+	if !proved {
+		return nil, authreq.Refused(ErrSSODomainMismatch, "%s is at a domain the connection has not proved in DNS", email)
 	}
 
 	var user *model.User
@@ -136,20 +133,21 @@ func (s *Service) signInThroughSSO(
 	return result, nil
 }
 
-// heldByAnother refuses an account whose own address is at a domain that signs
-// in only through another connection, whatever address this one's provider sent:
-// linked before that rule was made, it would otherwise go round it.
+// heldByAnother refuses an account whose own address is at a domain another
+// connection has proved, whatever address this one's provider sent: linked
+// before the domain moved there, it would otherwise still be in this one's hands.
 func (s *Service) heldByAnother(ctx context.Context, connection *model.SSOConnection, email string) error {
-	err := s.signin.SSORequiredFor(ctx, email)
-	required, ok := errors.AsType[*signin.SSORequired](err)
+	owner, err := s.store.SSOConnectionForEmail(ctx, email)
 	switch {
-	case !ok:
+	case errors.Is(err, store.ErrNotFound):
+		return nil
+	case err != nil:
 		return err
-	case required.Slug == connection.Slug:
+	case owner.ID == connection.ID:
 		return nil
 	}
 
-	return authreq.Refused(ErrSSODomainMismatch, "%s signs in only through %s", email, required.Name)
+	return authreq.Refused(ErrSSODomainMismatch, "%s signs in through %s", email, owner.Name)
 }
 
 func (s *Service) ssoAccountFor(
@@ -162,23 +160,13 @@ func (s *Service) ssoAccountFor(
 	user, err := s.store.UserByEmail(ctx, email)
 	switch {
 	case err == nil:
-		// A connection without domains vouches for addresses nobody gave it,
-		// so it never takes an account over, whatever it was saved with.
-		if connection.Matching != model.SSOMatchLink || len(connection.Domains) == 0 {
+		if connection.Matching != model.SSOMatchLink {
 			return nil, false, ErrSSOLinkRefused
 		}
 		// Never link to an account that has not proved its address, or whoever
 		// pre-registered it would keep their password.
 		if !user.IsEmailVerified {
 			return nil, false, authreq.Refused(ErrSSOLinkRefused, "the account for %s never verified its address, so it is not linked", email)
-		}
-		_, domain, _ := strings.Cut(email, "@")
-		proved, err := s.store.SSODomainProved(ctx, connection.ID, domain)
-		if err != nil {
-			return nil, false, err
-		}
-		if !proved {
-			return nil, false, authreq.Refused(ErrSSOLinkRefused, "the connection has not proved it holds %s, so no existing account there is linked", domain)
 		}
 
 		return user, true, nil
@@ -221,7 +209,9 @@ func (s *Service) holdSSOLink(ctx context.Context, user *model.User, flow *model
 		return nil, err
 	}
 
-	return s.signin.Hold(ctx, user, request, nil, identity)
+	return s.signin.Hold(ctx, user, request, nil, &signin.SSOHeld{
+		Connection: identity.ConnectionID, Email: identity.Email, LinkSubject: identity.Subject,
+	})
 }
 
 func (s *Service) ssoBlocked(ctx context.Context, user *model.User, connection *model.SSOConnection, client authreq.Client) error {
@@ -256,7 +246,16 @@ func (s *Service) syncFromSSO(ctx context.Context, connection *model.SSOConnecti
 		held[i] = role.ID
 	}
 
-	given := connection.RoleMappings.For(person.Groups)
+	// A role kept from single sign-on is left as it is, given or not, even
+	// where a mapping saved before that still names it.
+	graph, err := s.store.RoleGraph(ctx)
+	if err != nil {
+		return err
+	}
+	may := func(ids []uuid.UUID) []uuid.UUID {
+		return slices.DeleteFunc(ids, func(id uuid.UUID) bool { return !graph.SSOMayGive(id) })
+	}
+	given, mapped := may(connection.RoleMappings.For(person.Groups)), may(connection.RoleMappings.Roles())
 
 	var add []uuid.UUID
 	for _, id := range given {
@@ -267,7 +266,7 @@ func (s *Service) syncFromSSO(ctx context.Context, connection *model.SSOConnecti
 
 	var removed []uuid.UUID
 	if connection.SyncRoles {
-		for _, id := range connection.RoleMappings.Roles() {
+		for _, id := range mapped {
 			if slices.Contains(held, id) && !slices.Contains(given, id) {
 				removed = append(removed, id)
 			}

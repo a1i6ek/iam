@@ -276,7 +276,8 @@ every new case.
   session, browser only.
 - **Staying signed in**, never a switch: an application
   with the `refresh_token` grant gets a refresh token at every sign-in, and
-  its families have no fixed end, each token lasting the idle lifetime (six
+  its families have no fixed end (but through SSO, below), each token
+  lasting the idle lifetime (six
   months by default, a year at most) from its issue (`oauth.lastsUntil`);
   rotation, reuse detection and every revocation hold. Without the grant,
   people sign in each time. Signing a browser out ends the families begun
@@ -302,11 +303,31 @@ every new case.
   naming someone else signs nobody out.
 - **SAML** holds the cross-site POST and checks it on the browser's GET;
   HTTP-POST binding only, no SHA-1, signed assertions, each ID once.
-- **SSO** signs in only its domains; a domain that enforces it refuses every
+- **SSO** signs in only addresses at domains the connection has proved in DNS
+  (`SSOProvedFor`): one listed and not proved signs in, finds, links and is
+  required of nobody, and a connection lists at least one. The database gives
+  a domain one connection (`idx_sso_domain_verifications_owner`). A proof
+  stays; it is looked up daily (`KeepConnectionsChecked`), and a record gone
+  only warns (`missing_since`, `sso_connection.domain_missing`), so a DNS
+  mistake locks nobody out. A connection whose use is required refuses every
   other way in, by the account's own address (`SSORequiredFor`: passwords,
-  codes, passkeys, social providers, another connection), so a new way in asks
-  it too; takes over an existing account only at a DNS-proved domain; trusts
-  `email_verified` only as a real `true`.
+  codes, passkeys, social providers, another connection), so a new way in
+  asks it too; none signs in an account at a domain another has proved
+  (`heldByAnother`). It trusts `email_verified` only as a real `true`.
+- **What a connection's sign-in may do** goes with the session, the refresh
+  family and the held sign-in (`sso_connection_id`). Its applications
+  (`limit_applications`, a flag of its own: an empty list is none, never all)
+  are checked from the connection as it is now, in `conclude`, for a device
+  and in `issue`; the account app is always reached. Its session lifetime is
+  a hard end (`ends_at`) no use, refresh or `offline_access` moves. A held
+  sign-in asks the connection again (`heldThrough`), and a session is made
+  only while it is on, holding its row (`createSSOSessionIn`). Removing one
+  signs its people out; `end_sessions` does so with any change and, where it
+  is required, for everyone at its proved domains.
+- **Roles from a provider**: a role newly mapped to a group needs the right to
+  give that role, and one marked `sso_excluded`, or including one, is given
+  and taken by no connection (`RoleGraph.SSOMayGive`), at the save and at
+  every sign-in.
 - **The first proof of an address** ends everything before it
   (`clearBeforeProofIn`).
 - **A blocked user is frozen** (`is_blocked`, written only by

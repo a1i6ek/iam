@@ -22,18 +22,11 @@ func TestLiveSocialSignInHonoursRequiredSSO(t *testing.T) {
 	}
 
 	idp := newFakeOIDC(t)
-	var created struct {
-		Connection struct {
-			ID string `json:"id"`
-		} `json:"connection"`
-	}
-	f.super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Example", "issuer": idp.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret,
-		"domains": []string{"example.com"}, "is_enabled": true, "enforce_domains": true,
-	}, &created)
+	connection := oidcConnection(t, f.super, idp, map[string]any{
+		"name": "Example", "domains": []string{"example.com"}, "enforce_domains": true,
+	})
 	enforce := func(on bool) {
-		f.super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{
+		f.super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+connection, map[string]any{
 			"enforce_domains": on,
 		}, nil)
 	}

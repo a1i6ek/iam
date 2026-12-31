@@ -24,6 +24,9 @@ type roleRequest struct {
 	// IsDefault gives the role to every user created without roles of their
 	// own.
 	IsDefault bool `json:"is_default"`
+	// SSOExcluded keeps the role from being given by an SSO connection. Left
+	// out, it stays as it is.
+	SSOExcluded *bool `json:"sso_excluded"`
 
 	Inherits []uuid.UUID `json:"inherits"`
 

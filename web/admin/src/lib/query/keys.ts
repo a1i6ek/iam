@@ -83,7 +83,7 @@ export const keys = {
 	sso: {
 		all: ['sso'] as const,
 		list: ['sso', 'list'] as const,
-		domains: (id: string) => ['sso', 'domains', id] as const
+		one: (id: string) => ['sso', 'one', id] as const
 	},
 
 	languages: {

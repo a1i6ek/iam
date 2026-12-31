@@ -8,7 +8,9 @@ import type {
 	SSOClientAuth
 } from '#lib/api/index.js';
 
-export type SSOTab = 'connection' | 'provider' | 'signin' | 'users';
+export const ssoTabs = ['overview', 'provider', 'domains', 'access', 'people'] as const;
+
+export type SSOTab = (typeof ssoTabs)[number];
 
 export type Missing = { text: string; tab: SSOTab };
 
@@ -19,7 +21,6 @@ export class SSOForm {
 	/** The identifier the connection is made with: the one typed, or one made
 	    from its name as the server would. Its addresses are built on it. */
 	identifier = $derived(identifierFrom(this.slug, this.name));
-	enabled = $state(false);
 
 	issuer = $state('');
 	clientId = $state('');
@@ -36,6 +37,10 @@ export class SSOForm {
 	domains = $state<string[]>([]);
 	enforceDomains = $state(false);
 	showOnLogin = $state(true);
+
+	limitApplications = $state(false);
+	applications = $state<string[]>([]);
+	sessionLifetimeHours = $state(0);
 
 	matching = $state<SSOConnection['matching']>('link');
 	createUsers = $state(true);
@@ -55,33 +60,33 @@ export class SSOForm {
 		this.protocol === 'oidc' ? splitList(this.acceptedAmr) : splitList(this.mfaContexts)
 	);
 
-	enforced = $derived(this.domains.length > 0 && this.enforceDomains);
-
 	missing = $derived.by((): Missing | null => {
-		if (this.name.trim() === '')
-			return { text: 'Name the connection to create it.', tab: 'connection' };
+		if (this.name.trim() === '') return { text: 'Give the connection a name.', tab: 'provider' };
 		if (this.protocol === 'oidc' && (this.issuer.trim() === '' || this.clientId.trim() === ''))
-			return { text: 'Give the issuer and the client ID to create it.', tab: 'connection' };
+			return { text: 'Give the provider’s issuer and client ID.', tab: 'provider' };
 		if (this.protocol === 'saml' && this.metadataUrl.trim() === '' && this.metadata.trim() === '')
+			return { text: 'Give the provider’s metadata, by its address or pasted.', tab: 'provider' };
+		if (this.domains.length === 0)
 			return {
-				text: 'Give the metadata URL or paste the metadata to create it.',
-				tab: 'connection'
+				text: 'Add the organisation’s email domain: a connection signs in only the people at its domains.',
+				tab: 'domains'
 			};
+		if (this.limitApplications && this.applications.length === 0)
+			return { text: 'Choose the applications it signs people in to.', tab: 'access' };
 		if (this.secondFactor === 'provider' && this.accepted.length === 0)
 			return {
 				text:
 					this.protocol === 'oidc'
-						? 'List an amr value that counts as the provider’s second factor, on Domains & sign-in.'
-						: 'List an authentication context that counts as the provider’s second factor, on Domains & sign-in.',
-				tab: 'signin'
-			};
-		if (this.domains.length === 0 && !this.showOnLogin)
-			return {
-				text: 'Add a domain or turn on the sign-in button, on Domains & sign-in, to create it.',
-				tab: 'signin'
+						? 'List an amr value that counts as the provider’s second factor.'
+						: 'List an authentication context that counts as the provider’s second factor.',
+				tab: 'access'
 			};
 		return null;
 	});
+
+	/** What was last read or saved, to tell whether anything was changed. */
+	private saved = $state('');
+	dirty = $derived(JSON.stringify(this.toInput(false)) !== this.saved);
 
 	constructor(from: SSOConnection | null = null) {
 		this.fill(from);
@@ -91,7 +96,6 @@ export class SSOForm {
 		this.protocol = from?.protocol ?? 'oidc';
 		this.name = from?.name ?? '';
 		this.slug = from?.slug ?? '';
-		this.enabled = from?.is_enabled ?? false;
 		this.issuer = from?.issuer ?? '';
 		this.clientId = from?.client_id ?? '';
 		this.clientSecret = '';
@@ -105,6 +109,9 @@ export class SSOForm {
 		this.domains = [...(from?.domains ?? [])];
 		this.enforceDomains = from?.enforce_domains ?? false;
 		this.showOnLogin = from?.show_on_login ?? true;
+		this.limitApplications = from?.limit_applications ?? false;
+		this.applications = [...(from?.applications ?? [])];
+		this.sessionLifetimeHours = from?.session_lifetime_hours ?? 0;
 		this.matching = from?.matching ?? 'link';
 		this.createUsers = from?.create_users ?? true;
 		this.syncProfile = from?.sync_profile ?? true;
@@ -117,16 +124,19 @@ export class SSOForm {
 		this.secondFactor = from?.second_factor ?? 'local';
 		this.acceptedAmr = (from?.accepted_amr ?? ['mfa']).join(' ');
 		this.mfaContexts = (from?.mfa_contexts ?? []).join('\n');
+		this.saved = JSON.stringify(this.toInput(false));
 	}
 
 	toInput(creating: boolean): SSOConnectionInput {
 		const body: SSOConnectionInput = {
 			name: this.name.trim(),
-			is_enabled: this.enabled,
 			domains: this.domains,
-			enforce_domains: this.enforced,
+			enforce_domains: this.enforceDomains,
 			show_on_login: this.showOnLogin,
-			matching: this.domains.length === 0 ? 'deny' : this.matching,
+			limit_applications: this.limitApplications,
+			applications: this.applications,
+			session_lifetime_hours: this.sessionLifetimeHours,
+			matching: this.matching,
 			create_users: this.createUsers,
 			sync_profile: this.syncProfile,
 			email_attribute: this.emailAttribute.trim(),

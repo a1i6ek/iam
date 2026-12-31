@@ -85,14 +85,16 @@ type PendingSignIn struct {
 	// answer; "" when the user has none.
 	Passkey string `gorm:"type:text;not null;default:''"`
 
-	// LinkConnectionID, LinkSubject and LinkEmail are a single sign-on
-	// identity to link to the account once its second factor is answered:
-	// the first link of a provider to an existing account is not made on the
-	// provider's word alone. LinkConnectionID is nil for any other sign-in.
-	LinkConnectionID *uuid.UUID     `gorm:"type:uuid;index"`
-	LinkConnection   *SSOConnection `gorm:"constraint:OnDelete:CASCADE"`
-	LinkSubject      string         `gorm:"size:512;not null;default:''"`
-	LinkEmail        string         `gorm:"size:255;not null;default:''"`
+	// SSOConnectionID and SSOEmail are the connection the sign-in came
+	// through and the address its provider sent, both checked again before a
+	// session is made; nil and "" for any other way in.
+	SSOConnectionID *uuid.UUID     `gorm:"type:uuid;index"`
+	SSOConnection   *SSOConnection `gorm:"constraint:OnDelete:CASCADE"`
+	SSOEmail        string         `gorm:"size:255;not null;default:''"`
+	// LinkSubject is who the provider says it is, to link to the account once
+	// its second factor is answered: the first link to an existing account is
+	// not made on the provider's word alone. "" when there is none to make.
+	LinkSubject string `gorm:"size:512;not null;default:''"`
 
 	// StepUpSessionID is the session a step-up adds its second factor to,
 	// nil for a sign-in that opens a new one. Only that session's own

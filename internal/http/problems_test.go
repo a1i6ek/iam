@@ -82,6 +82,8 @@ func TestErrorParametersAreSent(t *testing.T) {
 		"sso_discovery_failed":               {"reason"},
 		"sso_metadata_invalid":               {"reason"},
 		"sso_role_mapping_invalid":           {"group"},
+		"sso_role_forbidden":                 {"role"},
+		"sso_role_excluded":                  {"role"},
 		"mail_test_failed":                   {"reason"},
 		"phone_test_failed":                  {"reason"},
 		"mail_content_key_unknown":           {"key"},

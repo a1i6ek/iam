@@ -48,6 +48,15 @@ type RefreshToken struct {
 	SweepAfter time.Time `gorm:"not null;index"`
 	RevokedAt  *time.Time
 
+	// SSOConnectionID is the connection the sign-in came through, nil for any
+	// other way in: it holds the family to the applications the connection
+	// reaches, and ends it with the connection.
+	SSOConnectionID *uuid.UUID     `gorm:"type:uuid;index:idx_refresh_tokens_sso_connection_id,where:sso_connection_id IS NOT NULL"`
+	SSOConnection   *SSOConnection `gorm:"constraint:OnDelete:SET NULL"`
+	// EndsAt is the latest the family may last, as its session's: the row
+	// keeps its own, since the session may be swept before it.
+	EndsAt *time.Time
+
 	// Replaced are the tokens replaced within RefreshReuseGrace, oldest first.
 	Replaced []ReplacedToken `gorm:"type:jsonb;serializer:json"`
 }
@@ -78,8 +87,10 @@ const MaxReplacedTokens = 8
 // moves in the sweep's index once a week.
 const refreshSweepStep = 7 * 24 * time.Hour
 
-// Ends sets when the family ends unless its live token is used first.
+// Ends sets when the family ends unless its live token is used first, never
+// later than EndsAt.
 func (t *RefreshToken) Ends(at time.Time) {
+	at = earlier(at, t.EndsAt)
 	t.ExpiresAt = at
 	t.SweepAfter = at.Truncate(refreshSweepStep).Add(refreshSweepStep)
 }

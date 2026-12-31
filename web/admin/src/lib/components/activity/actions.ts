@@ -694,6 +694,20 @@ const actions: Record<string, Action> = {
 		category: 'access',
 		icon: 'ri-shield-check-line'
 	},
+	'sso_connection.domain_missing': {
+		label: 'SSO domain record missing',
+		verb: 'no longer found the DNS record of a domain for SSO connection',
+		category: 'other',
+		tone: 'warning',
+		icon: 'ri-shield-check-line'
+	},
+	'sso_connection.sessions_ended': {
+		label: 'SSO sessions ended',
+		verb: 'signed out the people of SSO connection',
+		category: 'access',
+		tone: 'warning',
+		icon: 'ri-logout-box-r-line'
+	},
 	'sso_connection.deleted': {
 		label: 'SSO connection removed',
 		verb: 'removed SSO connection',

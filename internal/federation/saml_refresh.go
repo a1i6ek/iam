@@ -8,16 +8,19 @@ import (
 	"github.com/a1i6ek/iam/internal/model"
 )
 
-const samlRefreshLook = 10 * time.Minute
+const connectionsLook = 10 * time.Minute
 
 const metadataRefreshFailed = "sso_connection.metadata_refresh_failed"
 
-func (s *Service) KeepMetadataFresh(ctx context.Context) {
-	look := time.NewTicker(samlRefreshLook)
+// KeepConnectionsChecked reads again, as each falls due, the metadata of the
+// SAML connections and the DNS records that proved the connections' domains.
+func (s *Service) KeepConnectionsChecked(ctx context.Context) {
+	look := time.NewTicker(connectionsLook)
 	defer look.Stop()
 
 	for {
 		s.RefreshDueMetadata(ctx)
+		s.RecheckDomains(ctx)
 		select {
 		case <-ctx.Done():
 			return

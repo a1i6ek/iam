@@ -14,19 +14,20 @@ function oidc(overrides: Partial<SSOForm> = {}): SSOForm {
 
 describe('SSOForm.missing', () => {
 	it.each([
-		['a new form', new SSOForm(), 'connection'],
-		['an OIDC connection with no issuer', oidc({ issuer: ' ' }), 'connection'],
-		['a SAML connection with no metadata', oidc({ protocol: 'saml' }), 'connection'],
-		['no domain and no sign-in button', oidc({ domains: [], showOnLogin: false }), 'signin'],
+		['a new form', new SSOForm(), 'provider'],
+		['an OIDC connection with no issuer', oidc({ issuer: ' ' }), 'provider'],
+		['a SAML connection with no metadata', oidc({ protocol: 'saml' }), 'provider'],
+		['no domain, even with a sign-in button', oidc({ domains: [], showOnLogin: true }), 'domains'],
+		['chosen applications, and none chosen', oidc({ limitApplications: true }), 'access'],
 		[
 			'trusting the provider with no amr value',
 			oidc({ secondFactor: 'provider', acceptedAmr: ' ' }),
-			'signin'
+			'access'
 		],
 		[
 			'trusting a SAML provider with no context',
 			oidc({ protocol: 'saml', metadata: '<EntityDescriptor/>', secondFactor: 'provider' }),
-			'signin'
+			'access'
 		]
 	])('%s names its tab', (_, form, tab) => expect(form.missing?.tab).toBe(tab));
 
@@ -50,11 +51,20 @@ describe('SSOForm.toInput', () => {
 		expect(oidc({ clientSecret: ' new ' }).toInput(false)).toMatchObject({ client_secret: 'new' });
 	});
 
-	it('requires SSO only of an address at some domain', () => {
-		expect(oidc({ enforceDomains: true }).toInput(false).enforce_domains).toBe(true);
+	it('sends what the connection reaches and how long a sign-in lasts', () =>
 		expect(
-			oidc({ enforceDomains: true, domains: [], showOnLogin: true }).toInput(false).enforce_domains
-		).toBe(false);
+			oidc({ limitApplications: true, applications: ['a1'], sessionLifetimeHours: 12 }).toInput(
+				false
+			)
+		).toMatchObject({
+			limit_applications: true,
+			applications: ['a1'],
+			session_lifetime_hours: 12
+		}));
+
+	it('never turns the connection on or off: that is a button of its own', () => {
+		expect(oidc().toInput(true)).not.toHaveProperty('is_enabled');
+		expect(oidc().toInput(false)).not.toHaveProperty('is_enabled');
 	});
 
 	it('sends pasted SAML metadata only without a metadata URL', () => {
@@ -95,6 +105,21 @@ describe('SSOForm.toInput', () => {
 			'profile',
 			'groups'
 		]));
+});
+
+describe('SSOForm.dirty', () => {
+	it('is so once something is changed, and not once it is changed back', () => {
+		const form = new SSOForm({
+			name: 'Acme',
+			protocol: 'oidc',
+			domains: ['a.test']
+		} as SSOConnection);
+		expect(form.dirty).toBe(false);
+		form.domains = ['a.test', 'b.test'];
+		expect(form.dirty).toBe(true);
+		form.domains = ['a.test'];
+		expect(form.dirty).toBe(false);
+	});
 });
 
 describe('SSOForm.fill', () => {

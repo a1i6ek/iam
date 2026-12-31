@@ -99,16 +99,25 @@ func (s *Service) holdForSecondFactor(ctx context.Context, user *model.User, req
 	return s.Hold(ctx, user, request, methods, nil)
 }
 
-func (s *Service) Hold(ctx context.Context, user *model.User, request string, methods []string, link *model.SSOIdentity) (*SignInResult, error) {
+// SSOHeld is the single sign-on a held sign-in came through: the connection, the
+// address its provider sent and, for a first link to the account, who the
+// provider says it is.
+type SSOHeld struct {
+	Connection  uuid.UUID
+	Email       string
+	LinkSubject string
+}
+
+func (s *Service) Hold(ctx context.Context, user *model.User, request string, methods []string, through *SSOHeld) (*SignInResult, error) {
 	has, err := s.store.HasUserFactor(ctx, user.ID)
 	if err != nil || !has {
 		return nil, err
 	}
 
-	return s.keepWaiting(ctx, user, request, methods, link)
+	return s.keepWaiting(ctx, user, request, methods, through)
 }
 
-func (s *Service) holdForEnrolment(ctx context.Context, user *model.User, request string, methods []string, client authreq.Client) (*SignInResult, error) {
+func (s *Service) holdForEnrolment(ctx context.Context, user *model.User, request string, methods []string, through *SSOHeld, client authreq.Client) (*SignInResult, error) {
 	if !user.IsEmailVerified {
 		if err := s.SendVerification(ctx, user, request, client); err != nil {
 			return nil, err
@@ -118,10 +127,10 @@ func (s *Service) holdForEnrolment(ctx context.Context, user *model.User, reques
 		return nil, authreq.ErrEmailNotVerified
 	}
 
-	return s.keepWaiting(ctx, user, request, methods, nil)
+	return s.keepWaiting(ctx, user, request, methods, through)
 }
 
-func (s *Service) keepWaiting(ctx context.Context, user *model.User, request string, methods []string, link *model.SSOIdentity) (*SignInResult, error) {
+func (s *Service) keepWaiting(ctx context.Context, user *model.User, request string, methods []string, through *SSOHeld) (*SignInResult, error) {
 	handle, hash, err := model.NewSecret()
 	if err != nil {
 		return nil, err
@@ -134,10 +143,10 @@ func (s *Service) keepWaiting(ctx context.Context, user *model.User, request str
 		Methods:    methods,
 		ExpiresAt:  s.now().Add(model.PendingSignInLifetime),
 	}
-	if link != nil {
-		pending.LinkConnectionID = &link.ConnectionID
-		pending.LinkSubject = link.Subject
-		pending.LinkEmail = link.Email
+	if through != nil {
+		pending.SSOConnectionID = &through.Connection
+		pending.SSOEmail = through.Email
+		pending.LinkSubject = through.LinkSubject
 	}
 	if err := s.store.CreatePendingSignIn(ctx, &pending); err != nil {
 		return nil, err
@@ -377,12 +386,16 @@ func (s *Service) SubmitSecondFactor(ctx context.Context, handle string, current
 		return s.stepUp(ctx, current, pending.Request, proved, method, client)
 	}
 
-	if err := s.linkHeld(ctx, user, pending, client); err != nil {
+	through, err := s.heldThrough(ctx, pending)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.linkHeld(ctx, user, pending, through, client); err != nil {
 		return nil, err
 	}
 
 	methods := model.WithSecondFactor(pending.Methods, proved...)
-	return s.openSession(ctx, user, flow, pending.Request, methods, client, "user.login")
+	return s.openSession(ctx, user, flow, pending.Request, methods, through, client, "user.login")
 }
 
 // stepUp adds a second factor to the session the browser has, under a new
@@ -494,28 +507,43 @@ func (s *Service) checkSecondFactor(ctx context.Context, user *model.User, pendi
 	return "", nil, nil
 }
 
-func (s *Service) linkHeld(ctx context.Context, user *model.User, pending *model.PendingSignIn, client authreq.Client) error {
-	if pending.LinkConnectionID == nil {
-		return nil
+// heldThrough is the connection a held sign-in came through, nil for any other
+// way in. It is asked again whether it may sign the address in: an
+// administrator may have turned it off meanwhile, or taken the domain away,
+// because its provider can no longer be trusted.
+func (s *Service) heldThrough(ctx context.Context, pending *model.PendingSignIn) (*model.SSOConnection, error) {
+	if pending.SSOConnectionID == nil {
+		return nil, nil
 	}
 
-	// A connection turned off while the link waited signs nobody in: an
-	// administrator may have turned it off because its provider can no
-	// longer be trusted.
-	connection, err := s.store.SSOConnection(ctx, *pending.LinkConnectionID)
-	switch {
-	case errors.Is(err, store.ErrNotFound):
-		return ErrSecondFactorExpired
-	case err != nil:
-		return err
-	case !connection.IsEnabled:
-		return ErrSecondFactorExpired
+	connection, err := s.store.SSOConnection(ctx, *pending.SSOConnectionID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, ErrSecondFactorExpired
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	proved, err := s.SSOProvedFor(ctx, connection, pending.SSOEmail)
+	if err != nil {
+		return nil, err
+	}
+	if !connection.IsEnabled || !proved {
+		return nil, ErrSecondFactorExpired
+	}
+
+	return connection, nil
+}
+
+func (s *Service) linkHeld(ctx context.Context, user *model.User, pending *model.PendingSignIn, connection *model.SSOConnection, client authreq.Client) error {
+	if connection == nil || pending.LinkSubject == "" {
+		return nil
 	}
 
 	now := s.now()
 	identity := &model.SSOIdentity{
 		UserID: user.ID, ConnectionID: connection.ID, Subject: pending.LinkSubject,
-		Email: pending.LinkEmail, LastLoginAt: &now,
+		Email: pending.SSOEmail, LastLoginAt: &now,
 	}
 
 	// Two waiting links racing: the first made it, which is what this one

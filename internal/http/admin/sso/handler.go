@@ -16,6 +16,7 @@ import (
 	"github.com/a1i6ek/iam/internal/federation"
 	"github.com/a1i6ek/iam/internal/http/audit"
 	"github.com/a1i6ek/iam/internal/http/respond"
+	"github.com/a1i6ek/iam/internal/http/session"
 	"github.com/a1i6ek/iam/internal/http/validate"
 	"github.com/a1i6ek/iam/internal/model"
 	"github.com/a1i6ek/iam/internal/store"
@@ -58,9 +59,15 @@ func (h *Handler) List(c *gin.Context) {
 		return
 	}
 
+	proofs, err := h.store.AllSSODomainVerifications(ctx)
+	if err != nil {
+		respond.Failure(c, h.log, err, "listing SSO connections' domains failed")
+		return
+	}
+
 	out := listResponse{Connections: make([]connectionResponse, 0, len(connections))}
 	for _, connection := range connections {
-		out.Connections = append(out.Connections, newConnectionResponse(connection, counts[connection.ID], h.issuer))
+		out.Connections = append(out.Connections, newConnectionResponse(connection, proofs[connection.ID], counts[connection.ID], h.issuer))
 	}
 
 	c.JSON(http.StatusOK, out)
@@ -93,7 +100,7 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	if !h.fetchMetadata(c, connection, req.Metadata == nil) || !h.check(c, connection) {
+	if !h.fetchMetadata(c, connection, req.Metadata == nil) || !h.check(c, connection, nil) {
 		return
 	}
 
@@ -104,12 +111,15 @@ func (h *Handler) Create(c *gin.Context) {
 		}
 	}
 
-	if err := h.store.CreateSSOConnection(c.Request.Context(), connection); err != nil {
-		if errors.Is(err, store.ErrDuplicate) {
-			respond.Fail(c, slugTaken, "slug", connection.Slug)
-			return
-		}
-
+	err := h.store.CreateSSOConnection(c.Request.Context(), connection)
+	switch {
+	case errors.Is(err, store.ErrSSODomainTaken):
+		h.domainTaken(c, connection)
+		return
+	case errors.Is(err, store.ErrDuplicate):
+		respond.Fail(c, slugTaken, "slug", connection.Slug)
+		return
+	case err != nil:
 		respond.Failure(c, h.log, err, "creating an SSO connection failed")
 		return
 	}
@@ -133,7 +143,7 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	metadataURL := connection.MetadataURL
+	before := *connection
 	provider := providerOf(connection)
 
 	if err := req.applyTo(connection, h.sealer, false); err != nil {
@@ -141,8 +151,8 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	refetch := req.Metadata == nil && connection.MetadataURL != metadataURL
-	if !h.fetchMetadata(c, connection, refetch) || !h.check(c, connection) {
+	refetch := req.Metadata == nil && connection.MetadataURL != before.MetadataURL
+	if !h.fetchMetadata(c, connection, refetch) || !h.check(c, connection, &before) {
 		return
 	}
 
@@ -154,7 +164,13 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	newProvider := providerOf(connection) != provider
-	if err := h.store.SaveSSOConnection(c.Request.Context(), connection, newProvider); err != nil {
+	ended, err := h.store.SaveSSOConnection(c.Request.Context(), connection,
+		store.SSOConnectionChange{NewProvider: newProvider, EndSessions: req.EndSessions}, time.Now())
+	if errors.Is(err, store.ErrSSODomainTaken) {
+		h.domainTaken(c, connection)
+		return
+	}
+	if err != nil {
 		respond.Failure(c, h.log, err, "updating an SSO connection failed")
 		return
 	}
@@ -163,6 +179,11 @@ func (h *Handler) Update(c *gin.Context) {
 		"connection": connection.Name, "is_enabled": connection.IsEnabled, "enforce_domains": connection.EnforceDomains,
 		"new_provider": newProvider,
 	})
+	if req.EndSessions {
+		h.audit.RecordWith(c, "sso_connection.sessions_ended", targetType, connection.ID.String(), map[string]any{
+			"connection": connection.Name, "sessions": ended,
+		})
+	}
 
 	h.answer(c, http.StatusOK, connection)
 }
@@ -184,7 +205,8 @@ func (h *Handler) RefreshMetadata(c *gin.Context) {
 	}
 
 	newProvider := providerOf(connection) != provider
-	if err := h.store.SaveSSOConnection(c.Request.Context(), connection, newProvider); err != nil {
+	_, err := h.store.SaveSSOConnection(c.Request.Context(), connection, store.SSOConnectionChange{NewProvider: newProvider}, time.Now())
+	if err != nil {
 		respond.Failure(c, h.log, err, "saving refreshed SSO metadata failed")
 		return
 	}
@@ -202,13 +224,14 @@ func (h *Handler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := h.store.DeleteSSOConnection(c.Request.Context(), connection); err != nil {
+	ended, err := h.store.DeleteSSOConnection(c.Request.Context(), connection, time.Now())
+	if err != nil {
 		respond.Failure(c, h.log, err, "deleting an SSO connection failed")
 		return
 	}
 
 	h.audit.RecordWith(c, "sso_connection.deleted", targetType, connection.ID.String(), map[string]any{
-		"connection": connection.Name,
+		"connection": connection.Name, "sessions": ended,
 	})
 
 	c.Status(http.StatusNoContent)
@@ -280,41 +303,117 @@ func (h *Handler) fetchMetadata(c *gin.Context, connection *model.SSOConnection,
 	return true
 }
 
-func (h *Handler) check(c *gin.Context, connection *model.SSOConnection) bool {
-	ctx := c.Request.Context()
-
+// check holds a connection to what is stored besides it. before is it as it
+// was, nil for a new one: what it already had is not asked about again, so an
+// administrator who may not give a role can still save the rest.
+func (h *Handler) check(c *gin.Context, connection, before *model.SSOConnection) bool {
 	if connection.Protocol == model.SSOProtocolSAML {
 		if _, err := federation.ParseSAMLMetadata([]byte(connection.Metadata)); err != nil {
 			respond.Fail(c, metadataInvalid, "reason", err.Error())
 			return false
 		}
 	}
+	if before == nil {
+		before = &model.SSOConnection{}
+	}
 
-	taken, err := h.store.SSODomainsTaken(ctx, connection.Domains, connection.ID)
+	err := h.checkDomains(c, connection)
+	if err == nil {
+		err = h.checkRoles(c, connection.RoleMappings.Roles(), before.RoleMappings.Roles())
+	}
+	if err == nil {
+		err = h.checkApplications(c, connection.Applications, before.Applications)
+	}
 	if err != nil {
-		respond.Failure(c, h.log, err, "checking SSO domains failed")
+		respond.Failure(c, h.log, err, "checking an SSO connection failed")
 		return false
-	}
-	if len(taken) > 0 {
-		respond.Fail(c, domainTaken, "domain", taken[0])
-		return false
-	}
-
-	if roles := connection.RoleMappings.Roles(); len(roles) > 0 {
-		found, err := h.store.UserRolesByID(ctx, roles)
-		if err != nil {
-			respond.Failure(c, h.log, err, "loading mapped roles failed")
-			return false
-		}
-		for _, id := range roles {
-			if !slices.ContainsFunc(found, func(role model.UserRole) bool { return role.ID == id }) {
-				respond.Fail(c, roleUnknown)
-				return false
-			}
-		}
 	}
 
 	return true
+}
+
+func (h *Handler) checkDomains(c *gin.Context, connection *model.SSOConnection) error {
+	ctx := c.Request.Context()
+
+	taken, err := h.store.SSODomainsTaken(ctx, connection.Domains, connection.ID)
+	if err != nil {
+		return err
+	}
+	if len(taken) > 0 {
+		return domainTaken.With("domain", taken[0])
+	}
+	if !connection.EnforceDomains {
+		return nil
+	}
+
+	// Required of nobody until a domain is proved, so saying it is would be
+	// showing a protection that is not there.
+	proofs, err := h.store.SSODomainVerifications(ctx, connection.ID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(proofs, func(proof model.SSODomainVerification) bool {
+		return proof.Proved() && slices.Contains(connection.Domains, proof.Domain)
+	}) {
+		return enforceUnproved.Fault(nil)
+	}
+
+	return nil
+}
+
+// checkRoles holds a newly mapped role to what giving it to a person by hand
+// asks: a mapping hands it to whoever the provider puts in the group.
+func (h *Handler) checkRoles(c *gin.Context, roles, before []uuid.UUID) error {
+	graph, err := h.store.RoleGraph(c.Request.Context())
+	if err != nil {
+		return err
+	}
+
+	for _, id := range roles {
+		if slices.Contains(before, id) {
+			continue
+		}
+
+		role, ok := graph[id]
+		switch {
+		case !ok || !session.SeesRole(c, role):
+			return roleUnknown.Fault(nil)
+		case !session.AllowedScope(c, model.PermRoleAssignmentsWrite, role.ApplicationID):
+			return roleForbidden.With("role", role.Name)
+		case !graph.SSOMayGive(id):
+			return roleExcluded.With("role", role.Name)
+		}
+	}
+
+	return nil
+}
+
+func (h *Handler) checkApplications(c *gin.Context, applications, before []uuid.UUID) error {
+	for _, id := range applications {
+		if slices.Contains(before, id) {
+			continue
+		}
+		if _, err := h.store.Application(c.Request.Context(), id); errors.Is(err, store.ErrNotFound) {
+			return appUnknown.Fault(nil)
+		} else if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (h *Handler) domainTaken(c *gin.Context, connection *model.SSOConnection) {
+	taken, err := h.store.SSODomainsTaken(c.Request.Context(), connection.Domains, connection.ID)
+	if err != nil {
+		respond.Failure(c, h.log, err, "checking SSO domains failed")
+		return
+	}
+	domain := ""
+	if len(taken) > 0 {
+		domain = taken[0]
+	}
+	respond.Fail(c, domainTaken, "domain", domain)
 }
 
 func (h *Handler) needsKey(connection *model.SSOConnection) bool {
@@ -344,26 +443,6 @@ func (h *Handler) giveKey(connection *model.SSOConnection) error {
 	connection.SPKey, connection.SPCertificate = sealed, certificate
 
 	return nil
-}
-
-func (h *Handler) Domains(c *gin.Context) {
-	connection, ok := h.find(c)
-	if !ok {
-		return
-	}
-
-	verifications, err := h.store.SSODomainVerifications(c.Request.Context(), connection)
-	if err != nil {
-		respond.Failure(c, h.log, err, "listing an SSO connection's domains failed")
-		return
-	}
-
-	out := domainsResponse{Domains: make([]domainProof, 0, len(verifications))}
-	for _, verification := range verifications {
-		out.Domains = append(out.Domains, newDomainProof(verification))
-	}
-
-	c.JSON(http.StatusOK, out)
 }
 
 func (h *Handler) CheckDomain(c *gin.Context) {
@@ -411,11 +490,18 @@ func (h *Handler) find(c *gin.Context) (*model.SSOConnection, bool) {
 }
 
 func (h *Handler) answer(c *gin.Context, status int, connection *model.SSOConnection) {
-	counts, err := h.store.SSOIdentityCounts(c.Request.Context())
+	ctx := c.Request.Context()
+
+	counts, err := h.store.SSOIdentityCounts(ctx)
 	if err != nil {
 		respond.Failure(c, h.log, err, "counting SSO identities failed")
 		return
 	}
+	proofs, err := h.store.SSODomainVerifications(ctx, connection.ID)
+	if err != nil {
+		respond.Failure(c, h.log, err, "listing an SSO connection's domains failed")
+		return
+	}
 
-	c.JSON(status, response{Connection: newConnectionResponse(*connection, counts[connection.ID], h.issuer)})
+	c.JSON(status, response{Connection: newConnectionResponse(*connection, proofs, counts[connection.ID], h.issuer)})
 }

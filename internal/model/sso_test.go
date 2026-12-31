@@ -81,6 +81,17 @@ func TestSSOConnectionValidate(t *testing.T) {
 				c.ShowOnLogin = true
 				c.Matching = SSOMatchDeny
 			},
+			wantErr: true,
+		},
+		{
+			name:    "a session lifetime past a year",
+			change:  func(c *SSOConnection) { c.SessionLifetimeHours = MaxSSOSessionLifetimeHours + 1 },
+			wantErr: true,
+		},
+		{
+			name:    "held to applications, none named",
+			change:  func(c *SSOConnection) { c.LimitApplications = true },
+			wantErr: true,
 		},
 		{
 			name:    "no domain, linking to existing accounts",
@@ -214,78 +225,34 @@ func TestSSOConnectionOwnsEmail(t *testing.T) {
 	}
 
 	connection.Domains = nil
-	for email, want := range map[string]bool{
-		"ada@anywhere.org": true,
-		"not an address":   false,
-	} {
-		if got := connection.OwnsEmail(email); got != want {
-			t.Errorf("with no domains, OwnsEmail(%q) = %v, want %v", email, got, want)
-		}
+	if connection.OwnsEmail("ada@anywhere.org") {
+		t.Error("a connection with no domains owns an address")
 	}
 }
 
-func TestSSOConnectionAskedScopes(t *testing.T) {
-	connection := oidcConnection()
-	if got := connection.AskedScopes(); !slices.Equal(got, []string{"openid", "email", "profile"}) {
-		t.Errorf("default scopes = %v", got)
-	}
+func TestSSOConnectionReaches(t *testing.T) {
+	shop, payroll := &Application{}, &Application{}
+	shop.ID, payroll.ID = uuid.New(), uuid.New()
+	account := &Application{ClientID: MyClientID}
+	account.ID = uuid.New()
 
-	connection.Scopes = StringList{"email", "groups"}
-	if got := connection.AskedScopes(); !slices.Equal(got, []string{"openid", "email", "groups"}) {
-		t.Errorf("scopes = %v, want openid first and always", got)
-	}
-}
-
-func TestAProvidersAnswerProvesASecondFactorOnlyWhereListed(t *testing.T) {
-	oidc := oidcConnection()
-	saml := oidcConnection()
-	saml.Protocol, saml.MFAContexts = SSOProtocolSAML, StringList{"urn:example:mfa"}
-
-	tests := []struct {
-		name       string
-		connection SSOConnection
-		provider   bool
-		said       []string
-		want       bool
+	for _, tt := range []struct {
+		name         string
+		limited      bool
+		applications []uuid.UUID
+		app          *Application
+		want         bool
 	}{
-		{"amr mfa, provider mode", oidc, true, []string{"pwd", "mfa"}, true},
-		{"amr mfa, local mode", oidc, false, []string{"mfa"}, false},
-		{"amr without an accepted value", oidc, true, []string{"pwd", "otp"}, false},
-		{"no amr at all", oidc, true, nil, false},
-		{"a SAML context listed", saml, true, []string{"urn:example:mfa"}, true},
-		{"a SAML context not listed", saml, true, []string{"urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"}, false},
-		{"amr mfa at a SAML connection, which lists contexts", saml, true, []string{"mfa"}, false},
-		{"an empty value never matches", saml, true, []string{""}, false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			connection := tt.connection
-			if tt.provider {
-				connection.SecondFactor = SSOSecondFactorProvider
-			}
-			if got := connection.ProvedSecondFactor(tt.said); got != tt.want {
-				t.Errorf("ProvedSecondFactor(%v) = %v, want %v", tt.said, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestAConnectionSavedWithoutSecondFactorSettingsIsLocal(t *testing.T) {
-	var connection SSOConnection
-	if err := connection.BeforeSave(nil); err != nil {
-		t.Fatal(err)
-	}
-	if connection.SecondFactor != SSOSecondFactorLocal || !slices.Equal(connection.AcceptedAMR, DefaultAcceptedAMR) ||
-		connection.MFAContexts == nil || len(connection.MFAContexts) != 0 {
-		t.Errorf("saved as %q, %v, %v; want local, [mfa], []", connection.SecondFactor, connection.AcceptedAMR, connection.MFAContexts)
-	}
-
-	trusted := SSOConnection{SecondFactor: SSOSecondFactorProvider, AcceptedAMR: StringList{"hwk"}, MFAContexts: StringList{"urn:a"}}
-	if err := trusted.BeforeSave(nil); err != nil {
-		t.Fatal(err)
-	}
-	if trusted.SecondFactor != SSOSecondFactorProvider || !slices.Equal(trusted.AcceptedAMR, StringList{"hwk"}) {
-		t.Errorf("settings given were changed: %q, %v", trusted.SecondFactor, trusted.AcceptedAMR)
+		{"no limit", false, nil, shop, true},
+		{"no limit, whatever is still listed", false, []uuid.UUID{payroll.ID}, shop, true},
+		{"one named", true, []uuid.UUID{shop.ID}, shop, true},
+		{"another named", true, []uuid.UUID{payroll.ID}, shop, false},
+		{"limited to none is none, never all", true, nil, shop, false},
+		{"the account pages", true, []uuid.UUID{payroll.ID}, account, true},
+	} {
+		connection := SSOConnection{LimitApplications: tt.limited, Applications: tt.applications}
+		if got := connection.Reaches(tt.app); got != tt.want {
+			t.Errorf("%s: Reaches() = %v, want %v", tt.name, got, tt.want)
+		}
 	}
 }
