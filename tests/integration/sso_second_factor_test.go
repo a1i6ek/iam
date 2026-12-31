@@ -279,6 +279,7 @@ func TestLiveASAMLProviderAnswersOnlyInItsSignedAssertion(t *testing.T) {
 		"domains": []string{"globex.test"}, "is_enabled": true, "create_users": true,
 		"second_factor": "provider", "mfa_contexts": []string{samlMFA},
 	}, &created)
+	f.s.provedDomain(t, created.Connection.ID, "globex.test")
 
 	signs := func(email, class string) {
 		idp.mu.Lock()
@@ -361,7 +362,6 @@ func TestLiveAFirstLinkStillWaitsForTheAccountsFactor(t *testing.T) {
 	secret, _ := addAuthenticator(t, owner)
 
 	id := oidcConnection(t, f.super, idp, map[string]any{"second_factor": "provider"})
-	f.s.provedDomain(t, id, "acme.test")
 	idp.signs(map[string]any{"sub": "okta|ada", "email": email, "email_verified": true, "amr": []string{"pwd", "mfa"}})
 
 	b := f.s.browser()
@@ -371,7 +371,7 @@ func TestLiveAFirstLinkStillWaitsForTheAccountsFactor(t *testing.T) {
 		t.Fatalf("the first link went to %s, want the account's own factor asked for", landed)
 	}
 	var linking int64
-	if err := f.s.db.Raw("SELECT count(*) FROM pending_sign_ins WHERE link_connection_id = ? AND used_at IS NULL", id).Scan(&linking).Error; err != nil {
+	if err := f.s.db.Raw("SELECT count(*) FROM pending_sign_ins WHERE link_subject <> '' AND sso_connection_id = ? AND used_at IS NULL", id).Scan(&linking).Error; err != nil {
 		t.Fatal(err)
 	}
 	if linking != 1 {

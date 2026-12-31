@@ -67,7 +67,7 @@
 		<Note>Your roles do not let you read roles, so you cannot map groups to them.</Note>
 	{:else if roles.length === 0 && !readOnly}
 		<Note>
-			There are no roles yet, so there is nothing to map a group to.
+			There is no role a provider may give, so there is nothing to map a group to.
 			<a href={resolve('/(panel)/roles')}>Create one on the Roles page</a>
 		</Note>
 	{:else if !readOnly}

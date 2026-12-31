@@ -97,6 +97,12 @@ func signOutUserIn(tx *gorm.DB, user uuid.UUID, at time.Time) (ended endedSessio
 }
 
 func (s *Store) CreateUserSession(ctx context.Context, session *model.UserSession) error {
+	if session.SSOConnectionID != nil {
+		return translate(s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			return createSSOSessionIn(tx, session)
+		}))
+	}
+
 	return translate(s.db.WithContext(ctx).Omit(clause.Associations).Create(session).Error)
 }
 
@@ -162,7 +168,7 @@ func (s *Store) RenewUserSession(ctx context.Context, session *model.UserSession
 		return false, nil
 	}
 
-	expires := now.Add(time.Duration(session.RenewFor) * time.Second)
+	expires := session.Until(now.Add(time.Duration(session.RenewFor) * time.Second))
 	result := s.db.WithContext(ctx).Model(&model.UserSession{}).
 		Where("id = ? AND revoked_at IS NULL AND expires_at > ? AND renew_for > 0", session.ID, now).
 		Updates(map[string]any{"expires_at": expires, "last_used_at": now})

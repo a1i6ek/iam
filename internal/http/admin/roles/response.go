@@ -33,6 +33,7 @@ type roleResponse struct {
 	Name          string     `json:"name"`
 	Description   string     `json:"description"`
 	IsDefault     bool       `json:"is_default"`
+	SSOExcluded   bool       `json:"sso_excluded"`
 
 	Inherits []roleRef `json:"inherits"`
 
@@ -81,6 +82,7 @@ func newRoleResponse(role model.UserRole, details roleDetails) roleResponse {
 		Name:           role.Name,
 		Description:    role.Description,
 		IsDefault:      role.IsDefault,
+		SSOExcluded:    role.SSOExcluded,
 		Inherits:       inherits,
 		InheritedRoles: included,
 		UserCount:      details.members[role.ID],

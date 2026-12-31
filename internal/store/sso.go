@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -38,6 +39,16 @@ func (s *Store) SSOConnectionBySlug(ctx context.Context, slug string) (*model.SS
 	return &connection, nil
 }
 
+// provedDomain is a connection having proved the domain given: what lets it
+// sign anybody in there, and be required of them.
+const provedDomain = `EXISTS (SELECT 1 FROM sso_domain_verifications proof
+	WHERE proof.connection_id = sso_connections.id AND proof.verified_at IS NOT NULL AND proof.domain = ?)`
+
+const anyProvedDomain = `EXISTS (SELECT 1 FROM sso_domain_verifications proof
+	WHERE proof.connection_id = sso_connections.id AND proof.verified_at IS NOT NULL)`
+
+// SSOConnectionForEmail is the enabled connection that has proved the domain
+// an address is at.
 func (s *Store) SSOConnectionForEmail(ctx context.Context, email string) (*model.SSOConnection, error) {
 	_, domain, ok := strings.Cut(strings.ToLower(strings.TrimSpace(email)), "@")
 	if !ok || domain == "" {
@@ -46,7 +57,8 @@ func (s *Store) SSOConnectionForEmail(ctx context.Context, email string) (*model
 
 	var connection model.SSOConnection
 	err := s.db.WithContext(ctx).
-		Where("is_enabled = ? AND jsonb_exists(domains, ?)", true, domain).
+		Where("is_enabled").
+		Where(provedDomain, domain).
 		First(&connection).Error
 	if err != nil {
 		return nil, translate(err)
@@ -55,14 +67,30 @@ func (s *Store) SSOConnectionForEmail(ctx context.Context, email string) (*model
 	return &connection, nil
 }
 
-// SSOButtons are the enabled connections shown on the sign-in page. Buttons,
-// not connections, so no metadata or sealed secret reaches the cache.
+// SSOReach is a connection with only what says which applications it reaches,
+// read at every use of a sign-in made through one: no metadata, no secrets.
+func (s *Store) SSOReach(ctx context.Context, id uuid.UUID) (*model.SSOConnection, error) {
+	var connection model.SSOConnection
+	err := s.db.WithContext(ctx).
+		Select("id", "limit_applications", "applications").
+		First(&connection, "id = ?", id).Error
+	if err != nil {
+		return nil, translate(err)
+	}
+
+	return &connection, nil
+}
+
+// SSOButtons are the enabled connections shown on the sign-in page, once they
+// have a proved domain to sign people in at. Buttons, not connections, so no
+// metadata or sealed secret reaches the cache.
 func (s *Store) SSOButtons(ctx context.Context) ([]SSOButton, error) {
 	return cached(ctx, s, cache.SSOButtons, "buttons", func() ([]SSOButton, error) {
 		buttons := []SSOButton{}
 		err := s.db.WithContext(ctx).Model(&model.SSOConnection{}).
 			Select("slug", "name", "protocol").
 			Where("is_enabled AND show_on_login").
+			Where(anyProvedDomain).
 			Order("name, id").
 			Scan(&buttons).Error
 
@@ -79,7 +107,8 @@ type SSOButton struct {
 func (s *Store) AnySSOConnectionEnabled(ctx context.Context) (bool, error) {
 	return cached(ctx, s, cache.SSOButtons, "available", func() (bool, error) {
 		return exists(s.db.WithContext(ctx).Model(&model.SSOConnection{}).
-			Where("is_enabled AND jsonb_array_length(domains) > 0"))
+			Where("is_enabled").
+			Where(anyProvedDomain))
 	})
 }
 
@@ -125,27 +154,40 @@ func challengeDomainsIn(tx *gorm.DB, connection *model.SSOConnection) error {
 		challenges[i] = model.SSODomainVerification{ConnectionID: connection.ID, Domain: domain, Token: token}
 	}
 
-	return tx.Omit(clause.Associations).
+	err = tx.Omit(clause.Associations).
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "connection_id"}, {Name: "domain"}}, DoNothing: true}).
 		Create(&challenges).Error
+	if isUniqueViolation(err) {
+		return ErrSSODomainTaken
+	}
+
+	return err
 }
 
-func (s *Store) SSODomainVerifications(ctx context.Context, connection *model.SSOConnection) ([]model.SSODomainVerification, error) {
+// ErrSSODomainTaken is another connection having listed a domain first, one
+// saved at the same moment included (idx_sso_domain_verifications_owner).
+var ErrSSODomainTaken = errors.New("the domain is another connection's")
+
+// AllSSODomainVerifications are every connection's, by connection.
+func (s *Store) AllSSODomainVerifications(ctx context.Context) (map[uuid.UUID][]model.SSODomainVerification, error) {
 	var found []model.SSODomainVerification
-	if err := s.db.WithContext(ctx).Where("connection_id = ?", connection.ID).Find(&found).Error; err != nil {
+	if err := s.db.WithContext(ctx).Order("domain").Find(&found).Error; err != nil {
 		return nil, err
 	}
 
-	out := make([]model.SSODomainVerification, 0, len(found))
-	for _, domain := range connection.Domains {
-		for _, verification := range found {
-			if verification.Domain == domain {
-				out = append(out, verification)
-			}
-		}
+	out := map[uuid.UUID][]model.SSODomainVerification{}
+	for _, verification := range found {
+		out[verification.ConnectionID] = append(out[verification.ConnectionID], verification)
 	}
 
 	return out, nil
+}
+
+func (s *Store) SSODomainVerifications(ctx context.Context, connection uuid.UUID) ([]model.SSODomainVerification, error) {
+	var found []model.SSODomainVerification
+	err := s.db.WithContext(ctx).Order("domain").Where("connection_id = ?", connection).Find(&found).Error
+
+	return found, err
 }
 
 func (s *Store) SSODomainVerification(ctx context.Context, connection uuid.UUID, domain string) (*model.SSODomainVerification, error) {
@@ -158,27 +200,69 @@ func (s *Store) SSODomainVerification(ctx context.Context, connection uuid.UUID,
 	return &verification, nil
 }
 
-func (s *Store) CheckedSSODomain(ctx context.Context, verification *model.SSODomainVerification, proved bool, at time.Time) error {
-	upgrade := proved && !verification.Proved()
+// SSODomainLookup is what looking for a domain's TXT record found.
+type SSODomainLookup int
 
-	changes := map[string]any{"checked_at": at}
-	if upgrade {
-		changes["verified_at"] = at
-		changes["method"] = model.SSODomainProvedByDNS
+const (
+	// SSODomainUnanswered is DNS giving no answer, which says nothing about
+	// the record.
+	SSODomainUnanswered SSODomainLookup = iota
+	SSODomainAbsent
+	SSODomainFound
+)
+
+// CheckedSSODomain writes down a lookup: a record found proves the domain, for
+// good, and one gone from a proved domain is only marked missing. It says
+// whether the record went missing with this lookup.
+func (s *Store) CheckedSSODomain(ctx context.Context, verification *model.SSODomainVerification, lookup SSODomainLookup, at time.Time) (bool, error) {
+	next := *verification
+	next.CheckedAt = &at
+
+	switch {
+	case lookup == SSODomainFound:
+		next.MissingSince = nil
+		if !verification.Proved() {
+			next.VerifiedAt, next.Method = &at, model.SSODomainProvedByDNS
+		}
+	case lookup == SSODomainAbsent && verification.Proved() && verification.MissingSince == nil:
+		next.MissingSince = &at
 	}
 
-	err := s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).Where("id = ?", verification.ID).Updates(changes).Error
+	err := s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).
+		Where("id = ?", verification.ID).
+		Select("checked_at", "missing_since", "verified_at", "method").
+		Updates(&next).Error
+	if !verification.Proved() && next.Proved() {
+		err = s.forgetting(ctx, err, cache.SSOButtons)
+	}
 	if err != nil {
-		return err
+		return false, err
 	}
 
-	verification.CheckedAt = &at
-	if upgrade {
-		verification.VerifiedAt = &at
-		verification.Method = model.SSODomainProvedByDNS
-	}
+	missing := verification.MissingSince == nil && next.MissingSince != nil
+	*verification = next
 
-	return nil
+	return missing, nil
+}
+
+// SSODomainsDue are the proved domains whose record was last looked up before
+// `before`.
+func (s *Store) SSODomainsDue(ctx context.Context, before time.Time) ([]model.SSODomainVerification, error) {
+	var due []model.SSODomainVerification
+	err := s.db.WithContext(ctx).
+		Where("verified_at IS NOT NULL AND (checked_at IS NULL OR checked_at < ?)", before).
+		Order("checked_at NULLS FIRST").Find(&due).Error
+
+	return due, err
+}
+
+// ClaimDomainCheck takes one due check, so of several servers one makes it.
+func (s *Store) ClaimDomainCheck(ctx context.Context, verification *model.SSODomainVerification, at time.Time) (bool, error) {
+	result := s.db.WithContext(ctx).Model(&model.SSODomainVerification{}).
+		Where("id = ? AND checked_at IS NOT DISTINCT FROM ?", verification.ID, verification.CheckedAt).
+		UpdateColumn("checked_at", at)
+
+	return result.RowsAffected == 1, result.Error
 }
 
 func (s *Store) SSODomainProved(ctx context.Context, connection uuid.UUID, domain string) (bool, error) {
@@ -186,9 +270,23 @@ func (s *Store) SSODomainProved(ctx context.Context, connection uuid.UUID, domai
 		Where("connection_id = ? AND domain = ? AND verified_at IS NOT NULL", connection, domain))
 }
 
-func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConnection, newProvider bool) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if newProvider {
+// SSOConnectionChange is what saving a connection does besides.
+type SSOConnectionChange struct {
+	// NewProvider forgets who its people were at the provider before.
+	NewProvider bool
+	// EndSessions signs out everyone who came in through it and, where it is
+	// required of its domains, everyone at them.
+	EndSessions bool
+}
+
+// SaveSSOConnection saves an edited connection, and says how many sessions it
+// ended. They end in the same transaction, after the row is written: a sign-in
+// finishing meanwhile holds that row (createSSOSessionIn), so it either sees
+// the connection as saved or is ended here.
+func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConnection, change SSOConnectionChange, at time.Time) (int, error) {
+	var ended endedSessions
+	err := s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if change.NewProvider {
 			err := tx.Where("connection_id = ?", connection.ID).Delete(&model.SSOIdentity{}).Error
 			if err != nil {
 				return translate(err)
@@ -198,15 +296,95 @@ func (s *Store) SaveSSOConnection(ctx context.Context, connection *model.SSOConn
 		if err := saveRow(tx, connection); err != nil {
 			return err
 		}
+		if err := challengeDomainsIn(tx, connection); err != nil {
+			return err
+		}
+		if !change.EndSessions {
+			return nil
+		}
 
-		return challengeDomainsIn(tx, connection)
+		var err error
+		ended, err = endSSOSessionsIn(tx, connection, at)
+		return err
 	}), cache.SSOButtons)
+	if err != nil {
+		return 0, err
+	}
+	s.sessionsEnded(ctx, ended)
+
+	return len(ended.sessions), nil
 }
 
-// DeleteSSOConnection takes its identities, domains and waiting sign-ins along
-// (ON DELETE CASCADE).
-func (s *Store) DeleteSSOConnection(ctx context.Context, connection *model.SSOConnection) error {
-	return s.forgetting(ctx, s.db.WithContext(ctx).Delete(connection).Error, cache.SSOButtons)
+// endSSOSessionsIn ends the sessions, refresh families and waiting sign-ins
+// that came through a connection and, where its domains must use it, those of
+// everyone with an address at one it has proved.
+func endSSOSessionsIn(tx *gorm.DB, connection *model.SSOConnection, at time.Time) (endedSessions, error) {
+	condition, args := "sso_connection_id = ?", []any{connection.ID}
+	if connection.IsEnabled && connection.EnforceDomains {
+		condition = `(sso_connection_id = ? OR user_id IN (
+			SELECT users.id FROM users
+			JOIN sso_domain_verifications proof ON proof.domain = split_part(users.email, '@', 2)
+			WHERE users.email <> '' AND proof.connection_id = ? AND proof.verified_at IS NOT NULL))`
+		args = append(args, connection.ID)
+	}
+
+	ended, err := revokeUserSessionsIn(tx, at, condition, args...)
+	if err != nil {
+		return ended, err
+	}
+	live := condition + " AND revoked_at IS NULL"
+	if err := familiesRevokedIn(tx, at, live, args...); err != nil {
+		return ended, err
+	}
+	err = tx.Model(&model.RefreshToken{}).Where(live, args...).Update("revoked_at", at).Error
+	if err != nil {
+		return ended, err
+	}
+
+	return ended, tx.Where(condition, args...).Delete(&model.PendingSignIn{}).Error
+}
+
+// createSSOSessionIn makes a session for a sign-in through a connection that is
+// still on, holding its row until the session is there: turning it off waits,
+// and then ends this one with the rest. ErrNotFound when it is off or gone.
+func createSSOSessionIn(tx *gorm.DB, session *model.UserSession) error {
+	var held []uuid.UUID
+	err := tx.Model(&model.SSOConnection{}).
+		Clauses(clause.Locking{Strength: clause.LockingStrengthShare}).
+		Where("id = ? AND is_enabled", *session.SSOConnectionID).
+		Pluck("id", &held).Error
+	if err != nil {
+		return err
+	}
+	if len(held) == 0 {
+		return ErrNotFound
+	}
+
+	return tx.Omit(clause.Associations).Create(session).Error
+}
+
+// DeleteSSOConnection signs out everyone who came in through a connection, and
+// takes its identities, domains and waiting sign-ins along (ON DELETE CASCADE).
+func (s *Store) DeleteSSOConnection(ctx context.Context, connection *model.SSOConnection, at time.Time) (int, error) {
+	var ended endedSessions
+	err := s.forgetting(ctx, s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Off first, which holds its row against a sign-in finishing now.
+		err := tx.Model(connection).UpdateColumns(map[string]any{"is_enabled": false, "enforce_domains": false}).Error
+		if err != nil {
+			return err
+		}
+		if ended, err = endSSOSessionsIn(tx, connection, at); err != nil {
+			return err
+		}
+
+		return tx.Delete(connection).Error
+	}), cache.SSOButtons)
+	if err != nil {
+		return 0, err
+	}
+	s.sessionsEnded(ctx, ended)
+
+	return len(ended.sessions), nil
 }
 
 func (s *Store) SSOIdentityCounts(ctx context.Context) (map[uuid.UUID]int64, error) {

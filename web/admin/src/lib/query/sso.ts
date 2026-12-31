@@ -11,9 +11,10 @@ export function ssoOptions(initial: { connections: SSOConnection[] }) {
 	});
 }
 
-export function ssoDomainsOptions(id: string) {
+export function ssoConnectionOptions(initial: SSOConnection) {
 	return queryOptions({
-		queryKey: keys.sso.domains(id),
-		queryFn: async () => (await ssoApi.domains(id)).domains
+		queryKey: keys.sso.one(initial.id),
+		queryFn: async () => (await ssoApi.get(initial.id)).connection,
+		initialData: initial
 	});
 }

@@ -207,10 +207,10 @@ func (s *Service) StartSession(
 	}
 
 	if flow.RequireSecondFactor {
-		return s.holdForEnrolment(ctx, user, request, methods, client)
+		return s.holdForEnrolment(ctx, user, request, methods, nil, client)
 	}
 
-	return s.openSession(ctx, user, flow, request, methods, client, action)
+	return s.openSession(ctx, user, flow, request, methods, nil, client, action)
 }
 
 // StartFederatedSession is StartSession for single sign-on. What the provider
@@ -232,6 +232,8 @@ func (s *Service) StartFederatedSession(
 		return nil, err
 	}
 
+	through := &SSOHeld{Connection: connection.ID, Email: person.Email}
+
 	var methods []string
 	if connection.ProvedSecondFactor(person.Proved) {
 		methods = []string{model.MethodSecondFactor}
@@ -242,14 +244,14 @@ func (s *Service) StartFederatedSession(
 			s.ssoSecondFactorFellBack(ctx, user, connection, person, client)
 		}
 
-		held, err := s.holdForSecondFactor(ctx, user, request, methods)
+		held, err := s.Hold(ctx, user, request, methods, through)
 		if err != nil || held != nil {
 			return held, err
 		}
-		return s.holdForEnrolment(ctx, user, request, methods, client)
+		return s.holdForEnrolment(ctx, user, request, methods, through, client)
 	}
 
-	return s.openSession(ctx, user, flow, request, methods, client, "user.login")
+	return s.openSession(ctx, user, flow, request, methods, connection, client, "user.login")
 }
 
 // ssoSecondFactorFellBack records a sign-in whose provider was trusted for
@@ -286,12 +288,16 @@ func (s *Service) Admit(ctx context.Context, user *model.User, flow *model.Login
 	return nil
 }
 
+// openSession makes the session. through is the single sign-on connection the
+// sign-in came through, nil for any other way in: the session is held to what
+// that connection reaches and to how long it lets a sign-in last.
 func (s *Service) openSession(
 	ctx context.Context,
 	user *model.User,
 	flow *model.LoginFlow,
 	request string,
 	methods []string,
+	through *model.SSOConnection,
 	client authreq.Client,
 	action string,
 ) (*SignInResult, error) {
@@ -318,7 +324,16 @@ func (s *Service) openSession(
 		IP:         client.IP,
 		UserAgent:  model.Truncate(client.UserAgent, 255),
 	}
-	if err := s.store.CreateUserSession(ctx, &record); err != nil {
+	if through != nil {
+		record.SSOConnectionID = &through.ID
+		record.EndsAt = through.EndsAt(now)
+		record.ExpiresAt = record.Until(record.ExpiresAt)
+	}
+	err = s.store.CreateUserSession(ctx, &record)
+	if through != nil && errors.Is(err, store.ErrNotFound) {
+		return nil, ErrSSOUnknown
+	}
+	if err != nil {
 		return nil, err
 	}
 

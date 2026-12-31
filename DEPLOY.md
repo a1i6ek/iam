@@ -218,6 +218,14 @@ as [above](#the-database) with the same names. Everything in it starts again: th
 administrator, the applications, the accounts. Redis needs nothing done; a
 server forgets what it holds as it starts.
 
+### SSO only at proved domains
+
+An SSO connection signs people in only at email domains it has proved with a
+DNS record, from the moment this version starts. Before updating, prove the
+domains of every connection in use (SSO integrations in the panel): one with
+no proved domain signs nobody in, and is required of nobody. One saved with no
+domain stops too, until it is given one.
+
 ### Apps on 5173, 5174 and 5175
 
 The apps are published on the ports `make dev` uses: the sign-in pages on

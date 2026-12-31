@@ -360,6 +360,12 @@ export const ssoApi = {
 	list: (fetcher?: Fetch) =>
 		api.get<{ connections: SSOConnection[] }>('/admin/sso-connections', fetcher),
 
+	get: (id: string, fetcher?: Fetch) =>
+		api.get<{ connection: SSOConnection }>(
+			`/admin/sso-connections/${encodeURIComponent(id)}`,
+			fetcher
+		),
+
 	create: (input: SSOConnectionInput) =>
 		api.post<{ connection: SSOConnection }>('/admin/sso-connections', input),
 
@@ -372,9 +378,6 @@ export const ssoApi = {
 
 	refreshMetadata: (id: string) =>
 		api.post<{ connection: SSOConnection }>(`/admin/sso-connections/${id}/refresh-metadata`),
-
-	domains: (id: string, fetcher?: Fetch) =>
-		api.get<{ domains: SSODomainProof[] }>(`/admin/sso-connections/${id}/domains`, fetcher),
 
 	checkDomain: (id: string, domain: string) =>
 		api.post<{ domain: SSODomainProof }>(

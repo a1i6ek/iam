@@ -316,6 +316,7 @@ func TestLiveSSOWithOpenIDConnect(t *testing.T) {
 		"role_mappings": []map[string]string{{"group": "Engineering", "role_id": engineer}},
 		"sync_roles":    true,
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	if !created.Connection.HasClientSecret {
 		t.Error("the secret was not kept")
@@ -468,6 +469,7 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 		"client_id": fakeClientID, "client_secret": fakeClientSecret,
 		"domains": []string{"acme.test"}, "is_enabled": true, "matching": "deny", "create_users": false,
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	idp.signs(map[string]any{"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true})
 	if reason, _ := idp.signInOIDC(s.browser(), "acme").failed(); reason != "sso_link_refused" {
@@ -489,11 +491,6 @@ func TestLiveSSOMatchingAndProvisioning(t *testing.T) {
 	super.must(http.StatusOK, http.MethodPatch, "/users/"+grace.User.ID, map[string]any{
 		"email": "grace@acme.test", "first_name": "Grace", "is_email_verified": true,
 	}, nil)
-
-	if reason, _ := idp.signInOIDC(s.browser(), "acme").failed(); reason != "sso_link_refused" {
-		t.Errorf("linking at a domain not proved = %q, want sso_link_refused", reason)
-	}
-	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	b := s.browser()
 	if reason, failed := idp.signInOIDC(b, "acme").failed(); failed {
@@ -738,6 +735,7 @@ func TestLiveSSOWithSAML(t *testing.T) {
 		"groups_attribute": "eduPersonAffiliation",
 		"role_mappings":    []map[string]string{{"group": "audit", "role_id": auditor}},
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "globex.test")
 
 	sp := created.Connection.ServiceProvider
 	if sp.ACSURL != s.root+"/oauth2/sso/globex/acs" || sp.EntityID != s.root+"/oauth2/sso/globex/metadata" {
@@ -809,10 +807,10 @@ func samlConnection(t *testing.T, s *liveServer, super *client, slug string) *fa
 	t.Helper()
 
 	idp := newFakeSAML(t)
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
+	provedConnection(t, super, map[string]any{
 		"protocol": "saml", "name": slug, "slug": slug, "metadata": idp.metadata(t),
 		"domains": []string{slug + ".test"}, "is_enabled": true,
-	}, nil)
+	})
 
 	idp.mu.Lock()
 	idp.person = &saml.Session{
@@ -999,11 +997,7 @@ func TestLiveSSOCallbackOnlySignsInTheBrowserThatStarted(t *testing.T) {
 	super := s.superAdmin()
 	idp := newFakeOIDC(t)
 
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Acme", "issuer": idp.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret,
-		"domains": []string{"acme.test"}, "is_enabled": true,
-	}, nil)
+	oidcConnection(t, super, idp, nil)
 
 	idp.signs(map[string]any{
 		"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true, "given_name": "Grace",
@@ -1054,56 +1048,6 @@ func TestLiveSSORefusesBadMetadata(t *testing.T) {
 	}
 }
 
-func TestLiveSSOWithoutDomains(t *testing.T) {
-	t.Parallel()
-
-	s := newLiveServer(t)
-	super := s.superAdmin()
-	idp := newFakeOIDC(t)
-
-	connection := map[string]any{
-		"protocol": "oidc", "name": "Partners", "issuer": idp.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret, "is_enabled": true,
-	}
-
-	for _, tt := range []struct {
-		name   string
-		change map[string]any
-	}{
-		{name: "without its button, nothing leads to it", change: map[string]any{"show_on_login": false}},
-		{name: "required of nobody", change: map[string]any{"show_on_login": true, "enforce_domains": true}},
-	} {
-		body := maps.Clone(connection)
-		maps.Copy(body, tt.change)
-
-		var refused problemBody
-		if status := super.do(http.MethodPost, "/sso-connections", body, &refused); status != http.StatusBadRequest || refused.Code != "sso_unreachable" {
-			t.Errorf("%s: = %d %+v, want sso_unreachable", tt.name, status, refused)
-		}
-	}
-
-	connection["show_on_login"] = true
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", connection, nil)
-
-	idp.signs(map[string]any{"sub": "partner|1", "email": "lin@anywhere.test", "email_verified": true, "given_name": "Lin"})
-	b := s.browser()
-	if reason, failed := idp.signInOIDC(b, "partners").failed(); failed {
-		t.Fatalf("signing in through a connection without domains failed: %s", reason)
-	}
-	if email, _, _ := b.me(); email != "lin@anywhere.test" {
-		t.Errorf("signed in as %q, want lin@anywhere.test", email)
-	}
-
-	var buttons struct {
-		Connections []struct{ Slug string } `json:"connections"`
-		Available   bool                    `json:"available"`
-	}
-	s.browser().account(http.MethodGet, "/sso", nil, &buttons)
-	if len(buttons.Connections) != 1 || buttons.Connections[0].Slug != "partners" || buttons.Available {
-		t.Errorf("the sign-in page's SSO = %+v, want the button and no discovery", buttons)
-	}
-}
-
 func TestLiveSSOWithoutKeyIDs(t *testing.T) {
 	t.Parallel()
 
@@ -1121,11 +1065,7 @@ func TestLiveSSOWithoutKeyIDs(t *testing.T) {
 	idp.others = []jose.Key{key(""), key("")}
 	idp.key.ID = ""
 
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Keyless", "issuer": idp.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret,
-		"domains": []string{"keyless.test"}, "show_on_login": true, "is_enabled": true,
-	}, nil)
+	oidcConnection(t, super, idp, map[string]any{"name": "Keyless", "domains": []string{"keyless.test"}})
 
 	named := idp.key
 	named.ID = "someone-else"
@@ -1147,59 +1087,6 @@ func TestLiveSSOWithoutKeyIDs(t *testing.T) {
 		if failed == tt.signs {
 			t.Errorf("%s: signed in = %v (%s), want %v", tt.name, !failed, reason, tt.signs)
 		}
-	}
-}
-
-func TestLiveSSOWithoutDomainsLeavesOtherConnectionsDomainsAlone(t *testing.T) {
-	t.Parallel()
-
-	s := newLiveServer(t)
-	super := s.superAdmin()
-	acme, partner := newFakeOIDC(t), newFakeOIDC(t)
-
-	var owner struct {
-		Connection idOnly `json:"connection"`
-	}
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Acme", "issuer": acme.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret,
-		"domains": []string{"acme.test"}, "enforce_domains": true, "is_enabled": true,
-	}, &owner)
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Partners", "issuer": partner.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret,
-		"show_on_login": true, "is_enabled": true, "create_users": true,
-	}, nil)
-	super.must(http.StatusCreated, http.MethodPost, "/users", map[string]any{
-		"email": "ceo@acme.test", "first_name": "Ceo", "password": "ceo-password-1",
-		"confirm_password": "ceo-password-1", "is_email_verified": true,
-	}, nil)
-
-	tests := []struct {
-		name    string
-		enabled bool
-		email   string
-	}{
-		{"an existing account at a domain another connection enforces", true, "ceo@acme.test"},
-		{"a new address there", true, "new@acme.test"},
-		{"the same, with the owner turned off", false, "ceo@acme.test"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+owner.Connection.ID, map[string]any{"is_enabled": tt.enabled}, nil)
-			partner.signs(map[string]any{"sub": "partner|" + tt.email, "email": tt.email, "email_verified": true})
-
-			b := s.browser()
-			if reason, failed := partner.signInOIDC(b, "partners").failed(); !failed || reason != "sso_domain_mismatch" {
-				t.Errorf("the sign-in ended with %q (failed %v), want sso_domain_mismatch", reason, failed)
-			}
-		})
-	}
-
-	partner.signs(map[string]any{"sub": "partner|lin", "email": "lin@anywhere.test", "email_verified": true})
-	if reason, failed := partner.signInOIDC(s.browser(), "partners").failed(); failed {
-		t.Errorf("an address nobody holds was refused: %s", reason)
 	}
 }
 
@@ -1228,6 +1115,7 @@ func TestLiveSSOProviderFailuresAreRecorded(t *testing.T) {
 		"client_id": fakeClientID, "client_secret": fakeClientSecret,
 		"domains": []string{"acme.test"}, "is_enabled": true, "scopes": []string{"email", "profile", "groups"},
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	failures := func() []string {
 		var logs struct {
@@ -1338,6 +1226,7 @@ func TestLiveSSOForgetsIdentitiesOfAnotherProvider(t *testing.T) {
 		"client_id": fakeClientID, "client_secret": fakeClientSecret,
 		"domains": []string{"acme.test"}, "is_enabled": true,
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	for _, person := range []map[string]any{
 		{"sub": "1", "email": "ada@acme.test", "email_verified": true},
@@ -1352,7 +1241,6 @@ func TestLiveSSOForgetsIdentitiesOfAnotherProvider(t *testing.T) {
 	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+created.Connection.ID, map[string]any{
 		"issuer": after.server.URL,
 	}, nil)
-	s.provedDomain(t, created.Connection.ID, "acme.test")
 
 	after.signs(map[string]any{"sub": "1", "email": "grace@acme.test", "email_verified": true})
 	b := s.browser()
@@ -1489,7 +1377,8 @@ func TestLiveAnSSOConnectionMaySignItsClientAssertions(t *testing.T) {
 
 	var created struct {
 		Connection struct {
-			HasClientSecret bool `json:"has_client_secret"`
+			ID              string `json:"id"`
+			HasClientSecret bool   `json:"has_client_secret"`
 			ServiceProvider struct {
 				JWKSURL string `json:"jwks_url"`
 			} `json:"service_provider"`
@@ -1499,6 +1388,7 @@ func TestLiveAnSSOConnectionMaySignItsClientAssertions(t *testing.T) {
 		"protocol": "oidc", "name": "Acme", "issuer": idp.server.URL, "client_id": fakeClientID,
 		"client_auth": "private_key_jwt", "domains": []string{"acme.test"}, "is_enabled": true,
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "acme.test")
 	if want := s.root + "/oauth2/sso/acme/jwks"; created.Connection.ServiceProvider.JWKSURL != want || created.Connection.HasClientSecret {
 		t.Fatalf("jwks_url %q, secret kept %v; want %s and no secret", created.Connection.ServiceProvider.JWKSURL, created.Connection.HasClientSecret, want)
 	}
@@ -1609,6 +1499,7 @@ func TestLiveSAMLMetadataIsReadAgainDaily(t *testing.T) {
 		"protocol": "saml", "name": "umbrella", "slug": "umbrella", "metadata_url": idp.server.URL + "/metadata",
 		"domains": []string{"umbrella.test"}, "is_enabled": true,
 	}, &created)
+	s.provedDomain(t, created.Connection.ID, "umbrella.test")
 	idp.mu.Lock()
 	idp.person = &saml.Session{ID: "s", CreateTime: time.Now(), ExpireTime: time.Now().Add(time.Hour),
 		NameID: "hedy", UserEmail: "hedy@umbrella.test", UserGivenName: "Hedy"}

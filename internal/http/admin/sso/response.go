@@ -17,6 +17,10 @@ import (
 type connectionResponse struct {
 	model.SSOConnection
 
+	// DomainProofs are its domains' DNS records and what the last lookup of
+	// each found: nobody signs in at one not proved.
+	DomainProofs []domainProof `json:"domain_proofs"`
+
 	HasClientSecret bool  `json:"has_client_secret"`
 	Users           int64 `json:"users"`
 
@@ -68,11 +72,15 @@ type testResponse struct {
 	Metadata         string            `json:"metadata,omitempty"`
 }
 
-func newConnectionResponse(connection model.SSOConnection, users int64, issuer string) connectionResponse {
+func newConnectionResponse(connection model.SSOConnection, proofs []model.SSODomainVerification, users int64, issuer string) connectionResponse {
 	out := connectionResponse{
 		SSOConnection:   connection,
 		HasClientSecret: len(connection.ClientSecret) > 0,
 		Users:           users,
+		DomainProofs:    make([]domainProof, 0, len(proofs)),
+	}
+	for _, proof := range proofs {
+		out.DomainProofs = append(out.DomainProofs, newDomainProof(proof))
 	}
 
 	switch connection.Protocol {
@@ -144,18 +152,16 @@ type domainProof struct {
 	RecordValue string     `json:"record_value"`
 	VerifiedAt  *time.Time `json:"verified_at"`
 	CheckedAt   *time.Time `json:"checked_at"`
+	// MissingSince is when the record of a proved domain was first found gone.
+	MissingSince *time.Time `json:"missing_since"`
 }
 
 func newDomainProof(v model.SSODomainVerification) domainProof {
 	return domainProof{
 		Domain: v.Domain, Proved: v.Proved(), Method: v.Method,
 		RecordName: v.RecordName(), RecordValue: v.RecordValue(),
-		VerifiedAt: v.VerifiedAt, CheckedAt: v.CheckedAt,
+		VerifiedAt: v.VerifiedAt, CheckedAt: v.CheckedAt, MissingSince: v.MissingSince,
 	}
-}
-
-type domainsResponse struct {
-	Domains []domainProof `json:"domains"`
 }
 
 type domainResponse struct {

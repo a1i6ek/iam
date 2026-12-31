@@ -148,5 +148,5 @@ func (s *Service) FinishPasskeySignIn(ctx context.Context, handle string, respon
 	// the device, and the passkey is one of the account's own factors; what
 	// kind of key it is, its flags say.
 	methods := model.WithSecondFactor(nil, answerAMR(parsed)...)
-	return s.openSession(ctx, user, flow, login.Request, methods, client, "user.login")
+	return s.openSession(ctx, user, flow, login.Request, methods, nil, client, "user.login")
 }

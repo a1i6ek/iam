@@ -15,8 +15,8 @@ import (
 var domainPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
 
 // SSOConnection is an organisation's identity provider over OpenID Connect
-// or SAML 2.0. Domains limit the addresses it signs in (none: any, through
-// its button only); EnforceDomains makes them use it. Its client secret and
+// or SAML 2.0. It signs in only addresses at its Domains, each once it is proved
+// in DNS (SSODomainVerification); EnforceDomains makes those people use it. Its client secret and
 // signing key are sealed.
 type SSOConnection struct {
 	Base
@@ -30,8 +30,8 @@ type SSOConnection struct {
 	IsEnabled bool        `gorm:"not null" json:"is_enabled"`
 
 	// Domains the connection signs people in for, lower case, each owned by one
-	// connection at most. None means every address, reachable only through its
-	// button.
+	// connection at most. One not proved yet signs nobody in and is required
+	// of nobody.
 	Domains StringList `gorm:"type:jsonb;serializer:json;not null" json:"domains"`
 
 	EnforceDomains bool `gorm:"not null" json:"enforce_domains"`
@@ -90,6 +90,17 @@ type SSOConnection struct {
 	// group. Off, mapped roles are only ever added.
 	SyncRoles bool `gorm:"not null" json:"sync_roles"`
 
+	// LimitApplications holds a sign-in through the connection to
+	// Applications, and to the person's own account; off, it reaches every
+	// one. A flag of its own, so an empty list never means all of them.
+	LimitApplications bool        `gorm:"not null" json:"limit_applications"`
+	Applications      []uuid.UUID `gorm:"type:jsonb;serializer:json;not null" json:"applications"`
+
+	// SessionLifetimeHours is the longest a sign-in through the connection
+	// lasts, however much it is used, so someone the provider no longer lets
+	// in is out by then. Zero: as long as the login flow says.
+	SessionLifetimeHours int `gorm:"not null;default:0" json:"session_lifetime_hours"`
+
 	// SecondFactor is who answers for the second factor a login flow that
 	// requires one asks of the people this connection signs in: this
 	// server, with the account's own factor (local), or the provider, when
@@ -118,7 +129,29 @@ func (c *SSOConnection) BeforeSave(*gorm.DB) error {
 	if c.MFAContexts == nil {
 		c.MFAContexts = StringList{}
 	}
+	if c.Applications == nil {
+		c.Applications = []uuid.UUID{}
+	}
 	return nil
+}
+
+// MaxSSOSessionLifetimeHours is a year, as a login flow's.
+const MaxSSOSessionLifetimeHours = 365 * 24
+
+// Reaches says whether a sign-in through the connection may go to app. The
+// account pages are always one: they show only the person's own account.
+func (c SSOConnection) Reaches(app *Application) bool {
+	return !c.LimitApplications || app.ClientID == MyClientID || slices.Contains(c.Applications, app.ID)
+}
+
+// EndsAt is when a sign-in made now through the connection ends whatever it is
+// used for, nil when the connection sets no limit of its own.
+func (c SSOConnection) EndsAt(now time.Time) *time.Time {
+	if c.SessionLifetimeHours <= 0 {
+		return nil
+	}
+	ends := now.Add(time.Duration(c.SessionLifetimeHours) * time.Hour)
+	return &ends
 }
 
 type SSOClientAuth string
@@ -278,7 +311,7 @@ func (c SSOConnection) AskedScopes() []string {
 
 func (c SSOConnection) OwnsEmail(email string) bool {
 	_, domain, ok := strings.Cut(strings.ToLower(strings.TrimSpace(email)), "@")
-	return ok && (len(c.Domains) == 0 || slices.Contains(c.Domains, domain))
+	return ok && slices.Contains(c.Domains, domain)
 }
 
 func (c SSOConnection) CallbackURL(issuer string) string { return c.base(issuer) + "/callback" }
@@ -316,14 +349,14 @@ func (c SSOConnection) Validate() error {
 		return fmt.Errorf("slug must be lower case letters, numbers and dashes")
 	case strings.TrimSpace(c.Name) == "" || len(c.Name) > 100:
 		return fmt.Errorf("name is required, and at most 100 characters")
-	case len(c.Domains) == 0 && c.EnforceDomains:
-		return fmt.Errorf("only a connection with domains can be required")
-	case len(c.Domains) == 0 && !c.ShowOnLogin:
-		return fmt.Errorf("a connection without domains needs its button, or nobody can reach it")
+	case len(c.Domains) == 0:
+		return fmt.Errorf("a connection signs in only addresses at its domains, so it needs one")
 	case c.Matching != SSOMatchLink && c.Matching != SSOMatchDeny:
 		return fmt.Errorf("matching must be link or deny")
-	case c.Matching == SSOMatchLink && len(c.Domains) == 0:
-		return fmt.Errorf("only a connection with domains can link to existing accounts")
+	case c.LimitApplications && len(c.Applications) == 0:
+		return fmt.Errorf("a connection held to some applications names at least one")
+	case c.SessionLifetimeHours < 0 || c.SessionLifetimeHours > MaxSSOSessionLifetimeHours:
+		return fmt.Errorf("a session lifetime is at most %d hours", MaxSSOSessionLifetimeHours)
 	}
 
 	for _, domain := range c.Domains {

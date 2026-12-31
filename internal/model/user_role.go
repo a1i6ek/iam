@@ -19,6 +19,9 @@ type UserRole struct {
 	Name        string `gorm:"size:64;not null;uniqueIndex:idx_user_roles_application_name,priority:2" json:"name"`
 	Description string `gorm:"size:255;not null;default:''" json:"description"`
 	IsDefault   bool   `gorm:"not null;default:false" json:"is_default"`
+	// SSOExcluded keeps the role out of every SSO connection's hands: no
+	// group at a provider gives it or takes it away, nor a role including it.
+	SSOExcluded bool `gorm:"not null;default:false" json:"sso_excluded"`
 
 	Inherits []UserRole `gorm:"many2many:user_role_inherits;joinForeignKey:RoleID;joinReferences:InheritedRoleID;constraint:OnDelete:CASCADE" json:"inherits,omitempty"`
 
@@ -76,6 +79,12 @@ func (g RoleGraph) Effective(held []uuid.UUID) []UserRole {
 	sort.Slice(roles, func(i, j int) bool { return roles[i].Name < roles[j].Name })
 
 	return roles
+}
+
+// SSOMayGive says whether an SSO connection may give the role: neither it nor
+// anything it includes is kept from single sign-on.
+func (g RoleGraph) SSOMayGive(role uuid.UUID) bool {
+	return !slices.ContainsFunc(g.walk([]uuid.UUID{role}), func(reached UserRole) bool { return reached.SSOExcluded })
 }
 
 func (g RoleGraph) walk(from []uuid.UUID) []UserRole {

@@ -515,7 +515,7 @@ func TestLiveSetupWhileSigningInRefusesWhatItCannotTrust(t *testing.T) {
 		"client_id": fakeClientID, "client_secret": fakeClientSecret,
 		"domains": []string{"example.com"},
 	}, &created)
-	if err := f.s.db.Exec("UPDATE pending_sign_ins SET link_connection_id = ?, link_subject = 'ada' WHERE used_at IS NULL",
+	if err := f.s.db.Exec("UPDATE pending_sign_ins SET sso_connection_id = ?, link_subject = 'ada' WHERE used_at IS NULL",
 		created.Connection.ID).Error; err != nil {
 		t.Fatal(err)
 	}

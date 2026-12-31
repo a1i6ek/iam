@@ -137,22 +137,7 @@ func (s *Service) exchangeCode(ctx context.Context, app *model.Application, p To
 		return nil, err
 	}
 
-	// The session the code came from must still be alive, or a code minted just
-	// before a password reset would start a fresh refresh-token family for
-	// whoever the reset shut out.
-	if code.SessionID != nil {
-		session, err := s.store.UserSession(ctx, *code.SessionID)
-		switch {
-		case errors.Is(err, store.ErrNotFound):
-			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the session the code was issued in has ended")
-		case err != nil:
-			return nil, err
-		case !session.Active(now):
-			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the session the code was issued in has ended")
-		}
-	}
-
-	response, err := s.issue(ctx, authreq.Grant{
+	grant := authreq.Grant{
 		App:      app,
 		User:     user,
 		Scopes:   strings.Fields(code.Scope),
@@ -160,10 +145,17 @@ func (s *Service) exchangeCode(ctx context.Context, app *model.Application, p To
 		Nonce:    code.Nonce,
 		AuthTime: code.AuthenticatedAt,
 		Methods:  code.Methods,
-		Session:  code.SessionID,
 		CodeID:   &code.ID,
 		Refusal:  authreq.ErrInvalidGrant,
-	})
+	}
+	// The session the code came from must still be alive, or a code minted just
+	// before a password reset would start a fresh refresh-token family for
+	// whoever the reset shut out.
+	if err := s.grantIn(ctx, &grant, code.SessionID, "the session the code was issued in has ended"); err != nil {
+		return nil, err
+	}
+
+	response, err := s.issue(ctx, grant)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +188,37 @@ func (s *Service) clientCredentials(ctx context.Context, app *model.Application,
 	})
 }
 
+// grantIn puts a grant in the session it was made in, with what a single
+// sign-on connection holds that session to; ended is the refusal when the
+// session is over. A grant made in none (id nil) is left as it is.
+func (s *Service) grantIn(ctx context.Context, grant *authreq.Grant, id *uuid.UUID, ended string) error {
+	if id == nil {
+		return nil
+	}
+
+	session, err := s.store.UserSession(ctx, *id)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return authreq.OAuthError(authreq.ErrInvalidGrant, ended)
+	case err != nil:
+		return err
+	case !session.Active(s.now()):
+		return authreq.OAuthError(authreq.ErrInvalidGrant, ended)
+	}
+
+	grant.Session, grant.SSOConnection, grant.EndsAt = id, session.SSOConnectionID, session.EndsAt
+	return nil
+}
+
 func (s *Service) issue(ctx context.Context, g authreq.Grant) (*TokenResponse, error) {
+	reached, err := s.reachedThrough(ctx, g.SSOConnection, g.App)
+	if err != nil {
+		return nil, err
+	}
+	if !reached {
+		return nil, authreq.OAuthError(g.Refusal, ssoOutOfReach)
+	}
+
 	evaluated, err := s.evaluate(ctx, g.App, g.User, g.Scopes, g.Audience)
 	if err != nil {
 		return nil, err

@@ -166,28 +166,20 @@ func (s *Service) deviceToken(ctx context.Context, app *model.Application, p Tok
 	// code: signing out, or a password reset, between the approval and the
 	// poll must not leave the device a fresh refresh-token family. Checked
 	// after the claim, so a refused device stays spent.
-	if device.SessionID != nil {
-		session, err := s.store.UserSession(ctx, *device.SessionID)
-		switch {
-		case errors.Is(err, store.ErrNotFound):
-			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the session the device was allowed in has ended")
-		case err != nil:
-			return nil, err
-		case !session.Active(now):
-			return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the session the device was allowed in has ended")
-		}
-	}
-
-	response, err := s.issue(ctx, authreq.Grant{
+	grant := authreq.Grant{
 		App:      app,
 		User:     user,
 		Scopes:   strings.Fields(device.Scope),
 		Audience: device.Resource,
 		AuthTime: *device.AuthenticatedAt,
 		Methods:  device.Methods,
-		Session:  device.SessionID,
 		Refusal:  authreq.ErrInvalidGrant,
-	})
+	}
+	if err := s.grantIn(ctx, &grant, device.SessionID, "the session the device was allowed in has ended"); err != nil {
+		return nil, err
+	}
+
+	response, err := s.issue(ctx, grant)
 	if err != nil {
 		return nil, err
 	}
@@ -271,8 +263,12 @@ func (s *Service) AnswerDevice(ctx context.Context, userCode string, session *si
 		if err != nil {
 			return err
 		}
-		refused = !token.Issued
-		allow = token.Issued
+		reached, err := s.reachedThrough(ctx, session.Record.SSOConnectionID, device.Application)
+		if err != nil {
+			return err
+		}
+		allow = token.Issued && reached
+		refused = !allow
 	}
 
 	answered, err := s.store.AnswerDevice(ctx, device, allow, session.User.ID, &session.Record, s.now())

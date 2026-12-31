@@ -615,6 +615,8 @@ export type Role = {
 	inherits: UserRoleRef[];
 	is_default: boolean;
 	name: string;
+	/** Never given by a single sign-on connection, itself or in a role that includes it. */
+	sso_excluded: boolean;
 	updated_at: string;
 	user_count: number;
 };
@@ -626,6 +628,7 @@ export type RoleInput = {
 	inherits: string[];
 	is_default: boolean;
 	name: string;
+	sso_excluded?: boolean;
 };
 
 export type RolePage = {
@@ -1036,12 +1039,16 @@ export type SSOClientAuth = 'client_secret' | 'private_key_jwt';
 export type SSOConnection = {
 	/** OpenID Connect: the id_token amr values that count as the provider's second factor. */
 	accepted_amr: string[];
+	/** With limit_applications, the only applications its people reach through it. */
+	applications: string[];
 	assume_email_verified: boolean;
 	/** OpenID Connect: how this server proves itself at the provider's token endpoint. */
 	client_auth: SSOClientAuth;
 	client_id: string;
 	create_users: boolean;
 	created_at: string;
+	/** Its domains' DNS records: it signs nobody in at one not proved. */
+	domain_proofs: SSODomainProof[];
 	domains: string[];
 	email_attribute: string;
 	enforce_domains: boolean;
@@ -1053,6 +1060,7 @@ export type SSOConnection = {
 	is_enabled: boolean;
 	issuer: string;
 	last_name_attribute: string;
+	limit_applications: boolean;
 	matching: 'link' | 'deny';
 	metadata: string;
 	/**
@@ -1081,6 +1089,8 @@ export type SSOConnection = {
 		jwks_url?: string;
 		metadata_url?: string;
 	};
+	/** The longest a sign-in through it lasts, however much it is used; 0 is as long as the flow lets it. */
+	session_lifetime_hours: number;
 	show_on_login: boolean;
 	sign_requests: boolean;
 	slug: string;
@@ -1100,6 +1110,7 @@ export type SSOIdentityProvider = {
 export type SSOConnectionInput = {
 	/** OpenID Connect: the id_token amr values that count as the provider's second factor. */
 	accepted_amr?: string[];
+	applications?: string[];
 	assume_email_verified?: boolean;
 	/** OpenID Connect: how this server proves itself at the provider's token endpoint. */
 	client_auth?: SSOClientAuth;
@@ -1108,20 +1119,17 @@ export type SSOConnectionInput = {
 	create_users?: boolean;
 	domains?: string[];
 	email_attribute?: string;
+	/** Signs out, as the change is saved, whoever came in through it and, where it is required, everyone at its domains. */
+	end_sessions?: boolean;
 	enforce_domains?: boolean;
 	first_name_attribute?: string;
 	groups_attribute?: string;
 	is_enabled?: boolean;
 	issuer?: string;
 	last_name_attribute?: string;
+	limit_applications?: boolean;
 	matching?: 'link' | 'deny';
 	metadata?: string;
-	/**
-	 * SAML: when the metadata was last read from metadata_url, and why that failed ("" when it did
-	 * not). A failed read keeps the last good copy.
-	 */
-	metadata_checked_at?: string;
-	metadata_error?: string;
 	metadata_url?: string;
 	mfa_contexts?: string[];
 	name?: string;
@@ -1134,6 +1142,7 @@ export type SSOConnectionInput = {
 	 * answer shows one (falling back to this server's when it does not).
 	 */
 	second_factor?: SSOSecondFactor;
+	session_lifetime_hours?: number;
 	show_on_login?: boolean;
 	sign_requests?: boolean;
 	slug?: string;
@@ -1163,6 +1172,8 @@ export type SSODomainProof = {
 	checked_at: string | null;
 	domain: string;
 	method: '' | 'dns';
+	/** When the record of a proved domain was first found gone. */
+	missing_since: string | null;
 	proved: boolean;
 	record_name: string;
 	record_value: string;

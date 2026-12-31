@@ -56,6 +56,9 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 		}
 	}
 
+	if old.EndsAt != nil && !now.Before(*old.EndsAt) {
+		return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the sign-in has lasted as long as the organisation's single sign-on allows; sign in again")
+	}
 	if !now.Before(old.ExpiresAt) {
 		return nil, authreq.OAuthError(authreq.ErrInvalidGrant, "the refresh token has expired: it was not used for too long")
 	}
@@ -105,8 +108,12 @@ func (s *Service) refresh(ctx context.Context, app *model.Application, p TokenPa
 		Methods:  old.Methods,
 		Session:  old.SessionID,
 		Replaces: old,
-		Again:    again,
-		Refusal:  authreq.ErrInvalidGrant,
+
+		SSOConnection: old.SSOConnectionID,
+		EndsAt:        old.EndsAt,
+
+		Again:   again,
+		Refusal: authreq.ErrInvalidGrant,
 
 		Presented: p.RefreshToken,
 		From:      from,
@@ -142,6 +149,8 @@ func (s *Service) newRefreshToken(ctx context.Context, g authreq.Grant, scope st
 		UserID:          g.User.ID,
 		CodeID:          g.CodeID,
 		SessionID:       g.Session,
+		SSOConnectionID: g.SSOConnection,
+		EndsAt:          g.EndsAt,
 		Scope:           scope,
 		Resource:        g.Audience,
 		AuthenticatedAt: g.AuthTime,
@@ -228,6 +237,7 @@ func (s *Service) renewSession(ctx context.Context, id uuid.UUID, now time.Time)
 // lastsUntil is when a refresh token issued now ends unused: the application's
 // idle lifetime from now. A family has no fixed end, so one in use goes on until
 // it is revoked: rotation and reuse detection still hold each token to one use.
+// Only a single sign-on connection sets one (RefreshToken.EndsAt).
 func lastsUntil(now time.Time, app *model.Application) time.Time {
 	return now.Add(time.Duration(app.RefreshTokenIdleLifetime) * time.Second)
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/a1i6ek/iam/internal/http/audit"
 	"github.com/a1i6ek/iam/internal/http/respond"
 	"github.com/a1i6ek/iam/internal/http/session"
+	"github.com/a1i6ek/iam/internal/http/validate"
 	"github.com/a1i6ek/iam/internal/model"
 	"github.com/a1i6ek/iam/internal/store"
 )
@@ -251,6 +252,7 @@ func (h *Handler) build(c *gin.Context, req *roleRequest, into *model.UserRole) 
 	role.Name = req.Name
 	role.Description = req.Description
 	role.IsDefault = req.IsDefault
+	role.SSOExcluded = validate.Flag(req.SSOExcluded, role.SSOExcluded)
 	role.Inherits = inherits
 
 	return role, nil

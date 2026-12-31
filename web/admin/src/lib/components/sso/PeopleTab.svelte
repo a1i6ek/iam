@@ -1,7 +1,7 @@
 <script module lang="ts">
 	const matchings = [
-		{ value: 'link', label: 'Link it: the provider owns the domain' },
-		{ value: 'deny', label: 'Refuse: it signs in the way it was made' }
+		{ value: 'link', label: 'Link it to the provider' },
+		{ value: 'deny', label: 'Refuse: it signs in as before' }
 	];
 
 	const usual = {
@@ -15,6 +15,7 @@
 	import { FieldGrid, FormSection, Select, SwitchField, TextField } from '#lib/ui/index.js';
 	import type { SSOForm } from './form.svelte';
 	import RoleMappings from './RoleMappings.svelte';
+	import { givableRoles } from './state';
 
 	type Props = {
 		form: SSOForm;
@@ -29,20 +30,15 @@
 </script>
 
 <FormSection
-	title="Provisioning"
+	title="Accounts"
 	description="What happens to an account when somebody signs in through it."
 >
 	<Select
 		label="An address that already has an account"
-		bind:value={
-			() => (form.domains.length === 0 ? 'deny' : form.matching),
-			(value) => (form.matching = value as typeof form.matching)
-		}
+		bind:value={form.matching}
 		options={matchings}
-		hint={form.domains.length === 0
-			? 'A connection without domains never links to existing accounts: add its domains first.'
-			: 'It links only at a domain proved on Domains & sign-in.'}
-		readonly={readOnly || form.domains.length === 0}
+		hint="An account is linked only once its address is verified."
+		readonly={readOnly}
 	/>
 	<SwitchField
 		label="Create accounts on first sign-in"
@@ -59,7 +55,7 @@
 </FormSection>
 
 <FormSection
-	title="Where to read"
+	title="Attributes"
 	description="The claim or attribute names. Empty reads the usual ones."
 >
 	<FieldGrid>
@@ -91,12 +87,12 @@
 </FormSection>
 
 <FormSection
-	title="Group to role mapping"
+	title="Roles from groups"
 	description="Everybody the provider puts in a group gets the role, at every sign-in."
 >
 	<RoleMappings
 		bind:mappings={() => form.mappings, (mappings) => (form.mappings = mappings)}
-		{roles}
+		roles={givableRoles(roles, form.mappings)}
 		canRead={canReadRoles}
 		{readOnly}
 	/>

@@ -117,11 +117,7 @@ func TestLiveEveryWayInMarksTheBrowserKnown(t *testing.T) {
 		s := newLiveServer(t)
 		super := s.superAdmin()
 		idp := newFakeOIDC(t)
-		super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-			"protocol": "oidc", "name": "Acme", "issuer": idp.server.URL,
-			"client_id": fakeClientID, "client_secret": fakeClientSecret,
-			"domains": []string{"acme.test"}, "is_enabled": true,
-		}, nil)
+		oidcConnection(t, super, idp, nil)
 		idp.signs(map[string]any{"sub": "okta|ada", "email": "ada@acme.test", "email_verified": true, "given_name": "Ada"})
 
 		b := s.browser()
@@ -137,10 +133,10 @@ func TestLiveEveryWayInMarksTheBrowserKnown(t *testing.T) {
 		s := newLiveServer(t)
 		super := s.superAdmin()
 		idp := newFakeSAML(t)
-		super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
+		provedConnection(t, super, map[string]any{
 			"protocol": "saml", "name": "Globex", "metadata": idp.metadata(t),
 			"domains": []string{"globex.test"}, "is_enabled": true, "name_id_format": "persistent",
-		}, nil)
+		})
 		idp.mu.Lock()
 		idp.person = &saml.Session{
 			ID: "session-1", CreateTime: time.Now(), ExpireTime: time.Now().Add(time.Hour),

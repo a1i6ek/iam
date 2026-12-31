@@ -1,25 +1,56 @@
 package integration
 
 import (
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/a1i6ek/iam/internal/crypto/totp"
+	"github.com/a1i6ek/iam/internal/store"
 )
 
-func oidcConnection(t *testing.T, super *client, idp *fakeOIDC, extra map[string]any) string {
-	t.Helper()
-
+func oidcBody(idp *fakeOIDC, extra map[string]any) map[string]any {
 	body := map[string]any{
 		"protocol": "oidc", "name": "Acme", "issuer": idp.server.URL,
 		"client_id": fakeClientID, "client_secret": fakeClientSecret, "is_enabled": true,
 		"domains": []string{"acme.test"}, "matching": "link",
 	}
-	for key, value := range extra {
-		body[key] = value
+	maps.Copy(body, extra)
+
+	return body
+}
+
+func oidcConnection(t *testing.T, super *client, idp *fakeOIDC, extra map[string]any) string {
+	t.Helper()
+
+	return provedConnection(t, super, oidcBody(idp, extra))
+}
+
+// provedConnection makes a connection whose domains are proved. Whether they
+// must use it can only be said once they are.
+func provedConnection(t *testing.T, super *client, body map[string]any) string {
+	t.Helper()
+
+	enforce := body["enforce_domains"] == true
+	delete(body, "enforce_domains")
+
+	id := unprovedConnection(t, super, body)
+	for _, domain := range body["domains"].([]string) {
+		super.s.provedDomain(t, id, domain)
 	}
+	if enforce {
+		super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+id, map[string]any{"enforce_domains": true}, nil)
+	}
+
+	return id
+}
+
+func unprovedConnection(t *testing.T, super *client, body map[string]any) string {
+	t.Helper()
 
 	var created struct {
 		Connection idOnly `json:"connection"`
@@ -32,58 +63,12 @@ func oidcConnection(t *testing.T, super *client, idp *fakeOIDC, extra map[string
 func (s *liveServer) provedDomain(t *testing.T, connection, domain string) {
 	t.Helper()
 
-	result := s.db.Exec(`UPDATE sso_domain_verifications SET verified_at = now(), method = 'dns'
-		WHERE connection_id = ? AND domain = ?`, connection, domain)
-	if result.Error != nil || result.RowsAffected != 1 {
-		t.Fatalf("marking %s proved: %v (%d rows)", domain, result.Error, result.RowsAffected)
+	verification, err := s.store.SSODomainVerification(t.Context(), uuid.MustParse(connection), domain)
+	if err == nil {
+		_, err = s.store.CheckedSSODomain(t.Context(), verification, store.SSODomainFound, time.Now())
 	}
-}
-
-func TestLiveALinkingConnectionNeedsItsDomains(t *testing.T) {
-	t.Parallel()
-
-	s := newLiveServer(t)
-	super := s.superAdmin()
-	idp := newFakeOIDC(t)
-
-	cases := []struct {
-		name string
-		body map[string]any
-	}{
-		{"linking without domains", map[string]any{"domains": []string{}, "matching": "link", "show_on_login": true}},
-	}
-	for _, c := range cases {
-		body := map[string]any{
-			"protocol": "oidc", "name": "Partners", "issuer": idp.server.URL,
-			"client_id": fakeClientID, "client_secret": fakeClientSecret, "is_enabled": true,
-		}
-		for key, value := range c.body {
-			body[key] = value
-		}
-
-		var refused problemBody
-		if status := super.do(http.MethodPost, "/sso-connections", body, &refused); status != http.StatusBadRequest || refused.Code != "sso_link_needs_domains" {
-			t.Errorf("%s = %d %+v, want 400 sso_link_needs_domains", c.name, status, refused)
-		}
-	}
-
-	id := oidcConnection(t, super, idp, nil)
-	var refused problemBody
-	if status := super.do(http.MethodPatch, "/sso-connections/"+id, map[string]any{"domains": []string{}, "show_on_login": true}, &refused); status != http.StatusBadRequest || refused.Code != "sso_link_needs_domains" {
-		t.Errorf("removing a linking connection's domains = %d %+v, want 400 sso_link_needs_domains", status, refused)
-	}
-
-	var partners struct {
-		Connection struct {
-			Matching string `json:"matching"`
-		} `json:"connection"`
-	}
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Others", "issuer": idp.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret, "is_enabled": true, "show_on_login": true,
-	}, &partners)
-	if partners.Connection.Matching != "deny" {
-		t.Errorf("a connection without domains was made with matching %q, want deny", partners.Connection.Matching)
+	if err != nil {
+		t.Fatalf("marking %s proved: %v", domain, err)
 	}
 }
 
@@ -102,14 +87,15 @@ func TestLiveSSOLinksOnlyThroughAProvedDomain(t *testing.T) {
 		"email": "lin@elsewhere.test", "first_name": "Lin", "password": "lin-password-1", "confirm_password": "lin-password-1",
 		"is_email_verified": true,
 	}, nil)
-	id := oidcConnection(t, super, idp, nil)
+	id := unprovedConnection(t, super, oidcBody(idp, nil))
 
 	cases := []struct {
 		name   string
 		person map[string]any
 		want   string
 	}{
-		{"an account at a domain it has not proved", map[string]any{"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true}, "sso_link_refused"},
+		{"an account at a domain it has not proved", map[string]any{"sub": "okta|grace", "email": "grace@acme.test", "email_verified": true}, "sso_domain_mismatch"},
+		{"a new person there", map[string]any{"sub": "okta|new", "email": "new@acme.test", "email_verified": true}, "sso_domain_mismatch"},
 		{"an account at a domain it does not hold", map[string]any{"sub": "okta|lin", "email": "lin@elsewhere.test", "email_verified": true}, "sso_domain_mismatch"},
 	}
 	for _, c := range cases {
@@ -123,9 +109,9 @@ func TestLiveSSOLinksOnlyThroughAProvedDomain(t *testing.T) {
 		}
 	}
 
-	idp.signs(map[string]any{"sub": "okta|new", "email": "new@acme.test", "email_verified": true})
-	if reason, failed := idp.signInOIDC(s.browser(), "acme").failed(); failed {
-		t.Errorf("a new person at an unproved domain = %q, want an account made", reason)
+	var made int64
+	if err := s.db.Table("users").Where("email = 'new@acme.test'").Count(&made).Error; err != nil || made != 0 {
+		t.Errorf("%d accounts were made at an unproved domain (%v), want none", made, err)
 	}
 
 	s.provedDomain(t, id, "acme.test")
@@ -161,8 +147,7 @@ func TestLiveTheFirstSSOLinkAsksForTheAccountsSecondFactor(t *testing.T) {
 	}
 	secret, _ := addAuthenticator(t, owner)
 
-	id := oidcConnection(t, super, idp, nil)
-	s.provedDomain(t, id, "acme.test")
+	oidcConnection(t, super, idp, nil)
 	idp.signs(map[string]any{"sub": "okta|ada", "email": email, "email_verified": true})
 
 	b := s.browser()
@@ -231,7 +216,6 @@ func TestLiveAWaitingLinkEndsWhenItsConnectionIsTurnedOff(t *testing.T) {
 	secret, _ := addAuthenticator(t, owner)
 
 	id := oidcConnection(t, super, idp, nil)
-	s.provedDomain(t, id, "acme.test")
 	idp.signs(map[string]any{"sub": "okta|ada", "email": email, "email_verified": true})
 
 	b := s.browser()

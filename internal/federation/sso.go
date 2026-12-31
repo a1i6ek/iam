@@ -21,13 +21,13 @@ import (
 // bind the answer to the sign-in, and the id_token is fully verified. SAML:
 // a signed (not SHA-1), addressed, in-time answer to a request we sent, each
 // assertion once; the cross-site POST is only held, and checked on the GET
-// that brings the state cookie. Both: the address must be at an allowed
-// domain. The callback, ACS and metadata paths must never move.
+// that brings the state cookie. Both: the address must be at a
+// domain the connection has proved. The callback, ACS and metadata paths must never move.
 
 const ssoLoginLifetime = 15 * time.Minute
 
 var (
-	ErrSSOUnknown = authreq.NewProblem("sso_unknown")
+	ErrSSOUnknown = signin.ErrSSOUnknown
 	// ErrSSOExpired is a sign-in that took too long, came back twice, or was
 	// never started here — which is also what an IdP-initiated one is.
 	ErrSSOExpired        = authreq.NewProblem("sso_expired")

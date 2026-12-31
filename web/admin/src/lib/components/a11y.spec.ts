@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createRawSnippet } from 'svelte';
 import { describe, it } from 'vitest';
-import type { Admin, API, Application } from '#lib/api/index.js';
+import type { Admin, API, Application, SSOConnection } from '#lib/api/index.js';
 import { ADMIN_API_IDENTIFIER } from '#lib/brand.js';
 import {
 	expectAccessible,
@@ -80,8 +80,9 @@ import GateShell from './layout/GateShell.svelte';
 import { NEW_FLOW } from './flows/steps';
 import LogoField from './organization/LogoField.svelte';
 import RoleCodes from './profile/RoleCodes.svelte';
-import DomainProofList from './sso/DomainProofList.svelte';
-import SSOSignInTab from './sso/SSOSignInTab.svelte';
+import AccessTab from './sso/AccessTab.svelte';
+import DomainList from './sso/DomainList.svelte';
+import Overview from './sso/Overview.svelte';
 import { SSOForm } from './sso/form.svelte';
 import ChartSkeleton from './activity/ChartSkeleton.svelte';
 import DailyChart from './activity/DailyChart.svelte';
@@ -349,8 +350,38 @@ describe('the panel is usable without seeing it', () => {
 			children: createRawSnippet(() => ({ render: () => '<button type="button">Delete</button>' }))
 		}));
 
+	it('a connection being set up, and one whose record is gone', () => {
+		const connection = {
+			name: 'Acme',
+			protocol: 'oidc',
+			issuer: 'https://idp.test',
+			client_id: 'client',
+			is_enabled: false,
+			domains: ['acme.com'],
+			domain_proofs: [],
+			applications: [],
+			role_mappings: [],
+			session_lifetime_hours: 12,
+			users: 3,
+			created_at: '2026-10-01T00:00:00Z',
+			updated_at: '2026-10-01T00:00:00Z'
+		} as unknown as SSOConnection;
+
+		return expectAccessible(Overview, {
+			connection,
+			canWrite: true,
+			turning: false,
+			onTab: () => {},
+			onTurnOn: () => {},
+			onSignOut: () => {}
+		});
+	});
+
 	it("a connection's sign-in settings, trusting the provider's second factor", () =>
-		expectAccessible(SSOSignInTab, {
+		expectAccessible(AccessTab, {
+			applications: [],
+			canReadApplications: true,
+			proved: true,
 			form: Object.assign(new SSOForm(), {
 				name: 'Acme',
 				domains: ['acme.com'],
@@ -360,7 +391,10 @@ describe('the panel is usable without seeing it', () => {
 		}));
 
 	it("a SAML connection's authentication contexts", () =>
-		expectAccessible(SSOSignInTab, {
+		expectAccessible(AccessTab, {
+			applications: [],
+			canReadApplications: true,
+			proved: true,
 			form: Object.assign(new SSOForm(), {
 				name: 'Globex',
 				protocol: 'saml',
@@ -371,8 +405,9 @@ describe('the panel is usable without seeing it', () => {
 			readOnly: false
 		}));
 
-	it("a connection's domain proofs: proved and waiting for its record", () =>
-		expectAccessible(DomainProofList, {
+	it("a connection's domains: proved, waiting for a record, and its record gone", () =>
+		expectAccessible(DomainList, {
+			domains: ['acme.com', 'acme.org', 'acme.net', 'new.com'],
 			proofs: [
 				{
 					domain: 'acme.com',
@@ -381,7 +416,18 @@ describe('the panel is usable without seeing it', () => {
 					record_name: '_x-challenge.acme.com',
 					record_value: 'x-domain-verification=abc',
 					verified_at: '2026-10-01T00:00:00Z',
-					checked_at: '2026-10-01T00:00:00Z'
+					checked_at: '2026-10-01T00:00:00Z',
+					missing_since: null
+				},
+				{
+					domain: 'acme.net',
+					proved: true,
+					method: 'dns',
+					record_name: '_x-challenge.acme.net',
+					record_value: 'x-domain-verification=ghi',
+					verified_at: '2026-10-01T00:00:00Z',
+					checked_at: '2026-10-02T00:00:00Z',
+					missing_since: '2026-10-02T00:00:00Z'
 				},
 				{
 					domain: 'acme.org',
@@ -390,11 +436,12 @@ describe('the panel is usable without seeing it', () => {
 					record_name: '_x-challenge.acme.org',
 					record_value: 'x-domain-verification=def',
 					verified_at: null,
-					checked_at: null
+					checked_at: null,
+					missing_since: null
 				}
 			],
-			canWrite: true,
-			oncheck: () => {}
+			oncheck: () => {},
+			onremove: () => {}
 		}));
 
 	it('a text input with a hint and an error', () =>

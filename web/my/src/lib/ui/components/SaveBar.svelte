@@ -4,14 +4,18 @@
 	type Props = {
 		saving?: boolean;
 		ready?: boolean;
+		/** What keeps the changes from being saved, said in place of the usual words. */
+		problem?: string;
 		ondiscard: () => void;
 	};
 
-	let { saving = false, ready = true, ondiscard }: Props = $props();
+	let { saving = false, ready = true, problem, ondiscard }: Props = $props();
 </script>
 
 <div class="save-bar" data-ground="card" role="region" aria-label="Unsaved changes">
-	<span class="label"><span class="dot" aria-hidden="true"></span>Unsaved changes</span>
+	<span class="label"
+		><span class="dot" aria-hidden="true"></span>{problem ?? 'Unsaved changes'}</span
+	>
 
 	<Button variant="outline" onclick={ondiscard} disabled={saving}>Discard</Button>
 	<Button type="submit" loading={saving} disabled={saving || !ready}>Save changes</Button>

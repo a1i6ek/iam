@@ -38,7 +38,7 @@ export {
 export { SESSIONS_PAGE_SIZE, sessionsOptions, type SessionListParams } from './sessions';
 export { loginFlowChoicesOptions, loginFlowsOptions } from './flows';
 export { languagesOptions, translationOptions } from './languages';
-export { ssoDomainsOptions, ssoOptions } from './sso';
+export { ssoConnectionOptions, ssoOptions } from './sso';
 export { organizationOptions } from './organization';
 export { mailContentOptions, mailOptions } from './mail';
 export { otpOptions } from './otp';

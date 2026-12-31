@@ -120,7 +120,6 @@ func TestLiveAnEnforcedDomainRefusesPhonesAndPasskeys(t *testing.T) {
 	signsIn(people[0], false)
 	signsIn(people[1], true)
 
-	f.s.provedDomain(t, connection, "acme.test")
 	idp.signs(map[string]any{"sub": "acme|ada", "email": employee, "email_verified": true})
 	b := f.s.browser()
 	if reason, failed := idp.signInOIDC(b, "acme").failed(); failed {
@@ -170,36 +169,39 @@ func TestLiveAnEnforcedDomainRefusesAProviderThatProvedTheNumber(t *testing.T) {
 	}
 }
 
-// An account linked to one provider, then put under another's rule, comes in
-// only through the other, whatever address the first now sends.
-func TestLiveAnEnforcedDomainRefusesAnotherConnection(t *testing.T) {
+// A domain that moves from one connection to another takes its people along: the
+// first provider still knows who they were, and must not sign them in again,
+// whatever address it now sends and whether or not the other is required.
+func TestLiveADomainThatMovedLeavesItsFirstConnection(t *testing.T) {
 	t.Parallel()
 
 	s := newLiveServer(t)
 	super := s.superAdmin()
 
 	partner := newFakeOIDC(t)
-	super.must(http.StatusCreated, http.MethodPost, "/sso-connections", map[string]any{
-		"protocol": "oidc", "name": "Partners", "issuer": partner.server.URL,
-		"client_id": fakeClientID, "client_secret": fakeClientSecret, "is_enabled": true, "show_on_login": true,
-	}, nil)
+	first := oidcConnection(t, super, partner, map[string]any{
+		"name": "Partners", "domains": []string{"acme.test", "partner.test"},
+	})
 	partner.signs(map[string]any{"sub": "partner|ada", "email": "ada@acme.test", "email_verified": true})
 	if reason, failed := partner.signInOIDC(s.browser(), "partners").failed(); failed {
 		t.Fatalf("the partner's first sign-in failed: %s", reason)
 	}
 
+	super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+first, map[string]any{"domains": []string{"partner.test"}}, nil)
 	company := newFakeOIDC(t)
-	connection := oidcConnection(t, super, company, map[string]any{"enforce_domains": true})
-	s.provedDomain(t, connection, "acme.test")
+	second := oidcConnection(t, super, company, nil)
 
-	for _, email := range []string{"ada@acme.test", "ada@elsewhere.test"} {
-		partner.signs(map[string]any{"sub": "partner|ada", "email": email, "email_verified": true})
-		b := s.browser()
-		if reason, failed := partner.signInOIDC(b, "partners").failed(); !failed || reason != "sso_domain_mismatch" {
-			t.Errorf("the partner sending %s ended with %q (failed %v), want sso_domain_mismatch", email, reason, failed)
-		}
-		if status := b.account(http.MethodGet, "/me", nil, nil); status == http.StatusOK {
-			t.Errorf("the partner sending %s signed the browser in", email)
+	for _, enforced := range []bool{false, true} {
+		super.must(http.StatusOK, http.MethodPatch, "/sso-connections/"+second, map[string]any{"enforce_domains": enforced}, nil)
+		for _, email := range []string{"ada@acme.test", "ada@partner.test"} {
+			partner.signs(map[string]any{"sub": "partner|ada", "email": email, "email_verified": true})
+			b := s.browser()
+			if reason, failed := partner.signInOIDC(b, "partners").failed(); !failed || reason != "sso_domain_mismatch" {
+				t.Errorf("the partner sending %s (required: %v) ended with %q (failed %v), want sso_domain_mismatch", email, enforced, reason, failed)
+			}
+			if status := b.account(http.MethodGet, "/me", nil, nil); status == http.StatusOK {
+				t.Errorf("the partner sending %s signed the browser in", email)
+			}
 		}
 	}
 

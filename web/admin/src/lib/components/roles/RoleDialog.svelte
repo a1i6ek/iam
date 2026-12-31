@@ -45,6 +45,7 @@
 	let name = $state('');
 	let description = $state('');
 	let isDefault = $state(false);
+	let ssoExcluded = $state(false);
 	let inherits = $state<string[]>([]);
 	let granted = $state<string[]>([]);
 
@@ -101,6 +102,7 @@
 		name = role?.name ?? '';
 		description = role?.description ?? '';
 		isDefault = role?.is_default ?? false;
+		ssoExcluded = role?.sso_excluded ?? false;
 		inherits = role?.inherits.map((inherited) => inherited.id) ?? [];
 		granted = role?.api_scopes.map((scope) => scope.id) ?? [];
 	});
@@ -119,6 +121,7 @@
 			name: tidyName(name),
 			description: description.trim(),
 			is_default: isDefault,
+			sso_excluded: ssoExcluded,
 			inherits,
 			...(apis ? { api_scopes: granted } : {})
 		};
@@ -198,6 +201,11 @@
 				label="Default role"
 				description="Give this role to every new user automatically."
 				bind:checked={isDefault}
+			/>
+			<SwitchField
+				label="Never given by single sign-on"
+				description="No company's identity provider gives it, whatever groups it sends, nor a role that includes it. For roles only your own administrators should hand out."
+				bind:checked={ssoExcluded}
 			/>
 		</FormSection>
 

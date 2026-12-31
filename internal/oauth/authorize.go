@@ -457,6 +457,13 @@ func (s *Service) conclude(ctx context.Context, req *model.AuthorizationRequest,
 	if !token.Issued {
 		return refused(authreq.ErrAccessDenied, token.Reason), nil
 	}
+	reached, err := s.reachedThrough(ctx, session.SSOConnectionID, app)
+	if err != nil {
+		return conclusion{}, err
+	}
+	if !reached {
+		return refused(authreq.ErrAccessDenied, ssoOutOfReach), nil
+	}
 
 	// Every way to a code passes here, so a flow's second factor is checked
 	// here too, whatever the way in did.

@@ -3,6 +3,8 @@ package sso
 import (
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/a1i6ek/iam/internal/http/respond"
 )
 
@@ -18,8 +20,12 @@ var (
 	roleUnknown      = respond.Define(http.StatusBadRequest, "sso_role_unknown", respond.Admin)
 	mappingInvalid   = respond.Define(http.StatusBadRequest, "sso_role_mapping_invalid", respond.Admin)
 	connectionAbsent = respond.Define(http.StatusNotFound, "sso_connection_not_found", respond.Admin)
-	unreachable      = respond.Define(http.StatusBadRequest, "sso_unreachable", respond.Admin)
-	linkNeedsDomains = respond.Define(http.StatusBadRequest, "sso_link_needs_domains", respond.Admin)
+	roleForbidden    = respond.Define(http.StatusForbidden, "sso_role_forbidden", respond.Admin)
+	roleExcluded     = respond.Define(http.StatusBadRequest, "sso_role_excluded", respond.Admin)
+	domainsRequired  = respond.Define(http.StatusBadRequest, "sso_domains_required", respond.Admin)
+	enforceUnproved  = respond.Define(http.StatusConflict, "sso_enforce_unproved", respond.Admin)
+	appsRequired     = respond.Define(http.StatusBadRequest, "sso_applications_required", respond.Admin)
+	appUnknown       = respond.Define(http.StatusBadRequest, "sso_application_unknown", respond.Admin)
 	domainUnknown    = respond.Define(http.StatusNotFound, "sso_domain_not_listed", respond.Admin)
 )
 
@@ -35,6 +41,15 @@ type connectionRequest struct {
 	Domains        *[]string `json:"domains" validate:"omitnil,max=50"`
 	EnforceDomains *bool     `json:"enforce_domains"`
 	ShowOnLogin    *bool     `json:"show_on_login"`
+
+	LimitApplications    *bool        `json:"limit_applications"`
+	Applications         *[]uuid.UUID `json:"applications" validate:"omitnil,max=200"`
+	SessionLifetimeHours *int         `json:"session_lifetime_hours" validate:"omitnil,min=0,max=8760"`
+
+	// EndSessions signs out, as the change is saved, everyone who came in
+	// through the connection and, where its domains must use it, everyone at
+	// them.
+	EndSessions bool `json:"end_sessions"`
 
 	Issuer       *string   `json:"issuer" validate:"omitnil,max=512"`
 	ClientID     *string   `json:"client_id" validate:"omitnil,max=255"`
