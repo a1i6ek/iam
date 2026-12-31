@@ -267,6 +267,12 @@ func (s *Service) SubmitPhoneCode(ctx context.Context, done PhoneCompletion, cli
 		return nil, authreq.CannotSignIn(user, authreq.ErrInvalidCredentials)
 	}
 
+	// The number is the person's, but the account's address is at a domain
+	// that signs in only through its own provider.
+	if err := s.SSORequiredFor(ctx, user.Email); err != nil {
+		return nil, err
+	}
+
 	if !user.IsPhoneVerified {
 		proved := proof(user.Identifier(), client)
 		if err := s.store.ProvePhone(ctx, user, s.now(), proved); err != nil {

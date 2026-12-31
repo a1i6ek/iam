@@ -134,7 +134,7 @@ func (s *Service) ContinueNative(ctx context.Context, handle string, session *si
 		return nil, err
 	}
 
-	next, err := s.conclude(ctx, req, session.User, &session.Record)
+	next, err := s.conclude(ctx, req, session.User, &session.Record, true)
 	if err != nil {
 		return nil, err
 	}
@@ -170,12 +170,17 @@ func (s *Service) AnswerNativeAgreements(ctx context.Context, handle string, acc
 	return s.nativeStep(ctx, req, next)
 }
 
+// nativeBound is the request and the session it waits for, for a caller with
+// nothing but the handle: only a session this API made, for whoever proved
+// themselves here. One a browser bound is that browser's to answer, or anyone
+// could start a sign-in, have another person finish it in a browser, and take
+// the code.
 func (s *Service) nativeBound(ctx context.Context, handle string) (*model.AuthorizationRequest, *signin.Session, error) {
 	req, err := s.NativePending(ctx, handle)
 	if err != nil {
 		return nil, nil, err
 	}
-	if req.SessionID == nil {
+	if req.SessionID == nil || !req.BoundNatively {
 		return nil, nil, authreq.ErrRequestExpired
 	}
 

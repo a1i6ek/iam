@@ -70,6 +70,11 @@ func (s *Service) signInWithIdentity(
 		return nil, err
 	}
 	if user != nil {
+		// Matched by its number, the account may have another address than
+		// the provider's, or the provider sent none.
+		if err := s.socialSSORequired(ctx, user.Email); err != nil {
+			return nil, err
+		}
 		if !user.CanSignIn() {
 			return nil, authreq.CannotSignIn(user, authreq.ErrInvalidCredentials)
 		}

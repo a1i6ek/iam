@@ -81,6 +81,9 @@ func (s *Service) signInThroughSSO(
 		if user, err = s.store.User(ctx, identity.UserID); err != nil {
 			return nil, err
 		}
+		if err := s.heldByAnother(ctx, connection, user.Email); err != nil {
+			return nil, err
+		}
 		if !user.CanSignIn() {
 			return nil, s.ssoBlocked(ctx, user, connection, client)
 		}
@@ -131,6 +134,22 @@ func (s *Service) signInThroughSSO(
 	s.log.Info("a user signed in through single sign-on", "connection", connection.Slug, "user", user.ID)
 
 	return result, nil
+}
+
+// heldByAnother refuses an account whose own address is at a domain that signs
+// in only through another connection, whatever address this one's provider sent:
+// linked before that rule was made, it would otherwise go round it.
+func (s *Service) heldByAnother(ctx context.Context, connection *model.SSOConnection, email string) error {
+	err := s.signin.SSORequiredFor(ctx, email)
+	required, ok := errors.AsType[*signin.SSORequired](err)
+	switch {
+	case !ok:
+		return err
+	case required.Slug == connection.Slug:
+		return nil
+	}
+
+	return authreq.Refused(ErrSSODomainMismatch, "%s signs in only through %s", email, required.Name)
 }
 
 func (s *Service) ssoAccountFor(

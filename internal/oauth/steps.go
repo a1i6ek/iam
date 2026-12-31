@@ -166,7 +166,7 @@ func (s *Service) answerConsent(ctx context.Context, req *model.AuthorizationReq
 
 	s.authreq.Record(ctx, session.User, session.User.Identifier(), "user.consent_given", client, details)
 
-	return s.conclude(ctx, req, session.User, &session.Record)
+	return s.conclude(ctx, req, session.User, &session.Record, req.BoundNatively)
 }
 
 func (s *Service) AnswerAgreements(ctx context.Context, handle string, session *signin.Session, accept bool, client authreq.Client) (string, error) {
@@ -199,7 +199,7 @@ func (s *Service) answerAgreements(ctx context.Context, req *model.Authorization
 
 	s.authreq.Record(ctx, session.User, session.User.Identifier(), "user.agreements_accepted", client, nil)
 
-	return s.conclude(ctx, req, session.User, &session.Record)
+	return s.conclude(ctx, req, session.User, &session.Record, req.BoundNatively)
 }
 
 func (s *Service) pendingFor(ctx context.Context, handle string, session *signin.Session) (*model.AuthorizationRequest, error) {
@@ -207,7 +207,7 @@ func (s *Service) pendingFor(ctx context.Context, handle string, session *signin
 	if err != nil {
 		return nil, err
 	}
-	if req.SessionID == nil || *req.SessionID != session.Record.ID {
+	if req.SessionID == nil || req.BoundNatively || *req.SessionID != session.Record.ID {
 		return nil, authreq.ErrRequestExpired
 	}
 

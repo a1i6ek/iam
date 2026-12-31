@@ -188,6 +188,7 @@
 				bind:accepted
 				onsignedin={(result) => void arrive(result)}
 				onrestart={phoneRestart}
+				onsso={(sso) => leaveTo(ssoHref(sso.slug, { request: data.request }))}
 				onchange={() => (phoneWaiting = null)}
 				onresent={(next) => (phoneWaiting = next)}
 			/>

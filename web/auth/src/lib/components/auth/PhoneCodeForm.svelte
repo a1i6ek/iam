@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		ApiError,
+		requiredSSO,
 		signIn,
 		type Application,
 		type Organization,
@@ -19,6 +20,8 @@
 		accepted?: boolean;
 		onsignedin: (result: SignedIn) => void;
 		onrestart: (message: string) => void;
+		/** The number's account signs in only through its company. */
+		onsso: (connection: { slug: string; name: string }) => void;
 		onchange: () => void;
 		onresent?: (challenge: PhoneChallenge) => void;
 	};
@@ -30,6 +33,7 @@
 		accepted = $bindable(false),
 		onsignedin,
 		onrestart,
+		onsso,
 		onchange,
 		onresent
 	}: Props = $props();
@@ -127,6 +131,11 @@
 			submitting = false;
 			if (isOver(err)) {
 				onrestart(messageOf(err, t));
+				return;
+			}
+			const sso = requiredSSO(err);
+			if (sso) {
+				onsso(sso);
 				return;
 			}
 

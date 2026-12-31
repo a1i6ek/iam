@@ -249,9 +249,12 @@ every new case.
   are answered there (`NativePending`), and only that API hands the code back
   in JSON, still bound to the app's PKCE challenge. Its Agreements and
   Consent are answered on the app's screen for the session bound to the
-  request. A provider SDK's id_token is taken only for kinds with published
-  keys and an issuer (`SocialSpec.NativeTokens`), held to the provider's
-  client IDs (`native_client_ids`) and a nonce derived from the handle.
+  request, and only one that API made (`BoundNatively`, written with the
+  session in one UPDATE): a request finished in a browser is that browser's,
+  or whoever started it could take another person's code. A provider SDK's
+  id_token is taken only for kinds with published keys and an issuer
+  (`SocialSpec.NativeTokens`), held to the provider's client IDs
+  (`native_client_ids`) and a nonce derived from the handle.
   **App attestation** (`app_attestation`: off, monitor, required;
   `oauth/attestation.go`, `crypto/attest`) holds the start to App Attest or
   Play Integrity over a challenge taken once, before anything is checked;
@@ -299,8 +302,11 @@ every new case.
   naming someone else signs nobody out.
 - **SAML** holds the cross-site POST and checks it on the browser's GET;
   HTTP-POST binding only, no SHA-1, signed assertions, each ID once.
-- **SSO** signs in only its domains; takes over an existing account only at
-  a DNS-proved domain; trusts `email_verified` only as a real `true`.
+- **SSO** signs in only its domains; a domain that enforces it refuses every
+  other way in, by the account's own address (`SSORequiredFor`: passwords,
+  codes, passkeys, social providers, another connection), so a new way in asks
+  it too; takes over an existing account only at a DNS-proved domain; trusts
+  `email_verified` only as a real `true`.
 - **The first proof of an address** ends everything before it
   (`clearBeforeProofIn`).
 - **A blocked user is frozen** (`is_blocked`, written only by
