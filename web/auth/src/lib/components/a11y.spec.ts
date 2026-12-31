@@ -153,6 +153,7 @@ describe('the sign-in pages are usable without seeing them', () => {
 			organization: null,
 			onsignedin: nothing,
 			onrestart: nothing,
+			onsso: nothing,
 			onchange: nothing
 		}));
 

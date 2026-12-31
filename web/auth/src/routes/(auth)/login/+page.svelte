@@ -148,6 +148,13 @@
 		submitting = false;
 	}
 
+	function toSSO(sso: { slug: string; name: string }) {
+		phoneWaiting = null;
+		error = '';
+		redirecting = sso.name;
+		leaveTo(ssoHref(sso.slug, { request: data.request, next: data.next }));
+	}
+
 	function phoneRestart(message: string) {
 		phoneWaiting = null;
 		error = message;
@@ -358,6 +365,7 @@
 				organization={data.organization}
 				onsignedin={(result) => arrive(result, data.next)}
 				onrestart={phoneRestart}
+				onsso={toSSO}
 				onchange={() => (phoneWaiting = null)}
 				onresent={(next) => (phoneWaiting = next)}
 			/>
@@ -477,6 +485,7 @@
 				disabled={submitting}
 				onsignedin={(result) => arrive(result, data.next)}
 				onerror={(message) => (error = message)}
+				onsso={toSSO}
 				autofill={ways.email}
 			/>
 		{/if}

@@ -117,6 +117,9 @@ func (s *Service) FinishPasskeySignIn(ctx context.Context, handle string, respon
 		s.authreq.Record(ctx, user, user.Identifier(), "user.login_blocked", client, map[string]any{"reason": user.Refusal()})
 		return nil, authreq.CannotSignIn(user, ErrPasskeySignInFailed)
 	}
+	if err := s.SSORequiredFor(ctx, user.Email); err != nil {
+		return nil, err
+	}
 
 	factor, err := s.store.UserFactorByCredential(ctx, user.ID, base64.RawURLEncoding.EncodeToString(credential.ID))
 	if err != nil {

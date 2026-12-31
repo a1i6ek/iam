@@ -407,7 +407,7 @@ type conclusion struct {
 }
 
 func (s *Service) finish(ctx context.Context, req *model.AuthorizationRequest, handle string, user *model.User, session *model.UserSession) (string, error) {
-	next, err := s.conclude(ctx, req, user, session)
+	next, err := s.conclude(ctx, req, user, session, false)
 	if err != nil {
 		return "", err
 	}
@@ -430,7 +430,9 @@ func (s *Service) location(req *model.AuthorizationRequest, handle string, next 
 	return authreq.WithQuery(req.RedirectURI, url.Values{"code": {next.Code}, "state": {req.State}, "iss": {s.issuer}})
 }
 
-func (s *Service) conclude(ctx context.Context, req *model.AuthorizationRequest, user *model.User, session *model.UserSession) (conclusion, error) {
+// conclude issues the code, or names the page to answer first. natively says the
+// native API is asking, for a session it made itself.
+func (s *Service) conclude(ctx context.Context, req *model.AuthorizationRequest, user *model.User, session *model.UserSession, natively bool) (conclusion, error) {
 	app := req.Application
 
 	// The redirect URI is checked again: an administrator may have changed
@@ -473,7 +475,7 @@ func (s *Service) conclude(ctx context.Context, req *model.AuthorizationRequest,
 	if page != "" {
 		// Only the session that got this far may answer the page: another,
 		// one this flow would not have made, would otherwise finish here.
-		if err := s.store.BindAuthorizationRequest(ctx, req, session.ID, s.now()); errors.Is(err, store.ErrAlreadyUsed) {
+		if err := s.store.BindAuthorizationRequest(ctx, req, session.ID, natively, s.now()); errors.Is(err, store.ErrAlreadyUsed) {
 			return conclusion{}, authreq.ErrRequestExpired
 		} else if err != nil {
 			return conclusion{}, err

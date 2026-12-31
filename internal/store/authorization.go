@@ -76,10 +76,13 @@ func (s *Store) CompleteAuthorizationRequest(ctx context.Context, req *model.Aut
 	return nil
 }
 
-func (s *Store) BindAuthorizationRequest(ctx context.Context, req *model.AuthorizationRequest, session uuid.UUID, now time.Time) error {
+// BindAuthorizationRequest leaves a request to the session that may answer its
+// pages. Who bound it is written with the session, in the one UPDATE, so
+// neither is ever read with the other's last value.
+func (s *Store) BindAuthorizationRequest(ctx context.Context, req *model.AuthorizationRequest, session uuid.UUID, natively bool, now time.Time) error {
 	result := s.db.WithContext(ctx).Model(&model.AuthorizationRequest{}).
 		Where("id = ? AND completed_at IS NULL AND expires_at > ?", req.ID, now).
-		Update("session_id", session)
+		Updates(map[string]any{"session_id": session, "bound_natively": natively})
 	if result.Error != nil {
 		return result.Error
 	}
@@ -88,6 +91,7 @@ func (s *Store) BindAuthorizationRequest(ctx context.Context, req *model.Authori
 	}
 
 	req.SessionID = &session
+	req.BoundNatively = natively
 
 	return nil
 }

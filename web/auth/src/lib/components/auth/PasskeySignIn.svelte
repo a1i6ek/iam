@@ -5,7 +5,7 @@
 		browserSupportsWebAuthnAutofill,
 		startAuthentication
 	} from '@simplewebauthn/browser';
-	import { signIn, type SignedIn } from '#lib/api/index.js';
+	import { requiredSSO, signIn, type SignedIn } from '#lib/api/index.js';
 	import { messageOf, useTranslator } from '#lib/i18n/index.js';
 	import { Button } from '#lib/ui/index.js';
 
@@ -14,12 +14,14 @@
 		disabled?: boolean;
 		onsignedin: (result: SignedIn) => unknown;
 		onerror: (message: string) => void;
+		/** The passkey's account signs in only through its company. */
+		onsso: (connection: { slug: string; name: string }) => void;
 		/** Offer the account's passkeys in the address field's autofill too
 		 *  (conditional mediation): the field must say `username webauthn`. */
 		autofill?: boolean;
 	};
 
-	let { request, disabled = false, onsignedin, onerror, autofill = false }: Props = $props();
+	let { request, disabled = false, onsignedin, onerror, onsso, autofill = false }: Props = $props();
 
 	const t = useTranslator();
 
@@ -30,6 +32,13 @@
 		supported = browserSupportsWebAuthn();
 		if (supported && autofill) void offerInAutofill();
 	});
+
+	function failed(err: unknown) {
+		signingIn = false;
+		const sso = requiredSSO(err);
+		if (sso) onsso(sso);
+		else onerror(messageOf(err, t));
+	}
 
 	async function offerInAutofill() {
 		if (!(await browserSupportsWebAuthnAutofill())) return;
@@ -47,8 +56,7 @@
 			// Cancelled for the button's own request, or never picked: nothing to say. A
 			// sign-in that failed after a pick is.
 			if (picked) {
-				onerror(messageOf(err, t));
-				signingIn = false;
+				failed(err);
 			}
 		}
 	}
@@ -70,8 +78,7 @@
 
 			await onsignedin(await signIn.finishPasskey({ handle: offer.handle, response }));
 		} catch (err) {
-			onerror(messageOf(err, t));
-			signingIn = false;
+			failed(err);
 		}
 	}
 </script>

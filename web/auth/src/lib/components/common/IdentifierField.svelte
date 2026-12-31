@@ -126,6 +126,8 @@
 		}
 	});
 
+	// Bound, not set: a binding takes in what was typed before the page's
+	// scripts ran, which an input event alone never tells.
 	function update(typed: string) {
 		if (kindOf(typed, accepts) !== 'phone') {
 			text = typed;
@@ -243,11 +245,10 @@
 				spellcheck={false}
 				maxlength={LIMITS.identifier}
 				{placeholder}
-				value={text}
+				bind:value={() => text, update}
 				{disabled}
 				aria-invalid={error ? 'true' : undefined}
 				aria-describedby={error || hint ? noteId : undefined}
-				oninput={(event) => update(event.currentTarget.value)}
 				{@attach autofocus && focusOnShow(() => Boolean(accepts) && !disabled)}
 			/>
 		</div>
